@@ -25314,82 +25314,6 @@
         }
       }
     },
-    "Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording, and never leaves this device.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei Namen und ungewöhnlichen Wörtern geht die Transkription am häufigsten daneben. Was du hier hinzufügst, bekommt die Spracherkennung vor jeder Aufnahme – und es verlässt dieses Gerät nie."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Τα ονόματα και οι ασυνήθιστες λέξεις είναι εκεί που η απομαγνητοφώνηση αστοχεί συχνότερα. Ό,τι προσθέτεις εδώ δίνεται στην αναγνώριση πριν από κάθε ηχογράφηση και δεν φεύγει ποτέ από τη συσκευή."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los nombres y las palabras poco comunes son donde la transcripción falla más. Lo que añadas aquí se le da al reconocedor antes de cada grabación y nunca sale de este dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C'est sur les noms et les mots inhabituels que la transcription se trompe le plus. Ce que vous ajoutez ici est fourni au moteur avant chaque enregistrement et ne quitte jamais cet appareil."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nomi e parole insolite sono ciò che la trascrizione sbaglia più spesso. Quello che aggiungi qui viene dato al riconoscitore prima di ogni registrazione e non lascia mai questo dispositivo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字起こしが最も間違えやすいのは、名前や珍しい単語です。ここに追加した語は録音のたびに音声認識に渡され、端末の外に出ることはありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이름이나 흔치 않은 단어에서 전사 오류가 가장 많이 납니다. 여기에 추가한 내용은 녹음할 때마다 인식기에 전달되며, 기기 밖으로 나가지 않습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "É em nomes e palavras incomuns que a transcrição mais erra. O que você adicionar aqui é passado ao reconhecedor antes de cada gravação e nunca sai deste dispositivo."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чаще всего расшифровка ошибается на именах и редких словах. Всё, что вы добавите здесь, передаётся распознавателю перед каждой записью и никогда не покидает это устройство."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найчастіше розшифровка помиляється на іменах і рідкісних словах. Усе, що ви додасте тут, передається розпізнавачу перед кожним записом і ніколи не залишає цей пристрій."
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "轉寫出錯最多的就是人名和生僻詞。你在這裡加入的內容會在每次錄音前提供給辨識引擎，並且絕不會離開本裝置。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "转写出错最多的就是人名和生僻词。你在这里添加的内容会在每次录音前提供给识别引擎，并且绝不会离开本设备。"
-          }
-        }
-      }
-    },
     "Names and words to get right": {
       "localizations": {
         "de": {
@@ -55450,6 +55374,234 @@
           "stringUnit": {
             "state": "translated",
             "value": "简短的录音不会生成摘要，转写文字已说明一切。"
+          }
+        }
+      }
+    },
+    "Keep listening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter zuhören"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Συνεχής ακρόαση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir escuchando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écoute continue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascolto continuo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続けて聞き取る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속 듣기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar ouvindo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слушать дальше"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слухати далі"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續聽"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持续聆听"
+          }
+        }
+      }
+    },
+    "Listens again after each answer, without a tap": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hört nach jeder Antwort wieder zu, ohne Tippen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ακούει ξανά μετά από κάθε απάντηση, χωρίς πάτημα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a escuchar tras cada respuesta, sin tocar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réécoute après chaque réponse, sans toucher l'écran"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascolta di nuovo dopo ogni risposta, senza toccare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答えるたびに、タップしなくても再び聞き取ります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답변이 끝날 때마다 탭하지 않아도 다시 듣습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volta a ouvir após cada resposta, sem tocar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снова слушает после каждого ответа, без нажатия"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Знову слухає після кожної відповіді, без натискання"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次答完都會自動再聽，唔使撳"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次回答后自动再次聆听，无需点按"
+          }
+        }
+      }
+    },
+    "Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording. Full names, such as a first and last name, are also put right in voice conversations and the translator. Nothing here leaves this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Namen und ungewöhnlichen Wörtern geht die Transkription am häufigsten daneben. Was du hier hinzufügst, bekommt die Spracherkennung vor jeder Aufnahme. Vollständige Namen, etwa Vor- und Nachname, werden auch in der Sprachunterhaltung und beim Übersetzen richtiggestellt. Nichts davon verlässt dieses Gerät."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα ονόματα και οι ασυνήθιστες λέξεις είναι εκεί όπου η απομαγνητοφώνηση κάνει τα περισσότερα λάθη. Ό,τι προσθέτεις εδώ δίνεται στην αναγνώριση ομιλίας πριν από κάθε ηχογράφηση. Τα πλήρη ονόματα, όπως όνομα και επώνυμο, διορθώνονται επίσης στις φωνητικές συνομιλίες και στη μετάφραση. Τίποτα από αυτά δεν φεύγει από αυτή τη συσκευή."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres y las palabras poco comunes son donde más falla la transcripción. Lo que añadas aquí se le da al reconocedor antes de cada grabación. Los nombres completos, como nombre y apellido, también se corrigen en las conversaciones de voz y en el traductor. Nada de esto sale de este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est sur les noms et les mots inhabituels que la transcription se trompe le plus souvent. Ce que vous ajoutez ici est transmis à la reconnaissance vocale avant chaque enregistrement. Les noms complets, comme un prénom et un nom, sont aussi rectifiés dans les conversations vocales et le traducteur. Rien de tout cela ne quitte cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomi e parole insolite sono dove la trascrizione sbaglia più spesso. Ciò che aggiungi qui viene dato al riconoscimento vocale prima di ogni registrazione. I nomi completi, come nome e cognome, vengono corretti anche nelle conversazioni vocali e nel traduttore. Niente di tutto ciò lascia questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字起こしの誤りが最も多いのは、名前と珍しい言葉です。ここに追加したものは、録音のたびに事前に音声認識へ渡されます。姓と名のようなフルネームは、音声会話と翻訳でも正しく直されます。どれもこのデバイスの外には出ません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받아쓰기가 가장 자주 틀리는 것은 이름과 흔하지 않은 단어입니다. 여기에 추가한 내용은 녹음할 때마다 미리 음성 인식에 전달됩니다. 성과 이름 같은 전체 이름은 음성 대화와 번역에서도 바로잡힙니다. 이 내용은 이 기기 밖으로 나가지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomes e palavras incomuns são onde a transcrição mais erra. O que você adicionar aqui é passado ao reconhecimento de voz antes de cada gravação. Nomes completos, como nome e sobrenome, também são corrigidos nas conversas por voz e no tradutor. Nada disso sai deste dispositivo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чаще всего расшифровка ошибается в именах и необычных словах. Всё, что вы добавите сюда, передаётся распознаванию речи перед каждой записью. Полные имена, например имя и фамилия, также исправляются в голосовых разговорах и в переводчике. Ничего из этого не покидает устройство."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найчастіше розшифровка помиляється в іменах і незвичних словах. Усе, що ви додасте сюди, передається розпізнаванню мовлення перед кожним записом. Повні імена, наприклад ім'я та прізвище, також виправляються в голосових розмовах і в перекладачі. Ніщо з цього не залишає пристрій."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉錄最常出錯嘅，係人名同少見嘅字。你喺度加入嘅內容，每次錄音前都會交畀語音辨識。完整姓名，例如名同姓，喺語音對話同翻譯入面都會被改正。呢啲內容唔會離開呢部裝置。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转录最常出错的是人名和不常见的词。你在这里添加的内容会在每次录音前交给语音识别。完整的姓名（例如名和姓）在语音对话和翻译中也会被纠正。这些内容不会离开此设备。"
           }
         }
       }

@@ -105,6 +105,9 @@ final class VoiceService: NSObject, ObservableObject {
     /// How long a pause ends the user's turn. The translator waits longer
     /// (`translationSilenceEndpoint`).
     var silenceEndpoint: TimeInterval = 1.4
+    /// Names worth hearing right in the next listen: the user's word list
+    /// and names from the conversation so far. Read when a listen starts.
+    var recognitionHints: [String] = []
     /// The translator's pause: a breath between two sentences ended the turn
     /// at 1.4 s, the first sentence was translated alone, and in hands-free
     /// the rest was heard by the other language's recognizer as nonsense.
@@ -243,6 +246,10 @@ final class VoiceService: NSObject, ObservableObject {
                 return
             }
 
+            // Names worth hearing right. The older recognizer uses them;
+            // SpeechTranscriber ignores them today, which is why the screens
+            // also mend the final words with `NameHints`.
+            transcriber.customVocabulary = recognitionHints
             try await transcriber.start(locale: locale)
             // Stopped or restarted while the engine was starting: whoever did
             // that owns the audio graph now.
@@ -404,7 +411,7 @@ final class VoiceService: NSObject, ObservableObject {
     /// engine's finished result, not from the live text shown while
     /// speaking: that lags the voice, and its last word often arrives only
     /// with the finished result. Cancelling straight away lost it - "...und
-    /// komme aus Emmerich am Rhein" reached the translator as "...Emmerich
+    /// komme aus Weil am Rhein" reached the translator as "...Weil
     /// am". The wait is short and bounded; if it runs out, the live text is
     /// used as before.
     private func finishListening() {

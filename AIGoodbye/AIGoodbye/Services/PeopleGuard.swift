@@ -5,7 +5,7 @@
 //  Questions about people, for the smallest models.
 //
 //  Qwen3.5 0.8B invents a life for anyone it has never heard of - an actor
-//  "Karl von Gimborn" with a film "Der letzte König" and sequels, for a
+//  "Karl von Halden" with a film "Der letzte König" and sequels, for a
 //  tester asking about himself - in any phrasing, and in German even when
 //  told not to. Asked on the side whether it knows the person, it answers
 //  reliably. So before such a model answers, this finds out who the
@@ -64,7 +64,7 @@ nonisolated enum PeopleGuard {
         if let name = TurnContext.selfIntroductionName(in: question) {
             state.userName = name
             outcome.introducedName = name
-            // Only that ("Ich heiße Scott von Gimborn."): greeted by the app.
+            // Only that ("Ich heiße Jonas von Halden."): greeted by the app.
             // Told the name and nothing else, the model introduced the user
             // to himself as a character from a TV series.
             if !hasImage, !TurnContext.isQuestionLike(question),
@@ -86,7 +86,7 @@ nonisolated enum PeopleGuard {
         // name alone): told the user's name before, the model made the user
         // a character from a computer game.
         let aboutUser = TurnContext.asksWhoTheUserIs(question)
-            || (namesUser && outcome.introducedName == nil
+            || (namesUser && outcome.introducedName == nil && !TurnContext.asksForCode(question)
                 && (TurnContext.isQuestionLike(question) || TurnContext.asksWhoSomeoneIs(question)))
             || continuesAboutUser
         if aboutUser {
@@ -117,16 +117,23 @@ nonisolated enum PeopleGuard {
         let knownUnknown = state.unknownNames.first { question.localizedCaseInsensitiveContains($0) }
         let continuesAboutUnknown = state.lastTurnAboutUnknown
             && TurnContext.refersBackToSomeone(question) && TurnContext.isQuestionLike(question)
+        // "Erstelle eine Webseite für <name>": code about someone. Asked for
+        // a page about a private person, the smallest model filled it with
+        // a job and greetings it made up ("Du bist ein Designer").
+        let codeAboutSomeone = TurnContext.asksForCode(question) && TurnContext.nameCandidate(in: question) != nil
         if knownUnknown != nil || continuesAboutUnknown {
             outcome.personKnown = false
+        } else if codeAboutSomeone, namesUser {
+            // The user's own page: the app knows their name and nothing else.
+            outcome.personKnown = false
         } else if outcome.introducedName == nil,
-                  TurnContext.isQuestionLike(question) || TurnContext.asksWhoSomeoneIs(question),
+                  TurnContext.isQuestionLike(question) || TurnContext.asksWhoSomeoneIs(question) || codeAboutSomeone,
                   let answer = await probe(TurnContext.nameProbe(for: question), 12) {
             var named = TurnContext.personName(fromProbe: answer, question: question)
-            // "Info über Scott von Gimborn" and a bare "Scott von Gimborn"
+            // "Info über Jonas von Halden" and a bare "Jonas von Halden"
             // are not questions, and the model named nobody in them; the
             // name-like phrase in the message is checked instead.
-            if named == nil, TurnContext.asksWhoSomeoneIs(question),
+            if named == nil, TurnContext.asksWhoSomeoneIs(question) || codeAboutSomeone,
                let candidate = TurnContext.nameCandidate(in: question),
                await probe(TurnContext.personCheckProbe(for: candidate), 4).flatMap(TurnContext.yesOrNo) == true {
                 named = candidate

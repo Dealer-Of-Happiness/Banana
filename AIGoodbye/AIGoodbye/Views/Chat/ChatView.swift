@@ -2443,17 +2443,14 @@ class ChatViewModel: ObservableObject {
                 }
                 try Task.checkCancellation()
 
-                // The words in a picture, read by the device's own text
-                // recognition and handed to the model with the question. The
-                // smallest model saw a sign but misspelled a word on it and
-                // missed a small line of text altogether; Vision reads both
-                // exactly, in a fraction of a second.
-                var imageText: [String] = []
-                if let image = request.image {
-                    let languages = TextRecognizer.languages(for: request.spokenLanguage ?? appState.settings.appLanguage)
-                    imageText = TurnContext.imageTextLines(from: await TextRecognizer.text(in: image, languages: languages))
-                    try Task.checkCancellation()
-                }
+                // No text recognition is run on the picture for the model.
+                // Tried in 3.6.0: with the recognized words beside the
+                // question, the smallest model answered "What do you see?"
+                // about a logo with nothing but those words - no frog, no QR
+                // codes - and stylized lettering came back misread from
+                // the recognizer (an artist's name as a made-up word) and
+                // was repeated as written. Left to read the picture itself, it described
+                // all of it and spelled the lettering right more often.
 
                 // One transparent retry when Apple Intelligence's transcript
                 // outgrows its window: rebuild the session from trimmed
@@ -2523,8 +2520,7 @@ class ChatViewModel: ObservableObject {
                             personKnown: people.personKnown,
                             introducedName: people.introducedName,
                             noNamedPerson: people.noNamedPerson,
-                            hasImage: request.image != nil,
-                            imageText: imageText
+                            hasImage: request.image != nil
                         ),
                         image: request.image
                     )

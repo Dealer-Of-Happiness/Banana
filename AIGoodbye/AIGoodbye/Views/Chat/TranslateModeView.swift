@@ -517,9 +517,14 @@ struct TranslateModeView: View {
             theirLanguage = myLanguage == .english ? .spanish : .english
         }
 
-        voice.onFinalTranscript = { text in
+        voice.onFinalTranscript = { heard in
             translateTask = Task { @MainActor in
                 guard isActive else { return }
+                // A name the recognizer got nearly right, put right before
+                // anything is translated: "Anne von Berg" after "Anna von
+                // Berg" was shown, a town said in German and repeated in
+                // English.
+                let text = NameHints.mend(heard, using: nameHints)
                 // Somebody spoke: the silence count starts over.
                 emptyListens = 0
                 var wasMine = listeningForMine ?? true
@@ -592,9 +597,20 @@ struct TranslateModeView: View {
         voice.stopSpeaking()
         if clearingNotice { notice = nil }
         listeningForMine = mine
+        voice.recognitionHints = nameHints
         // Asynchronous: the outcome arrives through `voice.listeningState`,
         // handled in `listeningStateChanged`.
         voice.startListening(language: mine ? myLanguage : theirLanguage)
+    }
+
+    /// Names the next listen should hear right: the user's own word list,
+    /// then every name said or shown so far in this conversation - in
+    /// either language, so a town said in German is known when the other
+    /// person repeats it in English.
+    private var nameHints: [String] {
+        let saved = NameHints.savedVocabulary()
+        let said = NameHints.hints(from: turns.flatMap { [$0.original, $0.translation] })
+        return saved + said.filter { !saved.contains($0) }
     }
 
     private func listeningStateChanged(_ state: VoiceService.ListeningState) {
@@ -857,8 +873,8 @@ struct TranslateModeView: View {
     ]
 
     /// Names with "von", "van", "de" and the like, put back as they were
-    /// said. The smallest model translated the particle: "Scott von
-    /// Gimborn" came out as "Scott from Gimborn" in every test, whatever
+    /// said. The smallest model translated the particle: "Jonas von
+    /// Halden" came out as "Jonas from Halden" in every test, whatever
     /// the prompt said, and "van der Berg" as "von der Berg".
     nonisolated static func keepNames(from source: String, in translation: String) -> String {
         let particle = #"(?:von der|von dem|van der|van den|von|van|vom|zu|de la|de|da|di|du|del|della|dos|das)"#

@@ -167,6 +167,15 @@ final class AIGoodbyeUITests: XCTestCase {
         XCTAssertTrue(talk.isEnabled)
         XCTAssertFalse(app.buttons["Stop"].exists, "Nothing is listening when the screen opens")
 
+        // Keep listening is there, and off unless chosen: after an answer
+        // the screen waits for the next tap.
+        let keepListening = app.buttons["Keep listening"].firstMatch
+        let keepListeningSwitch = app.switches["Keep listening"].firstMatch
+        let toggle = keepListening.exists ? keepListening : keepListeningSwitch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Keep listening toggle is on the screen")
+        XCTAssertFalse(toggle.isSelected || (toggle.value as? String) == "1",
+                       "Keep listening is off by default")
+
         let close = app.buttons["Close voice mode"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         close.tap()

@@ -43,13 +43,12 @@ nonisolated enum TurnContext {
         introducedName: String? = nil,
         noNamedPerson: Bool = false,
         hasImage: Bool = false,
-        imageText: [String] = [],
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String {
         guard let note = note(for: question, appLanguage: appLanguage, personKnown: personKnown,
                               introducedName: introducedName, noNamedPerson: noNamedPerson,
-                              imageText: imageText, now: now, timeZone: timeZone) else {
+                              now: now, timeZone: timeZone) else {
             return prompt
         }
         return hasImage ? prompt + "\n\n" + note : note + "\n\n" + prompt
@@ -65,15 +64,12 @@ nonisolated enum TurnContext {
     /// - Parameter noNamedPerson: the model was asked who the message is
     ///   about and named nobody ("Infos über Berlin"), so there is no person
     ///   to be careful about.
-    /// - Parameter imageText: the lines of text the device read in the
-    ///   attached picture (`imageTextLines`), given to the model as written.
     static func note(
         for question: String,
         appLanguage: AppLanguage,
         personKnown: Bool? = nil,
         introducedName: String? = nil,
         noNamedPerson: Bool = false,
-        imageText: [String] = [],
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String? {
@@ -86,25 +82,23 @@ nonisolated enum TurnContext {
         if let introducedName {
             parts.append(phrases.userIntro(introducedName))
         }
+        let code = asksForCode(question)
         if mentionsDeveloper(question) {
             parts.append(phrases.developerNote)
+        } else if personKnown == false, code, let name = nameCandidate(in: question) {
+            // A page or program about someone the model does not know: it
+            // is still written, with placeholders instead of a made-up life.
+            parts.append(phrases.codeAboutUnknownPerson(name))
         } else if personKnown == false {
             parts.append(phrases.unknownPersonCertain)
         } else if personKnown == nil, !noNamedPerson, asksWhoSomeoneIs(question) {
             parts.append(phrases.unknownPerson)
         }
-        if asksForCode(question) {
+        if code {
             parts.append(phrases.codeNote)
         }
         if language != nil {
             parts.append(phrases.answerIn)
-        }
-        // Last, so the exact words are what the model reads just before it
-        // answers: that way it misspelled nothing on a sign in 24 tests and
-        // mentioned a small line of text more often. An answer that lists
-        // the text can still translate it ("Hallo Welt!").
-        if !imageText.isEmpty {
-            parts.append(phrases.imageText(imageText))
         }
         guard !parts.isEmpty else { return nil }
         return "(" + parts.joined(separator: " ") + ")"
@@ -154,34 +148,10 @@ nonisolated enum TurnContext {
         "what", "who", "how", "where", "which", "why", "when", "describe", "explain", "tell", "read", "list",
     ]
 
-    /// The lines worth passing on from text recognition of a picture: real
-    /// words only (a QR code or a texture reads as stray letters), each
-    /// once - and only when there are a few of them, as on a sign, a label
-    /// or a logo. That is where the smallest model went wrong (a misspelled
-    /// word, a small line missed), and where the exact words help. With a
-    /// screenful of text in the note it listed the lines back, repeated
-    /// itself, and once said it could not see the picture at all; a
-    /// screenshot or a page gets no note, and the model reads it as before.
-    static func imageTextLines(from recognized: String, maxLines: Int = 6, maxCharacters: Int = 160) -> [String] {
-        var lines: [String] = []
-        var seen = Set<String>()
-        var total = 0
-        for raw in recognized.components(separatedBy: .newlines) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-                .replacingOccurrences(of: "\"", with: "'")
-            guard line.filter(\.isLetter).count >= 2,
-                  seen.insert(line.lowercased()).inserted else { continue }
-            lines.append(line)
-            total += line.count
-            guard total <= maxCharacters, lines.count <= maxLines else { return [] }
-        }
-        return lines
-    }
-
     /// An answer the app gives itself, in place of the smallest models'
     /// own, or nil to let the model answer.
     ///
-    /// Asked "Wer ist Scott von Gimborn?", Qwen3.5 0.8B wrote a career,
+    /// Asked "Wer ist Jonas von Halden?", Qwen3.5 0.8B wrote a career,
     /// films and a birthday for a private person - every time, whatever
     /// the note in front of the question said, while the same model,
     /// asked separately, said plainly that it does not know him. So when
@@ -222,7 +192,9 @@ nonisolated enum TurnContext {
         }
         // Someone the model said it does not know, asked about in any form
         // ("Wer ist ...?", "Was macht ...?", "Ist er Schauspieler?").
-        if personKnown == false, asksWhoSomeoneIs(question) || isQuestionLike(question) {
+        // A request for code is answered with the code (placeholders for
+        // what the model does not know), not with "I don't know them".
+        if personKnown == false, !asksForCode(question), asksWhoSomeoneIs(question) || isQuestionLike(question) {
             return phrases.dontKnowAnswer
         }
         return nil
@@ -308,10 +280,10 @@ nonisolated enum TurnContext {
         (matches(text, personPatterns) || isJustAName(text)) && !asksWhoTheUserIs(text)
     }
 
-    /// A message that is nothing but a name ("Scott von Gimborn",
+    /// A message that is nothing but a name ("Jonas von Halden",
     /// "Albert Einstein?"): to a chat model that reads as "tell me about
     /// this person", and the smallest one wrote a career for it. Greetings
-    /// and thanks with a name in them are not ("Hallo Scott").
+    /// and thanks with a name in them are not ("Hallo Jonas").
     static func isJustAName(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "?!.…？！。")))
         let tokens = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
@@ -391,8 +363,8 @@ nonisolated enum TurnContext {
     }
 
     /// Asks the model whether a phrase is a person's name. Used when it
-    /// named nobody in a message that asks about someone: "Info über Scott
-    /// von Gimborn" and a bare "Scott von Gimborn" got NONE, because they
+    /// named nobody in a message that asks about someone: "Info über Jonas
+    /// von Halden" and a bare "Jonas von Halden" got NONE, because they
     /// are not questions. In tests it called all 14 names of people names,
     /// and 15 of 16 places, companies, products and dishes not.
     static func personCheckProbe(for candidate: String) -> String {
@@ -401,7 +373,7 @@ nonisolated enum TurnContext {
 
     /// The name-like phrase in a message, read from its capitals: two or
     /// more capitalized words in a row, with "von", "van", "de" and the like
-    /// between them ("Scott von Gimborn", "Johann Wolfgang von Goethe").
+    /// between them ("Jonas von Halden", "Johann Wolfgang von Goethe").
     /// Words that only start a request ("Info", "Wer", "Tell") are not
     /// part of it. Nil when there is none, and for scripts without capitals.
     static func nameCandidate(in text: String) -> String? {
@@ -448,7 +420,7 @@ nonisolated enum TurnContext {
 
     /// The name in the model's answer to `nameProbe`, if it is one that
     /// appears in the question. The model sometimes answers with a sentence
-    /// ("Scott von Gimborn is a fictional character..."); only the leading
+    /// ("Jonas von Halden is a fictional character..."); only the leading
     /// words that occur in the question count, which also rules out a
     /// "Yes." or an invented name.
     static func personName(fromProbe output: String, question: String) -> String? {
@@ -582,7 +554,7 @@ nonisolated enum TurnContext {
         #"\binformation (about|on)\b"#, #"\binfos? (about|on)\b"#, #"\bdetails (about|on)\b"#,
         #"\b(biography|bio) of\b"#,
         #"\bwer (ist|war)\b"#, #"\berzähl(e)? mir (etwas |was )?(über|von)\b"#, #"\bwas weißt du (über|von)\b"#,
-        // "Info über Scott von Gimborn" - no question mark, no "wer": the
+        // "Info über Jonas von Halden" - no question mark, no "wer": the
         // smallest model made the tester an actor with three films.
         #"\binformation(en)? (über|zu)\b"#, #"\binfos? (über|zu|von)\b"#, #"\bdetails (über|zu)\b"#,
         #"\b(biografie|biographie|lebenslauf|steckbrief) (von|über)\b"#, #"\bwas gibt es (über|zu)\b"#,
@@ -694,6 +666,34 @@ nonisolated enum TurnContext {
             .cantonese: "用戶話佢叫{name}。除此之外你對佢一無所知，唔好作任何嘢。",
         ]
 
+        /// For a request for code about someone the model does not know.
+        func codeAboutUnknownPerson(_ name: String) -> String {
+            (Self.codeAboutUnknownPersonTemplates[language] ?? Self.codeAboutUnknownPersonTemplates[.english] ?? "")
+                .replacingOccurrences(of: "{name}", with: name)
+        }
+
+        /// Measured on the smallest model with three requests for a page
+        /// about someone it does not know: with no note, 16 of 24 pages had
+        /// a made-up job or life story ("a German actress, 1890-1964");
+        /// told it knew nothing about the person and should not invent, 21
+        /// of 48 (and some made the person the app's own maker); asked for
+        /// a template with only the name and placeholders, 4 of 48.
+        static let codeAboutUnknownPersonTemplates: [AppLanguage: String] = [
+            .english: "Write the page as a template to fill in: only the name {name} and placeholders such as [Job] and [About me], no invented details.",
+            .german: "Schreib die Seite als Vorlage zum Ausfüllen: nur der Name {name} und Platzhalter wie [Beruf] und [Über mich], keine erfundenen Angaben.",
+            .french: "Écris la page comme un modèle à remplir : seulement le nom {name} et des espaces réservés comme [Métier] et [À propos de moi], sans détails inventés.",
+            .spanish: "Escribe la página como una plantilla para rellenar: solo el nombre {name} y marcadores como [Profesión] y [Sobre mí], sin datos inventados.",
+            .italian: "Scrivi la pagina come un modello da compilare: solo il nome {name} e segnaposto come [Professione] e [Chi sono], senza dettagli inventati.",
+            .portuguese: "Escreva a página como um modelo para preencher: apenas o nome {name} e marcadores como [Profissão] e [Sobre mim], sem detalhes inventados.",
+            .russian: "Сделай страницу шаблоном для заполнения: только имя {name} и заглушки вроде [Профессия] и [Обо мне], без выдуманных подробностей.",
+            .ukrainian: "Зроби сторінку шаблоном для заповнення: лише ім'я {name} і заглушки на кшталт [Професія] та [Про мене], без вигаданих подробиць.",
+            .greek: "Γράψε τη σελίδα ως πρότυπο για συμπλήρωση: μόνο το όνομα {name} και σύμβολα κράτησης θέσης όπως [Επάγγελμα] και [Σχετικά με μένα], χωρίς επινοημένες λεπτομέρειες.",
+            .japanese: "ページは記入用のテンプレートとして作成してください。名前「{name}」と、[職業] や [自己紹介] のようなプレースホルダーだけを使い、作り話の情報は入れないでください。",
+            .korean: "페이지를 채워 넣는 템플릿으로 작성하세요. 이름 {name}과 [직업], [자기소개] 같은 자리 표시자만 쓰고, 지어낸 내용은 넣지 마세요.",
+            .mandarin: "把页面写成待填写的模板：只写名字{name}和 [职业]、[关于我] 这样的占位符，不要编造任何信息。",
+            .cantonese: "將頁面寫成要填寫嘅範本：淨係寫名{name}同 [職業]、[關於我] 呢類佔位符，唔好作任何資料。",
+        ]
+
         /// For a request for code. In the note.
         var codeNote: String { Self.codeNotes[language] ?? Self.codeNotes[.english] ?? "" }
 
@@ -711,29 +711,6 @@ nonisolated enum TurnContext {
             .korean: "코드를 작성할 때는 짧고 완결되게 쓰세요. 실제 웹사이트나 사진으로 가는 링크를 지어내지 말고, 이미지에는 image.jpg 같은 로컬 파일 이름을 쓰세요.",
             .mandarin: "如果写代码，请写得简短完整。不要编造指向真实网站或照片的链接，图片请使用 image.jpg 这样的本地文件名。",
             .cantonese: "如果寫代碼，請寫得簡短完整。唔好作指向真實網站或者相片嘅連結，圖片請用 image.jpg 呢類本地檔案名。",
-        ]
-
-        /// The text in a picture, as the device read it. In the note.
-        func imageText(_ lines: [String]) -> String {
-            let quoted = lines.map { "\"" + $0 + "\"" }.joined(separator: ", ")
-            return (Self.imageTextTemplates[language] ?? Self.imageTextTemplates[.english] ?? "")
-                .replacingOccurrences(of: "{text}", with: quoted)
-        }
-
-        static let imageTextTemplates: [AppLanguage: String] = [
-            .english: "The picture contains this text, read by the device: {text}. If you mention it, copy it exactly, without translating it.",
-            .german: "Im Bild steht dieser Text, vom Gerät gelesen: {text}. Wenn du ihn erwähnst, schreibe ihn genau so und übersetze ihn nicht.",
-            .french: "L'image contient ce texte, lu par l'appareil : {text}. Si tu le mentionnes, recopie-le exactement, sans le traduire.",
-            .spanish: "La imagen contiene este texto, leído por el dispositivo: {text}. Si lo mencionas, cópialo exactamente, sin traducirlo.",
-            .italian: "L'immagine contiene questo testo, letto dal dispositivo: {text}. Se lo citi, copialo esattamente, senza tradurlo.",
-            .portuguese: "A imagem contém este texto, lido pelo dispositivo: {text}. Se o mencionar, copie-o exatamente, sem traduzi-lo.",
-            .russian: "На изображении есть такой текст, распознанный устройством: {text}. Если упоминаешь его, пиши точно так же, не переводя.",
-            .ukrainian: "На зображенні є такий текст, розпізнаний пристроєм: {text}. Якщо згадуєш його, пиши точно так само, не перекладаючи.",
-            .greek: "Η εικόνα περιέχει αυτό το κείμενο, όπως το διάβασε η συσκευή: {text}. Αν το αναφέρεις, γράψ' το ακριβώς έτσι, χωρίς να το μεταφράσεις.",
-            .japanese: "画像には端末が読み取った次の文字があります：{text}。触れるときは翻訳せず、そのとおりに書いてください。",
-            .korean: "이미지에는 기기가 읽은 다음 글자가 있습니다: {text}. 언급할 때는 번역하지 말고 그대로 적으세요.",
-            .mandarin: "图片中有设备识别出的以下文字：{text}。提到时请原样照写，不要翻译。",
-            .cantonese: "圖片入面有裝置讀到嘅以下文字：{text}。提到嗰陣請照原樣寫，唔好翻譯。",
         ]
 
         static let userNameTemplates: [AppLanguage: String] = [

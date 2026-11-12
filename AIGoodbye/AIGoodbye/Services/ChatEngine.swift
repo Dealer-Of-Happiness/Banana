@@ -344,7 +344,7 @@ final class ChatEngine: ObservableObject {
     ///   the assistant's own (which names the app and its developer). A
     ///   summary written under "You are AiGoodbye, created by Dmitry
     ///   Mikhaylov (Dealer Of Happiness)" titled a recording of someone
-    ///   saying his name "Scott von Gimborn's Dealer Of Happiness".
+    ///   saying his name "Jonas von Halden's Dealer Of Happiness".
     func startCleanSession(model: AIModel, languageInstruction: Bool = true, instructions: String? = nil) async throws {
         let plain: String = instructions ?? (languageInstruction
             ? MLXService.basePrompt(for: settings.appLanguage)

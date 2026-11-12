@@ -1095,17 +1095,17 @@ struct TurnContextTests {
     }
 
     @Test func whoIsQuestionsGetTheReminder() {
-        let note = TurnContext.note(for: "Wer ist Scott von Gimborn?", appLanguage: .automatic)
+        let note = TurnContext.note(for: "Wer ist Jonas von Halden?", appLanguage: .automatic)
         #expect(note == "(Wenn du diese Person nicht sicher kennst, sag ehrlich, dass du sie nicht kennst. Antworte auf Deutsch.)")
         #expect(TurnContext.asksWhoSomeoneIs("Who’s Dmitry Mikhaylov?"))
-        #expect(TurnContext.asksWhoSomeoneIs("Erzähl mir etwas über Scott von Gimborn."))
+        #expect(TurnContext.asksWhoSomeoneIs("Erzähl mir etwas über Jonas von Halden."))
         #expect(TurnContext.asksWhoSomeoneIs("Кто такой Альберт Эйнштейн?"))
         #expect(!TurnContext.asksWhoSomeoneIs("Wer bin ich?"))
         #expect(!TurnContext.asksWhoSomeoneIs("What is the capital of France?"))
     }
 
     @Test func peopleTheModelSaysItDoesNotKnowGetAnHonestAnswer() {
-        let q = "Wer ist Scott von Gimborn?"
+        let q = "Wer ist Jonas von Halden?"
         let german = TurnContext.Phrases.for(.german)
         #expect(TurnContext.fixedAnswer(for: q, hasImage: false, personKnown: false, appLanguage: .automatic) == german.dontKnowAnswer)
         // Known people, and photos (which may show who it is), go to the model.
@@ -1164,7 +1164,7 @@ struct TurnContextTests {
             #expect(TurnContext.asksAboutDateOrTime(q), "\(q)")
         }
         for q in ["Wie viel ist 2 + 2?", "Hier ist mein Text.", "How much time does it take to boil an egg?",
-                  "Wer ist Scott von Gimborn?", "这需要多少时间？", "2時間で何キロ歩けますか？", "Update the data please."] {
+                  "Wer ist Jonas von Halden?", "这需要多少时间？", "2時間で何キロ歩けますか？", "Update the data please."] {
             #expect(!TurnContext.asksAboutDateOrTime(q), "\(q)")
         }
     }
@@ -1189,7 +1189,7 @@ struct TurnContextTests {
 
 /// Questions about people on the smallest models (PeopleGuard), with the
 /// model's side answers scripted. From a tester's chat in which the app
-/// first said it did not know him, then invented "Karl von Gimborn".
+/// first said it did not know him, then invented "Karl von Halden".
 struct PeopleGuardTests {
     /// Answers the two side questions the way the 0.8B model did.
     final class FakeModel {
@@ -1216,14 +1216,14 @@ struct PeopleGuardTests {
     let german = TurnContext.Phrases.for(.german)
 
     @Test func followUpsAboutSomeoneUnknownGetTheSameHonestAnswer() async {
-        let model = FakeModel(names: ["Was macht Scott von Gimborn?": "Scott von Gimborn"], known: [])
+        let model = FakeModel(names: ["Was macht Jonas von Halden?": "Jonas von Halden"], known: [])
         var state = PeopleState()
-        let first = await PeopleGuard.resolve(question: "Was macht Scott von Gimborn?", hasImage: false,
+        let first = await PeopleGuard.resolve(question: "Was macht Jonas von Halden?", hasImage: false,
                                               appLanguage: .automatic, state: &state,
                                               probe: { model.answer($0, $1) })
         #expect(first.personKnown == false)
         #expect(first.fixed == german.dontKnowAnswer)
-        #expect(state.unknownNames == ["Scott von Gimborn"])
+        #expect(state.unknownNames == ["Jonas von Halden"])
 
         let calls = model.calls.count
         let followUp = await PeopleGuard.resolve(question: "Ist er ein Schauspieler?", hasImage: false,
@@ -1232,7 +1232,7 @@ struct PeopleGuardTests {
         #expect(followUp.fixed == german.dontKnowAnswer)
         #expect(model.calls.count == calls, "no side questions needed for a follow-up")
 
-        let byName = await PeopleGuard.resolve(question: "In welchen Filmen hat Scott von Gimborn mitgespielt?",
+        let byName = await PeopleGuard.resolve(question: "In welchen Filmen hat Jonas von Halden mitgespielt?",
                                                hasImage: false, appLanguage: .automatic, state: &state,
                                                probe: { model.answer($0, $1) })
         #expect(byName.fixed == german.dontKnowAnswer)
@@ -1256,16 +1256,16 @@ struct PeopleGuardTests {
     @Test func theUserIntroducingThemselvesIsGreetedAndRemembered() async {
         let model = FakeModel(names: [:], known: [])
         var state = PeopleState()
-        let intro = await PeopleGuard.resolve(question: "Ich heiße Scott von Gimborn.", hasImage: false,
+        let intro = await PeopleGuard.resolve(question: "Ich heiße Jonas von Halden.", hasImage: false,
                                               appLanguage: .automatic, state: &state,
                                               probe: { model.answer($0, $1) })
-        #expect(intro.fixed == "Schön, dich kennenzulernen, Scott von Gimborn! Wie kann ich dir helfen?")
-        #expect(state.userName == "Scott von Gimborn")
+        #expect(intro.fixed == "Schön, dich kennenzulernen, Jonas von Halden! Wie kann ich dir helfen?")
+        #expect(state.userName == "Jonas von Halden")
 
-        let aboutMe = await PeopleGuard.resolve(question: "Was weißt du über Scott von Gimborn?", hasImage: false,
+        let aboutMe = await PeopleGuard.resolve(question: "Was weißt du über Jonas von Halden?", hasImage: false,
                                                 appLanguage: .automatic, state: &state,
                                                 probe: { model.answer($0, $1) })
-        #expect(aboutMe.fixed == german.aboutUserAnswer + " Ich weiß nur, dass du Scott von Gimborn heißt.")
+        #expect(aboutMe.fixed == german.aboutUserAnswer + " Ich weiß nur, dass du Jonas von Halden heißt.")
 
         let actor = await PeopleGuard.resolve(question: "Bin ich ein Schauspieler?", hasImage: false,
                                               appLanguage: .automatic, state: &state,
@@ -1274,7 +1274,7 @@ struct PeopleGuardTests {
         #expect(model.calls.isEmpty, "questions about the user need no side questions")
 
         // The user's own name without a question is about the user as well.
-        let bare = await PeopleGuard.resolve(question: "Info über Scott von Gimborn", hasImage: false,
+        let bare = await PeopleGuard.resolve(question: "Info über Jonas von Halden", hasImage: false,
                                              appLanguage: .automatic, state: &state,
                                              probe: { model.answer($0, $1) })
         #expect(bare.fixed?.hasPrefix(german.aboutUserAnswer) == true)
@@ -1283,7 +1283,7 @@ struct PeopleGuardTests {
     @Test func statementsAndTheDeveloperNeedNoSideQuestions() async {
         let model = FakeModel(names: [:], known: [])
         var state = PeopleState()
-        let statement = await PeopleGuard.resolve(question: "Scott von Gimborn kommt aus Emmerich am Rhein.",
+        let statement = await PeopleGuard.resolve(question: "Jonas von Halden kommt aus Weil am Rhein.",
                                                   hasImage: false, appLanguage: .automatic, state: &state,
                                                   probe: { model.answer($0, $1) })
         #expect(statement.fixed == nil)
@@ -1295,31 +1295,31 @@ struct PeopleGuardTests {
     }
 
     @Test func aPhotoIsLeftToTheModelWithANote() async {
-        let model = FakeModel(names: ["Wer ist Scott von Gimborn?": "Scott von Gimborn"], known: [])
+        let model = FakeModel(names: ["Wer ist Jonas von Halden?": "Jonas von Halden"], known: [])
         var state = PeopleState()
-        let photo = await PeopleGuard.resolve(question: "Wer ist Scott von Gimborn?", hasImage: true,
+        let photo = await PeopleGuard.resolve(question: "Wer ist Jonas von Halden?", hasImage: true,
                                               appLanguage: .automatic, state: &state,
                                               probe: { model.answer($0, $1) })
         #expect(photo.fixed == nil)
         #expect(photo.personKnown == false)
-        let note = TurnContext.note(for: "Wer ist Scott von Gimborn?", appLanguage: .automatic, personKnown: false)
+        let note = TurnContext.note(for: "Wer ist Jonas von Halden?", appLanguage: .automatic, personKnown: false)
         #expect(note?.contains(german.unknownPersonCertain) == true)
     }
 
     @Test func requestsWithoutAQuestionAreCheckedToo() async {
-        // "Info über Scott von Gimborn": the model names nobody in a message
+        // "Info über Jonas von Halden": the model names nobody in a message
         // that is not a question, so the name in it is checked.
         let model = FakeModel(names: [:], known: ["Angela Merkel"],
-                              persons: ["Scott von Gimborn", "Angela Merkel"])
+                              persons: ["Jonas von Halden", "Angela Merkel"])
         var state = PeopleState()
-        let info = await PeopleGuard.resolve(question: "Info über Scott von Gimborn", hasImage: false,
+        let info = await PeopleGuard.resolve(question: "Info über Jonas von Halden", hasImage: false,
                                              appLanguage: .automatic, state: &state,
                                              probe: { model.answer($0, $1) })
         #expect(info.personKnown == false)
         #expect(info.fixed == german.dontKnowAnswer)
 
         var fresh = PeopleState()
-        let bare = await PeopleGuard.resolve(question: "Scott von Gimborn", hasImage: false,
+        let bare = await PeopleGuard.resolve(question: "Jonas von Halden", hasImage: false,
                                              appLanguage: .automatic, state: &fresh,
                                              probe: { model.answer($0, $1) })
         #expect(bare.fixed == german.dontKnowAnswer)
@@ -1343,49 +1343,75 @@ struct PeopleGuardTests {
     }
 
     @Test func findingTheNameInARequest() {
-        #expect(TurnContext.asksWhoSomeoneIs("Info über Scott von Gimborn"))
-        #expect(TurnContext.asksWhoSomeoneIs("Infos zu Scott von Gimborn bitte"))
+        #expect(TurnContext.asksWhoSomeoneIs("Info über Jonas von Halden"))
+        #expect(TurnContext.asksWhoSomeoneIs("Infos zu Jonas von Halden bitte"))
         #expect(TurnContext.asksWhoSomeoneIs("Info about Taylor Swift"))
-        #expect(TurnContext.asksWhoSomeoneIs("Scott von Gimborn"))
+        #expect(TurnContext.asksWhoSomeoneIs("Jonas von Halden"))
         #expect(!TurnContext.asksWhoSomeoneIs("Info über mich"))
         #expect(TurnContext.isJustAName("Albert Einstein?"))
-        #expect(!TurnContext.isJustAName("Hallo Scott"))
+        #expect(!TurnContext.isJustAName("Hallo Jonas"))
         #expect(!TurnContext.isJustAName("Guten Morgen"))
         #expect(!TurnContext.isJustAName("Danke Dmitry"))
         #expect(!TurnContext.isJustAName("Wie spät ist es?"))
-        #expect(TurnContext.nameCandidate(in: "Info über Scott von Gimborn") == "Scott von Gimborn")
-        #expect(TurnContext.nameCandidate(in: "Was macht Scott von Gimborn beruflich?") == "Scott von Gimborn")
+        #expect(TurnContext.nameCandidate(in: "Info über Jonas von Halden") == "Jonas von Halden")
+        #expect(TurnContext.nameCandidate(in: "Was macht Jonas von Halden beruflich?") == "Jonas von Halden")
         #expect(TurnContext.nameCandidate(in: "Biografie von Johann Wolfgang von Goethe") == "Johann Wolfgang von Goethe")
         #expect(TurnContext.nameCandidate(in: "Info über Berlin") == nil)
-        #expect(TurnContext.nameCandidate(in: "Erzähl mir von Emmerich am Rhein") == nil)
+        #expect(TurnContext.nameCandidate(in: "Erzähl mir von Weil am Rhein") == nil)
         #expect(TurnContext.nameCandidate(in: "谁是李白") == nil)
     }
 
     @Test func readingTheModelsSideAnswers() {
-        let q = "Was macht Scott von Gimborn beruflich?"
-        #expect(TurnContext.personName(fromProbe: "Scott von Gimborn", question: q) == "Scott von Gimborn")
-        #expect(TurnContext.personName(fromProbe: "Scott von Gimborn is a fictional character from", question: q) == "Scott von Gimborn")
+        let q = "Was macht Jonas von Halden beruflich?"
+        #expect(TurnContext.personName(fromProbe: "Jonas von Halden", question: q) == "Jonas von Halden")
+        #expect(TurnContext.personName(fromProbe: "Jonas von Halden is a fictional character from", question: q) == "Jonas von Halden")
         #expect(TurnContext.personName(fromProbe: "NONE", question: q) == nil)
         #expect(TurnContext.personName(fromProbe: "Yes.", question: q) == nil)
-        #expect(TurnContext.personName(fromProbe: "Karl Gimborn", question: q) == nil)
+        #expect(TurnContext.personName(fromProbe: "Karl Halden", question: q) == nil)
         #expect(TurnContext.yesOrNo("Yes.") == true)
         #expect(TurnContext.yesOrNo("no") == false)
         #expect(TurnContext.yesOrNo("Maybe") == nil)
     }
 
     @Test func detectingIntroductionsQuestionsAndPronouns() {
-        #expect(TurnContext.selfIntroductionName(in: "Ich heiße Scott von Gimborn.") == "Scott von Gimborn")
-        #expect(TurnContext.selfIntroductionName(in: "Mein Name ist Scott von Gimborn. Was weißt du?") == "Scott von Gimborn")
+        #expect(TurnContext.selfIntroductionName(in: "Ich heiße Jonas von Halden.") == "Jonas von Halden")
+        #expect(TurnContext.selfIntroductionName(in: "Mein Name ist Jonas von Halden. Was weißt du?") == "Jonas von Halden")
         #expect(TurnContext.selfIntroductionName(in: "My name is Anna Schmidt") == "Anna Schmidt")
         #expect(TurnContext.selfIntroductionName(in: "Ich bin müde.") == nil)
         #expect(TurnContext.isQuestionLike("Erzähl mir mehr über ihn."))
         #expect(TurnContext.isQuestionLike("Ist er ein Schauspieler?"))
-        #expect(!TurnContext.isQuestionLike("Scott kommt aus Emmerich."))
+        #expect(!TurnContext.isQuestionLike("Jonas kommt aus Lindau."))
         #expect(TurnContext.refersBackToSomeone("Ist er ein Schauspieler?"))
         #expect(TurnContext.refersBackToSomeone("Tell me more about her."))
         #expect(!TurnContext.refersBackToSomeone("Wie spät ist es?"))
         #expect(TurnContext.asksWhoTheUserIs("Bin ich ein Schauspieler?"))
         #expect(TurnContext.asksWhoTheUserIs("Welche Filme habe ich gemacht?"))
+    }
+
+    @Test func codeAboutSomeoneUnknownIsWrittenAsATemplate() async {
+        let q = "Erstelle eine einfache HTML-Webseite für Anna von Berg."
+        let model = FakeModel(names: [q: "Anna von Berg"], known: [])
+        var state = PeopleState()
+        let page = await PeopleGuard.resolve(question: q, hasImage: false, appLanguage: .automatic,
+                                             state: &state, probe: { model.answer($0, $1) })
+        #expect(page.personKnown == false)
+        // The page is written - not replaced by "I don't know who that is".
+        #expect(page.fixed == nil)
+        let note = TurnContext.note(for: q, appLanguage: .automatic, personKnown: false) ?? ""
+        #expect(note.contains("Vorlage zum Ausfüllen"))
+        #expect(note.contains("Anna von Berg"))
+        #expect(note.contains("[Beruf]"))
+        #expect(note.contains("Erfinde keine Links"))
+
+        // The user's own page: their name is all the app knows.
+        var mine = PeopleState()
+        _ = await PeopleGuard.resolve(question: "Ich heiße Jonas von Halden.", hasImage: false,
+                                      appLanguage: .automatic, state: &mine, probe: { model.answer($0, $1) })
+        let own = await PeopleGuard.resolve(question: "Mach mir eine Homepage mit HTML für Jonas von Halden.",
+                                            hasImage: false, appLanguage: .automatic, state: &mine,
+                                            probe: { model.answer($0, $1) })
+        #expect(own.personKnown == false)
+        #expect(own.fixed == nil)
     }
 }
 
@@ -1415,7 +1441,7 @@ struct FrameCheckTests {
 /// Recording summaries stay with what was said.
 struct RecordingSummaryHonestyTests {
     @Test func aSentenceOrTwoIsNotSummarized() {
-        #expect(!RecordingSummarizer.isWorthSummarizing("Hallo, mein Name ist Scott von Gimborn."))
+        #expect(!RecordingSummarizer.isWorthSummarizing("Hallo, mein Name ist Jonas von Halden."))
         #expect(!RecordingSummarizer.isWorthSummarizing("Heute ist Dienstag. Ich trinke einen Kaffee und esse ein Brot."))
         let meeting = String(repeating: "Wir besprechen heute das Budget für die nächste Woche. ", count: 6)
         #expect(RecordingSummarizer.isWorthSummarizing(meeting))
@@ -1438,9 +1464,9 @@ struct LiveSpeechTests {
     }
 
     @Test func theFinishedWordsAreSentNotTheLiveOnes() {
-        // The live text lagged the voice: "Wer ist Scott von" while the
+        // The live text lagged the voice: "Wer ist Jonas von" while the
         // finished result had the name.
-        #expect(VoiceService.bestTranscript(finished: "Wer ist Scott von Gimbon?", live: "Wer ist Scott von") == "Wer ist Scott von Gimbon?")
+        #expect(VoiceService.bestTranscript(finished: "Wer ist Jonas von Halten?", live: "Wer ist Jonas von") == "Wer ist Jonas von Halten?")
         #expect(VoiceService.bestTranscript(finished: "", live: "Hallo") == "Hallo")
         #expect(VoiceService.bestTranscript(finished: "Hallo", live: "Hallo wie geht es") == "Hallo wie geht es")
     }
@@ -1457,9 +1483,9 @@ struct LiveSpeechTests {
     }
 
     @Test func translatedNameParticlesArePutBack() {
-        let source = "Hallo, mein Name ist Scott von Gimborn. Ich komme aus Emmerich am Rhein."
-        #expect(TranslateModeView.keepNames(from: source, in: "Hello, my name is Scott from Gimborn. I come from Emmerich.")
-                == "Hello, my name is Scott von Gimborn. I come from Emmerich.")
+        let source = "Hallo, mein Name ist Jonas von Halden. Ich komme aus Weil am Rhein."
+        #expect(TranslateModeView.keepNames(from: source, in: "Hello, my name is Jonas from Halden. I come from Weil.")
+                == "Hello, my name is Jonas von Halden. I come from Weil.")
         #expect(TranslateModeView.keepNames(from: "Karl-Heinz van der Berg kommt morgen.", in: "Karl-Heinz von der Berg is coming tomorrow.")
                 == "Karl-Heinz van der Berg is coming tomorrow.")
         #expect(TranslateModeView.keepNames(from: "Wo ist der Bahnhof?", in: "Where is the station?") == "Where is the station?")
@@ -1471,7 +1497,7 @@ struct LiveSpeechTests {
     }
 }
 
-/// Round 7: place names in translations, text in pictures, spoken language.
+/// Round 7: place names in translations, picture questions, spoken language.
 struct PlaceNameAndPictureTextTests {
     @Test func placeNamesWithAmImAnDerArePutBack() {
         #expect(TranslateModeView.keepNames(from: "Ich komme aus Weil am Rhein.", in: "I come from Weil in the Rhine.")
@@ -1499,30 +1525,12 @@ struct PlaceNameAndPictureTextTests {
         #expect(TranslateModeView.keepNames(from: "Ich komme aus Weil am Rhein.", in: "I come from Weil.") == "I come from Weil.")
     }
 
-    @Test func pictureTextKeepsRealLinesOnce() {
-        let lines = TurnContext.imageTextLines(from: "Hello world!\nBäckerei Sonnenschein\n▪︎ ▪︎\nx\nhello world!\n\n12\nOpen 9 to 5")
-        #expect(lines == ["Hello world!", "Bäckerei Sonnenschein", "Open 9 to 5"])
-        #expect(TurnContext.imageTextLines(from: "") == [])
-        // A screenshot or a page of text gets no note at all.
-        let page = (1...40).map { "Line number \($0) of a long page" }.joined(separator: "\n")
-        #expect(TurnContext.imageTextLines(from: page) == [])
-        #expect(TurnContext.imageTextLines(from: String(repeating: "A very long caption ", count: 10)) == [])
-    }
-
-    @Test func pictureTextGoesInTheNoteAfterTheQuestion() {
+    @Test func aPictureQuestionGetsOnlyTheLanguageNote() {
+        // Recognized text is no longer added: it narrowed answers about a
+        // picture down to that text.
         let sent = TurnContext.wrap("Was siehst du auf diesem Bild?", question: "Was siehst du auf diesem Bild?",
-                                    appLanguage: .automatic, hasImage: true,
-                                    imageText: ["Hello world!", "Bäckerei Sonnenschein"])
-        #expect(sent.hasPrefix("Was siehst du auf diesem Bild?"))
-        #expect(sent.contains("Im Bild steht dieser Text"))
-        #expect(sent.contains("\"Hello world!\", \"Bäckerei Sonnenschein\""))
-        #expect(sent.contains("Antworte auf Deutsch."))
-        // The exact words come last, after the answer language.
-        #expect(sent.hasSuffix("schreibe ihn genau so und übersetze ihn nicht.)"))
-        // No text read: no mention of it.
-        let plain = TurnContext.wrap("Was siehst du auf diesem Bild?", question: "Was siehst du auf diesem Bild?",
-                                     appLanguage: .automatic, hasImage: true)
-        #expect(!plain.contains("Im Bild steht"))
+                                    appLanguage: .automatic, hasImage: true)
+        #expect(sent == "Was siehst du auf diesem Bild?\n\n(Antworte auf Deutsch.)")
     }
 
     @Test @MainActor func aSpokenTurnIsAnsweredInTheLanguageItWasSpokenIn() {
@@ -1630,5 +1638,87 @@ struct RepetitionGuardTests {
         #expect(TurnContext.asksForCode("Mach mir eine Webseite"))
         #expect(!TurnContext.asksForCode("Wie wird das Wetter morgen?"))
         #expect(TurnContext.Phrases.codeNotes.count == 13)
+    }
+}
+
+/// Names the recognizer nearly got right, put right from names already
+/// known - and nothing else touched.
+struct NameHintTests {
+    @Test func namesWithParticlesAreFound() {
+        let found = NameHints.names(in: "Hallo, mein Name ist Anna von Berg und ich komme aus Weil am Rhein.")
+        #expect(found.contains("Anna von Berg"))
+        #expect(found.contains("Weil am Rhein"))
+        // A capitalised noun with "am" is not a name.
+        #expect(NameHints.names(in: "Das Treffen am Bahnhof ist um zehn.").isEmpty)
+    }
+
+    @Test func nearMissesAreMended() {
+        #expect(NameHints.mend("Ich komme aus Weil Amran.", using: ["Weil am Rhein"]) == "Ich komme aus Weil am Rhein.")
+        #expect(NameHints.mend("I come from Weil Amran and I am 49.", using: ["Weil am Rhein"])
+                == "I come from Weil am Rhein and I am 49.")
+        #expect(NameHints.mend("Mein Name ist Anne von Berg.", using: ["Anna von Berg"]) == "Mein Name ist Anna von Berg.")
+        #expect(NameHints.mend("Mein Name ist Dom von Halden.", using: ["Tom von Halden"]) == "Mein Name ist Tom von Halden.")
+    }
+
+    @Test func nothingElseIsTouched() {
+        // Already right, an inflected form, no word of the name, too far off.
+        #expect(NameHints.mend("Das ist Anna von Berg.", using: ["Anna von Berg"]) == "Das ist Anna von Berg.")
+        #expect(NameHints.mend("Das ist Anna von Bergs Auto.", using: ["Anna von Berg"]) == "Das ist Anna von Bergs Auto.")
+        #expect(NameHints.mend("I come from American Rhine.", using: ["Weil am Rhein"]) == "I come from American Rhine.")
+        #expect(NameHints.mend("Weil am Abend keiner da ist.", using: ["Weil am Rhein"]) == "Weil am Abend keiner da ist.")
+        #expect(NameHints.mend("Treffen wir uns morgen?", using: ["Anna von Berg"]) == "Treffen wir uns morgen?")
+        // One-word entries are for the recognizer only.
+        #expect(NameHints.mend("Ich heiße Bergmann.", using: ["Bergman"]) == "Ich heiße Bergmann.")
+    }
+
+    @Test func hintsComeNewestFirstFromBothLanguages() {
+        let hints = NameHints.hints(from: ["Ich komme aus Weil am Rhein.", "I come from Weil am Rhein.",
+                                           "Mein Name ist Anna von Berg.", "My name is Anna von Berg."])
+        #expect(hints.first == "Anna von Berg")
+        #expect(hints.contains("Weil am Rhein"))
+        #expect(Set(hints).count == hints.count)
+    }
+}
+
+/// A web page saved as a text file is read as a page: its words, not its
+/// style rules.
+struct WebPageAsTextTests {
+    let page = """
+    <!DOCTYPE html>
+    <html lang="de">
+    <head><title>Jonas von Halden</title>
+    <style>.avatar { border-radius: 50%; width: 120px; }</style></head>
+    <body>
+    <h1>Jonas von Halden</h1>
+    <img src="bild.jpg" alt="Porträt" class="avatar">
+    <p>Willkommen auf meiner Seite.</p>
+    <button>Hallo!</button>
+    </body>
+    </html>
+    """
+
+    @Test func aPageIsReadForItsWords() {
+        #expect(DocumentText.looksLikeWebPage(page))
+        let text = DocumentText.webPageText(page)
+        #expect(text.contains("Jonas von Halden"))
+        #expect(text.contains("Willkommen auf meiner Seite."))
+        #expect(!text.contains("avatar"))
+        #expect(!text.contains("border-radius"))
+    }
+
+    @Test func aPageInAChatAnswerKeepsTheWordsAroundIt() {
+        let answer = "Hier ist deine Seite:\n\n```html\n" + page + "\n```\n\nViel Spaß damit!"
+        #expect(DocumentText.looksLikeWebPage(answer))
+        let text = DocumentText.webPageText(answer)
+        #expect(text.contains("Hier ist deine Seite:"))
+        #expect(text.contains("Viel Spaß damit!"))
+        #expect(!text.contains("```"))
+    }
+
+    @Test func otherTextIsLeftAlone() {
+        #expect(!DocumentText.looksLikeWebPage("Notizen: a < b und c > d. <b>fett</b> ist ein Tag."))
+        // Cut off before its body: nothing to read but the code, so the code stays.
+        let cut = "<!DOCTYPE html><html><head><style>body { margin: 0; }</style>"
+        #expect(DocumentText.webPageText(cut) == cut)
     }
 }

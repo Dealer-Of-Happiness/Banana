@@ -88,7 +88,8 @@ final class RecordingStore: ObservableObject {
     }
 
     private static let keepAudioKey = "recordings_keep_audio"
-    private static let vocabularyKey = "recordings_custom_vocabulary"
+    /// Also read by voice conversations and the translator (`NameHints`).
+    nonisolated static let vocabularyKey = "recordings_custom_vocabulary"
     private var loadFailed = false
 
     static let directory: URL = {

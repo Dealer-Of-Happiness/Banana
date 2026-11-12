@@ -34,7 +34,7 @@ struct VocabularyView: View {
                     .accessibilityLabel(Text("Add word"))
                 }
             } footer: {
-                Text("Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording, and never leaves this device.")
+                Text("Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording. Full names, such as a first and last name, are also put right in voice conversations and the translator. Nothing here leaves this device.")
             }
 
             if !store.customVocabulary.isEmpty {

@@ -31,8 +31,30 @@ nonisolated enum DocumentText {
         case "html", "htm", "xhtml":
             return plainText(fromHTML: try readEncoded(url))
         default:
-            return try readEncoded(url)
+            let text = try readEncoded(url)
+            return looksLikeWebPage(text) ? webPageText(text) : text
         }
+    }
+
+    /// A web page saved as a text file - the usual way to keep code from a
+    /// chat on a phone. Read as text, the summary was about the markup: the
+    /// opening of such a page is mostly style rules, and in tests the
+    /// smallest model summarised pages like that as "a stylised profile
+    /// picture" with an avatar - read into rules for rounded corners, not
+    /// anything the page showed. Read as a page, it summarised the words.
+    static func looksLikeWebPage(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return lower.contains("<!doctype html") || (lower.contains("<html") && lower.contains("<body"))
+    }
+
+    /// The words of a page saved as text, around and inside any Markdown
+    /// code fence it came in. When the page has no words at all - cut off
+    /// before its body - the text is left as it was rather than lost.
+    static func webPageText(_ text: String) -> String {
+        let words = plainText(fromHTML: text)
+            .replacingOccurrences(of: #"```[\w-]*"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty ? text : words
     }
 
     // MARK: - Plain text in any common encoding

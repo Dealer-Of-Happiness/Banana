@@ -1,0 +1,197 @@
+//
+//  NameHints.swift
+//  AIGoodbye
+//
+//  Names the speech recognizer is likely to mishear, put right from names
+//  the conversation already contains or the user has listed.
+//
+//  The recognizer knows ordinary words, not people or small towns. A tester
+//  had the first name of a "... von ..." name heard as an ordinary word
+//  (which the translator then translated), and a town "... am Rhein",
+//  repeated by the other person in English, heard as two made-up words -
+//  right after the translator had shown it in full. Apple's engine for
+//  this (SpeechTranscriber) does not take a word list - measured: the same
+//  audio gave the same words with and without one - so the words are
+//  mended afterwards instead.
+//
+
+import Foundation
+import NaturalLanguage
+
+enum NameHints {
+
+    /// The small words inside names of people and places: "Anna von Berg",
+    /// "Weil am Rhein", "Freiburg im Breisgau", "Rothenburg ob der Tauber".
+    nonisolated static let particles = [
+        "von der", "von dem", "van der", "van den", "ob der", "an der", "an dem", "auf der",
+        "vor der", "in der", "unter der", "de la",
+        "von", "van", "vom", "zu", "de", "da", "di", "du", "del", "della", "dos", "das",
+        "am", "im", "bei",
+    ]
+
+    /// Names with a particle in `text`, in order, each once.
+    ///
+    /// German capitalises every noun, so "Treffen am Bahnhof" has the shape
+    /// of "Weil am Rhein". Where the system's name tagger works for the
+    /// language, only stretches it calls a person's or a place's name
+    /// count; where it doesn't, none that follows an article ("das Treffen
+    /// am Bahnhof").
+    nonisolated static func names(in text: String) -> [String] {
+        let word = #"\p{Lu}[\p{L}'’\-]+"#
+        let particle = "(?:" + particles.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|") + ")"
+        guard let pattern = try? NSRegularExpression(
+            pattern: #"(?:\b(\p{L}+)\s+)?\b("# + word + #"\s+"# + particle + #"\s+"# + word + #")\b"#
+        ) else { return [] }
+        let matches = pattern.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        guard !matches.isEmpty else { return [] }
+        let named = nameRanges(in: text)
+        var found: [String] = []
+        for match in matches {
+            guard let range = Range(match.range(at: 2), in: text) else { continue }
+            if let named {
+                guard named.contains(where: { $0.overlaps(range) }) else { continue }
+            } else if let before = Range(match.range(at: 1), in: text),
+                      articles.contains(text[before].lowercased()) {
+                continue
+            }
+            let name = String(text[range])
+            if !found.contains(name) { found.append(name) }
+        }
+        return found
+    }
+
+    /// Words before a noun, not before a name.
+    nonisolated private static let articles: Set<String> = [
+        "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines",
+        "zum", "zur", "beim", "vom", "im", "am", "kein", "keine", "unser", "unsere", "mein", "meine",
+        "the", "a", "an", "our", "my", "this", "that",
+    ]
+
+    /// Where the language tagger sees names of people, places or
+    /// organisations; nil when it has no name model for the text's
+    /// language (the Simulator has none at all).
+    nonisolated private static func nameRanges(in text: String) -> [Range<String.Index>]? {
+        guard let language = NLLanguageRecognizer.dominantLanguage(for: text),
+              NLTagger.availableTagSchemes(for: .word, language: language).contains(.nameType) else {
+            return nil
+        }
+        let tagger = NLTagger(tagSchemes: [.nameType])
+        tagger.string = text
+        var ranges: [Range<String.Index>] = []
+        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType,
+                             options: [.omitWhitespace, .omitPunctuation, .joinNames]) { tag, range in
+            if let tag, [.personalName, .placeName, .organizationName].contains(tag) {
+                ranges.append(range)
+            }
+            return true
+        }
+        return ranges
+    }
+
+    /// `text` with near-misses of `hints` replaced by the hint.
+    ///
+    /// Careful on purpose, because a wrong "correction" is worse than none:
+    /// only names of two words or more are used; the stretch of text must
+    /// contain one of the name's longer words exactly, at the same end of
+    /// the name ("Gimborn" last, "Weil" first), so a name is never pulled
+    /// out of thin air; it must be within a few letters of the name; and
+    /// it must not just be the name with an ending added ("Anna von Bergs").
+    nonisolated static func mend(_ text: String, using hints: [String]) -> String {
+        var result = text
+        for hint in hints {
+            let hintWords = hint.split(whereSeparator: \.isWhitespace).map(String.init)
+            guard hintWords.count >= 2 else { continue }
+            let target = letters(hint)
+            guard target.count >= 8 else { continue }
+            if result.range(of: hint, options: .caseInsensitive) != nil { continue }
+            let firstAnchor = hintWords.first.flatMap { $0.count >= 4 ? $0.lowercased() : nil }
+            let lastAnchor = hintWords.last.flatMap { $0.count >= 4 ? $0.lowercased() : nil }
+            guard firstAnchor != nil || lastAnchor != nil else { continue }
+
+            let tokens = wordRanges(in: result)
+            var best: (range: Range<String.Index>, score: Double)?
+            for size in max(1, hintWords.count - 1)...(hintWords.count + 1) {
+                guard size <= tokens.count else { continue }
+                for start in 0...(tokens.count - size) {
+                    let window = Array(tokens[start..<(start + size)])
+                    let span = window.first!.lowerBound..<window.last!.upperBound
+                    let piece = String(result[span])
+                    // Not across a sentence or a clause.
+                    if piece.contains(where: { ".!?;:,".contains($0) }) { continue }
+                    let first = String(result[window.first!]).lowercased()
+                    let last = String(result[window.last!]).lowercased()
+                    guard (firstAnchor != nil && first == firstAnchor) || (lastAnchor != nil && last == lastAnchor) else { continue }
+                    let heard = letters(piece)
+                    // An inflected form of the name is the name, said right.
+                    if heard.starts(with: target) { continue }
+                    let distance = editDistance(heard, target)
+                    let score = 1 - Double(distance) / Double(max(heard.count, target.count))
+                    guard distance > 0, distance <= 4, score >= 0.7 else { continue }
+                    if best == nil || score > best!.score { best = (span, score) }
+                }
+            }
+            if let best { result.replaceSubrange(best.range, with: hint) }
+        }
+        return result
+    }
+
+    /// Hints from the conversation so far, newest first, at most `limit`:
+    /// the names in each original and each translation.
+    nonisolated static func hints(from texts: [String], limit: Int = 24) -> [String] {
+        var all: [String] = []
+        for text in texts.reversed() {
+            for name in names(in: text) where !all.contains(name) {
+                all.append(name)
+            }
+        }
+        return Array(all.prefix(limit))
+    }
+
+    /// The user's own word list (the recorder's vocabulary): names they
+    /// want recognized. Only entries of two words or more can mend a
+    /// transcript; all of them go to the recognizer as hints.
+    nonisolated static func savedVocabulary() -> [String] {
+        UserDefaults.standard.stringArray(forKey: RecordingStore.vocabularyKey) ?? []
+    }
+
+    // MARK: - Pieces
+
+    /// Lowercased letters only: "Weil am Rhein" -> "weilamrhein".
+    nonisolated private static func letters(_ text: String) -> [Character] {
+        text.lowercased().filter(\.isLetter).map { $0 }
+    }
+
+    nonisolated private static func wordRanges(in text: String) -> [Range<String.Index>] {
+        var ranges: [Range<String.Index>] = []
+        var start: String.Index?
+        var index = text.startIndex
+        while index < text.endIndex {
+            let c = text[index]
+            let inWord = c.isLetter || c == "'" || c == "’" || c == "-"
+            if inWord, start == nil { start = index }
+            if !inWord, let s = start {
+                ranges.append(s..<index)
+                start = nil
+            }
+            index = text.index(after: index)
+        }
+        if let s = start { ranges.append(s..<text.endIndex) }
+        return ranges
+    }
+
+    nonisolated private static func editDistance(_ a: [Character], _ b: [Character]) -> Int {
+        if a.isEmpty { return b.count }
+        if b.isEmpty { return a.count }
+        var previous = Array(0...b.count)
+        var current = [Int](repeating: 0, count: b.count + 1)
+        for i in 1...a.count {
+            current[0] = i
+            for j in 1...b.count {
+                current[j] = min(previous[j] + 1, current[j - 1] + 1,
+                                 previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1))
+            }
+            swap(&previous, &current)
+        }
+        return previous[b.count]
+    }
+}

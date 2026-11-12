@@ -2,9 +2,10 @@
 //  VoiceModeView.swift
 //  AIGoodbye
 //
-//  Hands-free voice conversation, fully offline: speak, the AI answers out
-//  loud, and listening resumes automatically. Turns are saved into the
-//  current chat like typed messages.
+//  Voice conversation, fully offline: speak, the AI answers out loud, and
+//  the screen waits for the next tap - or, with Keep listening on, listens
+//  again by itself. Turns are saved into the current chat like typed
+//  messages.
 //
 //  The conversation runs as an explicit turn state machine so the
 //  microphone is never live while the app is speaking (which would make it
@@ -25,6 +26,15 @@ struct VoiceModeView: View {
     /// appeared intrusive, and a first tap on the circle - meant as "stop"
     /// - sent whatever stray word had been heard as a question.
     var listensOnOpen = false
+    /// Keep listening, as last chosen. Off by default: after an answer the
+    /// screen goes back to Tap to talk and waits. A tester found the
+    /// microphone reopening on its own after every answer intrusive - it
+    /// heard the room, and there was no moment to think before the next
+    /// question. Hands-free is one tap away for those who want it.
+    @AppStorage("voice.keepListening") private var keepListeningChoice = false
+    /// Keep listening for this conversation: the stored choice, or on when
+    /// the conversation was asked for hands-free from outside the app.
+    @State private var keepsListening = false
     @StateObject private var voice = VoiceService()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -73,6 +83,9 @@ struct VoiceModeView: View {
                 .ignoresSafeArea()
 
                 layout
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        layoutHeight = height
+                    }
             }
             .navigationTitle("Voice Conversation")
             .navigationSubtitle("100% on your device")
@@ -87,6 +100,22 @@ struct VoiceModeView: View {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Close voice mode"))
+                }
+                // Hands-free on or off, where it applies. A toolbar toggle
+                // rather than a row on the screen: on a small phone with
+                // large text every point of height goes to the transcript.
+                ToolbarItem(placement: .primaryAction) {
+                    Toggle(isOn: Binding(
+                        get: { keepsListening },
+                        set: { on in
+                            keepsListening = on
+                            keepListeningChoice = on
+                        }
+                    )) {
+                        Label("Keep listening", systemImage: "repeat")
+                    }
+                    .toggleStyle(.button)
+                    .accessibilityHint(Text("Listens again after each answer, without a tap"))
                 }
             }
         }
@@ -242,22 +271,46 @@ struct VoiceModeView: View {
             }
             .padding()
         } else {
-            VStack(spacing: 24) {
-                Spacer()
+            VStack(spacing: isCramped ? 12 : 24) {
+                Spacer(minLength: 0)
                 statusIndicator
                 statusText
-                Spacer()
+                Spacer(minLength: 0)
                 transcriptArea
+                    // Height goes to the words first, then to the empty
+                    // space around the circle. On an iPhone SE with larger
+                    // text the transcript used to get what the two spacers
+                    // left over: two or three lines.
+                    .layoutPriority(1)
                 controls
             }
             .padding()
         }
     }
 
+    /// The height the screen's parts share, measured.
+    @State private var layoutHeight: CGFloat = 0
+
+    /// Little height for what has to fit: a small phone (an iPhone SE, more
+    /// so with Display Zoom) or text set larger than the default.
+    private var isCramped: Bool {
+        (layoutHeight > 0 && layoutHeight < 640) || dynamicTypeSize > .large
+    }
+
     /// The indicator shrinks with the window; a fixed 190 pt circle is a
-    /// third of a landscape phone's height.
+    /// third of a landscape phone's height, and on a small upright phone
+    /// with large text it took the room the transcript needed.
     private var indicatorSize: CGFloat {
-        verticalSizeClass == .compact ? 120 : 190
+        if verticalSizeClass == .compact { return 120 }
+        guard isCramped, layoutHeight > 0 else { return 190 }
+        return min(190, max(96, layoutHeight * 0.2))
+    }
+
+    /// How tall the transcript may grow upright: as tall as the screen
+    /// allows when room is short, otherwise a comfortable box under the
+    /// indicator.
+    private var transcriptMaxHeight: CGFloat {
+        verticalSizeClass == .compact || isCramped ? .infinity : 220
     }
 
     private var statusIndicator: some View {
@@ -386,6 +439,11 @@ struct VoiceModeView: View {
         // had to wrap.
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal)
+        // At the largest accessibility sizes the status line alone took
+        // three lines of a small screen and left the transcript - what
+        // there is to read - three more. It stays large; the circle's
+        // VoiceOver value says the same at any size.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var modelLoadingMessage: String {
@@ -419,7 +477,7 @@ struct VoiceModeView: View {
             }
             .padding(.horizontal, 4)
         }
-        .frame(maxHeight: verticalSizeClass == .compact ? .infinity : 220)
+        .frame(maxHeight: transcriptMaxHeight)
         .defaultScrollAnchor(.bottom)
     }
 
@@ -464,11 +522,15 @@ struct VoiceModeView: View {
     // MARK: - Flow
 
     private func start() {
+        keepsListening = keepListeningChoice || listensOnOpen
         voice.playsListeningSounds = appState.settings.listeningSounds
         voice.speechRate = Float(appState.settings.speechRate)
-        voice.onFinalTranscript = { text in
+        voice.onFinalTranscript = { heard in
             Task { @MainActor in
                 guard isActive else { return }
+                // A name the recognizer got nearly right, put right from the
+                // user's word list and the names already in this chat.
+                let text = NameHints.mend(heard, using: nameHints)
                 spokenOffset = 0
                 lastStreamed = ""
                 answerBaseline = viewModel.messages.count
@@ -487,7 +549,7 @@ struct VoiceModeView: View {
             Task { @MainActor in
                 guard isActive, inForeground, !viewModel.isGenerating else { return }
                 if turn == .speaking {
-                    beginListening()
+                    handTurnBack()
                 } else if turn == .thinking {
                     // Only the model-loading notice was playing, and the turn
                     // ended without an answer to speak (`finishAssistantTurn`
@@ -610,8 +672,16 @@ struct VoiceModeView: View {
         // Asynchronous: the engine may need a moment (or, once per
         // language, a model download). The outcome arrives through
         // `voice.listeningState`, handled in `listeningStateChanged`.
+        voice.recognitionHints = nameHints
         voice.startListening(language: appState.settings.appLanguage)
         turn = .listening
+    }
+
+    /// The user's word list, then names from the chat's recent messages.
+    private var nameHints: [String] {
+        let saved = NameHints.savedVocabulary()
+        let said = NameHints.hints(from: viewModel.messages.suffix(12).map { String($0.content.prefix(2000)) })
+        return saved + said.filter { !saved.contains($0) }
     }
 
     /// The user interrupts the answer to talk. The generation is cancelled
@@ -709,7 +779,17 @@ struct VoiceModeView: View {
         if !remainder.isEmpty, voice.speak(remainder) {
             turn = .speaking
         } else if !voice.isSpeaking {
+            handTurnBack()
+        }
+    }
+
+    /// The answer is over: listen again by itself with Keep listening on,
+    /// otherwise wait on Tap to talk.
+    private func handTurnBack() {
+        if keepsListening {
             beginListening()
+        } else {
+            turn = .idle
         }
     }
 }

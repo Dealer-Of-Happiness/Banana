@@ -26,7 +26,7 @@ enum RecordingSummarizer {
     /// Below this many words there is nothing to summarize: the transcript
     /// says it all, and a small model asked for "two or three sentences, key
     /// points and action items" about one sentence pads them out with
-    /// invention. "Hallo, mein Name ist Scott von Gimborn." came back as a
+    /// invention. "Hallo, mein Name ist Jonas von Halden." came back as a
     /// talk about personal history and memory; "Heute ist Dienstag. Ich
     /// trinke einen Kaffee und esse ein Brot." gained tasks to drink coffee
     /// and eat bread. Such recordings keep a title from their own words and

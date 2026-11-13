@@ -10,6 +10,7 @@ import Foundation
 import UIKit
 import SwiftUI
 import Speech
+import MLXLMCommon
 @testable import AIGoodbye
 
 struct HistoryTrimmingTests {
@@ -1658,6 +1659,12 @@ struct NameHintTests {
                 == "I come from Weil am Rhein and I am 49.")
         #expect(NameHints.mend("Mein Name ist Anne von Berg.", using: ["Anna von Berg"]) == "Mein Name ist Anna von Berg.")
         #expect(NameHints.mend("Mein Name ist Dom von Halden.", using: ["Tom von Halden"]) == "Mein Name ist Tom von Halden.")
+        // The name's own word heard with a letter missing, the rest run together.
+        #expect(NameHints.mend("I come from Rotenburg Obertauber.", using: ["Rothenburg ob der Tauber"])
+                == "I come from Rothenburg ob der Tauber.")
+        #expect(NameHints.mend("Ich komme aus Wail Amrain.", using: ["Weil am Rhein"]) == "Ich komme aus Wail Amrain.",
+                "a short word one letter off is not enough to go on")
+        #expect(NameHints.mend("Mein Name ist Jonas von Haldn.", using: ["Jonas von Halden"]) == "Mein Name ist Jonas von Halden.")
     }
 
     @Test func nothingElseIsTouched() {
@@ -1720,5 +1727,78 @@ struct WebPageAsTextTests {
         // Cut off before its body: nothing to read but the code, so the code stays.
         let cut = "<!DOCTYPE html><html><head><style>body { margin: 0; }</style>"
         #expect(DocumentText.webPageText(cut) == cut)
+    }
+}
+
+/// Chinese, Japanese and Korean characters kept out of answers in other
+/// languages - and only there.
+struct ScriptGuardTests {
+    struct FakeTokenizer: Tokenizer {
+        let vocabulary: [String]
+        func encode(text: String, addSpecialTokens: Bool) -> [Int] { [] }
+        func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { "" }
+        func convertTokenToId(_ token: String) -> Int? { vocabulary.firstIndex(of: token) }
+        func convertIdToToken(_ id: Int) -> String? { vocabulary.indices.contains(id) ? vocabulary[id] : nil }
+        var bosToken: String? { nil }
+        var eosToken: String? { nil }
+        var unknownToken: String? { nil }
+        func applyChatTemplate(messages: [[String: any Sendable]], tools: [[String: any Sendable]]?,
+                               additionalContext: [String: any Sendable]?) throws -> [Int] { [] }
+    }
+
+    @Test func onlyWhereTheAnswerHasNoUseForThem() {
+        #expect(ScriptGuard.blocksCJK(replyLanguage: .german, prompt: "Wie wird das Wetter heute?", hasImage: false))
+        #expect(ScriptGuard.blocksCJK(replyLanguage: .english, prompt: "What is the capital of China?", hasImage: false))
+        #expect(!ScriptGuard.blocksCJK(replyLanguage: .german, prompt: "Wie schreibt man Hallo auf Chinesisch?", hasImage: false))
+        #expect(!ScriptGuard.blocksCJK(replyLanguage: .german, prompt: "Was heißt 你好?", hasImage: false))
+        #expect(!ScriptGuard.blocksCJK(replyLanguage: .japanese, prompt: "Wie wird das Wetter heute?", hasImage: false))
+        #expect(!ScriptGuard.blocksCJK(replyLanguage: .german, prompt: "Was steht auf dem Schild?", hasImage: true),
+                "a sign in Chinese must stay readable")
+        #expect(!ScriptGuard.blocksCJK(replyLanguage: nil, prompt: "Hello", hasImage: false))
+    }
+
+    @Test func tokensThatWriteOrBeginACharacterAreFound() {
+        // Byte-level spelling: "æĻ´" is 晴 (E6 99 B4), "æĻ" its first two bytes,
+        // "Ã¤" is ä (C3 A4), "âĢľ" is “ (E2 80 9C).
+        let tokenizer = FakeTokenizer(vocabulary: ["Ġthe", "Ġsonnig", "æĻ´", "æĻ", "Ã¤", "âĢľ", "<|im_end|>", "晴朗"])
+        #expect(ScriptGuard.cjkTokenIds(in: tokenizer, upTo: 20) == [2, 3, 7])
+        // A vocabulary of plain characters (SentencePiece): "æ" is just æ.
+        let plain = FakeTokenizer(vocabulary: ["▁the", "æ", "<0xE6>", "<0xC3>", "天気"])
+        #expect(ScriptGuard.cjkTokenIds(in: plain, upTo: 20) == [2, 4])
+    }
+
+    @Test func theMaskTakesTheTokensOut() {
+        // The numbers only: MLX itself does not run in the Simulator.
+        let mask = CJKTokenMask.values(ids: [1, 3, 9], size: 5)
+        #expect(mask.count == 5)
+        #expect(mask[0] == 0 && mask[2] == 0 && mask[4] == 0)
+        #expect(mask[1] == -Float.infinity && mask[3] == -Float.infinity)
+    }
+}
+
+/// Weather now, the year in code, a name after a lost first word.
+struct LiveWeatherAndYearTests {
+    @Test func weatherNowGetsTheHonestNoteAndNoDate() {
+        let note = TurnContext.note(for: "Wie wird das Wetter heute?", appLanguage: .automatic) ?? ""
+        #expect(note.contains("keine Wetterdaten"))
+        #expect(!note.contains("Es ist jetzt"), "no date for the model to dress a made-up forecast in")
+        #expect(TurnContext.asksAboutLiveWeather("What's the weather like tomorrow?"))
+        #expect(TurnContext.asksAboutLiveWeather("Regnet es morgen?"))
+        #expect(!TurnContext.asksAboutLiveWeather("Was soll ich anziehen, wenn es sonnig ist?"))
+        #expect(!TurnContext.asksAboutLiveWeather("Welches Wetter mögen Pinguine?"))
+    }
+
+    @Test func codeGetsTheCurrentYear() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 13, hour: 10))!
+        let note = TurnContext.note(for: "Erstelle eine Webseite für mein Café.", appLanguage: .automatic,
+                                    now: now, timeZone: calendar.timeZone) ?? ""
+        #expect(note.contains("nimm 2026"))
+    }
+
+    @Test func aNameAfterALostFirstWordIsStillAboutSomeone() {
+        #expect(TurnContext.asksWhoSomeoneIs("über Jonas von Halden"))
+        #expect(!TurnContext.asksWhoSomeoneIs("über Nacht"))
     }
 }

@@ -93,7 +93,7 @@ enum NameHints {
     /// Careful on purpose, because a wrong "correction" is worse than none:
     /// only names of two words or more are used; the stretch of text must
     /// contain one of the name's longer words exactly, at the same end of
-    /// the name ("Gimborn" last, "Weil" first), so a name is never pulled
+    /// the name ("Halden" last, "Weil" first), so a name is never pulled
     /// out of thin air; it must be within a few letters of the name; and
     /// it must not just be the name with an ending added ("Anna von Bergs").
     nonisolated static func mend(_ text: String, using hints: [String]) -> String {
@@ -110,7 +110,9 @@ enum NameHints {
 
             let tokens = wordRanges(in: result)
             var best: (range: Range<String.Index>, score: Double)?
-            for size in max(1, hintWords.count - 1)...(hintWords.count + 1) {
+            // Up to two words fewer: the recognizer runs a name's small
+            // words into their neighbours ("Amrain" for "am Rhein").
+            for size in max(1, hintWords.count - 2)...(hintWords.count + 1) {
                 guard size <= tokens.count else { continue }
                 for start in 0...(tokens.count - size) {
                     let window = Array(tokens[start..<(start + size)])
@@ -120,7 +122,7 @@ enum NameHints {
                     if piece.contains(where: { ".!?;:,".contains($0) }) { continue }
                     let first = String(result[window.first!]).lowercased()
                     let last = String(result[window.last!]).lowercased()
-                    guard (firstAnchor != nil && first == firstAnchor) || (lastAnchor != nil && last == lastAnchor) else { continue }
+                    guard anchors(first, firstAnchor) || anchors(last, lastAnchor) else { continue }
                     let heard = letters(piece)
                     // An inflected form of the name is the name, said right.
                     if heard.starts(with: target) { continue }
@@ -155,6 +157,19 @@ enum NameHints {
     }
 
     // MARK: - Pieces
+
+    /// Whether a word heard at one end of a stretch is the name's word at
+    /// that end: the same word, or - for a longer word - the same but for
+    /// one letter, with the same first letter. A tester's town, spelled
+    /// with a double consonant, came back from the recognizer with a single
+    /// one and the rest of the name run together ("Rotenburg obder" for
+    /// "Rothenburg ob der Tauber" is the same kind of slip).
+    nonisolated private static func anchors(_ heard: String, _ anchor: String?) -> Bool {
+        guard let anchor else { return false }
+        if heard == anchor { return true }
+        guard anchor.count >= 5, heard.first == anchor.first else { return false }
+        return editDistance(Array(heard), Array(anchor)) <= 1
+    }
 
     /// Lowercased letters only: "Weil am Rhein" -> "weilamrhein".
     nonisolated private static func letters(_ text: String) -> [Character] {

@@ -91,6 +91,18 @@ final class Transcriber {
     /// two-hour meeting used to be one unbroken 100 KB paragraph. Off for a
     /// single spoken turn, which is a prompt, not a document.
     var breaksParagraphsOnPauses = false
+
+    /// Silence handed to SpeechAnalyzer ahead of the microphone, for a
+    /// spoken turn. Speech that begins in the very first moment of the
+    /// audio loses its first word: measured with the same real-time feed
+    /// the app uses, "Info über ..." starting at the first sample came back
+    /// as "In über ..." (and the name after it cut short), and correctly
+    /// with 100 ms or more of silence in front. Over 30 short requests read
+    /// by two voices, the first word came through 24 times without it and
+    /// 27 times with 300 ms. Someone who taps and talks at once starts
+    /// exactly there. Not for the recorder, whose word timings must match
+    /// its audio file.
+    var leadInSilence: TimeInterval = 0
     /// A silence longer than this between two finished results is a new
     /// paragraph.
     private let paragraphPause: TimeInterval = 2.0
@@ -290,11 +302,17 @@ final class Transcriber {
         // unbounded buffer would then grow by roughly 230 MB an hour next to
         // a multi-gigabyte model, and the app would be killed. Dropping the
         // oldest audio instead costs nothing, because by then nothing is
-        // reading it.
+        // reading it. Room for ten seconds or more, though: at 96 buffers a
+        // tap delivering 1024 frames at 48 kHz held two seconds, and a
+        // speech model still loading when someone starts talking would have
+        // dropped their first words. A few megabytes at most.
         let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream(
-            bufferingPolicy: .bufferingNewest(96)
+            bufferingPolicy: .bufferingNewest(512)
         )
         let epoch = feed.open(continuation: continuation, format: analyzerFormat)
+        // Queued before any microphone audio: the tap is installed only
+        // after `start` returns.
+        if leadInSilence > 0 { feed.appendSilence(seconds: leadInSilence) }
         try await analyzer.start(inputSequence: stream)
         // A `cancel()` or a newer `start()` during that await wins. Only
         // this session's own stream is closed - a newer session may already
@@ -543,6 +561,22 @@ private nonisolated final class AnalyzerFeed: @unchecked Sendable {
         guard continuation != nil else { return }
         guard let converted = convertLocked(buffer) else { return }
         continuation?.yield(AnalyzerInput(buffer: converted))
+    }
+
+    /// Silence in the analyzer's own format, straight into the stream.
+    func appendSilence(seconds: TimeInterval) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let continuation, let target else { return }
+        let frames = AVAudioFrameCount(target.sampleRate * seconds)
+        guard frames > 0, let silence = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: frames) else { return }
+        silence.frameLength = frames
+        // A new buffer's memory is not guaranteed to be zero.
+        let bytes = Int(frames) * Int(target.streamDescription.pointee.mBytesPerFrame)
+        for buffer in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
+            if let data = buffer.mData { memset(data, 0, min(bytes, Int(buffer.mDataByteSize))) }
+        }
+        continuation.yield(AnalyzerInput(buffer: silence))
     }
 
     /// The analyzer wants its own format; the tap gives us the hardware's.

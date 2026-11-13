@@ -526,6 +526,7 @@ final class MLXService: ObservableObject {
         }
 
         loadedModelId = model.id
+        prepareCJKMask(for: model.id)
         // The container loaded successfully, so the files on disk are known
         // good: record completeness so a future partial state is detectable.
         ModelManager.shared.markDownloadComplete(model)
@@ -756,6 +757,8 @@ final class MLXService: ObservableObject {
         sessionModelId = nil
         modelContainer = nil
         loadedModelId = nil
+        cjkMask = nil
+        cjkMaskModelId = nil
     }
 
     /// Drop only the chat session; the loaded model stays in memory.
@@ -946,14 +949,46 @@ final class MLXService: ObservableObject {
 
     // MARK: - Generation
 
+    /// The loaded model's Chinese, Japanese and Korean tokens (see
+    /// `ScriptGuard`), worked out from its vocabulary once per load, off the
+    /// main actor. Until it is ready, answers are simply not filtered.
+    private var cjkMask: CJKTokenMask?
+    private var cjkMaskModelId: String?
+
+    private func prepareCJKMask(for modelId: String) {
+        guard cjkMaskModelId != modelId, let container = modelContainer else { return }
+        cjkMask = nil
+        cjkMaskModelId = modelId
+        Task.detached(priority: .utility) { [weak self] in
+            let tokenizer = await container.tokenizer
+            let mask = CJKTokenMask(ids: ScriptGuard.cjkTokenIds(in: tokenizer))
+            await self?.installCJKMask(mask, for: modelId)
+        }
+    }
+
+    private func installCJKMask(_ mask: CJKTokenMask, for modelId: String) {
+        guard cjkMaskModelId == modelId else { return }
+        cjkMask = mask
+    }
+
     /// Stream a response. Yields the FULL response text so far with each event
     /// (snapshot semantics). Ending iteration early cancels generation.
     /// Only the newest snapshot is buffered; older ones are superseded anyway.
-    func respondStream(prompt: String, image: UIImage?) -> AsyncThrowingStream<String, Error> {
+    ///
+    /// - Parameter blocksCJK: keep Chinese, Japanese and Korean characters
+    ///   out of this answer (see `ScriptGuard.blocksCJK`).
+    func respondStream(prompt: String, image: UIImage?, blocksCJK: Bool = false) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             guard let session = self.session else {
                 continuation.finish(throwing: MLXError.modelNotLoaded)
                 return
+            }
+            // Per answer: the session lives across turns, and a turn that
+            // asks about Japanese must not inherit the last one's filter.
+            if blocksCJK, let mask = self.cjkMask, self.cjkMaskModelId == self.loadedModelId {
+                session.components = GenerationComponents(logitProcessorFactory: { CJKBlockingProcessor(tokens: mask) })
+            } else {
+                session.components = GenerationComponents()
             }
 
             // Orientation must be applied here: `cgImage` alone is the raw

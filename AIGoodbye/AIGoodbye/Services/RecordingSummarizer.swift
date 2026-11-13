@@ -232,7 +232,7 @@ enum RecordingSummarizer {
 
                 \(piece)
                 """
-                let note = try await answer(prompt, model: model, engine: engine, instructions: system)
+                let note = try await answer(prompt, model: model, engine: engine, instructions: system, language: language)
                 // An empty answer would silently delete this part of the
                 // meeting from the summary; keep the raw text instead.
                 notes.append(note.isEmpty ? piece : note)
@@ -257,7 +257,7 @@ enum RecordingSummarizer {
 
                 \(joined)
                 """
-                let combined = try await answer(prompt, model: model, engine: engine, instructions: system)
+                let combined = try await answer(prompt, model: model, engine: engine, instructions: system, language: language)
                 folded.append(combined.isEmpty ? joined : combined)
             }
             notes = folded
@@ -303,7 +303,7 @@ enum RecordingSummarizer {
         \(single ? "Transcript:" : "Notes:")
         \(combined)
         """
-        let summary = try await answer(finalPrompt, model: model, engine: engine, instructions: system)
+        let summary = try await answer(finalPrompt, model: model, engine: engine, instructions: system, language: language)
 
         try Task.checkCancellation()
         progress(0.95, L10n.text("Naming the recording"))
@@ -319,7 +319,7 @@ enum RecordingSummarizer {
 
         \(titleSource)
         """
-        if let generated = try? await answer(titlePrompt, model: model, engine: engine, instructions: system) {
+        if let generated = try? await answer(titlePrompt, model: model, engine: engine, instructions: system, language: language) {
             let cleaned = cleanTitle(generated)
             if !cleaned.isEmpty { title = cleaned }
         }
@@ -369,10 +369,14 @@ enum RecordingSummarizer {
 
     /// One question, one clean session, the whole answer as a string.
     @MainActor
-    private static func answer(_ prompt: String, model: AIModel, engine: ChatEngine, instructions: String) async throws -> String {
+    private static func answer(_ prompt: String, model: AIModel, engine: ChatEngine, instructions: String,
+                               language: AppLanguage?) async throws -> String {
         try await engine.startCleanSession(model: model, instructions: instructions)
         var final = ""
-        for try await snapshot in engine.respondStream(model: model, prompt: prompt, image: nil) {
+        // A German meeting is summed up without Chinese characters in it
+        // (see `ScriptGuard`).
+        let blocksCJK = ScriptGuard.blocksCJK(replyLanguage: language, prompt: prompt, hasImage: false)
+        for try await snapshot in engine.respondStream(model: model, prompt: prompt, image: nil, blocksCJK: blocksCJK) {
             final = snapshot
         }
         return final.trimmingCharacters(in: .whitespacesAndNewlines)

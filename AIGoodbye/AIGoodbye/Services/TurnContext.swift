@@ -76,7 +76,12 @@ nonisolated enum TurnContext {
         let language = replyLanguage(for: question, appLanguage: appLanguage)
         let phrases = Phrases.for(language ?? .english)
         var parts: [String] = []
-        if asksAboutDateOrTime(question) {
+        let weather = asksAboutLiveWeather(question)
+        if weather {
+            // Not the date as well: given "today is Friday, 13 November",
+            // the model put it at the top of a forecast it made up.
+            parts.append(phrases.weatherNote)
+        } else if asksAboutDateOrTime(question) {
             parts.append(phrases.now(dateLine(now: now, timeZone: timeZone, language: language)))
         }
         if let introducedName {
@@ -95,7 +100,9 @@ nonisolated enum TurnContext {
             parts.append(phrases.unknownPerson)
         }
         if code {
-            parts.append(phrases.codeNote)
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            parts.append(phrases.codeNote(year: calendar.component(.year, from: now)))
         }
         if language != nil {
             parts.append(phrases.answerIn)
@@ -271,6 +278,30 @@ nonisolated enum TurnContext {
         matches(text, datePatterns)
     }
 
+    /// Whether the message asks what the weather is or will be - today,
+    /// tomorrow, this weekend, right now - rather than about weather in
+    /// general ("What should I wear when it is sunny?").
+    static func asksAboutLiveWeather(_ text: String) -> Bool {
+        matches(text, weatherPatterns)
+    }
+
+    private static let weatherPatterns: [String] = [
+        #"\bwetter\b.*\b(heute|morgen|jetzt|gerade|wochenende|nächste[nrs]? woche|übermorgen)\b"#,
+        #"\b(heute|morgen|jetzt|übermorgen|wochenende)\b.*\bwetter\b"#,
+        #"\bwie (wird|ist) das wetter\b"#, #"\bwettervorhersage\b"#, #"\bregnet es\b"#,
+        #"\bwird es (heute |morgen )?(regnen|schneien|gewittern|warm|kalt|sonnig)\b"#,
+        #"\bwie (warm|kalt) (ist|wird) es\b"#,
+        #"\bweather\b.*\b(today|tomorrow|now|tonight|this week(end)?|next week(end)?)\b"#,
+        #"\b(what|how)['’]?s the weather\b"#, #"\b(what|how) is the weather\b"#, #"\bweather forecast\b"#,
+        #"\bwill it (rain|snow)\b"#, #"\bis it (raining|going to rain|going to snow)\b"#,
+        #"\bmétéo\b"#, #"\bquel temps (fait-il|fera-t-il|va-t-il faire)\b"#, #"\bva-t-il pleuvoir\b"#,
+        #"\bqué tiempo (hace|hará|va a hacer)\b"#, #"\bel tiempo (hoy|mañana|para)\b"#, #"\bva a llover\b"#, #"\bpronóstico del tiempo\b"#,
+        #"\bche tempo fa\b"#, #"\bche tempo farà\b"#, #"\bmeteo\b"#, #"\bpioverà\b"#, #"\btempo (oggi|domani)\b"#,
+        #"\bprevisão do tempo\b"#, #"\bcomo (está|vai estar|estará) o tempo\b"#, #"\bvai chover\b"#, #"\bque tempo (faz|vai fazer)\b"#,
+        #"погод[аеуы]"#, #"будет (ли )?дожд"#, #"чи буде дощ"#, #"καιρ[όο]ς"#, #"θα βρέξει"#,
+        "天気", "天候", "雨が降", "날씨", "비가 올", "天气", "天氣", "会下雨", "會下雨",
+    ]
+
     /// Whether the message asks who someone is ("Wer ist ...?", "Tell me
     /// about ..."). The smallest model invented a career, films and a
     /// birthday for a private person; a reminder right at the question
@@ -286,7 +317,12 @@ nonisolated enum TurnContext {
     /// and thanks with a name in them are not ("Hallo Jonas").
     static func isJustAName(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "?!.…？！。")))
-        let tokens = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        var tokens = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        // "Info über ..." with the first word lost to the microphone
+        // arrives as "über ...": still nothing but a name.
+        if let first = tokens.first, leadingAboutWords.contains(first.lowercased()) {
+            tokens.removeFirst()
+        }
         guard (2...5).contains(tokens.count) else { return false }
         var capitalized = 0
         for token in tokens {
@@ -299,6 +335,11 @@ nonisolated enum TurnContext {
         }
         return capitalized >= 2
     }
+
+    /// "About" opening a message, in the app's languages that capitalize names.
+    private static let leadingAboutWords: Set<String> = [
+        "über", "about", "sur", "sobre", "su", "о", "об", "про", "για",
+    ]
 
     private static let nameParticles: Set<String> = [
         "von", "van", "vom", "de", "der", "den", "del", "della", "di", "da", "du", "dos", "das",
@@ -696,6 +737,53 @@ nonisolated enum TurnContext {
 
         /// For a request for code. In the note.
         var codeNote: String { Self.codeNotes[language] ?? Self.codeNotes[.english] ?? "" }
+
+        /// The code note with this year in it: a page written in 2026 had
+        /// "© 2023" in its footer, near where the model's knowledge ends.
+        /// In 48 pages it wrote 2023 or 2024 every time it wrote a year;
+        /// told the year, it wrote that year all 22 times.
+        func codeNote(year: Int) -> String {
+            let template = Self.codeYearTemplates[language] ?? Self.codeYearTemplates[.english] ?? ""
+            return codeNote + " " + template.replacingOccurrences(of: "{year}", with: String(year))
+        }
+
+        static let codeYearTemplates: [AppLanguage: String] = [
+            .english: "If you need a year, for example for the copyright, use {year}.",
+            .german: "Wenn du ein Jahr brauchst, etwa für das Copyright, nimm {year}.",
+            .french: "Si tu as besoin d'une année, par exemple pour le copyright, utilise {year}.",
+            .spanish: "Si necesitas un año, por ejemplo para el copyright, usa {year}.",
+            .italian: "Se ti serve un anno, per esempio per il copyright, usa {year}.",
+            .portuguese: "Se precisar de um ano, por exemplo para o copyright, use {year}.",
+            .russian: "Если нужен год, например для копирайта, используй {year}.",
+            .ukrainian: "Якщо потрібен рік, наприклад для копірайту, використовуй {year}.",
+            .greek: "Αν χρειάζεσαι έτος, για παράδειγμα για τα πνευματικά δικαιώματα, χρησιμοποίησε το {year}.",
+            .japanese: "年が必要な場合（著作権表示など）は {year} を使ってください。",
+            .korean: "연도가 필요하면(예: 저작권 표시) {year}을 쓰세요.",
+            .mandarin: "如果需要年份（例如版权信息），请使用 {year}。",
+            .cantonese: "如果需要年份（例如版權資料），請用 {year}。",
+        ]
+
+        /// For a question about the weather now or soon. Offline, the model
+        /// has no weather to report and made it up: "Köln hat heute einen
+        /// sonnigen Tag, ca. 18 °C", dated with the date the app gives it.
+        /// With this note it said it does not know, in 40 answers of 40.
+        var weatherNote: String { Self.weatherNotes[language] ?? Self.weatherNotes[.english] ?? "" }
+
+        static let weatherNotes: [AppLanguage: String] = [
+            .english: "You have no weather data and no internet connection. Say honestly that you do not know the current weather or forecast, and suggest checking a weather app.",
+            .german: "Du hast keine Wetterdaten und keine Internetverbindung. Sag ehrlich, dass du das aktuelle Wetter und die Vorhersage nicht kennst, und schlag vor, in einer Wetter-App nachzusehen.",
+            .french: "Tu n'as ni données météo ni connexion Internet. Dis honnêtement que tu ne connais pas la météo actuelle ni les prévisions, et suggère de consulter une application météo.",
+            .spanish: "No tienes datos meteorológicos ni conexión a Internet. Di con sinceridad que no conoces el tiempo actual ni el pronóstico y sugiere consultar una app del tiempo.",
+            .italian: "Non hai dati meteo né connessione a Internet. Di' onestamente che non conosci il tempo attuale né le previsioni e suggerisci di controllare un'app meteo.",
+            .portuguese: "Você não tem dados meteorológicos nem conexão com a internet. Diga com sinceridade que não sabe o tempo atual nem a previsão e sugira consultar um app de clima.",
+            .russian: "У тебя нет данных о погоде и подключения к интернету. Честно скажи, что не знаешь текущую погоду и прогноз, и предложи посмотреть в приложении погоды.",
+            .ukrainian: "У тебе немає даних про погоду й підключення до інтернету. Чесно скажи, що не знаєш поточної погоди та прогнозу, і запропонуй подивитися в застосунку погоди.",
+            .greek: "Δεν έχεις δεδομένα καιρού ούτε σύνδεση στο διαδίκτυο. Πες ειλικρινά ότι δεν ξέρεις τον τρέχοντα καιρό ούτε την πρόγνωση και πρότεινε να δει μια εφαρμογή καιρού.",
+            .japanese: "天気のデータもインターネット接続もありません。現在の天気や予報はわからないと正直に伝え、天気アプリで確認するよう勧めてください。",
+            .korean: "날씨 데이터도 인터넷 연결도 없습니다. 현재 날씨나 예보를 모른다고 솔직하게 말하고, 날씨 앱을 확인해 보라고 권하세요.",
+            .mandarin: "你没有天气数据，也没有网络连接。请如实说明你不知道当前的天气和预报，并建议查看天气应用。",
+            .cantonese: "你冇天氣資料，亦冇網絡連線。請老實講你唔知而家嘅天氣同預報，並建議睇吓天氣 App。",
+        ]
 
         static let codeNotes: [AppLanguage: String] = [
             .english: "If you write code, keep it short and complete. Do not invent links to real websites or photos; for images, use a local file name such as image.jpg.",

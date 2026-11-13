@@ -2522,7 +2522,14 @@ class ChatViewModel: ObservableObject {
                             noNamedPerson: people.noNamedPerson,
                             hasImage: request.image != nil
                         ),
-                        image: request.image
+                        image: request.image,
+                        // No Chinese characters in the middle of a German
+                        // weather answer (see `ScriptGuard`).
+                        blocksCJK: ScriptGuard.blocksCJK(
+                            replyLanguage: TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage),
+                            prompt: generationPrompt,
+                            hasImage: request.image != nil
+                        )
                     )
 
                     do {

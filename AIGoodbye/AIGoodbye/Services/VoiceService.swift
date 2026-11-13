@@ -112,6 +112,8 @@ final class VoiceService: NSObject, ObservableObject {
     /// at 1.4 s, the first sentence was translated alone, and in hands-free
     /// the rest was heard by the other language's recognizer as nonsense.
     static let translationSilenceEndpoint: TimeInterval = 2.0
+    /// Silence put in front of every listen (see `Transcriber.leadInSilence`).
+    static let leadInSilence: TimeInterval = 0.3
     /// How long to listen to silence before ending an empty turn.
     private let emptyListenLimit: TimeInterval = 30
 
@@ -250,6 +252,8 @@ final class VoiceService: NSObject, ObservableObject {
             // SpeechTranscriber ignores them today, which is why the screens
             // also mend the final words with `NameHints`.
             transcriber.customVocabulary = recognitionHints
+            // A spoken turn often starts the instant the microphone opens.
+            transcriber.leadInSilence = Self.leadInSilence
             try await transcriber.start(locale: locale)
             // Stopped or restarted while the engine was starting: whoever did
             // that owns the audio graph now.

@@ -82,7 +82,14 @@ struct ModelSelectionView: View {
     /// the Pro model the store page mentions. Legacy models only when they
     /// are still on disk.
     private var downloadableChoices: [AIModel] {
-        let models = AIModel.allModels.filter { !$0.isLegacy || $0.isDownloaded }
+        // Mac models are listed on a Mac, disabled when this one is too
+        // small (they show what a bigger Mac gets); on iPhone and iPad only
+        // when they fit.
+        let models = AIModel.allModels.filter { model in
+            if model.isLegacy, !model.isDownloaded { return false }
+            if model.isMacClass, !DeviceCapability.isMac, !model.fitsThisDevice(), !model.isDownloaded { return false }
+            return true
+        }
         // The Recommended model first: on a 12 GB phone the catalog order
         // put the 8B Pro above it, so the first thing offered was the
         // slowest, largest download.

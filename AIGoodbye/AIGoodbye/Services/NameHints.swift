@@ -124,6 +124,12 @@ enum NameHints {
                     let last = String(result[window.last!]).lowercased()
                     guard anchors(first, firstAnchor) || anchors(last, lastAnchor) else { continue }
                     let heard = letters(piece)
+                    // The name with its letters right but split or joined
+                    // differently ("Gim born"): the best match there is.
+                    if heard == target, piece != hint {
+                        best = (span, 2)
+                        continue
+                    }
                     // An inflected form of the name is the name, said right.
                     if heard.starts(with: target) { continue }
                     let distance = editDistance(heard, target)

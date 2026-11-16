@@ -1802,3 +1802,154 @@ struct LiveWeatherAndYearTests {
         #expect(!TurnContext.asksWhoSomeoneIs("über Nacht"))
     }
 }
+
+/// Pages and texts about someone, where answers came from, names in
+/// translations, form fields, and the Mac.
+struct PagesSourcesAndFormsTests {
+    let german = TurnContext.Phrases.for(.german)
+
+    @Test func everyWordForAWebsiteIsARequestForCode() {
+        for request in [
+            "Erstelle mir eine einfache Internetseite über Anna von Berg.",
+            "Mach mir eine Webseite für mein Café", "Bau mir einen Internetauftritt",
+            "Create a landing page for my bakery", "Crée une page web pour mon club",
+            "ウェブサイトを作って", "웹사이트 만들어 줘", "帮我做一个网站", "幫我整個網站",
+        ] {
+            #expect(TurnContext.asksForCode(request), "\(request)")
+        }
+        #expect(!TurnContext.asksForCode("Wie heißt die Seite des Buches?"))
+    }
+
+    @Test func aTextAboutSomeoneIsAQuestionAboutThem() {
+        #expect(TurnContext.asksWhoSomeoneIs("Schreib einen Artikel über Anna von Berg"))
+        #expect(TurnContext.asksWhoSomeoneIs("Write a profile about Jonas von Halden"))
+        #expect(TurnContext.asksWhoSomeoneIs("Écris un article sur Anna von Berg"))
+    }
+
+    @Test func questionsAboutWhereAnAnswerCameFrom() {
+        for question in [
+            "Woher hast du diese Informationen?", "Bist du sicher, dass das stimmt?", "Das stimmt doch gar nicht!",
+            "Hast du das erfunden?", "Where did you get that?", "Are you sure?", "D'où viennent ces informations ?",
+            "¿De dónde sacaste eso?", "Откуда ты это знаешь?", "出典は？", "这个来源是什么？",
+        ] {
+            #expect(TurnContext.asksAboutSources(question), "\(question)")
+        }
+        for other in ["Was ist eine gute Proteinquelle?", "Quelle heure est-il ?", "Wie spät ist es?"] {
+            #expect(!TurnContext.asksAboutSources(other), "\(other)")
+        }
+    }
+
+    @Test func aPageAboutSomeoneUnknownIsATemplateAndItsSourcesAreAnsweredHonestly() async {
+        let request = "Erstelle mir eine einfache Internetseite über Anna von Berg."
+        let model = PeopleGuardTests.FakeModel(names: [request: "Anna von Berg"], known: [])
+        var state = PeopleState()
+        let page = await PeopleGuard.resolve(question: request, hasImage: false, appLanguage: .automatic,
+                                             state: &state, probe: { model.answer($0, $1) })
+        #expect(page.personKnown == false)
+        #expect(page.fixed == nil, "the page is still written")
+        let note = TurnContext.note(for: request, appLanguage: .automatic, personKnown: page.personKnown) ?? ""
+        #expect(note.contains("Vorlage zum Ausfüllen"))
+        #expect(note.contains("Anna von Berg"))
+
+        for doubt in ["Woher hast du diese Informationen?", "Bist du sicher, dass das stimmt?"] {
+            let answer = await PeopleGuard.resolve(question: doubt, hasImage: false, appLanguage: .automatic,
+                                                   fallbackLanguage: .german, state: &state,
+                                                   probe: { model.answer($0, $1) })
+            #expect(answer.fixed == german.noSourcesAnswer("Anna von Berg"))
+        }
+    }
+
+    @Test func doubtsWithoutAnUnknownPersonAreLeftToTheModel() async {
+        let model = PeopleGuardTests.FakeModel(names: [:], known: [])
+        var state = PeopleState()
+        let answer = await PeopleGuard.resolve(question: "Bist du sicher?", hasImage: false,
+                                               appLanguage: .automatic, state: &state,
+                                               probe: { model.answer($0, $1) })
+        #expect(answer.fixed == nil)
+    }
+
+    @Test func namesSplitOrMisspelledInATranslationArePutRight() {
+        let hints = ["Jonas von Halden", "Weil am Rhein"]
+        #expect(NameHints.mend("My name is Jonas Von Hal den.", using: hints) == "My name is Jonas von Halden.")
+        #expect(NameHints.mend("Ich heiße Jonas von Haldn und komme aus Weil Amrein.", using: hints)
+                    == "Ich heiße Jonas von Halden und komme aus Weil am Rhein.")
+        #expect(NameHints.mend("Jonas von Halden comes from Weil am Rhein.", using: hints)
+                    == "Jonas von Halden comes from Weil am Rhein.")
+    }
+
+    @Test func formFieldsReadAsBlanksNotAsRunTogetherLabels() {
+        let html = """
+        <html><body><h1>Vorlage</h1><form>
+        <div><label for="job">Beruf:</label><input type="text" id="job" placeholder="[Beruf]"></div>
+        <div><label>Über mich:</label><textarea placeholder="Erzähl etwas"></textarea></div>
+        <div><label>Stadt:</label><input type="text" value="Lindau"></div>
+        <div><label>Status:</label><select><option>Privat</option><option selected>Firma</option></select></div>
+        <div><label>Art:</label><select><option>Freelancer</option><option>Student</option></select></div>
+        <input type="hidden" value="geheim"><button type="submit">Senden</button>
+        </form></body></html>
+        """
+        let text = DocumentText.plainText(fromHTML: html)
+        #expect(text.contains("Beruf: ____"))
+        #expect(text.contains("Über mich: ____"))
+        #expect(text.contains("Stadt: Lindau"))
+        #expect(text.contains("Status: Firma"))
+        #expect(text.contains("Art: ____"))
+        #expect(!text.contains("Freelancer"), "options nobody picked are not content")
+        #expect(!text.contains("geheim"))
+        #expect(!text.contains("Erzähl etwas"), "hints in empty fields are not content")
+    }
+
+    @Test func transfersAddUpAcrossFilesDownloadingTogether() {
+        final class Seen: @unchecked Sendable { var last: (Int64, Int64) = (0, 0) }
+        let seen = Seen()
+        let tally = TransferTally(total: 300) { done, total in seen.last = (done, total) }
+        tally.update("a", bytes: 50)
+        tally.update("b", bytes: 20)
+        #expect(seen.last == (70, 300))
+        tally.finish("a", bytes: 100)
+        #expect(seen.last == (120, 300))
+        tally.update("b", bytes: 200)
+        tally.finish("b", bytes: 200)
+        #expect(seen.last == (300, 300))
+    }
+
+    @Test func aLineBreakTypedIntoTheComposerIsFound() {
+        #expect(ChatView.singleInsertedNewline(from: "Hallo", to: "Hallo\n") == "Hallo")
+        #expect(ChatView.singleInsertedNewline(from: "Hallo Welt", to: "Hallo\n Welt") == "Hallo Welt")
+        #expect(ChatView.singleInsertedNewline(from: "", to: "\n") == "")
+        #expect(ChatView.singleInsertedNewline(from: "Hallo", to: "Hallo!") == nil)
+        #expect(ChatView.singleInsertedNewline(from: "Hallo", to: "Hallo\n\n") == nil)
+        #expect(ChatView.singleInsertedNewline(from: "Hallo", to: "Hall\n") == nil)
+    }
+
+    @Test func macModelsAreOfferedWhereTheyFit() {
+        // A 12 GB iPhone's budget, a 32 GB Mac's, a 128 GB Mac's, a 512 GB Mac Studio's.
+        for model in AIModel.macModels where model.isMacClass {
+            #expect(!model.fitsThisDevice(budgetGB: 6.0, physicalGB: 12), "\(model.name)")
+        }
+        #expect(AIModel.gemma4_12B.fitsThisDevice(budgetGB: 12, physicalGB: 17))
+        #expect(!AIModel.gemma4_12B.isMacClass, "listed on 16 GB iPads that can run it")
+        // 32 GB (34 decimal GB): everything up to 35B A3B.
+        for model in [AIModel.qwen36_35BA3B, .qwen36_27B, .gemma4_31B, .gemma4_26BA4B, .gemma4_12B] {
+            #expect(model.fitsThisDevice(budgetGB: 26.5, physicalGB: 34), "\(model.name)")
+        }
+        // 24 GB: the dense 27B squeezes into the budget but not into the RAM it needs.
+        #expect(AIModel.gemma4_26BA4B.fitsThisDevice(budgetGB: 20.1, physicalGB: 26))
+        #expect(!AIModel.qwen36_27B.fitsThisDevice(budgetGB: 20.1, physicalGB: 26))
+        #expect(!AIModel.qwen35_122BA10B.fitsThisDevice(budgetGB: 26.5, physicalGB: 34))
+        #expect(AIModel.qwen35_122BA10B.fitsThisDevice(budgetGB: 102, physicalGB: 137))
+        #expect(!AIModel.qwen35_397BA17B.fitsThisDevice(budgetGB: 102, physicalGB: 137))
+        #expect(AIModel.qwen35_397BA17B.fitsThisDevice(budgetGB: 412, physicalGB: 550))
+        #expect(Set(AIModel.macModels.map(\.id)) == AIModel.macModelIds)
+        for model in AIModel.macModels {
+            #expect(AIModel.measuredMemoryGB[model.id] != nil, "\(model.name) has a memory figure")
+            #expect(model.supportsVision)
+        }
+    }
+
+    @Test func qwenThreeSixGetsTheQwenRepetitionPenalty() {
+        for model in AIModel.builtInModels where (model.huggingFaceId ?? "").contains("Qwen3.6") {
+            #expect(model.repetitionPenalty == 1.05)
+        }
+    }
+}

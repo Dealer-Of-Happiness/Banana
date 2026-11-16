@@ -10,6 +10,7 @@
 //
 
 import SwiftUI
+import GameController
 import Combine
 import UIKit
 import PhotosUI
@@ -1502,6 +1503,19 @@ struct ChatView: View {
                 // read the answer being typed about.
                 .lineLimit(verticalSizeClass == .compact ? 1...2 : 1...5)
                 .focused($isInputFocused)
+                // On a Mac, Return sends, as in Messages; Shift-Return or
+                // Option-Return makes a new line. Judged from the text
+                // rather than the key alone, so Return that only confirms
+                // a Japanese or Chinese input candidate, which adds no
+                // line, never sends half a sentence. (The field keeps
+                // Return to itself, so the modifier is read from the
+                // keyboard.)
+                .onChange(of: viewModel.inputText) { old, new in
+                    guard DeviceCapability.isMac, !Self.newLineModifierHeld,
+                          let typed = Self.singleInsertedNewline(from: old, to: new) else { return }
+                    viewModel.inputText = typed
+                    if canSend { Task { await viewModel.sendMessage() } }
+                }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(Color(.systemGray6))
@@ -1565,6 +1579,27 @@ struct ChatView: View {
         if viewModel.pendingImage != nil { return L10n.text("Ask about this image...") }
         if viewModel.pendingDocumentName != nil { return L10n.text("Ask about this document...") }
         return L10n.text("Message...")
+    }
+
+    /// Shift or Option held on the hardware keyboard right now.
+    static var newLineModifierHeld: Bool {
+        guard let input = GCKeyboard.coalesced?.keyboardInput else { return false }
+        let keys: [GCKeyCode] = [.leftShift, .rightShift, .leftAlt, .rightAlt]
+        return keys.contains { input.button(forKeyCode: $0)?.isPressed == true }
+    }
+
+    /// `old` when `new` is `old` with one line break typed into it, else nil.
+    nonisolated static func singleInsertedNewline(from old: String, to new: String) -> String? {
+        guard new.count == old.count + 1 else { return nil }
+        let oldChars: [Character] = Array(old)
+        let newChars: [Character] = Array(new)
+        var index = 0
+        while index < oldChars.count, oldChars[index] == newChars[index] { index += 1 }
+        let newline: Character = "\n"
+        guard newChars[index] == newline else { return nil }
+        let after: [Character] = Array(newChars[(index + 1)...])
+        let rest: [Character] = Array(oldChars[index...])
+        return after == rest ? old : nil
     }
 
     private var canSend: Bool {
@@ -3353,6 +3388,15 @@ private struct SelectableTextView: UIViewRepresentable {
 // MARK: - Download Consent Sheet
 
 struct ModelDownloadConsentSheet: View {
+    /// "12 GB free on this iPhone", naming the device it runs on.
+    static func freeHereText(_ amount: String) -> String {
+        switch DeviceCapability.kind {
+        case .iPhone: L10n.text("\(amount) free on this iPhone")
+        case .iPad: L10n.text("\(amount) free on this iPad")
+        case .mac: L10n.text("\(amount) free on this Mac")
+        }
+    }
+
     let model: AIModel
     let reason: String
     let onApprove: () -> Void
@@ -3436,7 +3480,7 @@ struct ModelDownloadConsentSheet: View {
                         }
                         if let freeBytes {
                             Label {
-                                Text(L10n.text("\(Self.formatted(freeBytes)) free on this iPhone"))
+                                Text(Self.freeHereText(Self.formatted(freeBytes)))
                             } icon: {
                                 Image(systemName: "internaldrive")
                             }

@@ -115,6 +115,20 @@ nonisolated enum PeopleGuard {
         // More about someone the model already said it does not know: by
         // name, or as "er"/"sie"/"him" in the very next question.
         let knownUnknown = state.unknownNames.first { question.localizedCaseInsensitiveContains($0) }
+
+        // "Woher hast du diese Informationen?", "Bist du sicher?" about
+        // such a person: answered by the app. Asked in the same chat after
+        // a page about someone it did not know, the smallest model claimed
+        // public sources, then said it has no internet, then wrote the
+        // made-up life again.
+        if !hasImage, !TurnContext.asksForCode(question), TurnContext.asksAboutSources(question),
+           let name = knownUnknown ?? (state.lastTurnAboutUnknown ? state.unknownNames.last : nil) {
+            state.lastTurnAboutUnknown = true
+            outcome.personKnown = false
+            let language = TurnContext.replyLanguage(for: question, appLanguage: appLanguage) ?? fallbackLanguage
+            outcome.fixed = TurnContext.Phrases.for(language).noSourcesAnswer(name)
+            return outcome
+        }
         let continuesAboutUnknown = state.lastTurnAboutUnknown
             && TurnContext.refersBackToSomeone(question) && TurnContext.isQuestionLike(question)
         // "Erstelle eine Webseite für <name>": code about someone. Asked for

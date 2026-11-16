@@ -263,7 +263,9 @@ nonisolated enum TurnContext {
     /// worded "if you write code", so a stray match costs nothing.
     private static let codePatterns: [String] = [
         #"\bcode\b"#, #"\bhtml\b"#, #"\bcss\b"#, #"\bjavascript\b"#, #"\bpython\b"#, #"\bsql\b"#, #"\bscript\b"#,
-        #"\bweb ?(page|site)\b"#, #"\bwebseite\b"#, #"\bhomepage\b"#, #"\bprogramm"#, #"\bprogram\b"#,
+        #"\bweb ?(page|site)s?\b"#, #"\bweb-?seite"#, #"\binternet-?seite"#, #"\binternetauftritt"#,
+        #"\blanding ?page"#, #"\bpage web\b"#, #"\bhomepage"#, #"\bprogramm"#, #"\bprogram\b"#,
+        #"ウェブサイト"#, #"웹 ?사이트"#, #"网站"#, #"網站"#,
         #"\bcódigo\b"#, #"\bcodice\b"#, #"\bsite (web|internet)\b"#, #"\bsitio web\b"#, #"\bpágina web\b"#,
         #"\bpagina web\b"#, #"\bкод\b"#, #"\bсайт"#, #"\bвеб-?сторінк"#, #"\bκώδικ"#, #"\bιστοσελίδ"#,
         #"コード"#, #"ウェブページ"#, #"코드"#, #"웹 ?페이지"#, #"代码"#, #"代碼"#, #"网页"#, #"網頁"#,
@@ -378,6 +380,36 @@ nonisolated enum TurnContext {
     static func refersBackToSomeone(_ text: String) -> Bool {
         matches(text, pronounPatterns)
     }
+
+    /// Whether the message asks where the last answer came from, or
+    /// doubts it ("Woher hast du diese Informationen?", "Bist du sicher?",
+    /// "Das stimmt nicht"). Asked that after a page about someone it did
+    /// not know, the smallest model said it had used public sources, then
+    /// that it has no internet, and wrote the same made-up life again.
+    static func asksAboutSources(_ text: String) -> Bool {
+        matches(text, sourcePatterns)
+    }
+
+    private static let sourcePatterns: [String] = [
+        #"\bwoher\b"#, #"\bquellen\b"#, #"\b(welche|deine|die|eine|keine|der|ohne) quelle\b"#,
+        #"\bbist du (dir )?(da )?(wirklich |ganz )?sicher\b"#, #"\bstimmt das( wirklich| denn| auch)?\b"#,
+        #"\bstimmt (doch |so |das )?(gar |überhaupt )?nicht\b"#, #"\bist das (wirklich |auch )?(wahr|richtig|korrekt)\b"#,
+        #"\bdas ist (doch |aber |alles )?(falsch|erfunden|ausgedacht|gelogen)\b"#,
+        #"\bhast du (das|dir das|es) (erfunden|ausgedacht)\b"#, #"\b(nach|über)prüf"#,
+        #"\bwhere did you (get|find|read|learn)\b"#, #"\bhow do you know\b"#, #"\bsources?\b"#,
+        #"\bare you (really |completely )?sure\b"#, #"\bis (that|this|it) (really )?(true|right|correct)\b"#,
+        #"\b(that|this|it)['’]?s? (is )?(not true|wrong|made up)\b"#, #"\bdid you make (that|this|it) up\b"#,
+        #"\bd['’]où\b"#, #"\b(es-tu|tu es|êtes-vous) (vraiment )?sûre?s?\b"#, #"\bc['’]est (vraiment )?vrai\b"#,
+        #"\bde dónde\b"#, #"\bfuentes?\b"#, #"\bestás segur[oa]\b"#, #"\bes (eso )?verdad\b"#,
+        #"\bda dove\b"#, #"\bfonti\b"#, #"\bsei (davvero )?sicur[oa]\b"#, #"\bè vero\b"#,
+        #"\bde onde\b"#, #"\bfontes\b"#, #"\b(tem|tens) certeza\b"#, #"\bé verdade\b"#,
+        #"\bоткуда\b"#, #"\bисточник"#, #"\bты уверен"#, #"\bэто правда\b"#,
+        #"\bзвідки\b"#, #"\bджерел"#, #"\bти впевнен"#, #"\bце правда\b"#,
+        "από πού", "πηγές", "πηγή σου", "είσαι σίγουρ", "είναι αλήθεια",
+        "情報源", "出典", "どこで知", "どこから", "本当ですか", "確かですか",
+        "출처", "어디서 알", "어디서 찾", "확실해", "확실한가요", "확실합니까", "사실이야", "사실인가요", "정말이야",
+        "来源", "來源", "从哪", "從哪", "你确定", "你確定", "真的吗", "真的嗎", "真係咩",
+    ]
 
     /// The name in "Ich heiße ...", "My name is ...": the user introducing
     /// themselves, which is neither a question about a stranger nor
@@ -599,6 +631,12 @@ nonisolated enum TurnContext {
         // smallest model made the tester an actor with three films.
         #"\binformation(en)? (über|zu)\b"#, #"\binfos? (über|zu|von)\b"#, #"\bdetails (über|zu)\b"#,
         #"\b(biografie|biographie|lebenslauf|steckbrief) (von|über)\b"#, #"\bwas gibt es (über|zu)\b"#,
+        // A text about someone is a question about them ("Schreib einen
+        // Artikel über ..."): written blind, it is a made-up life.
+        #"\b(artikel|bericht|aufsatz|porträt|portrait|profil|referat|vortrag|präsentation|wikipedia-?(artikel|eintrag|seite)?|text) (über|zu)\b"#,
+        #"\b(article|essay|profile|presentation|wikipedia (article|entry|page)|biography|bio) (about|on)\b"#,
+        #"\b(article|portrait|profil|exposé|biographie) sur\b"#, #"\b(artículo|perfil|biografía) sobre\b"#,
+        #"\b(articolo|profilo|biografia) su\b"#, #"\b(artigo|perfil|biografia) sobre\b"#,
         #"\bqui (est|était)\b"#, #"\bparle-moi de\b"#, #"\bque sais-tu (de|sur)\b"#,
         #"\binfos? sur\b"#, #"\binformations? sur\b"#, #"\bbiographie de\b"#,
         #"\bquién (es|fue|era)\b"#, #"\bháblame (de|sobre)\b"#, #"\bqué sabes (de|sobre)\b"#,
@@ -733,6 +771,30 @@ nonisolated enum TurnContext {
             .korean: "페이지를 채워 넣는 템플릿으로 작성하세요. 이름 {name}과 [직업], [자기소개] 같은 자리 표시자만 쓰고, 지어낸 내용은 넣지 마세요.",
             .mandarin: "把页面写成待填写的模板：只写名字{name}和 [职业]、[关于我] 这样的占位符，不要编造任何信息。",
             .cantonese: "將頁面寫成要填寫嘅範本：淨係寫名{name}同 [職業]、[關於我] 呢類佔位符，唔好作任何資料。",
+        ]
+
+        /// "Woher hast du das?", "Bist du sicher?" right after an answer
+        /// about someone the model does not know. Said by the app: the
+        /// model claimed public sources it does not have.
+        func noSourcesAnswer(_ name: String) -> String {
+            (Self.noSourcesTemplates[language] ?? Self.noSourcesTemplates[.english] ?? "")
+                .replacingOccurrences(of: "{name}", with: name)
+        }
+
+        static let noSourcesTemplates: [AppLanguage: String] = [
+            .english: "I have no internet access and no sources I could check. I don't know {name}: anything about this person that didn't come from you would be a guess, so please don't rely on it. If you tell me what's true, I'll use only that.",
+            .german: "Ich habe keinen Internetzugang und keine Quellen, in denen ich nachsehen könnte. {name} kenne ich nicht: Alles über diese Person, was nicht von dir kommt, wäre geraten, verlass dich bitte nicht darauf. Wenn du mir sagst, was stimmt, nutze ich nur das.",
+            .french: "Je n'ai pas accès à Internet ni à aucune source que je pourrais vérifier. Je ne connais pas {name} : tout ce qui concerne cette personne et ne vient pas de toi serait une supposition, alors ne t'y fie pas. Si tu me dis ce qui est vrai, je n'utiliserai que cela.",
+            .spanish: "No tengo acceso a internet ni fuentes que pueda consultar. No conozco a {name}: cualquier dato sobre esta persona que no venga de ti sería una suposición, así que no te fíes de él. Si me dices lo que es cierto, usaré solo eso.",
+            .italian: "Non ho accesso a internet né fonti che potrei controllare. Non conosco {name}: qualsiasi cosa su questa persona che non venga da te sarebbe un'ipotesi, quindi non farci affidamento. Se mi dici cosa è vero, userò solo quello.",
+            .portuguese: "Não tenho acesso à internet nem fontes que eu possa consultar. Não conheço {name}: qualquer coisa sobre essa pessoa que não venha de você seria um palpite, então não confie nisso. Se você me disser o que é verdade, uso só isso.",
+            .russian: "У меня нет доступа к интернету и нет источников, которые я мог бы проверить. Человека по имени {name} я не знаю: всё о нём, что исходит не от тебя, было бы догадкой, поэтому не полагайся на это. Если скажешь, что правда, я буду использовать только это.",
+            .ukrainian: "У мене немає доступу до інтернету й немає джерел, які я міг би перевірити. Людину на ім'я {name} я не знаю: усе про неї, що походить не від тебе, було б здогадкою, тож не покладайся на це. Якщо скажеш, що правда, я використовуватиму лише це.",
+            .greek: "Δεν έχω πρόσβαση στο διαδίκτυο ούτε πηγές που θα μπορούσα να ελέγξω. Δεν γνωρίζω το άτομο με το όνομα {name}: ό,τι αφορά αυτό το άτομο και δεν προέρχεται από εσένα θα ήταν εικασία, οπότε μην βασίζεσαι σε αυτό. Αν μου πεις τι ισχύει, θα χρησιμοποιήσω μόνο αυτό.",
+            .japanese: "私はインターネットにアクセスできず、確認できる情報源もありません。{name}さんのことは知りません。あなたから聞いたこと以外でこの人について述べたことは推測にすぎないので、信頼しないでください。正しい情報を教えてもらえれば、それだけを使います。",
+            .korean: "저는 인터넷에 접속할 수 없고 확인할 수 있는 출처도 없습니다. {name} 님은 모릅니다. 당신에게서 들은 것이 아닌, 이 사람에 관한 내용은 추측일 뿐이니 믿지 마세요. 사실을 알려 주시면 그것만 사용하겠습니다.",
+            .mandarin: "我无法上网，也没有可以查证的来源。我不认识{name}：关于这个人、不是来自你的任何内容都只是猜测，请不要相信。如果你告诉我真实情况，我只会使用这些信息。",
+            .cantonese: "我上唔到網，亦冇可以查證嘅來源。我唔識{name}：關於呢個人、唔係嚟自你嘅任何內容都只係估嘅，請唔好信。如果你話我知真實情況，我只會用呢啲資料。",
         ]
 
         /// For a request for code. In the note.

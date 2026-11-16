@@ -694,7 +694,12 @@ struct TranslateModeView: View {
             // nothing is spoken into an empty room.
             guard isActive, !Task.isCancelled else { return }
 
-            let cleaned = Self.keepNames(from: text, in: done.joined(separator: joiner))
+            // Names copied into the translation one letter wrong ("Haldn"
+            // for a listed "...Halden"): the smallest model drops letters
+            // of names it has never seen. Mended like the transcript, from
+            // the word list and the names said so far.
+            let cleaned = NameHints.mend(Self.keepNames(from: text, in: done.joined(separator: joiner)),
+                                         using: nameHints + NameHints.names(in: text))
             if let index = turns.firstIndex(where: { $0.id == turn.id }) {
                 turns[index].translation = cleaned
             }

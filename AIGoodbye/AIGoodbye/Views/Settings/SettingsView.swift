@@ -195,7 +195,11 @@ private struct BehaviorSection: View {
         let effective = MLXService.effectiveContextWindow(for: contextModel, requested: settings.contextWindow)
         guard effective < settings.contextWindow else { return nil }
         let thousands = String(effective / 1024)
-        return L10n.text("Up to \(thousands)K on this iPhone with \(contextModel.name)")
+        switch DeviceCapability.kind {
+        case .iPhone: return L10n.text("Up to \(thousands)K on this iPhone with \(contextModel.name)")
+        case .iPad: return L10n.text("Up to \(thousands)K on this iPad with \(contextModel.name)")
+        case .mac: return L10n.text("Up to \(thousands)K on this Mac with \(contextModel.name)")
+        }
     }
 
     private var contextWindowBinding: Binding<Double> {

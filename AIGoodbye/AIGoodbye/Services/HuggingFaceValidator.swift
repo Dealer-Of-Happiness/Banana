@@ -36,6 +36,9 @@ enum ModelValidationError: LocalizedError {
         case .missingFiles:
             return L10n.text("This repository isn't an MLX model. Look for a version converted for MLX - the mlx-community organization publishes thousands of them.")
         case .tooLargeForDevice(let neededGB, let deviceGB):
+            if ProcessInfo.processInfo.isiOSAppOnMac {
+                return L10n.text("This model needs about \(neededGB) GB of memory, and apps on this Mac can use about \(deviceGB) GB. It would run out of memory.")
+            }
             return L10n.text("This model needs about \(neededGB) GB of memory, and apps on this iPhone can use about \(deviceGB) GB. It would run out of memory.")
         case .notEnoughSpace(let needed, let free):
             return L10n.text("This model needs \(needed) and only \(free) is free.")

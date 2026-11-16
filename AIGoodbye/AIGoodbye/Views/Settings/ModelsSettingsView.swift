@@ -72,7 +72,8 @@ struct ModelsSettingsView: View {
 
             if let freeBytes {
                 HStack {
-                    Label("Free on this iPhone", systemImage: "externaldrive.badge.checkmark")
+                    // Naming the device it runs on: "iPhone" was wrong on iPad and Mac.
+                    Label(freeHereText, systemImage: "externaldrive.badge.checkmark")
                     Spacer()
                     Text(AIModel.formattedBytes(freeBytes))
                         .foregroundStyle(.secondary)
@@ -88,6 +89,14 @@ struct ModelsSettingsView: View {
     /// anything that occupies space (even a legacy or too-large model must
     /// stay deletable). A 6 GB phone used to list the 8B Pro it can never
     /// get, and everyone saw the retired Qwen2 model as "Not downloaded".
+    private var freeHereText: String {
+        switch DeviceCapability.kind {
+        case .iPhone: L10n.text("Free on this iPhone")
+        case .iPad: L10n.text("Free on this iPad")
+        case .mac: L10n.text("Free on this Mac")
+        }
+    }
+
     private var listedBuiltInModels: [AIModel] {
         AIModel.builtInModels.filter { model in
             let hasFiles = modelManager.downloadedSizeBytes(for: model) > 0

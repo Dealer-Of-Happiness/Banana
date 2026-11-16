@@ -355,7 +355,6 @@ final class ModelPrefetcher {
         Self.writeTransferManifest(urls: sources.map { $0.url } + alternates, in: repoDir)
 
         let totalBytes = files.reduce(Int64(0)) { $0 + $1.actualSize }
-        var completedBytes: Int64 = 0
         progress(0, totalBytes)
 
         let metaDir = repoDir
@@ -363,152 +362,193 @@ final class ModelPrefetcher {
             .appendingPathComponent("huggingface", isDirectory: true)
             .appendingPathComponent("download", isDirectory: true)
 
-        // 3. Download files sequentially (the big weights file dominates anyway).
-        for (file, sourceURL) in sources {
-            try Task.checkCancellation()
-
-            let destination = repoDir.appendingPathComponent(file.path)
-            // Resume data names the URL it came from, so each source parks
-            // its own: resuming a Hugging Face transfer would go back to the
-            // server that just failed.
-            let resumeFile = FileDownload.resumeDataFile(for: destination, source: source)
-            let expectedSize = file.actualSize
-            let expectedHash = expectedHashes[file.path]
-
-            // Already fully downloaded (size matches)? Count it and move on.
-            // From the fallback source the bytes must also match: a file can
-            // reach full size and the app be killed before it was checked.
-            if expectedSize > 0,
-               let attrs = try? FileManager.default.attributesOfItem(atPath: destination.path),
-               (attrs[.size] as? Int64) == expectedSize,
-               await Self.matches(destination, sha256: expectedHash) {
-                try? FileManager.default.removeItem(at: resumeFile)
-                writeSidecarIfNeeded(for: file, commitHash: commitHash, metaDir: metaDir)
-                completedBytes += expectedSize
-                progress(completedBytes, totalBytes)
-                continue
-            }
-
-            // The parent must exist now, not only when the file lands: resume
-            // data for a file in a subfolder is parked next to it, and the
-            // cancel path must never create directories itself (it can run
-            // moments after the user deleted the model).
-            try? FileManager.default.createDirectory(
-                at: destination.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-
-            let base = completedBytes
-            var attempt = 0
-            // ModelScope has a second address for every file; a refusal or
-            // a wrong size at one switches to the other for the next try.
-            let alternateURL = source.alternateFileURL(repo: hfId, path: file.path)
-            var useAlternate = false
-            // Resume data left by an earlier cancel or failure - in this life
-            // of the app or a previous one - continues the transfer instead
-            // of restarting a multi-gigabyte file from byte zero.
-            var resumeData: Data? = FileManager.default.contents(atPath: resumeFile.path)
-            if resumeData?.isEmpty == true { resumeData = nil }
-            while true {
-                let resumedThisAttempt = resumeData != nil
-                do {
-                    let download = FileDownload(
-                        destination: destination,
-                        resumeFile: resumeFile,
-                        wifiOnly: wifiOnly
+        // 3. Download the files. One at a time on iPhone and iPad, where a
+        // model is one or two files and the big weights file dominates.
+        // On a Mac the large models come in many parts of about 5 GB, and
+        // Hugging Face serves each connection at its own pace (a few MB/s
+        // here): four parts at once took a 20 GB model from about two
+        // hours to about twenty minutes. The small files still go first.
+        let tally = TransferTally(total: totalBytes, report: progress)
+        let lanes = DeviceCapability.isMac ? 4 : 1
+        let commit = commitHash
+        var queue = sources[...]
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            var running = 0
+            while let next = queue.first {
+                if running >= lanes || (running > 0 && next.file.actualSize < 50_000_000) {
+                    // Small files wait for the one before them, so the
+                    // configs never race the weights; a slot frees up first.
+                    try await group.next()
+                    running -= 1
+                    continue
+                }
+                queue = queue.dropFirst()
+                let (file, sourceURL) = next
+                running += 1
+                group.addTask {
+                    try await self.fetchFile(
+                        file, from: sourceURL, source: source, hfId: hfId, into: repoDir,
+                        expectedHash: expectedHashes[file.path], commitHash: commit, metaDir: metaDir
                     ) { bytesSoFar in
-                        progress(base + bytesSoFar, totalBytes)
+                        tally.update(file.path, bytes: bytesSoFar)
                     }
-                    var url = useAlternate ? (alternateURL ?? sourceURL) : sourceURL
-                    #if DEBUG
-                    // Test hook: ModelScope's usual address refuses (404),
-                    // so the second address has to carry the download.
-                    if ProcessInfo.processInfo.environment["AIG_MS_BREAK_PRIMARY"] == "1",
-                       source == .modelScope, !useAlternate,
-                       let broken = URL(string: sourceURL.absoluteString + ".missing") {
-                        url = broken
-                    }
-                    #endif
-                    try await download.run(url: url, resumeData: resumeData, timeout: 30)
+                    tally.finish(file.path, bytes: file.actualSize)
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
 
-                    // Verify size when known: a truncated weights file would
-                    // otherwise surface later as a cryptic load failure.
-                    if expectedSize > 0 {
-                        let written = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? Int64
-                        if written != expectedSize {
-                            try? FileManager.default.removeItem(at: destination)
-                            try? FileManager.default.removeItem(at: resumeFile)
-                            throw PrefetchError.sizeMismatch
-                        }
-                    }
-                    // The fallback source's bytes must be exactly Hugging
-                    // Face's. Not retried: a mirror that serves the wrong
-                    // file will serve it again.
-                    if !(await Self.matches(destination, sha256: expectedHash)) {
+    /// One file of a model, with retries, resume data and the size and
+    /// checksum checks. `onBytes` gets the bytes of this file so far.
+    private func fetchFile(
+        _ file: RepoFile,
+        from sourceURL: URL,
+        source: Source,
+        hfId: String,
+        into repoDir: URL,
+        expectedHash: String?,
+        commitHash: String?,
+        metaDir: URL,
+        onBytes: @escaping @Sendable (Int64) -> Void
+    ) async throws {
+        try Task.checkCancellation()
+
+        let destination = repoDir.appendingPathComponent(file.path)
+        // Resume data names the URL it came from, so each source parks
+        // its own: resuming a Hugging Face transfer would go back to the
+        // server that just failed.
+        let resumeFile = FileDownload.resumeDataFile(for: destination, source: source)
+        let expectedSize = file.actualSize
+
+        // Already fully downloaded (size matches)? Count it and move on.
+        // From the fallback source the bytes must also match: a file can
+        // reach full size and the app be killed before it was checked.
+        if expectedSize > 0,
+           let attrs = try? FileManager.default.attributesOfItem(atPath: destination.path),
+           (attrs[.size] as? Int64) == expectedSize,
+           await Self.matches(destination, sha256: expectedHash) {
+            try? FileManager.default.removeItem(at: resumeFile)
+            writeSidecarIfNeeded(for: file, commitHash: commitHash, metaDir: metaDir)
+            return
+        }
+
+        // The parent must exist now, not only when the file lands: resume
+        // data for a file in a subfolder is parked next to it, and the
+        // cancel path must never create directories itself (it can run
+        // moments after the user deleted the model).
+        try? FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+
+        var attempt = 0
+        // ModelScope has a second address for every file; a refusal or
+        // a wrong size at one switches to the other for the next try.
+        let alternateURL = source.alternateFileURL(repo: hfId, path: file.path)
+        var useAlternate = false
+        // Resume data left by an earlier cancel or failure - in this life
+        // of the app or a previous one - continues the transfer instead
+        // of restarting a multi-gigabyte file from byte zero.
+        var resumeData: Data? = FileManager.default.contents(atPath: resumeFile.path)
+        if resumeData?.isEmpty == true { resumeData = nil }
+        while true {
+            let resumedThisAttempt = resumeData != nil
+            do {
+                let download = FileDownload(
+                    destination: destination,
+                    resumeFile: resumeFile,
+                    wifiOnly: wifiOnly
+                ) { bytesSoFar in
+                    onBytes(bytesSoFar)
+                }
+                var url = useAlternate ? (alternateURL ?? sourceURL) : sourceURL
+                #if DEBUG
+                // Test hook: ModelScope's usual address refuses (404),
+                // so the second address has to carry the download.
+                if ProcessInfo.processInfo.environment["AIG_MS_BREAK_PRIMARY"] == "1",
+                   source == .modelScope, !useAlternate,
+                   let broken = URL(string: sourceURL.absoluteString + ".missing") {
+                    url = broken
+                }
+                #endif
+                try await download.run(url: url, resumeData: resumeData, timeout: 30)
+
+                // Verify size when known: a truncated weights file would
+                // otherwise surface later as a cryptic load failure.
+                if expectedSize > 0 {
+                    let written = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? Int64
+                    if written != expectedSize {
                         try? FileManager.default.removeItem(at: destination)
                         try? FileManager.default.removeItem(at: resumeFile)
-                        throw PrefetchError.checksumMismatch
+                        throw PrefetchError.sizeMismatch
                     }
-                    // The file is complete; its resume data is stale now.
+                }
+                // The fallback source's bytes must be exactly Hugging
+                // Face's. Not retried: a mirror that serves the wrong
+                // file will serve it again.
+                if !(await Self.matches(destination, sha256: expectedHash)) {
+                    try? FileManager.default.removeItem(at: destination)
                     try? FileManager.default.removeItem(at: resumeFile)
-                    break
-                } catch let error as PrefetchError where error.isChecksumMismatch {
-                    throw error
-                } catch {
-                    // Park partial progress on disk before anything else, so
-                    // a kill between retries (or the cancel below) does not
-                    // lose it. Without new resume data the old blob is stale.
-                    let harvested = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-                    if let harvested {
-                        resumeData = harvested
-                        try? harvested.write(to: resumeFile, options: .atomic)
-                    }
-                    try Task.checkCancellation()
-                    if harvested == nil {
-                        resumeData = nil
-                        try? FileManager.default.removeItem(at: resumeFile)
-                    }
-                    // A full disk won't heal with retries, and neither will a
-                    // gated repository or a missing file (4xx).
-                    if MLXService.isOutOfSpace(error) { throw error }
-                    if let prefetchError = error as? PrefetchError,
-                       case .downloadFailed(let status) = prefetchError,
-                       (400..<500).contains(status) {
-                        // Resume data carries the signed CDN address it was
-                        // made from, and those expire (ModelScope's within a
-                        // day). A refusal of a resumed transfer earns one
-                        // fresh start before it counts as the file's answer;
-                        // on ModelScope, so does a refusal at one address.
-                        if alternateURL != nil, attempt < 3 {
-                            useAlternate.toggle()
-                        } else {
-                            guard resumedThisAttempt, attempt < 3 else { throw error }
-                        }
-                    }
-                    if let prefetchError = error as? PrefetchError, case .sizeMismatch = prefetchError,
-                       alternateURL != nil {
+                    throw PrefetchError.checksumMismatch
+                }
+                // The file is complete; its resume data is stale now.
+                try? FileManager.default.removeItem(at: resumeFile)
+                break
+            } catch let error as PrefetchError where error.isChecksumMismatch {
+                throw error
+            } catch {
+                // Park partial progress on disk before anything else, so
+                // a kill between retries (or the cancel below) does not
+                // lose it. Without new resume data the old blob is stale.
+                let harvested = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
+                if let harvested {
+                    resumeData = harvested
+                    try? harvested.write(to: resumeFile, options: .atomic)
+                }
+                try Task.checkCancellation()
+                if harvested == nil {
+                    resumeData = nil
+                    try? FileManager.default.removeItem(at: resumeFile)
+                }
+                // A full disk won't heal with retries, and neither will a
+                // gated repository or a missing file (4xx).
+                if MLXService.isOutOfSpace(error) { throw error }
+                if let prefetchError = error as? PrefetchError,
+                   case .downloadFailed(let status) = prefetchError,
+                   (400..<500).contains(status) {
+                    // Resume data carries the signed CDN address it was
+                    // made from, and those expire (ModelScope's within a
+                    // day). A refusal of a resumed transfer earns one
+                    // fresh start before it counts as the file's answer;
+                    // on ModelScope, so does a refusal at one address.
+                    if alternateURL != nil, attempt < 3 {
                         useAlternate.toggle()
+                    } else {
+                        guard resumedThisAttempt, attempt < 3 else { throw error }
                     }
-                    attempt += 1
-                    if attempt > 3 { throw error }
-                    try await Task.sleep(nanoseconds: 1_500_000_000)
                 }
-            }
-
-            writeSidecarIfNeeded(for: file, commitHash: commitHash, metaDir: metaDir)
-
-            // Clear any stale partial download the library may have left behind.
-            let parent = metaDir.appendingPathComponent(file.path).deletingLastPathComponent()
-            if let leftovers = try? FileManager.default.contentsOfDirectory(atPath: parent.path) {
-                let fileName = (file.path as NSString).lastPathComponent
-                for name in leftovers where name.hasPrefix(fileName + ".") && name.hasSuffix(".incomplete") {
-                    try? FileManager.default.removeItem(at: parent.appendingPathComponent(name))
+                if let prefetchError = error as? PrefetchError, case .sizeMismatch = prefetchError,
+                   alternateURL != nil {
+                    useAlternate.toggle()
                 }
+                attempt += 1
+                if attempt > 3 { throw error }
+                try await Task.sleep(nanoseconds: 1_500_000_000)
             }
-
-            completedBytes += expectedSize
-            progress(completedBytes, totalBytes)
         }
+
+        writeSidecarIfNeeded(for: file, commitHash: commitHash, metaDir: metaDir)
+
+        // Clear any stale partial download the library may have left behind.
+        let parent = metaDir.appendingPathComponent(file.path).deletingLastPathComponent()
+        if let leftovers = try? FileManager.default.contentsOfDirectory(atPath: parent.path) {
+            let fileName = (file.path as NSString).lastPathComponent
+            for name in leftovers where name.hasPrefix(fileName + ".") && name.hasSuffix(".incomplete") {
+                try? FileManager.default.removeItem(at: parent.appendingPathComponent(name))
+            }
+        }
+
     }
 
     /// Metadata sidecar (commitHash\netag\ntimestamp) so the library's loader
@@ -673,14 +713,14 @@ final class ModelPrefetcher {
 
     // MARK: - Repo listing model
 
-    private struct RepoFile: Decodable {
+    nonisolated private struct RepoFile: Decodable, Sendable {
         let type: String
         let path: String
         let size: Int64?
         let oid: String?
         let lfs: LFSInfo?
 
-        struct LFSInfo: Decodable {
+        struct LFSInfo: Decodable, Sendable {
             let oid: String?
             let size: Int64?
         }
@@ -693,6 +733,38 @@ final class ModelPrefetcher {
 }
 
 // MARK: - Single-file download with byte progress
+
+/// Bytes so far across the files of one model that download at the same
+/// time: finished files plus each running file's own count.
+nonisolated final class TransferTally: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finished: Int64 = 0
+    private var running: [String: Int64] = [:]
+    private let total: Int64
+    private let report: @Sendable (Int64, Int64) -> Void
+
+    init(total: Int64, report: @escaping @Sendable (Int64, Int64) -> Void) {
+        self.total = total
+        self.report = report
+    }
+
+    func update(_ path: String, bytes: Int64) {
+        lock.lock()
+        running[path] = bytes
+        let sum = finished + running.values.reduce(0, +)
+        lock.unlock()
+        report(sum, total)
+    }
+
+    func finish(_ path: String, bytes: Int64) {
+        lock.lock()
+        running[path] = nil
+        finished += bytes
+        let sum = finished + running.values.reduce(0, +)
+        lock.unlock()
+        report(sum, total)
+    }
+}
 
 /// Downloads one file with URLSessionDownloadTask, reporting byte progress.
 /// One instance per file; the session is torn down when the transfer ends.

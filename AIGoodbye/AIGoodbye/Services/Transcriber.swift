@@ -375,11 +375,7 @@ final class Transcriber {
             // Committed: append and clear the live tail.
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty {
-                if finalizedText.isEmpty {
-                    finalizedText = trimmed
-                } else {
-                    finalizedText += separator(beforeSpeechAt: speechStart) + trimmed
-                }
+                finalizedText = Self.joining(finalizedText, trimmed, separator: separator(beforeSpeechAt: speechStart))
                 if let speechEnd { lastFinalEnd = speechEnd }
             }
             volatileText = ""
@@ -395,6 +391,23 @@ final class Transcriber {
         onText?(currentText)
     }
 
+    /// `text` and the next piece of it, with `separator` between them -
+    /// unless the piece starts with a full stop or comma. The engine
+    /// sometimes delivers a sentence's closing full stop as a result of its
+    /// own, a second after the words, and joining that with a space left
+    /// "aus Weil am Rhein ." on screen and in the translation.
+    nonisolated static func joining(_ text: String, _ piece: String, separator: String) -> String {
+        if piece.isEmpty { return text }
+        if text.isEmpty { return piece }
+        if let first = piece.first, closingPunctuation.contains(first) {
+            return text.trimmingCharacters(in: .whitespacesAndNewlines) + piece
+        }
+        return text + separator + piece
+    }
+
+    /// Punctuation no language writes after a space.
+    nonisolated static let closingPunctuation: Set<Character> = [".", ",", "…", "。", "，", "、"]
+
     /// What goes between the transcript so far and a newly finished result:
     /// a paragraph break after a real pause, otherwise a space. The audio
     /// clock stops while the recorder is paused (no audio is fed), so only
@@ -409,8 +422,7 @@ final class Transcriber {
         switch engine {
         case .analyzer:
             let tail = volatileText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if tail.isEmpty { return finalizedText }
-            return finalizedText.isEmpty ? tail : finalizedText + " " + tail
+            return Self.joining(finalizedText, tail, separator: " ")
         case .legacy:
             return legacy.currentText
         case .none:

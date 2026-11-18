@@ -277,6 +277,29 @@ struct DocumentIndexTests {
         #expect(context?.contains("QX-4417") == true, "Retrieval must find facts anywhere in the document")
     }
 
+    /// A document that fits goes to the model whole and in order; a long
+    /// one as excerpts in document order, never with "part" numbers (which
+    /// the smallest model reported as page numbers).
+    @Test func aShortDocumentGoesWholeAndALongOneAsOrderedExcerpts() async throws {
+        let short = "[Page 1]\nJonas von Halden\nÜber mich: [Beruf]\n\n[Page 2]\nKontakt: Name, E-Mail"
+        let shortId = try await DocumentIndex.shared.store(name: "seite.pdf", fullText: short)
+        defer { Task { await DocumentIndex.shared.removeDocument(shortId) } }
+        let whole = try #require(await DocumentIndex.shared.context(for: "Fasse das zusammen", documentIds: [shortId]))
+        #expect(whole.hasPrefix("The user's document \"seite.pdf\", complete:"))
+        #expect(whole.contains(short))
+        #expect(await DocumentIndex.shared.fullText(for: shortId) == short)
+
+        let filler = String(repeating: "This paragraph discusses general background information. ", count: 400)
+        let long = "The roof module manual begins here.\n\n" + filler + "\n\nThe activation code for the roof module is QX-4417.\n"
+        let longId = try await DocumentIndex.shared.store(name: "manual.txt", fullText: long)
+        defer { Task { await DocumentIndex.shared.removeDocument(longId) } }
+        let excerpts = try #require(await DocumentIndex.shared.context(
+            for: "What is the activation code for the roof module?", documentIds: [longId], budget: 3000))
+        #expect(excerpts.hasPrefix("Excerpts from the user's document \"manual.txt\""))
+        #expect(excerpts.contains("QX-4417"))
+        #expect(!excerpts.contains("part "))
+    }
+
     @Test func chunkCarriesPrecomputedTokens() {
         let chunks = DocumentIndex.chunk("Espresso machine warranty details.", documentName: "d.txt")
         #expect(chunks.first?.tokens.contains("warranty") == true)
@@ -1951,5 +1974,134 @@ struct PagesSourcesAndFormsTests {
         for model in AIModel.builtInModels where (model.huggingFaceId ?? "").contains("Qwen3.6") {
             #expect(model.repetitionPenalty == 1.05)
         }
+    }
+}
+
+/// 3.6.4: answers cut at the length limit, a document's own text, lists
+/// that repeat with their numbers counting up, hyphenated names from the
+/// word list, and a full stop delivered on its own.
+struct LimitsDocumentsAndHyphenatedNamesTests {
+
+    @Test func longerAnswersFitThePhonesWindow() {
+        #expect(MLXService.answerTokenLimit(window: 2048) == 1200)
+        #expect(MLXService.answerTokenLimit(window: 8192) == 2730)
+        #expect(MLXService.answerTokenLimit(window: 32_768) == 4096)
+        // A web page took the smallest model up to 1,400 tokens in tests.
+        #expect(MLXService.answerTokenLimit(window: 8192) > 1400)
+    }
+
+    @Test @MainActor func theSmallestModelGetsItsWindowOnAFourGigabytePhone() {
+        // A 4 GB phone's budget is 1 GB. At the assumed 112 KiB a token the
+        // 0.8B model got about 2,300 tokens; it costs 12.
+        #expect(AIModel.qwen35_08B8.kvKilobytesPerToken == 12)
+        #expect(MLXService.effectiveContextWindow(for: .qwen35_08B8, requested: 8192, usableMemoryGB: 1) == 8192)
+        // Qwen3-VL keeps every token in every layer: still held back.
+        #expect(MLXService.effectiveContextWindow(for: .qwen3VL8BPro, requested: 32_768, usableMemoryGB: 6) < 32_768)
+    }
+
+    @Test func anAnswerCutAtTheLimitSaysSoAndClosesItsCode() {
+        let cut = RepetitionGuard.cutAtLimit("Hier ist der Code:\n```html\n<input type=\"email\" placeholder=\"", language: .german)
+        #expect(cut.contains("placeholder=\"\n```"))
+        #expect(cut.hasSuffix("Bitte um eine kürzere Fassung.)*"))
+        #expect(RepetitionGuard.limitNotes.count == 13)
+    }
+
+    @Test func aListRepeatingWithItsNumbersCountingUpIsStopped() throws {
+        func pair(_ n: Int) -> String {
+            """
+            \(n). Analyse der Passagen (Seite 5)
+            • Ziel: Eine Zusammenfassung der Passagen aus den angehängten Dokumenten.
+            • Anforderung: Die Analyse erfolgt, um eine Zusammenfassung zu erstellen.
+
+
+            \(n + 1). Kontaktformular (Seite 5)
+            • Anforderung: Ein Kontaktformular wird erstellt, das nach der Eingabe von Name und E-Mail funktioniert.
+
+
+            """
+        }
+        let start = "Hier ist die Analyse:\n\n"
+        let looping = start + pair(5) + pair(7) + pair(9) + pair(11)
+        let cut = try #require(RepetitionGuard.cut(looping))
+        #expect(cut.hasPrefix(start + "5. Analyse"))
+        #expect(!cut.contains("11. Analyse"))
+        #expect(RepetitionGuard.cut(start + pair(5) + pair(7)) == nil, "twice is not yet a loop")
+    }
+
+    @Test func numbersInAFixedFrameAreNotALoop() {
+        let table = (1...60).map { "\($0) x 7 = \($0 * 7)" }.joined(separator: "\n")
+        #expect(RepetitionGuard.cut(table) == nil)
+        let dates = (1...40).map { "- \($0).03.2027: Termin um \($0 % 12 + 8):00" }.joined(separator: "\n")
+        #expect(RepetitionGuard.cut(dates) == nil)
+    }
+
+    @Test func plainTextRequestsAreRecognised() {
+        for request in ["Sag mir was da als reiner Text steht", "Zeig mir den ganzen Text.", "Was steht da drin?",
+                        "Gib mir den Text des Dokuments", "Show me the full text", "What does it say?",
+                        "give me the plain text", "Montre-moi le texte", "Muéstrame el texto completo",
+                        "Покажи весь текст", "全文を見せて", "显示全文"] {
+            #expect(TurnContext.asksForDocumentText(request), "\(request)")
+        }
+        for request in ["Fasse den reinen Text zusammen", "Übersetze den ganzen Text ins Englische",
+                        "Worum geht es im ganzen Text?", "Was steht im Dokument über die Garantie?",
+                        "Schreib mir den Text für eine Einladung", "What is the whole text about?",
+                        "Summarize the full text", "Wie spät ist es?"] {
+            #expect(!TurnContext.asksForDocumentText(request), "\(request)")
+        }
+    }
+
+    @Test @MainActor func aDocumentsTextIsShownAsWritten() {
+        let text = "[Page 1]\n# Titel\n<h1>Jonas von Halden</h1>\n*Sternchen* und _Unterstriche_"
+        let answer = TurnContext.documentTextAnswer(name: "seite.pdf", text: text, language: .german)
+        #expect(answer.hasPrefix("Das ist der Text aus „seite.pdf“"))
+        #expect(answer.contains("\\# Titel"))
+        #expect(answer.contains("\\<h1\\>Jonas von Halden\\</h1\\>"))
+        #expect(MarkdownText.plainText(answer).contains("<h1>Jonas von Halden</h1>"))
+        #expect(MarkdownText.plainText(answer).contains("*Sternchen* und _Unterstriche_"))
+        #expect(TurnContext.DocumentTextPhrases.all.count == 13)
+
+        let long = (1...400).map { "Zeile \($0) mit etwas Text darin." }.joined(separator: "\n")
+        let shortened = TurnContext.documentTextAnswer(name: "lang.txt", text: long, language: .german, limit: 2000)
+        #expect(shortened.contains("Gekürzt:"))
+        #expect(!shortened.contains("Zeile 400"))
+        #expect(shortened.count < 2600)
+    }
+
+    @Test func excerptsAreInDocumentOrderWithoutPartNumbers() {
+        let chunks = [
+            DocumentChunk(documentName: "seite.pdf", text: "Später Teil.", position: 4, tokens: []),
+            DocumentChunk(documentName: "seite.pdf", text: "Anfang.", position: 0, tokens: []),
+        ]
+        let sections = DocumentIndex.excerptSections(chunks)
+        #expect(sections.count == 1)
+        let section = sections[0]
+        #expect(section.contains("Excerpts from the user's document \"seite.pdf\""))
+        #expect(section.range(of: "Anfang.")!.lowerBound < section.range(of: "Später Teil.")!.lowerBound)
+        #expect(!section.contains("part 5"))
+    }
+
+    @Test func hyphenatedNamesFromTheWordListAreMended() {
+        // Heard with a short part missing and a letter lost, as three words.
+        #expect(NameHints.mend("Mein Künstlername ist Igel Loti Rocker.", using: ["Igel-the-Lotti-Rocker"])
+                == "Mein Künstlername ist Igel-the-Lotti-Rocker.")
+        #expect(NameHints.mend("My artist name is Igel Loti Rocker.", using: ["Igel-the-Lotti-Rocker"])
+                == "My artist name is Igel-the-Lotti-Rocker.")
+        // Heard as one hyphenated word.
+        #expect(NameHints.mend("Ich bin Igel-Loti-Rocker.", using: ["Igel-the-Lotti-Rocker"])
+                == "Ich bin Igel-the-Lotti-Rocker.")
+        // Right already, or nothing like it.
+        #expect(NameHints.mend("Ich bin Igel-the-Lotti-Rocker.", using: ["Igel-the-Lotti-Rocker"])
+                == "Ich bin Igel-the-Lotti-Rocker.")
+        #expect(NameHints.mend("Der Igel schläft im Garten.", using: ["Igel-the-Lotti-Rocker"])
+                == "Der Igel schläft im Garten.")
+        #expect(NameHints.parts(of: "Igel-the-Lotti-Rocker") == ["Igel", "the", "Lotti", "Rocker"])
+    }
+
+    @Test func aFullStopDeliveredOnItsOwnJoinsTheSentence() {
+        #expect(Transcriber.joining("Ich komme aus Weil am Rhein", ".", separator: " ") == "Ich komme aus Weil am Rhein.")
+        #expect(Transcriber.joining("Hallo", ", wie geht's", separator: " ") == "Hallo, wie geht's")
+        #expect(Transcriber.joining("Erster Satz.", "Zweiter Satz.", separator: " ") == "Erster Satz. Zweiter Satz.")
+        #expect(Transcriber.joining("", "Hallo", separator: " ") == "Hallo")
+        #expect(Transcriber.joining("Hallo", "", separator: " ") == "Hallo")
     }
 }

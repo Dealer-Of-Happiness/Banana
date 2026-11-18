@@ -376,7 +376,9 @@ enum RecordingSummarizer {
         // A German meeting is summed up without Chinese characters in it
         // (see `ScriptGuard`).
         let blocksCJK = ScriptGuard.blocksCJK(replyLanguage: language, prompt: prompt, hasImage: false)
-        for try await snapshot in engine.respondStream(model: model, prompt: prompt, image: nil, blocksCJK: blocksCJK) {
+        let blocksCyrillic = ScriptGuard.blocksCyrillic(replyLanguage: language, prompt: prompt, hasImage: false)
+        for try await snapshot in engine.respondStream(model: model, prompt: prompt, image: nil,
+                                                       blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic) {
             final = snapshot
         }
         return final.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -208,33 +208,87 @@ actor DocumentIndex {
     ///     the weather like" dragged five thousand characters of a contract
     ///     into every answer.
     func context(for question: String, documentIds: [UUID], libraryIds: Set<UUID> = [], budget: Int = 6000) -> String? {
-        var ranked: [DocumentChunk] = []
         let attached = documentIds.filter { !libraryIds.contains($0) }
-        let attachedChunks = attached.flatMap { chunks(for: $0) }
-        if !attachedChunks.isEmpty {
-            ranked += rank(chunks: attachedChunks, question: question)
+        var sections: [String] = []
+        var used = 0
+
+        // Documents attached to this chat that fit go in whole, as written.
+        // Picked passages in order of relevance, each labelled "part 4" or
+        // "part 5", came back from the smallest model as a summary of
+        // "page 4" and "page 5" of a four-page PDF, and with the beginning
+        // missing it could not say what the document actually said.
+        var ranked: [DocumentChunk] = []
+        if let whole = wholeTexts(of: attached, budget: budget) {
+            for document in whole {
+                sections.append("The user's document \"\(document.name)\", complete:\n\n\(document.text)")
+                used += MLXService.weightedLength(of: document.text)
+            }
+        } else {
+            let attachedChunks = attached.flatMap { chunks(for: $0) }
+            if !attachedChunks.isEmpty {
+                ranked += rank(chunks: attachedChunks, question: question)
+            }
         }
         let libraryChunks = documentIds.filter { libraryIds.contains($0) }.flatMap { chunks(for: $0) }
         if !libraryChunks.isEmpty {
             ranked += rank(chunks: libraryChunks, question: question, requireMatch: true)
         }
-        guard !ranked.isEmpty else { return nil }
 
-        var used = 0
-        var parts: [String] = []
+        var picked: [DocumentChunk] = []
         for chunk in ranked {
             let cost = MLXService.weightedLength(of: chunk.text)
             if used + cost > budget { break }
-            parts.append("[\(chunk.documentName), part \(chunk.position + 1)]\n\(chunk.text)")
+            picked.append(chunk)
             used += cost
         }
-        guard !parts.isEmpty else { return nil }
+        sections += Self.excerptSections(picked)
+        guard !sections.isEmpty else { return nil }
+        return sections.joined(separator: "\n\n---\n\n")
+    }
 
-        return """
-        Relevant passages from the user's attached documents:
+    /// The full text of each document, when together they fit `budget`;
+    /// nil when they don't (or there are none).
+    private func wholeTexts(of ids: [UUID], budget: Int) -> [(name: String, text: String)]? {
+        guard !ids.isEmpty else { return nil }
+        var result: [(name: String, text: String)] = []
+        var cost = 0
+        for id in ids {
+            // Cheap check first: a weighted character is at most four bytes
+            // of UTF-8, so a file more than four times the budget can't fit.
+            let url = Self.textURL(for: id)
+            let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? Int.max
+            guard bytes <= budget * 4 else { return nil }
+            guard let text = fullText(for: id) else { continue }
+            cost += MLXService.weightedLength(of: text)
+            guard cost <= budget else { return nil }
+            result.append((documentName(for: id) ?? "document", text))
+        }
+        return result.isEmpty ? nil : result
+    }
 
-        \(parts.joined(separator: "\n\n---\n\n"))
-        """
+    /// Picked passages grouped by document and put back in the order they
+    /// appear in it, marked as excerpts - no part numbers, which read as
+    /// page numbers.
+    nonisolated static func excerptSections(_ chunks: [DocumentChunk]) -> [String] {
+        var order: [String] = []
+        var byDocument: [String: [DocumentChunk]] = [:]
+        for chunk in chunks {
+            if byDocument[chunk.documentName] == nil { order.append(chunk.documentName) }
+            byDocument[chunk.documentName, default: []].append(chunk)
+        }
+        return order.map { name in
+            let texts = (byDocument[name] ?? []).sorted { $0.position < $1.position }.map(\.text)
+            return "Excerpts from the user's document \"\(name)\" (only the parts that match the question; the rest is not shown):\n\n"
+                + texts.joined(separator: "\n\n[...]\n\n")
+        }
+    }
+
+    /// A document's full extracted text, trimmed; nil when it is gone or
+    /// empty.
+    func fullText(for id: UUID) -> String? {
+        guard let text = try? String(contentsOf: Self.textURL(for: id), encoding: .utf8) else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     // MARK: - Chunking

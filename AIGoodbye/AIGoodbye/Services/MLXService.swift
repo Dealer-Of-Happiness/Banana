@@ -830,7 +830,7 @@ final class MLXService: ObservableObject {
         let budget = Self.effectiveContextWindow(for: model, requested: settings.contextWindow)
         sessionTokenBudget = budget
         let parameters = GenerateParameters(
-            maxTokens: budget >= 16384 ? 2048 : 1200,
+            maxTokens: Self.answerTokenLimit(window: budget),
             // The smallest models get a fraction of the Creativity setting:
             // see `AIModel.temperatureScale`.
             temperature: Float(settings.temperature * model.temperatureScale),
@@ -932,13 +932,12 @@ final class MLXService: ObservableObject {
         requested: Int,
         usableMemoryGB: Int = DeviceCapability.memoryBudgetGB
     ) -> Int {
-        // Per-token key-value cost, from the models' actual configs:
-        // Qwen3-VL-2B is 28 layers x 8 KV heads x 128 dims x 2 (K and V)
-        // x 2 bytes = 112 KiB; the 8B is 36 layers = 144 KiB. The earlier
+        // Per-token key-value cost, from the models' actual configs (see
+        // `AIModel.kvKilobytesPerToken`): Qwen3-VL-2B is 28 layers x 8 KV
+        // heads x 128 dims x 2 (K and V) x 2 bytes = 112 KiB. The earlier
         // estimate of 25 KB per GB of weights was 2.5x too low, which let an
         // "8K" window cost nearly a gigabyte on a 6 GB phone.
-        let gigabytes = Double(model.sizeBytes) / 1_000_000_000
-        let kilobytesPerToken: Double = gigabytes < 3 ? 112 : 144
+        let kilobytesPerToken = model.kvKilobytesPerToken
 
         // Never let the cache exceed a quarter of what the app can have.
         let budgetKB = Double(usableMemoryGB) * 1_048_576 * 0.25
@@ -947,28 +946,51 @@ final class MLXService: ObservableObject {
         return max(2048, min(requested, affordable))
     }
 
+    /// The longest answer allowed, in tokens: a third of the window, from
+    /// 1,200 up to 4,096.
+    ///
+    /// It was a flat 1,200 below a 16K window - every phone. A plain web
+    /// page with its CSS took the smallest model 720 to 1,400 tokens in
+    /// tests, so one in eight stopped mid-tag ("placeholder=") with no word
+    /// of why. Runaway answers are not what this limit is for: those are
+    /// caught as soon as they repeat (see `RepetitionGuard`).
+    nonisolated static func answerTokenLimit(window: Int) -> Int {
+        min(4096, max(1200, window / 3))
+    }
+
+    /// Whether the last answer from `respondStream` ended because it hit
+    /// `answerTokenLimit` rather than finishing. Set when that stream ends.
+    private(set) var lastAnswerReachedLimit = false
+
     // MARK: - Generation
 
     /// The loaded model's Chinese, Japanese and Korean tokens (see
     /// `ScriptGuard`), worked out from its vocabulary once per load, off the
     /// main actor. Until it is ready, answers are simply not filtered.
     private var cjkMask: CJKTokenMask?
+    /// The same for Cyrillic, and for both at once.
+    private var cyrillicMask: CJKTokenMask?
+    private var cjkAndCyrillicMask: CJKTokenMask?
     private var cjkMaskModelId: String?
 
     private func prepareCJKMask(for modelId: String) {
         guard cjkMaskModelId != modelId, let container = modelContainer else { return }
         cjkMask = nil
+        cyrillicMask = nil
+        cjkAndCyrillicMask = nil
         cjkMaskModelId = modelId
         Task.detached(priority: .utility) { [weak self] in
             let tokenizer = await container.tokenizer
-            let mask = CJKTokenMask(ids: ScriptGuard.cjkTokenIds(in: tokenizer))
-            await self?.installCJKMask(mask, for: modelId)
+            let ids = ScriptGuard.blockedTokenIds(in: tokenizer)
+            await self?.installMasks(cjk: ids.cjk, cyrillic: ids.cyrillic, for: modelId)
         }
     }
 
-    private func installCJKMask(_ mask: CJKTokenMask, for modelId: String) {
+    private func installMasks(cjk: [Int], cyrillic: [Int], for modelId: String) {
         guard cjkMaskModelId == modelId else { return }
-        cjkMask = mask
+        cjkMask = CJKTokenMask(ids: cjk)
+        cyrillicMask = CJKTokenMask(ids: cyrillic)
+        cjkAndCyrillicMask = CJKTokenMask(ids: cjk + cyrillic)
     }
 
     /// Stream a response. Yields the FULL response text so far with each event
@@ -977,7 +999,9 @@ final class MLXService: ObservableObject {
     ///
     /// - Parameter blocksCJK: keep Chinese, Japanese and Korean characters
     ///   out of this answer (see `ScriptGuard.blocksCJK`).
-    func respondStream(prompt: String, image: UIImage?, blocksCJK: Bool = false) -> AsyncThrowingStream<String, Error> {
+    /// - Parameter blocksCyrillic: the same for Cyrillic
+    ///   (`ScriptGuard.blocksCyrillic`).
+    func respondStream(prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             guard let session = self.session else {
                 continuation.finish(throwing: MLXError.modelNotLoaded)
@@ -985,7 +1009,14 @@ final class MLXService: ObservableObject {
             }
             // Per answer: the session lives across turns, and a turn that
             // asks about Japanese must not inherit the last one's filter.
-            if blocksCJK, let mask = self.cjkMask, self.cjkMaskModelId == self.loadedModelId {
+            let ready = self.cjkMaskModelId == self.loadedModelId
+            let mask: CJKTokenMask? = switch (blocksCJK, blocksCyrillic) {
+            case (true, true): self.cjkAndCyrillicMask
+            case (true, false): self.cjkMask
+            case (false, true): self.cyrillicMask
+            case (false, false): nil
+            }
+            if ready, let mask {
                 session.components = GenerationComponents(logitProcessorFactory: { CJKBlockingProcessor(tokens: mask) })
             } else {
                 session.components = GenerationComponents()
@@ -1005,17 +1036,29 @@ final class MLXService: ObservableObject {
             // Qwen3-VL turns into roughly 430-580 tokens at this edge size.
             let promptTokens = Self.weightedLength(of: prompt) / 3 + (userImage == nil ? 0 : 600)
             self.activeGenerations += 1
+            self.lastAnswerReachedLimit = false
 
             let task = Task {
                 defer { Task { @MainActor in self.activeGenerations = max(0, self.activeGenerations - 1) } }
                 var accumulated = ""
                 do {
-                    let stream = session.streamResponse(to: prompt, image: userImage)
-                    for try await chunk in stream {
+                    // The detailed stream, for how the answer ended: at the
+                    // token limit, the user is told it was cut short rather
+                    // than left with code that stops mid-tag.
+                    let stream = session.streamDetails(to: prompt, images: userImage.map { [$0] } ?? [])
+                    var reachedLimit = false
+                    for try await item in stream {
                         if Task.isCancelled { break }
+                        if let info = item.info {
+                            reachedLimit = info.stopReason == .length
+                            continue
+                        }
+                        guard let chunk = item.chunk else { continue }
                         accumulated += chunk
                         continuation.yield(ChatTemplateOptions.visibleAnswer(accumulated))
                     }
+                    let limited = reachedLimit
+                    await MainActor.run { self.lastAnswerReachedLimit = limited }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: MLXError.generationFailed(self.friendlyMessage(for: error)))

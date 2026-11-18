@@ -99,7 +99,11 @@ enum NameHints {
     nonisolated static func mend(_ text: String, using hints: [String]) -> String {
         var result = text
         for hint in hints {
-            let hintWords = hint.split(whereSeparator: \.isWhitespace).map(String.init)
+            // The name's parts, hyphenated ones included: an artist name
+            // written like "Igel-the-Lotti-Rocker" is one word to the eye
+            // but four to the recognizer, which heard it as "Igel Loti
+            // Rocker" - and as one word it never qualified for mending.
+            let hintWords = parts(of: hint)
             guard hintWords.count >= 2 else { continue }
             let target = letters(hint)
             guard target.count >= 8 else { continue }
@@ -109,10 +113,15 @@ enum NameHints {
             guard firstAnchor != nil || lastAnchor != nil else { continue }
 
             let tokens = wordRanges(in: result)
+            // Windows are counted in the text's own words, where a
+            // hyphenated stretch is one: from one word (all of a hyphenated
+            // name heard as one, or two words run together) to one more
+            // than the name has parts.
+            let spaced = hint.split(whereSeparator: \.isWhitespace).count
             var best: (range: Range<String.Index>, score: Double)?
             // Up to two words fewer: the recognizer runs a name's small
             // words into their neighbours ("Amrain" for "am Rhein").
-            for size in max(1, hintWords.count - 2)...(hintWords.count + 1) {
+            for size in max(1, min(spaced, hintWords.count) - 2)...(hintWords.count + 1) {
                 guard size <= tokens.count else { continue }
                 for start in 0...(tokens.count - size) {
                     let window = Array(tokens[start..<(start + size)])
@@ -120,8 +129,10 @@ enum NameHints {
                     let piece = String(result[span])
                     // Not across a sentence or a clause.
                     if piece.contains(where: { ".!?;:,".contains($0) }) { continue }
-                    let first = String(result[window.first!]).lowercased()
-                    let last = String(result[window.last!]).lowercased()
+                    // The outer parts, so that a hyphenated word heard
+                    // whole still shows the name's first and last part.
+                    let first = parts(of: String(result[window.first!])).first?.lowercased() ?? ""
+                    let last = parts(of: String(result[window.last!])).last?.lowercased() ?? ""
                     guard anchors(first, firstAnchor) || anchors(last, lastAnchor) else { continue }
                     let heard = letters(piece)
                     // The name with its letters right but split or joined
@@ -175,6 +186,12 @@ enum NameHints {
         if heard == anchor { return true }
         guard anchor.count >= 5, heard.first == anchor.first else { return false }
         return editDistance(Array(heard), Array(anchor)) <= 1
+    }
+
+    /// A name's parts, split at spaces and hyphens.
+    nonisolated static func parts(of text: String) -> [String] {
+        text.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "‐" || $0 == "‑" })
+            .map(String.init)
     }
 
     /// Lowercased letters only: "Weil am Rhein" -> "weilamrhein".

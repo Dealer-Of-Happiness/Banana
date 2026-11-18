@@ -671,6 +671,38 @@ extension AIModel {
             && (huggingFaceId ?? "").localizedCaseInsensitiveContains("qwen3.5")
     }
 
+    /// What one more token of conversation costs this model's key-value
+    /// cache, in KiB, from its config: layers that keep every token x
+    /// key-value heads x head size x 2 (keys and values) x 2 bytes.
+    ///
+    /// Qwen3-VL keeps every token in all 28 layers (112 KiB). The Qwen3.5
+    /// and Qwen3.6 models keep them in only one layer in four - the others
+    /// carry a fixed-size state - so the 0.8B costs 12 KiB, not the 112 it
+    /// was assumed to. On a 4 GB phone that assumption held it to a window
+    /// of about 2,300 tokens: a long answer then pushed the question out of
+    /// the conversation, and a document got a few hundred words of room.
+    /// Gemma 4's sliding layers hold at most 512 or 1,024 tokens, so only
+    /// its global layers grow. Models added by the user: the old estimate.
+    nonisolated var kvKilobytesPerToken: Double {
+        switch id {
+        case "qwen3.5-0.8b-8bit", "qwen3.5-0.8b", "qwen3.5-2b": return 12
+        case "qwen3.5-4b", "qwen3.5-9b": return 32
+        case "qwen3.5-122b-a10b": return 24
+        case "qwen3.5-397b-a17b": return 30
+        case "qwen3.6-27b": return 64
+        case "qwen3.6-35b-a3b": return 20
+        case "gemma4-e2b": return 14
+        case "gemma4-e4b": return 28
+        case "gemma4-12b": return 16
+        case "gemma4-26b-a4b": return 20
+        case "gemma4-31b": return 80
+        case "qwen2-vl-2b": return 28
+        case "smolvlm2-500m": return 40
+        case "qwen3-vl-8b": return 144
+        default: return Double(sizeBytes) / 1_000_000_000 < 3 ? 112 : 144
+        }
+    }
+
     // MARK: - Sizes
 
     /// The one formatter for every byte count the app shows - catalog sizes,

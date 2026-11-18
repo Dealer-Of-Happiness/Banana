@@ -2443,6 +2443,7 @@ class ChatViewModel: ObservableObject {
             var cancelledDownload = false
             var wasCancelled = false
             var stoppedLooping = false
+            var reachedLimit = false
 
             do {
                 // The document brain: pull the passages relevant to THIS
@@ -2469,12 +2470,32 @@ class ChatViewModel: ObservableObject {
                         for: request.prompt, documentIds: searchableIds,
                         libraryIds: Set(libraryIds), budget: budget
                     ) {
-                        generationPrompt = "\(retrieved)\n\nUsing the passages above when they're relevant, answer:\n\(request.prompt)"
+                        generationPrompt = "\(retrieved)\n\nUsing the document text above when it is relevant, answer:\n\(request.prompt)"
                     } else if let seed = request.transientContext {
                         generationPrompt = "\(seed)\n\n\(request.prompt)"
                     }
                 } else if let seed = request.transientContext {
                     generationPrompt = "\(seed)\n\n\(request.prompt)"
+                }
+                try Task.checkCancellation()
+
+                // "Sag mir, was da als reiner Text steht": the document's
+                // own text, given by the app. The smallest model, asked
+                // that, summarised the PDF again and then repeated two
+                // invented sections until it was cut off.
+                var documentTextAnswer: String?
+                if request.image == nil, TurnContext.asksForDocumentText(request.prompt) {
+                    let attached = (conversation?.attachedDocumentIds ?? []).filter { !libraryIds.contains($0) }
+                    if let id = request.documentId ?? attached.last,
+                       let text = await DocumentIndex.shared.fullText(for: id) {
+                        let name = await DocumentIndex.shared.documentName(for: id) ?? ""
+                        let spoken = request.spokenLanguage ?? appState.settings.appLanguage
+                        documentTextAnswer = TurnContext.documentTextAnswer(
+                            name: name, text: text,
+                            language: TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
+                                ?? TurnContext.uiLanguage(spoken)
+                        )
+                    }
                 }
                 try Task.checkCancellation()
 
@@ -2495,6 +2516,14 @@ class ChatViewModel: ObservableObject {
                 var attempts = 0
                 while true {
                     attempts += 1
+                    if let documentTextAnswer {
+                        finalText = documentTextAnswer
+                        if generationToken == token { streamingText = documentTextAnswer }
+                        // The model never saw this exchange; the next turn
+                        // rebuilds its session from the saved chat.
+                        appState.engine.resetSessions()
+                        break
+                    }
                     // Build the session once per conversation; reuse it
                     // between turns. History must end after an assistant
                     // turn: trailing user turns are pending questions
@@ -2564,6 +2593,13 @@ class ChatViewModel: ObservableObject {
                             replyLanguage: TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage),
                             prompt: generationPrompt,
                             hasImage: request.image != nil
+                        ),
+                        // Nor a Russian word half in Cyrillic in a German
+                        // summary ("Standard-Fорма-Design").
+                        blocksCyrillic: ScriptGuard.blocksCyrillic(
+                            replyLanguage: TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage),
+                            prompt: generationPrompt,
+                            hasImage: request.image != nil
                         )
                     )
 
@@ -2611,6 +2647,19 @@ class ChatViewModel: ObservableObject {
                         }
                         // Nothing but the opener: keep what the model said.
                         if finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { finalText = raw }
+                        // Ended at the length limit: say so, and close an
+                        // open code block, instead of a page that just stops
+                        // mid-tag as if that were all of it.
+                        if !stoppedLooping, !Task.isCancelled, routedModel.backend == .mlx,
+                           appState.engine.mlx.lastAnswerReachedLimit,
+                           !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            finalText = RepetitionGuard.cutAtLimit(
+                                finalText,
+                                language: TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage)
+                                    ?? TurnContext.uiLanguage(appLanguage)
+                            )
+                            reachedLimit = true
+                        }
                         // Final flush, so the last tokens are never skipped.
                         if generationToken == token, !finalText.isEmpty {
                             streamingText = finalText
@@ -2675,7 +2724,7 @@ class ChatViewModel: ObservableObject {
                     role: .assistant,
                     content: cleaned
                 )
-                if !wasCancelled, !stoppedLooping {
+                if !wasCancelled, !stoppedLooping, !reachedLimit {
                     ReviewPrompter.noteCompletedAnswer()
                 }
                 // Only show the bubble if this conversation is still the one
@@ -2704,10 +2753,10 @@ class ChatViewModel: ObservableObject {
             // `lastRequest`, so its Try Again would do nothing.
             let isCurrentRun = generationToken == token
             let showsOutcome = onScreen && isCurrentRun
-            // Stopped mid-answer, by the user or because it was looping: the
-            // session's cache ends in an unfinished answer, so the next turn
-            // rebuilds it from the saved chat.
-            if (wasCancelled || stoppedLooping), isCurrentRun {
+            // Stopped mid-answer - by the user, because it was looping, or at
+            // the length limit: the session's cache ends in an unfinished
+            // answer, so the next turn rebuilds it from the saved chat.
+            if (wasCancelled || stoppedLooping || reachedLimit), isCurrentRun {
                 appState.engine.resetSessions()
             }
 

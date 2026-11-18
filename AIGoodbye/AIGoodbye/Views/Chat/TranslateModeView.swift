@@ -308,7 +308,10 @@ struct TranslateModeView: View {
                     }
 
                     if !voice.liveTranscript.isEmpty {
-                        Text(voice.liveTranscript)
+                        // Mended as it comes in, like the finished line:
+                        // otherwise a listed name showed misheard while it
+                        // was spoken and only came right once the turn ended.
+                        Text(NameHints.mend(voice.liveTranscript, using: voice.recognitionHints))
                             .font(.body)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity,
@@ -677,9 +680,11 @@ struct TranslateModeView: View {
             for sentence in Self.sentences(of: text) {
                 var final = ""
                 // Into a language written without Chinese, Japanese or
-                // Korean characters, none can slip in (see `ScriptGuard`).
+                // Korean characters, none can slip in (see `ScriptGuard`);
+                // nor Cyrillic into one other than Russian or Ukrainian.
                 for try await snapshot in engine.respondStream(model: model, prompt: sentence, image: nil,
-                                                               blocksCJK: !ScriptGuard.cjkLanguages.contains(target)) {
+                                                               blocksCJK: !ScriptGuard.cjkLanguages.contains(target),
+                                                               blocksCyrillic: target != .russian && target != .ukrainian) {
                     final = snapshot
                     if let index = turns.firstIndex(where: { $0.id == turn.id }) {
                         turns[index].translation = (done + [snapshot]).joined(separator: joiner)

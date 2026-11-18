@@ -64,6 +64,39 @@ nonisolated enum ScriptGuard {
         }
     }
 
+    // MARK: - Cyrillic
+
+    /// The same for Cyrillic, in answers in any language but Russian and
+    /// Ukrainian. Summarising a German document, the smallest model wrote
+    /// "Ein Standard-Fорма-Design" (a Russian word, half in Cyrillic) in two
+    /// answers of six.
+    static func blocksCyrillic(replyLanguage: AppLanguage?, prompt: String, hasImage: Bool) -> Bool {
+        guard let replyLanguage, replyLanguage != .russian, replyLanguage != .ukrainian, !hasImage else { return false }
+        if prompt.unicodeScalars.contains(where: isCyrillic) { return false }
+        let lower = prompt.lowercased()
+        return !cyrillicLanguageWords.contains { lower.contains($0) }
+    }
+
+    /// Words for the languages written in Cyrillic, and for the script.
+    static let cyrillicLanguageWords = [
+        "russ", "ukrain", "kyrill", "cyrill", "cyril", "bulgar", "serb", "maked", "maced", "mazedon", "belarus",
+        "weißruss", "kasach", "kazakh", "mongol", "russe", "ruso", "russo", "ucrain", "ukrai", "cirill", "cirílic",
+        "ρωσ", "ουκραν", "κυριλλ", "ロシア", "ウクライナ", "キリル", "러시아", "우크라이나", "키릴",
+        "俄", "烏克蘭", "乌克兰", "西里尔", "西里爾",
+    ]
+
+    /// Cyrillic letters, including the supplement and extended blocks.
+    static func isCyrillic(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x0400...0x052F, 0x1C80...0x1C8F, 0x2DE0...0x2DFF, 0xA640...0xA69F:
+            return true
+        default:
+            return false
+        }
+    }
+
+    // MARK: - Tokens
+
     /// The ids of every token whose text contains, or begins, a character
     /// from `isCJK`. Byte-level vocabularies (Qwen) store tokens as bytes
     /// spelled in GPT-2's byte alphabet; a token holding the first byte of
@@ -71,8 +104,16 @@ nonisolated enum ScriptGuard {
     /// (a UTF-8 lead byte E3 to ED begins nothing else), so it goes too -
     /// otherwise the model could still spell the character a byte at a time.
     static func cjkTokenIds(in tokenizer: any Tokenizer, upTo limit: Int = 400_000) -> [Int] {
+        blockedTokenIds(in: tokenizer, upTo: limit).cjk
+    }
+
+    /// The CJK ids (see `cjkTokenIds`) and the Cyrillic ones, in one pass
+    /// over the vocabulary. A UTF-8 lead byte D0 to D3 begins only a
+    /// character in U+0400-U+04FF, so a byte token holding one goes too.
+    static func blockedTokenIds(in tokenizer: any Tokenizer, upTo limit: Int = 400_000) -> (cjk: [Int], cyrillic: [Int]) {
         let byteLevel = tokenizer.convertTokenToId("Ġthe") != nil || tokenizer.convertTokenToId("Ġ") != nil
-        var ids: [Int] = []
+        var cjk: [Int] = []
+        var cyrillic: [Int] = []
         var missing = 0
         for id in 0..<limit {
             guard let token = tokenizer.convertIdToToken(id) else {
@@ -82,15 +123,17 @@ nonisolated enum ScriptGuard {
                 continue
             }
             missing = 0
-            if token.unicodeScalars.contains(where: isCJK) {
-                ids.append(id)
-            } else if byteLevel, let bytes = byteLevelBytes(token), bytes.contains(where: { (0xE3...0xED).contains($0) }) {
-                ids.append(id)
-            } else if let byte = byteToken(token), (0xE3...0xED).contains(byte) {
-                ids.append(id)
+            let bytes: [UInt8]? = byteLevel ? byteLevelBytes(token) : byteToken(token).map { [$0] }
+            if token.unicodeScalars.contains(where: isCJK)
+                || bytes?.contains(where: { (0xE3...0xED).contains($0) }) == true {
+                cjk.append(id)
+            }
+            if token.unicodeScalars.contains(where: isCyrillic)
+                || bytes?.contains(where: { (0xD0...0xD3).contains($0) }) == true {
+                cyrillic.append(id)
             }
         }
-        return ids
+        return (cjk, cyrillic)
     }
 
     /// GPT-2's byte alphabet, reversed: the character a byte-level token

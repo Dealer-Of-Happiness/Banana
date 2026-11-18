@@ -411,6 +411,143 @@ nonisolated enum TurnContext {
         "来源", "來源", "从哪", "從哪", "你确定", "你確定", "真的吗", "真的嗎", "真係咩",
     ]
 
+    /// Whether the message asks for an attached document's text as it is
+    /// ("Sag mir, was da als reiner Text steht", "show me the full text"),
+    /// not for something done with it: a summary or a translation of "the
+    /// whole text" is still the model's job. Asked for the plain text of a
+    /// PDF, the smallest model summarised it again and then repeated two
+    /// made-up sections until it was cut off; the app has the text itself.
+    static func asksForDocumentText(_ text: String) -> Bool {
+        guard !matches(text, documentTaskPatterns) else { return false }
+        return matches(text, documentTextPatterns)
+    }
+
+    /// Narrow on purpose: "the whole text" alone is as often "what is the
+    /// whole text about?" - so a word for "plain text", "word for word", or
+    /// "show me the text" with nothing after it.
+    private static let documentTextPatterns: [String] = [
+        // German
+        #"\b(reine[nmrs]?|nackte[nmrs]?|blanke[nmrs]?|unformatierte[nmrs]?) text\b"#,
+        #"\bwortwörtlich\b"#, #"\bwort für wort\b"#, #"\bvolltext\b"#,
+        #"\b(zeig|gib|kopier)\w*( mir)?( bitte)?( mal)? (den|das) ((ganzen?|kompletten?|vollständigen?|gesamten?|reinen?) )?text( (des|der|aus dem|aus der|vom|im|in dem|in der) (dokuments?|datei|pdf|seite|anhangs?))?\s*[?.!]*\s*$"#,
+        #"\btext (ausgeben|anzeigen|wiedergeben)\s*[?.!]*\s*$"#,
+        #"\bwas steht (da|dort|darin|drin)( genau| eigentlich| wörtlich)?( drin)?\s*[?.!]*\s*$"#,
+        #"\bwas steht (im|in dem|in der) (dokument|datei|pdf|anhang)\s*[?.!]*\s*$"#,
+        // English
+        #"\b(plain|raw) text\b"#, #"\bverbatim\b"#, #"\bword for word\b"#,
+        #"\b(show|give|copy|extract|print|paste)( me)?( out)? the (full |whole |entire |complete |exact |original )?text( of (it|the document|the file|the pdf|this))?\s*[?.!]*\s*$"#,
+        #"\bwhat does (it|the document|the file|the pdf|this) say\s*[?.!]*\s*$"#,
+        // French
+        #"\btexte brut\b"#, #"\bmot (à|pour) mot\b"#,
+        #"\bmontre[- ]moi (tout )?le texte( (intégral|complet))?\s*[?.!]*\s*$"#,
+        #"\bque dit (le|ce) (document|fichier|texte)\s*[?.!]*\s*$"#,
+        // Spanish
+        #"\btexto plano\b"#, #"\bpalabra por palabra\b"#,
+        #"\bmuéstrame (todo )?el texto( completo)?\s*[?.!]*\s*$"#,
+        #"\bqué dice (el|este) (documento|archivo|texto)\s*[?.!]*\s*$"#,
+        // Italian
+        #"\btesto semplice\b"#, #"\bparola per parola\b"#,
+        #"\bmostrami (tutto )?il testo( completo)?\s*[?.!]*\s*$"#,
+        #"\bcosa dice (il|questo) (documento|file|testo)\s*[?.!]*\s*$"#,
+        // Portuguese
+        #"\btexto simples\b"#, #"\bpalavra por palavra\b"#,
+        #"\b(mostr[ae]-me|me mostr[ae]) (todo )?o texto( completo)?\s*[?.!]*\s*$"#,
+        #"\bo que diz (o|este) (documento|arquivo|texto)\s*[?.!]*\s*$"#,
+        // Russian, Ukrainian
+        #"\bдословно\b"#, #"\bпокажи (весь |полный )?текст\s*[?.!]*\s*$"#, #"\bчто (там )?написано\s*[?.!]*\s*$"#,
+        #"\bдослівно\b"#, #"\bпокажи (весь |повний )?текст\s*[?.!]*\s*$"#, #"\bщо (там )?написано\s*[?.!]*\s*$"#,
+        // Greek
+        "αυτολεξεί", #"δείξε μου (όλο )?το κείμενο\s*[;?.!]*\s*$"#, #"τι γράφει\s*[;?.!]*\s*$"#,
+        // Japanese, Korean, Chinese
+        "全文を見せて", "全文を表示", "原文を見せて", "テキストをそのまま", "何が書いてある",
+        "전문을 보여", "원문을 보여", "텍스트 그대로", "뭐라고 쓰여",
+        "纯文本", "純文字", "显示全文", "顯示全文", "给我全文", "給我全文", "写了什么", "寫了什麼", "寫咗咩",
+    ]
+
+    /// Something to do with the text, which the model is for.
+    private static let documentTaskPatterns: [String] = [
+        "zusammenfass", #"\bfass\w*\b.*\bzusammen\b"#, "übersetz", "erklär", "analysier", "auswert", "korrigier",
+        "summar", "translat", "explain", "analy", "correct",
+        "résum", "tradui", "tradu", "expliqu", "resum", "explic", "riassum", "spiega",
+        "кратк", "переве", "перекла", "резюм", "поясн", "объясн",
+        "περίληψ", "μετάφρ", "εξήγ",
+        "要約", "翻訳", "説明", "요약", "번역", "설명", "总结", "總結", "摘要", "翻译", "翻譯", "解释", "解釋",
+    ]
+
+    /// The app's answer to `asksForDocumentText`: the document's text as
+    /// the app read it from the file, Markdown characters escaped so that
+    /// it shows as written, cut at `limit` characters (at a line break where
+    /// possible) with a note saying how much there is.
+    static func documentTextAnswer(name: String, text: String, language: AppLanguage, limit: Int = 6000) -> String {
+        let phrases = DocumentTextPhrases.for(language)
+        var body = text
+        var note = ""
+        if text.count > limit {
+            var cut = text.index(text.startIndex, offsetBy: limit)
+            let floor = text.index(cut, offsetBy: -min(limit / 5, 600))
+            if let lineBreak = text[floor..<cut].lastIndex(of: "\n") { cut = lineBreak }
+            body = String(text[..<cut])
+            note = "\n\n" + phrases.shortened(body.count.formatted(), text.count.formatted())
+        }
+        return phrases.intro(name) + "\n\n" + escapingMarkdown(body) + note
+    }
+
+    /// `text` with the characters Markdown would act on escaped, so a page
+    /// of code or a "# heading" in a document shows exactly as written.
+    static func escapingMarkdown(_ text: String) -> String {
+        var result = ""
+        result.reserveCapacity(text.count + text.count / 20)
+        for character in text {
+            if "\\`*_[]<>#~|".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        return result
+    }
+
+    /// The words around a document's text, per language.
+    struct DocumentTextPhrases {
+        let introTemplate: String
+        let shortenedTemplate: String
+
+        func intro(_ name: String) -> String { introTemplate.replacingOccurrences(of: "{name}", with: name) }
+        func shortened(_ shown: String, _ total: String) -> String {
+            shortenedTemplate.replacingOccurrences(of: "{shown}", with: shown).replacingOccurrences(of: "{total}", with: total)
+        }
+
+        static func `for`(_ language: AppLanguage) -> DocumentTextPhrases {
+            all[language] ?? all[.english]!
+        }
+
+        static let all: [AppLanguage: DocumentTextPhrases] = [
+            .english: .init(introTemplate: "This is the text of “{name}” as the app read it from the file (without pictures or layout):",
+                            shortenedTemplate: "*(Shortened: these are the first {shown} of {total} characters. Ask about a particular part for the rest.)*"),
+            .german: .init(introTemplate: "Das ist der Text aus „{name}“, so wie die App ihn aus der Datei gelesen hat (ohne Bilder und Layout):",
+                           shortenedTemplate: "*(Gekürzt: Das sind die ersten {shown} von {total} Zeichen. Frag nach einer bestimmten Stelle, wenn du etwas aus dem Rest brauchst.)*"),
+            .french: .init(introTemplate: "Voici le texte de « {name} », tel que l'app l'a lu dans le fichier (sans images ni mise en page) :",
+                           shortenedTemplate: "*(Raccourci : ce sont les {shown} premiers caractères sur {total}. Pose une question sur un passage précis pour la suite.)*"),
+            .spanish: .init(introTemplate: "Este es el texto de «{name}» tal como la app lo leyó del archivo (sin imágenes ni formato):",
+                            shortenedTemplate: "*(Acortado: son los primeros {shown} de {total} caracteres. Pregunta por una parte concreta para ver el resto.)*"),
+            .italian: .init(introTemplate: "Questo è il testo di «{name}» così come l'app l'ha letto dal file (senza immagini né impaginazione):",
+                            shortenedTemplate: "*(Accorciato: sono i primi {shown} di {total} caratteri. Chiedi di una parte precisa per il resto.)*"),
+            .portuguese: .init(introTemplate: "Este é o texto de “{name}” como o app o leu do arquivo (sem imagens nem layout):",
+                               shortenedTemplate: "*(Encurtado: estes são os primeiros {shown} de {total} caracteres. Pergunte sobre uma parte específica para ver o resto.)*"),
+            .russian: .init(introTemplate: "Вот текст из «{name}» в том виде, в каком приложение прочитало его из файла (без картинок и оформления):",
+                            shortenedTemplate: "*(Сокращено: это первые {shown} из {total} символов. Спроси о конкретном месте, чтобы узнать остальное.)*"),
+            .ukrainian: .init(introTemplate: "Ось текст із «{name}» у тому вигляді, у якому застосунок прочитав його з файлу (без зображень і оформлення):",
+                              shortenedTemplate: "*(Скорочено: це перші {shown} із {total} символів. Запитай про конкретне місце, щоб дізнатися решту.)*"),
+            .greek: .init(introTemplate: "Αυτό είναι το κείμενο του «{name}», όπως το διάβασε η εφαρμογή από το αρχείο (χωρίς εικόνες και διάταξη):",
+                          shortenedTemplate: "*(Συντομευμένο: αυτοί είναι οι πρώτοι {shown} από {total} χαρακτήρες. Ρώτα για ένα συγκεκριμένο σημείο για τα υπόλοιπα.)*"),
+            .japanese: .init(introTemplate: "「{name}」のテキストです。アプリがファイルから読み取ったままです（画像とレイアウトは含みません）：",
+                             shortenedTemplate: "*（省略：{total}文字のうち最初の{shown}文字です。残りは特定の部分について質問してください。）*"),
+            .korean: .init(introTemplate: "앱이 파일에서 읽은 그대로의 “{name}” 텍스트입니다(이미지와 레이아웃 제외):",
+                           shortenedTemplate: "*(줄임: 전체 {total}자 중 처음 {shown}자입니다. 나머지는 특정 부분에 대해 물어보세요.)*"),
+            .mandarin: .init(introTemplate: "这是应用从文件中读取的“{name}”的文字（不含图片和排版）：",
+                             shortenedTemplate: "*（已缩短：这是 {total} 个字符中的前 {shown} 个。想看其余部分，请问具体的地方。）*"),
+            .cantonese: .init(introTemplate: "呢段係應用程式由檔案讀出嚟嘅「{name}」文字（唔包括圖片同排版）：",
+                              shortenedTemplate: "*（已經縮短：呢度係 {total} 個字入面嘅頭 {shown} 個。想睇其餘部分，就問具體邊度。）*"),
+        ]
+    }
+
     /// The name in "Ich heiße ...", "My name is ...": the user introducing
     /// themselves, which is neither a question about a stranger nor
     /// something to invent a biography for.
@@ -1050,14 +1187,73 @@ nonisolated enum RepetitionGuard {
     /// or nil while it is not repeating.
     static func cut(_ text: String) -> String? {
         let units = Array(text.utf16)
+        if var end = repeatEnd(units, minimumPeriod: minimumBlock, copies: { $0 >= longBlock ? 2 : 3 }) {
+            if end > 0, UTF16.isLeadSurrogate(units[end - 1]) { end -= 1 }
+            return String(decoding: units[0..<end], as: UTF16.self)
+        }
+        return numberedCut(units)
+    }
+
+    /// The same, for a block that repeats with only its numbers changing.
+    ///
+    /// Asked for a document's plain text, the smallest model wrote two
+    /// sections ("11. Analyse der Passagen (Seite 5)", "12. Kontaktformular
+    /// (Seite 5)") over and over with the list number counting up, so no two
+    /// copies were the same character for character, and it ran on to the
+    /// token limit. Here every run of digits counts as one and the same
+    /// character. Only for long blocks (200 characters or more) that are
+    /// mostly words, three times in a row: a times table or a list of
+    /// dates is numbers changing in a fixed frame by design.
+    private static func numberedCut(_ units: [UInt16]) -> String? {
+        var normalized: [UInt16] = []
+        var origin: [Int] = []
+        normalized.reserveCapacity(units.count)
+        origin.reserveCapacity(units.count)
+        var index = 0
+        let hash = UInt16(UInt8(ascii: "#"))
+        while index < units.count {
+            if isDigit(units[index]) {
+                normalized.append(hash)
+                origin.append(index)
+                while index < units.count, isDigit(units[index]) { index += 1 }
+            } else {
+                normalized.append(units[index])
+                origin.append(index)
+                index += 1
+            }
+        }
+        guard normalized.count < units.count else { return nil }
+        guard let normalizedEnd = repeatEnd(normalized, minimumPeriod: longBlock, copies: { _ in 3 }, accept: { block in
+            let letters = block.reduce(0) { count, i in
+                count + (UnicodeScalar(normalized[i]).map { CharacterSet.letters.contains($0) } == true ? 1 : 0)
+            }
+            return letters * 2 >= block.count
+        }) else { return nil }
+        var end = normalizedEnd < origin.count ? origin[normalizedEnd] : units.count
+        if end > 0, UTF16.isLeadSurrogate(units[end - 1]) { end -= 1 }
+        return String(decoding: units[0..<end], as: UTF16.self)
+    }
+
+    private static func isDigit(_ unit: UInt16) -> Bool {
+        unit >= 48 && unit <= 57
+    }
+
+    /// Where the first copy of a block repeating at the end of `units`
+    /// ends (on a line break inside it when there is one), or nil.
+    private static func repeatEnd(
+        _ units: [UInt16],
+        minimumPeriod: Int,
+        copies copiesFor: (Int) -> Int,
+        accept: (Range<Int>) -> Bool = { _ in true }
+    ) -> Int? {
         let n = units.count
         let probe = 40
-        guard n >= 2 * minimumBlock + probe else { return nil }
+        guard n >= 2 * minimumPeriod + probe else { return nil }
         let maximumPeriod = min(maximumBlock, n / 2)
-        var period = minimumBlock
+        var period = minimumPeriod
         while period <= maximumPeriod {
             defer { period += 1 }
-            let copies = period >= longBlock ? 2 : 3
+            let copies = copiesFor(period)
             guard copies * period <= n else { continue }
             // Cheap test first: the last few characters, one period back.
             var same = true
@@ -1074,14 +1270,13 @@ nonisolated enum RepetitionGuard {
                     break outer
                 }
             }
-            guard repeats else { continue }
+            guard repeats, accept((n - period)..<n) else { continue }
             var end = n - (copies - 1) * period
             // End on a line break inside the kept copy, not mid-line.
             if let newline = (max(end - period, 0)..<end).last(where: { units[$0] == 10 }) {
                 end = newline
             }
-            if end > 0, UTF16.isLeadSurrogate(units[end - 1]) { end -= 1 }
-            return String(decoding: units[0..<end], as: UTF16.self)
+            return end
         }
         return nil
     }
@@ -1098,6 +1293,33 @@ nonisolated enum RepetitionGuard {
     static let minimumBlock = 60
     static let longBlock = 200
     static let maximumBlock = 3000
+
+    /// `text`, which ended at the answer length limit, with any open code
+    /// block closed and a note in `language` saying so. Without it, a web
+    /// page that ran out of room simply stopped mid-tag, and looked like the
+    /// whole answer.
+    static func cutAtLimit(_ text: String, language: AppLanguage) -> String {
+        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if result.components(separatedBy: "```").count % 2 == 0 { result += "\n```" }
+        let note = limitNotes[language] ?? limitNotes[.english] ?? ""
+        return result + "\n\n" + note
+    }
+
+    static let limitNotes: [AppLanguage: String] = [
+        .english: "*(Cut off here: the answer was longer than the model can write at once. Ask for a shorter version.)*",
+        .german: "*(Hier abgeschnitten: Die Antwort war länger, als das Modell auf einmal schreiben kann. Bitte um eine kürzere Fassung.)*",
+        .french: "*(Coupé ici : la réponse était plus longue que ce que le modèle peut écrire d'un coup. Demande une version plus courte.)*",
+        .spanish: "*(Cortado aquí: la respuesta era más larga de lo que el modelo puede escribir de una vez. Pide una versión más corta.)*",
+        .italian: "*(Interrotto qui: la risposta era più lunga di quanto il modello possa scrivere in una volta. Chiedi una versione più breve.)*",
+        .portuguese: "*(Cortado aqui: a resposta era mais longa do que o modelo consegue escrever de uma vez. Peça uma versão mais curta.)*",
+        .russian: "*(Обрезано здесь: ответ оказался длиннее, чем модель может написать за один раз. Попроси более короткий вариант.)*",
+        .ukrainian: "*(Обрізано тут: відповідь була довшою, ніж модель може написати за один раз. Попроси коротший варіант.)*",
+        .greek: "*(Κόπηκε εδώ: η απάντηση ήταν μεγαλύτερη από όσο μπορεί να γράψει το μοντέλο μονομιάς. Ζήτησε μια συντομότερη εκδοχή.)*",
+        .japanese: "*（ここで途切れています：回答がモデルが一度に書ける長さを超えました。短いバージョンを頼んでください。）*",
+        .korean: "*(여기서 잘렸습니다: 답변이 모델이 한 번에 쓸 수 있는 길이보다 길었습니다. 더 짧은 버전을 요청해 주세요.)*",
+        .mandarin: "*（在此截断：回答超出了模型一次能写的长度。请让它写一个更短的版本。）*",
+        .cantonese: "*（喺度截斷咗：回答超出咗模型一次過寫得到嘅長度。請佢寫個短啲嘅版本。）*",
+    ]
 
     static let notes: [AppLanguage: String] = [
         .english: "*(Stopped here: the answer had started repeating itself.)*",

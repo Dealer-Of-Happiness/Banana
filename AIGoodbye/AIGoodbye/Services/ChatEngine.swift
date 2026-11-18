@@ -391,7 +391,7 @@ final class ChatEngine: ObservableObject {
     ///
     /// - Parameter blocksCJK: keep Chinese, Japanese and Korean characters
     ///   out of the answer (on-device models; see `ScriptGuard`).
-    func respondStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool = false) -> AsyncThrowingStream<String, Error> {
+    func respondStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false) -> AsyncThrowingStream<String, Error> {
         #if targetEnvironment(simulator)
         // Simulator: MLX cannot execute; stream a canned response so the full
         // chat experience (streaming, Stop, Markdown) can be exercised in
@@ -404,7 +404,7 @@ final class ChatEngine: ObservableObject {
         if model.backend == .appleIntelligence {
             return appleIntelligence.respondStream(prompt: prompt, temperature: settings.temperature)
         }
-        return mlx.respondStream(prompt: prompt, image: image, blocksCJK: blocksCJK)
+        return mlx.respondStream(prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
         #endif
     }
 

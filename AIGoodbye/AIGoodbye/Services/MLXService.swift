@@ -1114,11 +1114,15 @@ final class MLXService: ObservableObject {
 
         var result: [(role: String, content: String)] = []
         var used = 0
+        // Individual messages are capped so one huge document cannot
+        // consume the entire window: at two thirds of it, at least 4,000
+        // characters. A flat 4,000 cut a web page the model had just
+        // written in the middle of a sentence, and asked about the page,
+        // it reported that its text "ends abruptly".
+        let cap = max(4000, charBudget * 2 / 3)
         for entry in history.reversed() {
-            // Individual messages are capped so one huge document cannot
-            // consume the entire window.
-            let content = entry.content.count > 4000
-                ? String(entry.content.prefix(4000)) + "\n[Truncated]"
+            let content = entry.content.count > cap
+                ? String(entry.content.prefix(cap)) + "\n[Truncated]"
                 : entry.content
             let cost = weightedLength(of: content)
             if used + cost > charBudget { break }

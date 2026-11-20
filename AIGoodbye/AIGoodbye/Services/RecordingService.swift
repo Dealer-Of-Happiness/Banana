@@ -628,6 +628,11 @@ final class RecordingService: NSObject, ObservableObject {
             notice = L10n.text("About \(seconds) seconds of audio were dropped because the device couldn't keep up. The transcript is unaffected.")
         }
 
+        // Names from the user's word list, put right where the recognizer
+        // got them nearly right ("Igel the Loti Rocker"). The list is
+        // given to the recognizer too, but it does not always use it.
+        text = NameHints.mendAll(text, using: NameHints.savedVocabulary())
+
         transcript = text
         elapsed = duration
 

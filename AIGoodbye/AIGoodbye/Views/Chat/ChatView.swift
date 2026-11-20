@@ -2486,7 +2486,25 @@ class ChatViewModel: ObservableObject {
                 var documentTextAnswer: String?
                 if request.image == nil, TurnContext.asksForDocumentText(request.prompt) {
                     let attached = (conversation?.attachedDocumentIds ?? []).filter { !libraryIds.contains($0) }
-                    if let id = request.documentId ?? attached.last,
+                    // Asked right after the app wrote a web page ("Sag mir,
+                    // was da als reiner Text steht"), "da" is that page:
+                    // the model, given the question, analysed a copy of
+                    // the page cut short in its history. Whichever came
+                    // last, a page in an answer or a document sent, is
+                    // the one meant.
+                    let earlier = Array(messages.dropLast(request.persistUserMessage ? 1 : 0))
+                    let lastDocument = earlier.lastIndex { $0.role == .user && $0.attachmentType == .document }
+                    let lastPage = earlier.lastIndex { $0.role == .assistant && TurnContext.pageCode(in: $0.content) != nil }
+                    if request.documentId == nil, let lastPage, lastPage > (lastDocument ?? -1),
+                       let page = TurnContext.pageCode(in: earlier[lastPage].content),
+                       !DocumentText.plainText(fromHTML: page).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        let spoken = request.spokenLanguage ?? appState.settings.appLanguage
+                        documentTextAnswer = TurnContext.pageTextAnswer(
+                            text: DocumentText.plainText(fromHTML: page),
+                            language: TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
+                                ?? TurnContext.uiLanguage(spoken)
+                        )
+                    } else if let id = request.documentId ?? attached.last,
                        let text = await DocumentIndex.shared.fullText(for: id) {
                         let name = await DocumentIndex.shared.documentName(for: id) ?? ""
                         let spoken = request.spokenLanguage ?? appState.settings.appLanguage
@@ -2571,6 +2589,16 @@ class ChatViewModel: ObservableObject {
                         break
                     }
 
+                    // A page or text about someone the model said it does
+                    // not know: what it writes about who they are is checked
+                    // against what the user said (see `InventedFacts`).
+                    let pageAbout = people.personKnown == false && TurnContext.asksForCode(request.prompt)
+                        ? TurnContext.nameCandidate(in: request.prompt) : nil
+                    let userWords = (messages.filter { $0.role == .user }.map(\.content) + [request.prompt])
+                        .joined(separator: "\n")
+                    let replyLanguage = TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage)
+                        ?? TurnContext.uiLanguage(appLanguage)
+
                     // The answer language and, for a question about it,
                     // the date and time - taken now, after any download or
                     // load: a question asked at 10:41 and answered after a
@@ -2635,6 +2663,16 @@ class ChatViewModel: ObservableObject {
                             // das Bild gesehen." the smallest model opens with.
                             finalText = request.image == nil ? text
                                 : TurnContext.withoutStrayYes(text, question: request.prompt)
+                            // Without "Hallo! Ich bin AiGoodbye, ..." in
+                            // front of an answer to something else.
+                            finalText = TurnContext.withoutSelfIntroduction(finalText, question: request.prompt)
+                            // A page about someone the model does not know,
+                            // without the life story it made up for them.
+                            if let pageAbout {
+                                finalText = InventedFacts.removed(
+                                    from: finalText, name: pageAbout, userText: userWords, language: replyLanguage
+                                )
+                            }
                             let now = clock.now
                             if stoppedLooping || lastShown.map({ now - $0 >= .milliseconds(80) }) ?? true,
                                generationToken == token {
@@ -2647,6 +2685,12 @@ class ChatViewModel: ObservableObject {
                         }
                         // Nothing but the opener: keep what the model said.
                         if finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { finalText = raw }
+                        // Names from the user's word list, spelled as listed:
+                        // asked about a picture of an artist's logo, the
+                        // smallest model translated the "the" in an artist
+                        // name like "Igel-the-Lotti-Rocker" ("Igel der
+                        // Lotti-Rocker").
+                        finalText = NameHints.mendAll(finalText, using: NameHints.savedVocabulary())
                         // Ended at the length limit: say so, and close an
                         // open code block, instead of a page that just stops
                         // mid-tag as if that were all of it.

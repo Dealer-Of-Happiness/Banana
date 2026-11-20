@@ -298,11 +298,14 @@ struct RecorderView: View {
     }
 
     /// The last few thousand characters of the live transcript.
+    /// Names from the word list are put right as they come in, as they
+    /// are in the saved transcript.
     private var visibleTranscript: String {
         let limit = 4000
         let text = recorder.transcript
-        guard text.count > limit else { return text }
-        return "..." + String(text.suffix(limit))
+        let vocabulary = NameHints.savedVocabulary()
+        guard text.count > limit else { return NameHints.mendAll(text, using: vocabulary) }
+        return "..." + NameHints.mendAll(String(text.suffix(limit)), using: vocabulary)
     }
 
     private var transcriptBlock: some View {

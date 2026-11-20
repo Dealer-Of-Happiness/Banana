@@ -145,13 +145,43 @@ enum NameHints {
                     if heard.starts(with: target) { continue }
                     let distance = editDistance(heard, target)
                     let score = 1 - Double(distance) / Double(max(heard.count, target.count))
-                    guard distance > 0, distance <= 4, score >= 0.7 else { continue }
+                    let close = distance > 0 && distance <= 4 && score >= 0.7
+                    // A long name of three parts or more, heard by the
+                    // recognizer for another language: an artist name with
+                    // a German first part, said in English, came back with
+                    // its first two parts respelled - seven letters off -
+                    // but with the name's last word exactly, and its first
+                    // and last letters right. Four in ten of the letters
+                    // wrong ("from the Rocker" for "Fuchs-the-Lotti-Rocker")
+                    // is not close enough.
+                    let exactAnchor = (firstAnchor != nil && first == firstAnchor) || (lastAnchor != nil && last == lastAnchor)
+                    let loose = distance > 0 && hintWords.count >= 3 && target.count >= 15 && size >= 2
+                        && score >= 0.65 && exactAnchor
+                        && heard.first == target.first && heard.last == target.last
+                    guard close || loose else { continue }
                     if best == nil || score > best!.score { best = (span, score) }
                 }
             }
             if let best { result.replaceSubrange(best.range, with: hint) }
         }
         return result
+    }
+
+    /// `mend`, sentence by sentence and line by line, for longer text (a
+    /// recording's transcript, an answer): `mend` puts one stretch right per
+    /// name, and leaves a text alone that has the name right somewhere.
+    nonisolated static func mendAll(_ text: String, using hints: [String]) -> String {
+        guard !hints.isEmpty, !text.isEmpty else { return text }
+        var result = ""
+        var current = ""
+        for character in text {
+            current.append(character)
+            if character == "\n" || character == "." || character == "!" || character == "?" {
+                result += mend(current, using: hints)
+                current = ""
+            }
+        }
+        return result + mend(current, using: hints)
     }
 
     /// Hints from the conversation so far, newest first, at most `limit`:

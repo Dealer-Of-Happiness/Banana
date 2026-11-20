@@ -34,10 +34,17 @@ struct HistoryTrimmingTests {
 
     @Test func capsOversizedSingleMessages() {
         let huge = String(repeating: "a", count: 20_000)
-        let trimmed = MLXService.trimHistory([("user", huge)], tokenBudget: 32_768)
+        // Half of an 8K window, as `startSession` passes it.
+        let trimmed = MLXService.trimHistory([("user", huge)], tokenBudget: 4096)
         #expect(trimmed.count == 1)
-        #expect(trimmed[0].content.count < 5_000)
+        #expect(trimmed[0].content.count < 7_500)
         #expect(trimmed[0].content.contains("[Truncated]"))
+        // A web page of 5,000 characters, as the smallest model writes
+        // them, stays whole: cut at 4,000, the model said its text "ends
+        // abruptly".
+        let page = String(repeating: "b", count: 5_000)
+        let kept = MLXService.trimHistory([("assistant", page)], tokenBudget: 4096)
+        #expect(kept.first?.content == page)
     }
 
     @Test func emptyHistoryStaysEmpty() {
@@ -1205,7 +1212,7 @@ struct TurnContextTests {
         let q = "Was siehst du auf diesem Bild?"
         let german = TurnContext.Phrases.for(.german)
         #expect(TurnContext.wrap(q, question: q, appLanguage: .automatic, hasImage: true)
-                == q + "\n\n(" + german.answerIn + ")")
+                == q + "\n\n(" + german.answerIn + " " + german.pictureNote + ")")
         #expect(TurnContext.wrap(q, question: q, appLanguage: .automatic)
                 == "(" + german.answerIn + ")\n\n" + q)
     }
@@ -1549,12 +1556,16 @@ struct PlaceNameAndPictureTextTests {
         #expect(TranslateModeView.keepNames(from: "Ich komme aus Weil am Rhein.", in: "I come from Weil.") == "I come from Weil.")
     }
 
-    @Test func aPictureQuestionGetsOnlyTheLanguageNote() {
+    @Test func aPictureQuestionGetsTheLanguageAndPictureNotesOnly() {
         // Recognized text is no longer added: it narrowed answers about a
         // picture down to that text.
         let sent = TurnContext.wrap("Was siehst du auf diesem Bild?", question: "Was siehst du auf diesem Bild?",
                                     appLanguage: .automatic, hasImage: true)
-        #expect(sent == "Was siehst du auf diesem Bild?\n\n(Antworte auf Deutsch.)")
+        #expect(sent == "Was siehst du auf diesem Bild?\n\n(Antworte auf Deutsch. Beschreib nur, was auf dem Bild zu sehen ist.)")
+        // A question about something in it: the language note alone.
+        let sign = TurnContext.wrap("Was steht auf dem Schild?", question: "Was steht auf dem Schild?",
+                                    appLanguage: .automatic, hasImage: true)
+        #expect(sign == "Was steht auf dem Schild?\n\n(Antworte auf Deutsch.)")
     }
 
     @Test @MainActor func aSpokenTurnIsAnsweredInTheLanguageItWasSpokenIn() {
@@ -2103,5 +2114,152 @@ struct LimitsDocumentsAndHyphenatedNamesTests {
         #expect(Transcriber.joining("Erster Satz.", "Zweiter Satz.", separator: " ") == "Erster Satz. Zweiter Satz.")
         #expect(Transcriber.joining("", "Hallo", separator: " ") == "Hallo")
         #expect(Transcriber.joining("Hallo", "", separator: " ") == "Hallo")
+    }
+}
+
+/// 3.6.5: a page about someone unknown without the life story the model
+/// made up, the assistant not introducing itself unasked, a page's own text
+/// on request, and names from the word list in recordings and answers.
+struct MadeUpFactsPagesAndNamesTests {
+
+    private func cleaned(_ answer: String, user: String = "Erstelle mir eine Internetseite über Jonas von Halden") -> String {
+        InventedFacts.removed(from: answer, name: "Jonas von Halden", userText: user, language: .german)
+    }
+
+    @Test func aMadeUpJobInThePageBecomesAPlaceholder() {
+        let page = """
+        ```html
+        <section>
+            <h2>Über Jonas</h2>
+            <p>
+                Jonas ist ein erfahrener Designer und Architekt, der sich mit
+                dem Thema Architektur und Nachhaltigkeit auseinandersetzt.
+                Seine Arbeit zielt darauf ab, moderne Strukturen zu vereinen.
+            </p>
+            <p><strong>Jonas von Halden</strong> ist ein erfahrener Entwickler.</p>
+        </section>
+        ```
+        """
+        let result = cleaned(page)
+        #expect(!result.contains("Architekt"))
+        #expect(!result.contains("Entwickler"))
+        #expect(!result.contains("Seine Arbeit"))
+        #expect(result.contains("<h2>Über Jonas</h2>"))
+        #expect(result.contains("[Über mich]"))
+        #expect(result.contains("<p>[Über mich]</p>"))
+    }
+
+    @Test func theTextAroundThePageLosesItsLifeStoryToo() {
+        let text = "*Dieser Text wurde erstellt, um die Rolle von Jonas von Halden zu veranschaulichen. Er ist ein bekannter Autor und Herausgeber, der sich für die Kunst des Schreibens interessiert.*"
+        let result = cleaned(text)
+        #expect(result.hasPrefix("*Dieser Text wurde erstellt, um die Rolle von Jonas von Halden zu veranschaulichen."))
+        #expect(!result.contains("Autor"))
+        #expect(result.hasSuffix("[Über mich]*"))
+        #expect(cleaned("- **Position:** Designer / Künstler") == "- **Position:** [Beruf]")
+        #expect(cleaned("**Beruf:** Designer") == "**Beruf:** [Beruf]")
+        // A made-up birthday and what follows it; a date's full stop ends nothing.
+        let born = cleaned("Jonas wurde am 15. Mai 1984 geboren. Er ist ein aktiver Schauspieler und lebt in Berlin.")
+        #expect(!born.contains("Schauspieler") && !born.contains("1984"))
+        // A job claimed before the template's own placeholder.
+        let mixed = cleaned("Jonas von Halden ist ein erfahrener Entwickler und Designer, der sich mit dem Thema [Beruf] beschäftigt.")
+        #expect(!mixed.contains("Entwickler"))
+    }
+
+    @Test func templatesAndWhatTheUserSaidAreLeftAlone() {
+        for kept in [
+            "Ich bin ein erfahrener [Beruf] mit viel Erfahrung in [Über mich].",
+            "Hier ist die Vorlage für die Webseite von Jonas von Halden.",
+            "<p>&copy; 2026 Jonas von Halden. Alle Rechte vorbehalten.</p>",
+            "<h2>Meine Berufstätigkeit</h2>",
+            "**Beruf:** [Beruf]",
+            "Ich habe die Seite als Vorlage für dich erstellt.",
+            "Ich bin Jonas von Halden.",
+        ] {
+            #expect(cleaned(kept) == kept, "\(kept)")
+        }
+        let given = "<p>Jonas von Halden ist ein erfahrener Schreiner aus Lindau.</p>"
+        #expect(cleaned(given, user: "Erstelle eine Webseite über Jonas von Halden, er ist Schreiner in Lindau.") == given)
+        // Another language: the same in English.
+        let english = InventedFacts.removed(
+            from: "This page is about Jonas von Halden. He is a well-known author and publisher.",
+            name: "Jonas von Halden", userText: "Make a website about Jonas von Halden", language: .english)
+        #expect(english == "This page is about Jonas von Halden. [About me]")
+    }
+
+    @Test func theAssistantDoesNotIntroduceItselfUnasked() {
+        #expect(TurnContext.withoutSelfIntroduction(
+            "Hallo! Ich bin AIGoodbye, der Online-Dealer von Glück.\n\nHier ist die Vorlage.",
+            question: "Erstelle mir eine Internetseite über Jonas von Halden") == "Hier ist die Vorlage.")
+        #expect(TurnContext.withoutSelfIntroduction(
+            "Hallo! Ich bin der AI-Helper von Dmitry Mikhaylov (Dealer of Happiness). Hier ist die Vorlage.",
+            question: "Schreib mir HTML") == "Hier ist die Vorlage.")
+        // Still arriving: nothing yet.
+        #expect(TurnContext.withoutSelfIntroduction("Hallo! Ich bin AIGood", question: "Schreib mir HTML") == "")
+        // Asked who it is, or nothing else to say: kept.
+        let intro = "Hallo! Ich bin AiGoodbye, ein Assistent, der offline auf deinem Gerät läuft."
+        #expect(TurnContext.withoutSelfIntroduction(intro, question: "Wer bist du?") == intro)
+        #expect(TurnContext.withoutSelfIntroduction(intro, question: "Hallo") == intro)
+        #expect(TurnContext.withoutSelfIntroduction("Ich bin mir nicht sicher.", question: "Wie spät ist es?") == "Ich bin mir nicht sicher.")
+    }
+
+    @Test @MainActor func thePageInAnAnswerIsGivenAsText() throws {
+        let answer = """
+        Hier ist die Vorlage:
+
+        ```html
+        <!DOCTYPE html>
+        <html lang="de">
+        <head><title>Jonas von Halden</title><style>body { margin: 0; }</style></head>
+        <body>
+            <h1>Jonas von Halden</h1>
+            <p>Hier finden Sie Beispiele für Ihre Arbeit.</p>
+            <label for="job">Beruf:</label> <input type="text" id="job">
+        </body>
+        </html>
+        ```
+        """
+        let page = try #require(TurnContext.pageCode(in: answer))
+        let text = DocumentText.plainText(fromHTML: page)
+        #expect(text.contains("Jonas von Halden"))
+        #expect(text.contains("Hier finden Sie Beispiele für Ihre Arbeit."))
+        #expect(!text.contains("margin"))
+        let reply = TurnContext.pageTextAnswer(text: text, language: .german)
+        #expect(reply.hasPrefix("Das ist der Text der Seite aus meiner Antwort oben"))
+        #expect(TurnContext.pageIntros.count == 13)
+        #expect(TurnContext.pageCode(in: "Kein Code hier.") == nil)
+        #expect(TurnContext.pageCode(in: "```python\nprint('hallo')\n```") == nil)
+    }
+
+    @Test func askedWhatIsInAPictureTheModelIsToldToDescribeOnlyThat() {
+        for question in ["Was ist auf diesem Bild?", "Was siehst du auf diesem Bild?", "Beschreibe das Bild.",
+                         "What do you see?", "What's in this picture?", "Décris cette image.", "Was ist das?"] {
+            #expect(TurnContext.asksToDescribePicture(question), "\(question)")
+        }
+        for question in ["Was steht auf dem Schild?", "Wie viele Birnen sind es?", "What does the sign say?",
+                         "Wie spät ist es?"] {
+            #expect(!TurnContext.asksToDescribePicture(question), "\(question)")
+        }
+        let sent = TurnContext.wrap("Was ist auf diesem Bild?", question: "Was ist auf diesem Bild?",
+                                    appLanguage: .automatic, hasImage: true)
+        #expect(sent.hasSuffix("(Antworte auf Deutsch. Beschreib nur, was auf dem Bild zu sehen ist.)"))
+        // Without a picture, no such note.
+        let plain = TurnContext.wrap("Was ist das?", question: "Was ist das?", appLanguage: .automatic)
+        #expect(!plain.contains("Bild zu sehen"))
+        #expect(TurnContext.Phrases.pictureNotes.count == 13)
+    }
+
+    @Test func longNamesHeardInAnotherLanguageAreMended() {
+        let hints = ["Fuchs-the-Lotti-Rocker"]
+        #expect(NameHints.mend("My artist name is Fuks Loti Rocker, and I come from Lindau.", using: hints)
+                == "My artist name is Fuchs-the-Lotti-Rocker, and I come from Lindau.")
+        #expect(NameHints.mend("We went to see from the Rocker show.", using: hints)
+                == "We went to see from the Rocker show.", "four letters in ten wrong is not the name")
+        #expect(NameHints.mend("Die Rocker spielen heute.", using: hints) == "Die Rocker spielen heute.")
+        // Every sentence of a longer text, not just one of them.
+        let transcript = "Mein Name ist Fuchs the Loti Rocker. Ja, Fuchs the Loti Rocker, so heiße ich."
+        #expect(NameHints.mendAll(transcript, using: hints)
+                == "Mein Name ist Fuchs-the-Lotti-Rocker. Ja, Fuchs-the-Lotti-Rocker, so heiße ich.")
+        #expect(NameHints.mendAll("Ein Bild von Fuchs der Lotti-Rocker.", using: hints)
+                == "Ein Bild von Fuchs-the-Lotti-Rocker.")
     }
 }

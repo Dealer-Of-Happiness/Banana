@@ -55378,82 +55378,6 @@
         }
       }
     },
-    "Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording. Full names, such as a first and last name, are also put right in voice conversations and the translator. Nothing here leaves this device.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei Namen und ungewöhnlichen Wörtern geht die Transkription am häufigsten daneben. Was du hier hinzufügst, bekommt die Spracherkennung vor jeder Aufnahme. Vollständige Namen, etwa Vor- und Nachname, werden auch in der Sprachunterhaltung und beim Übersetzen richtiggestellt. Nichts davon verlässt dieses Gerät."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Τα ονόματα και οι ασυνήθιστες λέξεις είναι εκεί όπου η απομαγνητοφώνηση κάνει τα περισσότερα λάθη. Ό,τι προσθέτεις εδώ δίνεται στην αναγνώριση ομιλίας πριν από κάθε ηχογράφηση. Τα πλήρη ονόματα, όπως όνομα και επώνυμο, διορθώνονται επίσης στις φωνητικές συνομιλίες και στη μετάφραση. Τίποτα από αυτά δεν φεύγει από αυτή τη συσκευή."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los nombres y las palabras poco comunes son donde más falla la transcripción. Lo que añadas aquí se le da al reconocedor antes de cada grabación. Los nombres completos, como nombre y apellido, también se corrigen en las conversaciones de voz y en el traductor. Nada de esto sale de este dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C'est sur les noms et les mots inhabituels que la transcription se trompe le plus souvent. Ce que vous ajoutez ici est transmis à la reconnaissance vocale avant chaque enregistrement. Les noms complets, comme un prénom et un nom, sont aussi rectifiés dans les conversations vocales et le traducteur. Rien de tout cela ne quitte cet appareil."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nomi e parole insolite sono dove la trascrizione sbaglia più spesso. Ciò che aggiungi qui viene dato al riconoscimento vocale prima di ogni registrazione. I nomi completi, come nome e cognome, vengono corretti anche nelle conversazioni vocali e nel traduttore. Niente di tutto ciò lascia questo dispositivo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字起こしの誤りが最も多いのは、名前と珍しい言葉です。ここに追加したものは、録音のたびに事前に音声認識へ渡されます。姓と名のようなフルネームは、音声会話と翻訳でも正しく直されます。どれもこのデバイスの外には出ません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "받아쓰기가 가장 자주 틀리는 것은 이름과 흔하지 않은 단어입니다. 여기에 추가한 내용은 녹음할 때마다 미리 음성 인식에 전달됩니다. 성과 이름 같은 전체 이름은 음성 대화와 번역에서도 바로잡힙니다. 이 내용은 이 기기 밖으로 나가지 않습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nomes e palavras incomuns são onde a transcrição mais erra. O que você adicionar aqui é passado ao reconhecimento de voz antes de cada gravação. Nomes completos, como nome e sobrenome, também são corrigidos nas conversas por voz e no tradutor. Nada disso sai deste dispositivo."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чаще всего расшифровка ошибается в именах и необычных словах. Всё, что вы добавите сюда, передаётся распознаванию речи перед каждой записью. Полные имена, например имя и фамилия, также исправляются в голосовых разговорах и в переводчике. Ничего из этого не покидает устройство."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найчастіше розшифровка помиляється в іменах і незвичних словах. Усе, що ви додасте сюди, передається розпізнаванню мовлення перед кожним записом. Повні імена, наприклад ім'я та прізвище, також виправляються в голосових розмовах і в перекладачі. Ніщо з цього не залишає пристрій."
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "轉錄最常出錯嘅，係人名同少見嘅字。你喺度加入嘅內容，每次錄音前都會交畀語音辨識。完整姓名，例如名同姓，喺語音對話同翻譯入面都會被改正。呢啲內容唔會離開呢部裝置。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "转录最常出错的是人名和不常见的词。你在这里添加的内容会在每次录音前交给语音识别。完整的姓名（例如名和姓）在语音对话和翻译中也会被纠正。这些内容不会离开此设备。"
-          }
-        }
-      }
-    },
     "Qwen3.5 122B A10B (4-bit) from the Qwen team. A very large mixture-of-experts model for the most demanding questions, long documents and detailed images. The download is about 70 GB, and it needs about 75 GB of memory while answering: for Macs with a Max or Ultra chip and 128 GB of memory or more.": {
       "localizations": {
         "de": {
@@ -57654,6 +57578,82 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qwen 团队的 Qwen3.6 35B A3B（4 位）。混合专家模型：350 亿个参数，每个词只用到约 30 亿个，因此回答很快，知识却远超任何手机模型。回答时需要约 23 GB：适合 32 GB 及以上内存的 Mac。"
+          }
+        }
+      }
+    },
+    "Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording. Names of two parts or more, such as a first and last name or an artist name, are also put right in transcripts, answers, voice conversations and the translator. Nothing here leaves this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Namen und ungewöhnlichen Wörtern geht die Transkription am häufigsten daneben. Was du hier hinzufügst, bekommt die Spracherkennung vor jeder Aufnahme. Namen aus zwei oder mehr Teilen, etwa Vor- und Nachname oder ein Künstlername, werden außerdem in Transkripten, Antworten, der Sprachunterhaltung und beim Übersetzen richtiggestellt. Nichts davon verlässt dieses Gerät."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα ονόματα και οι ασυνήθιστες λέξεις είναι εκεί όπου η απομαγνητοφώνηση κάνει τα περισσότερα λάθη. Ό,τι προσθέτεις εδώ δίνεται στην αναγνώριση ομιλίας πριν από κάθε ηχογράφηση. Τα ονόματα με δύο ή περισσότερα μέρη, όπως όνομα και επώνυμο ή ένα καλλιτεχνικό όνομα, διορθώνονται επίσης στις απομαγνητοφωνήσεις, στις απαντήσεις, στις φωνητικές συνομιλίες και στη μετάφραση. Τίποτα από αυτά δεν φεύγει από αυτή τη συσκευή."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres y las palabras poco comunes son donde más falla la transcripción. Lo que añadas aquí se le da al reconocedor antes de cada grabación. Los nombres de dos o más partes, como nombre y apellido o un nombre artístico, también se corrigen en las transcripciones, las respuestas, las conversaciones de voz y el traductor. Nada de esto sale de este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est sur les noms et les mots inhabituels que la transcription se trompe le plus souvent. Ce que vous ajoutez ici est transmis à la reconnaissance vocale avant chaque enregistrement. Les noms en deux parties ou plus, comme un prénom et un nom ou un nom d'artiste, sont aussi rectifiés dans les transcriptions, les réponses, les conversations vocales et le traducteur. Rien de tout cela ne quitte cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomi e parole insolite sono dove la trascrizione sbaglia più spesso. Ciò che aggiungi qui viene dato al riconoscimento vocale prima di ogni registrazione. I nomi composti da due o più parti, come nome e cognome o un nome d'arte, vengono corretti anche nelle trascrizioni, nelle risposte, nelle conversazioni vocali e nel traduttore. Niente di tutto ciò lascia questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字起こしの誤りが最も多いのは、名前と珍しい言葉です。ここに追加したものは、録音のたびに事前に音声認識へ渡されます。姓と名やアーティスト名のように2つ以上の部分からなる名前は、文字起こし、回答、音声会話、翻訳でも正しく直されます。どれもこのデバイスの外には出ません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받아쓰기가 가장 자주 틀리는 것은 이름과 흔하지 않은 단어입니다. 여기에 추가한 내용은 녹음할 때마다 미리 음성 인식에 전달됩니다. 성과 이름이나 활동명처럼 두 부분 이상으로 된 이름은 받아쓰기, 답변, 음성 대화, 번역에서도 바로잡힙니다. 이 내용은 이 기기 밖으로 나가지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomes e palavras incomuns são onde a transcrição mais erra. O que você adicionar aqui é passado ao reconhecimento de voz antes de cada gravação. Nomes de duas ou mais partes, como nome e sobrenome ou um nome artístico, também são corrigidos nas transcrições, nas respostas, nas conversas por voz e no tradutor. Nada disso sai deste dispositivo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чаще всего расшифровка ошибается в именах и необычных словах. Всё, что вы добавите сюда, передаётся распознаванию речи перед каждой записью. Имена из двух и более частей, например имя и фамилия или творческий псевдоним, также исправляются в расшифровках, ответах, голосовых разговорах и в переводчике. Ничего из этого не покидает устройство."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найчастіше розшифровка помиляється в іменах і незвичних словах. Усе, що ви додасте сюди, передається розпізнаванню мовлення перед кожним записом. Імена з двох і більше частин, наприклад ім'я та прізвище чи творчий псевдонім, також виправляються в розшифровках, відповідях, голосових розмовах і в перекладачі. Ніщо з цього не залишає пристрій."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉錄最常出錯嘅，係人名同少見嘅字。你喺度加入嘅內容，每次錄音前都會交畀語音辨識。由兩個或以上部分組成嘅名，例如名同姓或者藝名，喺轉錄、回答、語音對話同翻譯入面都會被改正。呢啲內容唔會離開呢部裝置。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转录最常出错的是人名和不常见的词。你在这里添加的内容会在每次录音前交给语音识别。由两个或以上部分组成的名字（例如名和姓或艺名）在转录、回答、语音对话和翻译中也会被纠正。这些内容不会离开此设备。"
           }
         }
       }

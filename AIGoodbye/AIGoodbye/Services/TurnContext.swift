@@ -48,7 +48,7 @@ nonisolated enum TurnContext {
     ) -> String {
         guard let note = note(for: question, appLanguage: appLanguage, personKnown: personKnown,
                               introducedName: introducedName, noNamedPerson: noNamedPerson,
-                              now: now, timeZone: timeZone) else {
+                              hasImage: hasImage, now: now, timeZone: timeZone) else {
             return prompt
         }
         return hasImage ? prompt + "\n\n" + note : note + "\n\n" + prompt
@@ -70,6 +70,7 @@ nonisolated enum TurnContext {
         personKnown: Bool? = nil,
         introducedName: String? = nil,
         noNamedPerson: Bool = false,
+        hasImage: Bool = false,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String? {
@@ -106,6 +107,14 @@ nonisolated enum TurnContext {
         }
         if language != nil {
             parts.append(phrases.answerIn)
+        }
+        // "Was ist auf diesem Bild?" about an artist's logo whose lettering
+        // includes a game's name: the smallest model called it a game or a toy
+        // in 3 answers of 64, and wrote the name half translated in 20.
+        // Asked to describe only what is in the picture: none of either,
+        // and the QR codes named in 63 answers instead of 46.
+        if hasImage, asksToDescribePicture(question) {
+            parts.append(phrases.pictureNote)
         }
         guard !parts.isEmpty else { return nil }
         return "(" + parts.joined(separator: " ") + ")"
@@ -343,7 +352,7 @@ nonisolated enum TurnContext {
         "über", "about", "sur", "sobre", "su", "о", "об", "про", "για",
     ]
 
-    private static let nameParticles: Set<String> = [
+    static let nameParticles: Set<String> = [
         "von", "van", "vom", "de", "der", "den", "del", "della", "di", "da", "du", "dos", "das",
         "zu", "la", "le", "bin", "ibn", "al", "el", "ten", "ter", "y", "e",
     ]
@@ -409,6 +418,28 @@ nonisolated enum TurnContext {
         "情報源", "出典", "どこで知", "どこから", "本当ですか", "確かですか",
         "출처", "어디서 알", "어디서 찾", "확실해", "확실한가요", "확실합니까", "사실이야", "사실인가요", "정말이야",
         "来源", "來源", "从哪", "從哪", "你确定", "你確定", "真的吗", "真的嗎", "真係咩",
+    ]
+
+    /// Whether the message, sent with a picture, asks what is in it or to
+    /// describe it ("Was ist auf diesem Bild?", "Beschreibe das Bild.",
+    /// "What do you see?"), rather than a question about something in it
+    /// ("Was steht auf dem Schild?", "Wie viele Birnen sind es?").
+    static func asksToDescribePicture(_ text: String) -> Bool {
+        matches(text, describePicturePatterns)
+    }
+
+    private static let describePicturePatterns: [String] = [
+        #"\bbeschreib"#, #"\bwas (ist|siehst du|sieht man|zeigt|erkennst du)\b.*\b(bild|foto|abbildung|grafik)"#,
+        #"^\s*was (ist|siehst du|sieht man) (das|hier|da|darauf|drauf)\b"#, #"\bwas siehst du\b"#, #"\bwas zeigt (das|dieses|es)\b"#,
+        #"\bdescribe\b"#, #"\bwhat(['’]s| is| do you see| can you see| does)\b.*\b(picture|image|photo)"#,
+        #"^\s*what(['’]s| is) (this|that|here)\b"#, #"\bwhat do you see\b"#,
+        #"\bdécri"#, #"qu['’]est-ce (que c['’]est|qu['’]il y a)"#, #"\bque vois-tu\b"#, #"\bqu['’]y a-t-il sur\b"#,
+        #"\bdescrib"#, #"\bqué (hay|ves|es esto|muestra)\b"#,
+        #"\bdescriv"#, #"\bcosa (c['’]è|vedi|mostra)\b"#,
+        #"\bdescrev"#, #"\bo que (há|tem|você vê|vês|mostra)\b"#,
+        #"\bопиши"#, #"\bчто (на|изображено|ты видишь)"#, #"\bщо (на|зображено|ти бачиш)"#,
+        "περίγραψε", "τι βλέπεις", "τι δείχνει", "説明して", "何が写って", "何が見え", "설명해", "무엇이 보", "뭐가 보",
+        "描述", "图片里有什么", "圖片裡有什麼", "圖入面有咩", "你看到什么", "你看到什麼",
     ]
 
     /// Whether the message asks for an attached document's text as it is
@@ -480,6 +511,18 @@ nonisolated enum TurnContext {
     /// possible) with a note saying how much there is.
     static func documentTextAnswer(name: String, text: String, language: AppLanguage, limit: Int = 6000) -> String {
         let phrases = DocumentTextPhrases.for(language)
+        return phrases.intro(name) + "\n\n" + shortenedText(text, phrases: phrases, limit: limit)
+    }
+
+    /// The same for a web page the app wrote in an earlier answer: the
+    /// page's words, as a browser would show them.
+    static func pageTextAnswer(text: String, language: AppLanguage, limit: Int = 6000) -> String {
+        let phrases = DocumentTextPhrases.for(language)
+        let intro = pageIntros[language] ?? pageIntros[.english] ?? ""
+        return intro + "\n\n" + shortenedText(text.trimmingCharacters(in: .whitespacesAndNewlines), phrases: phrases, limit: limit)
+    }
+
+    private static func shortenedText(_ text: String, phrases: DocumentTextPhrases, limit: Int) -> String {
         var body = text
         var note = ""
         if text.count > limit {
@@ -489,8 +532,44 @@ nonisolated enum TurnContext {
             body = String(text[..<cut])
             note = "\n\n" + phrases.shortened(body.count.formatted(), text.count.formatted())
         }
-        return phrases.intro(name) + "\n\n" + escapingMarkdown(body) + note
+        return escapingMarkdown(body) + note
     }
+
+    /// The web page in an answer: the first code block that is HTML, or
+    /// that has a page's tags in it; nil when there is none. A block cut
+    /// off at the length limit counts up to where it stops.
+    static func pageCode(in answer: String) -> String? {
+        let parts = answer.components(separatedBy: "```")
+        guard parts.count >= 2 else { return nil }
+        for index in stride(from: 1, to: parts.count, by: 2) {
+            let block = parts[index]
+            let firstLine = block.prefix(while: { $0 != "\n" }).trimmingCharacters(in: .whitespaces).lowercased()
+            let code = block.contains("\n") ? String(block[block.index(after: block.firstIndex(of: "\n")!)...]) : block
+            let lower = code.lowercased()
+            if ["html", "htm", "xhtml"].contains(firstLine)
+                || lower.contains("<body") || lower.contains("<html") || lower.contains("<!doctype html") {
+                return code
+            }
+        }
+        return nil
+    }
+
+    /// Before a page's text (see `pageTextAnswer`).
+    static let pageIntros: [AppLanguage: String] = [
+        .english: "This is the text of the page from my answer above, as a browser would show it (without the HTML code, pictures or layout):",
+        .german: "Das ist der Text der Seite aus meiner Antwort oben, so wie ein Browser ihn anzeigen würde (ohne HTML-Code, Bilder und Layout):",
+        .french: "Voici le texte de la page de ma réponse ci-dessus, tel qu'un navigateur l'afficherait (sans le code HTML, les images ni la mise en page) :",
+        .spanish: "Este es el texto de la página de mi respuesta de arriba, tal como lo mostraría un navegador (sin el código HTML, las imágenes ni el formato):",
+        .italian: "Questo è il testo della pagina della mia risposta qui sopra, come lo mostrerebbe un browser (senza il codice HTML, le immagini e l'impaginazione):",
+        .portuguese: "Este é o texto da página da minha resposta acima, como um navegador o mostraria (sem o código HTML, as imagens e o layout):",
+        .russian: "Вот текст страницы из моего ответа выше в том виде, в каком его показал бы браузер (без HTML-кода, картинок и оформления):",
+        .ukrainian: "Ось текст сторінки з моєї відповіді вище в тому вигляді, у якому його показав би браузер (без HTML-коду, зображень і оформлення):",
+        .greek: "Αυτό είναι το κείμενο της σελίδας από την απάντησή μου παραπάνω, όπως θα το έδειχνε ένα πρόγραμμα περιήγησης (χωρίς τον κώδικα HTML, εικόνες και διάταξη):",
+        .japanese: "上の回答のページのテキストです。ブラウザで表示したときのとおりです（HTMLコード、画像、レイアウトは含みません）：",
+        .korean: "위 답변에 있던 페이지의 텍스트입니다. 브라우저에 보이는 그대로입니다(HTML 코드, 이미지, 레이아웃 제외):",
+        .mandarin: "这是我上面回答中网页的文字，与浏览器显示的一样（不含 HTML 代码、图片和排版）：",
+        .cantonese: "呢段係我上面回答入面網頁嘅文字，同瀏覽器顯示嘅一樣（唔包括 HTML 代碼、圖片同排版）：",
+    ]
 
     /// `text` with the characters Markdown would act on escaped, so a page
     /// of code or a "# heading" in a document shows exactly as written.
@@ -934,6 +1013,25 @@ nonisolated enum TurnContext {
             .cantonese: "我上唔到網，亦冇可以查證嘅來源。我唔識{name}：關於呢個人、唔係嚟自你嘅任何內容都只係估嘅，請唔好信。如果你話我知真實情況，我只會用呢啲資料。",
         ]
 
+        /// For a request to describe a picture. In the note.
+        var pictureNote: String { Self.pictureNotes[language] ?? Self.pictureNotes[.english] ?? "" }
+
+        static let pictureNotes: [AppLanguage: String] = [
+            .english: "Describe only what can be seen in the picture.",
+            .german: "Beschreib nur, was auf dem Bild zu sehen ist.",
+            .french: "Décris seulement ce qu'on voit sur l'image.",
+            .spanish: "Describe solo lo que se ve en la imagen.",
+            .italian: "Descrivi solo ciò che si vede nell'immagine.",
+            .portuguese: "Descreva só o que se vê na imagem.",
+            .russian: "Опиши только то, что видно на картинке.",
+            .ukrainian: "Опиши лише те, що видно на зображенні.",
+            .greek: "Περίγραψε μόνο ό,τι φαίνεται στην εικόνα.",
+            .japanese: "画像に写っているものだけを説明してください。",
+            .korean: "이미지에 보이는 것만 설명하세요.",
+            .mandarin: "只描述图片中能看到的内容。",
+            .cantonese: "淨係描述圖入面睇到嘅嘢。",
+        ]
+
         /// For a request for code. In the note.
         var codeNote: String { Self.codeNotes[language] ?? Self.codeNotes[.english] ?? "" }
 
@@ -1336,4 +1434,447 @@ nonisolated enum RepetitionGuard {
         .mandarin: "*（已在此停止：回答开始重复。）*",
         .cantonese: "*（喺度停咗：回答開始重複。）*",
     ]
+}
+
+// MARK: - Made-up facts in a page about someone unknown
+
+/// Takes sentences out of a web page (or other text written for a request)
+/// about a person the model does not know, where they say who that person
+/// is or what they do, and puts a placeholder in their place.
+///
+/// Asked for "eine Internetseite über" a private person, with the note to
+/// write a template with placeholders only, the smallest model still wrote
+/// "Jonas ist ein erfahrener Designer und Architekt" into the page, or
+/// "Er ist ein bekannter Autor und Herausgeber" into the text around it:
+/// in 14 of 36 test pages once answers could be long. The note alone
+/// cannot keep a 0.8B model from writing a life story; this catches the
+/// sentences it writes it in: one that names the person (or, in the page,
+/// speaks as them or about "him") and says what they are ("ist ein ...",
+/// "arbeitet als", "bekannt für", "seine Arbeit ...", "Beruf: Designer").
+///
+/// Nothing is taken out that the user said themselves: a sentence that
+/// shares a word with the user's own messages stays ("er ist Schreiner"
+/// in the request keeps "Jonas ist ein erfahrener Schreiner"). Nor anything
+/// with a placeholder in it already ("Ich bin ein erfahrener [Beruf]").
+nonisolated enum InventedFacts {
+
+    static func removed(from answer: String, name: String, userText: String, language: AppLanguage) -> String {
+        let names = nameForms(name)
+        guard !names.isEmpty else { return answer }
+        let context = Context(
+            names: names,
+            supported: contentStems(of: userText, ignoring: names),
+            placeholder: placeholders[language] ?? placeholders[.english] ?? "[About me]",
+            jobPlaceholder: jobPlaceholders[language] ?? jobPlaceholders[.english] ?? "[Job]"
+        )
+        let parts = answer.components(separatedBy: "```")
+        var result = ""
+        for (index, part) in parts.enumerated() {
+            if index > 0 { result += "```" }
+            result += index % 2 == 1 ? cleanedCode(part, context) : cleanedProse(part, context)
+        }
+        return result
+    }
+
+    struct Context {
+        let names: [String]
+        let supported: Set<String>
+        let placeholder: String
+        let jobPlaceholder: String
+    }
+
+    /// What goes in place of made-up sentences, and of a made-up job.
+    static let placeholders: [AppLanguage: String] = [
+        .english: "[About me]", .german: "[Über mich]", .french: "[À propos de moi]",
+        .spanish: "[Sobre mí]", .italian: "[Chi sono]", .portuguese: "[Sobre mim]",
+        .russian: "[Обо мне]", .ukrainian: "[Про мене]", .greek: "[Σχετικά με μένα]",
+        .japanese: "[自己紹介]", .korean: "[자기소개]", .mandarin: "[关于我]", .cantonese: "[關於我]",
+    ]
+    static let jobPlaceholders: [AppLanguage: String] = [
+        .english: "[Job]", .german: "[Beruf]", .french: "[Métier]", .spanish: "[Profesión]",
+        .italian: "[Professione]", .portuguese: "[Profissão]", .russian: "[Профессия]",
+        .ukrainian: "[Професія]", .greek: "[Επάγγελμα]", .japanese: "[職業]", .korean: "[직업]",
+        .mandarin: "[职业]", .cantonese: "[職業]",
+    ]
+
+    // MARK: Splitting
+
+    /// Tags that sit inside a sentence ("<strong>Name</strong> ist ein
+    /// ..."): kept in the text that is checked, rather than ending it.
+    private static let inlineTags: Set<String> = [
+        "a", "abbr", "b", "em", "i", "mark", "small", "span", "strong", "sub", "sup", "u",
+    ]
+
+    /// Code: the text between tags, where the page's sentences are; a
+    /// sentence may run over several lines and through inline tags there.
+    private static func cleanedCode(_ code: String, _ context: Context) -> String {
+        var result = ""
+        var run = ""
+        var tag = ""
+        var inTag = false
+        var state = RunState()
+        for character in code {
+            if inTag {
+                tag.append(character)
+                guard character == ">" else { continue }
+                inTag = false
+                if isInline(tag) {
+                    run += tag
+                } else {
+                    result += cleanedRun(run, context, inPage: true, state: &state) + tag
+                    run = ""
+                }
+                tag = ""
+            } else if character == "<" {
+                inTag = true
+                tag = "<"
+            } else {
+                run.append(character)
+            }
+        }
+        return result + cleanedRun(run + tag, context, inPage: true, state: &state)
+    }
+
+    private static func isInline(_ tag: String) -> Bool {
+        let name = tag.dropFirst().drop(while: { $0 == "/" })
+            .prefix(while: { $0.isLetter || $0.isNumber }).lowercased()
+        return inlineTags.contains(name)
+    }
+
+    /// Prose: line by line, since each line of a list is its own sentence.
+    private static func cleanedProse(_ text: String, _ context: Context) -> String {
+        var state = RunState()
+        return text.components(separatedBy: "\n")
+            .map { line -> String in
+                state.previousNamesPerson = false
+                return cleanedRun(line, context, inPage: false, state: &state)
+            }
+            .joined(separator: "\n")
+    }
+
+    struct RunState {
+        var previousFlagged = false
+        var previousNamesPerson = false
+    }
+
+    /// Characters around a sentence that belong to the layout, not to it:
+    /// spaces, line breaks, Markdown emphasis, quotes, list bullets.
+    private static let gapCharacters: Set<Character> = [
+        " ", "\t", "\n", "*", "_", "\"", "'", "„", "“", "”", "‘", "’", "«", "»", "(", ")", "•", "-", "–", "#",
+    ]
+
+    private static func cleanedRun(_ run: String, _ context: Context, inPage: Bool, state: inout RunState) -> String {
+        if let field = withJobFieldCleared(run, context) { return field }
+        let pieces = sentences(in: run, inPage: inPage)
+        guard pieces.contains(where: { !$0.body.isEmpty }) else { return run }
+        var result = ""
+        var replacing = false
+        for piece in pieces {
+            let flagged = !piece.body.isEmpty && isMadeUp(
+                piece.body, context, inPage: inPage,
+                afterMadeUp: state.previousFlagged, afterName: state.previousNamesPerson
+            )
+            if flagged {
+                // Between two made-up sentences only a line break is kept.
+                if !replacing || piece.gap.contains("\n") { result += piece.gap }
+                if !replacing { result += context.placeholder }
+                replacing = true
+            } else {
+                result += piece.gap + piece.body
+                if !piece.body.isEmpty { replacing = false }
+            }
+            if !piece.body.isEmpty {
+                state.previousFlagged = flagged
+                // Once the person is named, "er" further on is them.
+                state.previousNamesPerson = state.previousNamesPerson
+                    || mentionsName(plain(piece.body).lowercased(), context.names)
+            }
+        }
+        return result
+    }
+
+    /// "Beruf: Designer", "**Position:** Designer / Künstler" - a job the
+    /// user never gave, in a field of its own: the value becomes the job
+    /// placeholder. Nil when the run is not such a field.
+    private static func withJobFieldCleared(_ run: String, _ context: Context) -> String? {
+        let range = NSRange(run.startIndex..., in: run)
+        guard let match = jobField.firstMatch(in: run, range: range),
+              let head = Range(match.range(at: 1), in: run),
+              let value = Range(match.range(at: 2), in: run) else { return nil }
+        let words = plain(String(run[value])).lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        guard !words.isEmpty, !supported(words, context) else { return nil }
+        let trailing = run[value].reversed().prefix(while: { $0.isWhitespace || $0 == "*" })
+        return String(run[head]) + context.jobPlaceholder + String(trailing.reversed())
+    }
+
+    private static let jobField = try! NSRegularExpression(
+        pattern: #"^(\s*(?:[-*•]\s+)?(?:\*\*|__)?(?:<[^>]+>\s*)*(?:beruf|berufe|tätigkeit|position|rolle|branche|fachgebiet|spezialgebiet|schwerpunkt|job|role|profession|occupation|expertise|métier|profession|profesión|ocupación|professione|profissão)\s*:\s*(?:\*\*|__)?\s*(?:</[^>]+>\s*)*)([^\[\s_<*][^\[\n]*?)\s*$"#,
+        options: [.caseInsensitive]
+    )
+
+    /// The run as (gap, sentence) pairs that together are the whole run.
+    static func sentences(in run: String, inPage: Bool) -> [(gap: String, body: String)] {
+        let characters = Array(run)
+        var pieces: [(gap: String, body: String)] = []
+        var index = 0
+        var tagDepth = 0
+        while index < characters.count {
+            var gap = ""
+            while index < characters.count, gapCharacters.contains(characters[index]) {
+                gap.append(characters[index])
+                index += 1
+            }
+            var body = ""
+            while index < characters.count {
+                let character = characters[index]
+                // A blank line ends a sentence in a page.
+                if inPage, character == "\n", body.contains(where: { !$0.isWhitespace }) {
+                    var look = index + 1
+                    while look < characters.count, characters[look] == " " || characters[look] == "\t" { look += 1 }
+                    if look < characters.count, characters[look] == "\n" { break }
+                }
+                if character == "<" { tagDepth += 1 }
+                if character == ">" { tagDepth = max(0, tagDepth - 1) }
+                body.append(character)
+                index += 1
+                // "am 15. Mai 1984": a date's full stop ends nothing.
+                let afterNumber = character == "." && body.dropLast().last?.isNumber == true
+                if tagDepth == 0, ".!?…".contains(character), !afterNumber,
+                   index >= characters.count || characters[index].isWhitespace || gapCharacters.contains(characters[index])
+                    || characters[index] == "<" {
+                    break
+                }
+            }
+            // Trailing spaces belong to the next gap.
+            while let last = body.last, last.isWhitespace {
+                body.removeLast()
+                index -= 1
+            }
+            if body.isEmpty, index < characters.count {
+                body.append(characters[index])
+                index += 1
+            }
+            pieces.append((gap, body))
+        }
+        return pieces
+    }
+
+    /// The sentence without tags in it.
+    private static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "<[^>]*>", with: " ", options: .regularExpression)
+    }
+
+    // MARK: Deciding
+
+    static func isMadeUp(_ sentence: String, _ context: Context, inPage: Bool,
+                         afterMadeUp: Bool = false, afterName: Bool = false) -> Bool {
+        // With a placeholder in it, the sentence is a template - unless it
+        // has already said what the person is before it ("Jonas ist ein
+        // erfahrener Entwickler, der sich mit [Beruf] beschäftigt", where
+        // "Ich bin ein erfahrener [Beruf]" has not).
+        if let bracket = sentence.firstIndex(of: "[") {
+            let before = plain(String(sentence[..<bracket]))
+            guard before.range(of: namedClaim, options: .regularExpression) != nil else { return false }
+            return isMadeUp(before, context, inPage: inPage, afterMadeUp: afterMadeUp, afterName: afterName)
+        }
+        let lower = plain(sentence).lowercased()
+        let words = lower.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        guard let first = words.first else { return false }
+        let second = words.count > 1 ? words[1] : ""
+        let opening = words.prefix(5)
+
+        let namesPerson = mentionsName(lower, context.names)
+        // "Sie" is also the polite "you" in German, so it counts only with
+        // a claim, never as the continuation of one.
+        let clearlyThird = opening.contains(where: { thirdPersonPronouns.contains($0) })
+        let thirdPerson = clearlyThird || first == "sie"
+        // A sentence, not a heading ("Meine Berufstätigkeit").
+        let aboutWork = words.count >= 4
+            && (thirdPersonPossessives.contains(first) || firstPersonPossessives.contains(first))
+            && workNouns.contains(where: { second.hasPrefix($0) })
+        // "Ich bin ..." in a page is the person; in the text around it, the
+        // assistant - unless it calls itself something no assistant is.
+        let firstPerson = firstPersonPronouns.contains(first)
+            && (inPage || !assistantWords.contains(where: { lower.contains($0) }))
+        // "Ein Künstler, der sich mit ... auseinandersetzt."
+        let descriptor = indefiniteArticles.contains(first) && lower.range(of: #"^\S+\s+\S+,\s*(der|die|who|that|qui|que|che)\b"#,
+                                                                          options: .regularExpression) != nil
+        // "Sie ist eine einfache Vorlage": the page, not the person.
+        let aboutThePage = pageWords.contains(where: { lower.contains($0) })
+
+        // "Hier ist eine Vorlage für Jonas ...": the name is in it, but
+        // what the sentence says something is, is the page.
+        let pointsAtSomethingElse = deixisWords.contains(first)
+
+        let subject: Bool
+        if aboutWork {
+            subject = true
+        } else if namesPerson && !pointsAtSomethingElse {
+            subject = true
+        } else if thirdPerson {
+            // Outside the page, "er" is the person only right after a
+            // sentence that named them.
+            subject = (inPage || afterName || afterMadeUp) && !aboutThePage
+        } else {
+            subject = (firstPerson || descriptor) && !aboutThePage
+        }
+        guard subject else { return false }
+        let claims = aboutWork || claimPatterns.contains(where: { lower.range(of: $0, options: .regularExpression) != nil })
+        guard claims || descriptor || (afterMadeUp && clearlyThird) else { return false }
+        return !supported(words, context)
+    }
+
+    private static func mentionsName(_ lower: String, _ names: [String]) -> Bool {
+        names.contains { lower.range(of: "\\b" + NSRegularExpression.escapedPattern(for: $0) + "\\b",
+                                      options: .regularExpression) != nil }
+    }
+
+    /// Whether the words share one with what the user wrote.
+    private static func supported(_ words: [String], _ context: Context) -> Bool {
+        words.contains { word in
+            word.count >= 4 && !context.names.contains(word) && context.supported.contains(stem(word))
+        }
+    }
+
+    /// The person's full name and each part of it that is a name, lowercased.
+    static func nameForms(_ name: String) -> [String] {
+        let lower = name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !lower.isEmpty else { return [] }
+        let parts = lower.split(whereSeparator: { $0.isWhitespace || $0 == "-" }).map(String.init)
+            .filter { $0.count >= 3 && !TurnContext.nameParticles.contains($0) }
+        return [lower] + parts.filter { $0 != lower }
+    }
+
+    /// Words of four letters or more in the user's text, cut to a stem,
+    /// leaving out the person's name and the words of the request itself.
+    static func contentStems(of text: String, ignoring names: [String]) -> Set<String> {
+        let words = text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        return Set(words.filter { $0.count >= 4 && !names.contains($0) && !requestWords.contains($0) }.map(stem))
+    }
+
+    private static func stem(_ word: String) -> String { String(word.prefix(6)) }
+
+    // MARK: Words
+
+    private static let thirdPersonPronouns: Set<String> = [
+        "er", "he", "she", "il", "elle", "él", "ella", "lui", "lei", "ele", "ela",
+    ]
+    private static let firstPersonPronouns: Set<String> = ["ich", "i", "je", "yo", "io", "eu"]
+    /// "ist ein erfahrener Entwickler": a claim that names a noun.
+    private static let namedClaim = #"\b(ist|bin|war|is|am|was|est|es|è|é)\s+(ein|eine|einer|a|an|un|une|una|uno|um|uma)\s+(\S+\s+){0,2}\p{Lu}\p{Ll}+"#
+
+    /// Words that open a sentence about something other than the person.
+    private static let deixisWords: Set<String> = [
+        "hier", "das", "dies", "dieser", "diese", "dieses", "this", "here", "that", "these",
+        "voici", "voilà", "ceci", "aquí", "esto", "esta", "este", "ecco", "questo", "questa", "aqui", "isto",
+    ]
+    private static let indefiniteArticles: Set<String> = ["ein", "eine", "a", "an", "un", "une", "una", "uno", "um", "uma"]
+    /// Not the German "ihr", "ihre": in a page that is mostly the polite
+    /// "your" ("Ihre Projekte hier einfügen").
+    private static let thirdPersonPossessives: Set<String> = [
+        "sein", "seine", "seinen", "seiner", "seines",
+        "his", "her", "son", "sa", "ses", "su", "sus", "suo", "sua", "suoi", "seu", "seus", "suas",
+    ]
+    private static let firstPersonPossessives: Set<String> = [
+        "mein", "meine", "meinen", "meiner", "meines", "my", "mon", "ma", "mes", "mi", "mis", "mio", "mia", "meu", "minha",
+    ]
+    /// What a life story is made of, as the word after "seine"/"mein".
+    private static let workNouns = [
+        "arbeit", "werk", "projekt", "karriere", "leidenschaft", "schwerpunkt", "spezial", "fachgebiet", "laufbahn", "beruf", "aufgabe",
+        "work", "career", "passion", "focus", "project", "expertise", "mission", "job", "profession",
+        "travail", "carrière", "métier", "trabajo", "carrera", "pasión", "profesión", "lavoro", "carriera", "professione",
+        "trabalho", "carreira", "paixão", "profissão",
+    ]
+    /// Words that make "sie ist eine ..." about the page, not the person.
+    private static let pageWords = [
+        "vorlage", "platzhalter", "template", "placeholder", "webseite", "website", "internetseite", "homepage",
+        "html", "code", "grundgerüst", "modèle", "plantilla", "modello", "modelo", "seite", "page",
+    ]
+    /// What the assistant calls itself.
+    private static let assistantWords = [
+        "ki", "assistent", "modell", "sprachmodell", "aigoodbye", "assistant", "model", " ai ", "chatbot",
+    ]
+    /// Says what someone is or does. Lowercased, regular expressions.
+    private static let claimPatterns: [String] = [
+        // is a / ist ein / est un / es un / è un / é um
+        #"\b(ist|bin|war|is|am|was|est|suis|était|es|soy|era|è|sono|é|sou|foi)\s+(ein|eine|einer|einen|a|an|un|une|una|uno|um|uma)\s"#,
+        #"\b(arbeitet|arbeite|tätig|works|working|worked|travaille|trabaja|lavora|trabalha)\b[^.]{0,30}\b(als|as|comme|como|come)\b"#,
+        #"\b(bekannt|berühmt|known|famous|renowned|connue?|célèbre|conocid[oa]|famos[oa]|not[oa]|conhecid[oa])\b"#,
+        #"\b(spezialisiert|specializ|specialis|spécialis|especializ)"#,
+        #"\b(beschäftigt sich|setzt sich|auseinander|interessiert sich|widmet sich|engagiert sich|konzentriert sich|leidenschaftlich|passionate|is interested|dedicated to|focuses on)"#,
+        #"\b(geboren|born|né|née|nació|nato|nata|nasceu|stammt aus|kommt aus|lebt in|wohnt in|lives in|comes from|grew up)\b"#,
+        #"\b(seit|since|depuis|desde|da)\s+(jahren|vielen|über|\d|years|many|plus|anni|anos|años)"#,
+        #"\b(gründer|founder|fondateur|fundador|fondatore)\b"#,
+        #"\b(erfahrene[nrs]?|erfahrung|experienced|experience|expérimenté|expérience|experimentad[oa]|experiencia|espert[oa]|esperienza|experiente|experiência)\b"#,
+    ]
+    /// The words of a request for a page, which support nothing.
+    private static let requestWords: Set<String> = [
+        "erstelle", "erstell", "erstellen", "schreib", "schreibe", "schreiben", "mache", "machen", "baue", "bauen",
+        "einfache", "einfach", "schöne", "kleine", "internetseite", "webseite", "website", "homepage", "seite",
+        "html", "code", "über", "bitte", "eine", "einen", "create", "write", "make", "build", "simple", "page",
+        "about", "please", "with", "mit", "und", "and", "landing", "landingpage", "vorlage", "template",
+    ]
+}
+
+// MARK: - The model introducing itself
+
+nonisolated extension TurnContext {
+
+    /// `answer` without an opening "Hallo! Ich bin AiGoodbye, ..." nobody
+    /// asked for.
+    ///
+    /// The system prompt says who made the app, and the smallest model
+    /// opened answers to unrelated requests with it, translated: "Hallo!
+    /// Ich bin AIGoodbye, der Online-Dealer von Glück." Kept when the
+    /// question is about the assistant, and when nothing else is left.
+    /// While the opening sentence is still arriving, nothing is shown.
+    static func withoutSelfIntroduction(_ answer: String, question: String) -> String {
+        let q = question.lowercased()
+        if mentionsDeveloper(question) || selfQuestionPatterns.contains(where: { q.range(of: $0, options: .regularExpression) != nil }) {
+            return answer
+        }
+        let range = NSRange(answer.startIndex..., in: answer)
+        if let match = selfIntroduction.firstMatch(in: answer, range: range),
+           let found = Range(match.range, in: answer) {
+            let rest = answer[found.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+            return rest.isEmpty ? answer : rest
+        }
+        // Still being written: while the opening sentence could still turn
+        // out to be the introduction, nothing is shown.
+        if let match = selfIntroductionSoFar.firstMatch(in: answer, range: range),
+           let found = Range(match.range(at: 1), in: answer) {
+            var rest = answer[found].lowercased().trimmingCharacters(in: .whitespaces)
+            for article in ["der ", "die ", "das ", "the ", "le ", "la ", "el ", "il ", "o "] where rest.hasPrefix(article) {
+                rest.removeFirst(article.count)
+                break
+            }
+            let squeezed = rest.filter { $0 != " " && $0 != "-" }
+            if (!squeezed.isEmpty && "aigoodbye".hasPrefix(squeezed))
+                || ["goodbye", "mikhaylov", "dealer"].contains(where: { rest.contains($0) }) {
+                return ""
+            }
+        }
+        return answer
+    }
+
+    private static let selfQuestionPatterns: [String] = [
+        #"\b(wer|was) bist du\b"#, #"\bwho are you\b"#, #"\bwhat are you\b"#, #"\bstell dich\b"#,
+        #"\bintroduce yourself\b"#, #"\bwie hei(ß|ss)t du\b"#, #"\byour name\b"#, #"\bdein name\b"#,
+        #"goodbye"#, #"\bwer hat dich\b"#, #"\bwho (made|created|built) you\b"#, #"\bqui es-tu\b"#,
+        #"\bquién eres\b"#, #"\bchi sei\b"#, #"\bquem é você\b"#, #"кто ты"#, #"хто ти"#,
+    ]
+
+    private static let greeting = #"(?:(?:hallo|hi|hey|hello|guten tag|servus|moin|bonjour|salut|hola|ciao|olá|oi|привет|здравствуйте|вітаю|привіт)\s*[!,.]?\s*)?"#
+    private static let firstPerson = #"(?:ich bin|i am|i['’]m|je suis|soy|sono|sou|я)\s+"#
+    private static let brand = #"(?:(?:der |die |das |the |le |la |el |il |o |a )?a\s?i[\s-]?goodbye\b|[^\n.!?]{0,60}?(?:mikhaylov|dealer (?:of|von) (?:happiness|glück)))"#
+
+    private static let selfIntroduction = try! NSRegularExpression(
+        pattern: #"^\s*"# + greeting + firstPerson + brand + #"[^\n]*?(?:[.!](?=\s|$))\s*"#,
+        options: [.caseInsensitive]
+    )
+    /// An opening "Hallo! Ich bin ..." whose sentence has not ended yet.
+    private static let selfIntroductionSoFar = try! NSRegularExpression(
+        pattern: #"^\s*"# + greeting + firstPerson + #"([^\n.!?]*)$"#,
+        options: [.caseInsensitive]
+    )
 }

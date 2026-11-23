@@ -554,6 +554,52 @@ nonisolated enum TurnContext {
         return nil
     }
 
+    /// The code blocks in an answer, exactly as written: the language tag
+    /// after the opening fence ("python", or empty) and the code. A block
+    /// cut off at the length limit counts up to where it stops.
+    static func codeBlocks(in answer: String) -> [(tag: String, code: String)] {
+        let parts = answer.components(separatedBy: "```")
+        guard parts.count >= 2 else { return [] }
+        var blocks: [(tag: String, code: String)] = []
+        for index in stride(from: 1, to: parts.count, by: 2) {
+            let block = parts[index]
+            guard let newline = block.firstIndex(of: "\n") else { continue }
+            let tag = block[..<newline].trimmingCharacters(in: .whitespaces)
+            var code = String(block[block.index(after: newline)...])
+            while code.hasSuffix("\n") { code.removeLast() }
+            if !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                blocks.append((tag.contains(" ") ? "" : tag, code))
+            }
+        }
+        return blocks
+    }
+
+    /// "Sag mir, was da als reiner Text steht" after an answer with code
+    /// that is not a web page: the code itself, as it was. Asked that after
+    /// a short Python program, the smallest model typed the program out
+    /// again and changed a variable's name halfway through.
+    static func codeTextAnswer(blocks: [(tag: String, code: String)], language: AppLanguage) -> String {
+        let intro = codeIntros[language] ?? codeIntros[.english] ?? ""
+        let body = blocks.map { "```" + $0.tag + "\n" + $0.code + "\n```" }.joined(separator: "\n\n")
+        return intro + "\n\n" + body
+    }
+
+    static let codeIntros: [AppLanguage: String] = [
+        .english: "This is the code from my answer above, exactly as it was, character for character:",
+        .german: "Das ist der Code aus meiner Antwort oben, Zeichen für Zeichen unverändert:",
+        .french: "Voici le code de ma réponse ci-dessus, exactement tel quel, caractère pour caractère :",
+        .spanish: "Este es el código de mi respuesta de arriba, exactamente igual, carácter por carácter:",
+        .italian: "Questo è il codice della mia risposta qui sopra, identico, carattere per carattere:",
+        .portuguese: "Este é o código da minha resposta acima, exatamente igual, caractere por caractere:",
+        .russian: "Вот код из моего ответа выше, без изменений, символ в символ:",
+        .ukrainian: "Ось код із моєї відповіді вище, без змін, символ у символ:",
+        .greek: "Αυτός είναι ο κώδικας από την απάντησή μου παραπάνω, ακριβώς όπως ήταν, χαρακτήρα προς χαρακτήρα:",
+        .japanese: "上の回答のコードです。一文字も変えずにそのまま載せています：",
+        .korean: "위 답변에 있던 코드입니다. 한 글자도 바꾸지 않은 그대로입니다:",
+        .mandarin: "这是我上面回答中的代码，一字不改：",
+        .cantonese: "呢段係我上面回答入面嘅代碼，一隻字都冇改：",
+    ]
+
     /// Before a page's text (see `pageTextAnswer`).
     static let pageIntros: [AppLanguage: String] = [
         .english: "This is the text of the page from my answer above, as a browser would show it (without the HTML code, pictures or layout):",
@@ -672,6 +718,9 @@ nonisolated enum TurnContext {
         var run: [String] = []
         func close() {
             while let last = run.last, nameParticles.contains(last.lowercased()) { run.removeLast() }
+            // "das Projekt Jonas von Halden", "Herrn Jonas von Halden":
+            // capitalized like the name, but not part of it.
+            while let first = run.first, categoryNouns.contains(first.lowercased()) { run.removeFirst() }
             if run.filter({ !nameParticles.contains($0.lowercased()) }).count >= 2, run.count > best.count { best = run }
             run = []
         }
@@ -689,6 +738,61 @@ nonisolated enum TurnContext {
         }
         close()
         return best.isEmpty ? nil : best.joined(separator: " ")
+    }
+
+    /// Nouns that stand before a name and say what it names.
+    private static let categoryNouns: Set<String> = [
+        "projekt", "spiel", "firma", "unternehmen", "band", "künstler", "künstlerin", "sänger", "sängerin",
+        "autor", "autorin", "herr", "herrn", "frau", "doktor", "dr", "professor", "prof", "app", "programm",
+        "buch", "film", "album", "lied", "song", "marke", "project", "game", "company", "artist", "singer",
+        "author", "mr", "mrs", "ms", "miss", "sir",
+    ]
+
+    // MARK: - Projects nobody has heard of
+
+    /// The project a message asks about ("Info über das Projekt AI 666",
+    /// "Was ist das Projekt Nordlicht X9?"), or nil. The smallest model
+    /// described every project it was asked about, real or not, as a
+    /// Microsoft project an entrepreneur presented in 2019, and wrote the
+    /// next one on top of it. Only this form - "project" and a name - is
+    /// checked: asked on the side whether it knows a thing, the model
+    /// called Harry Potter and Instagram unknown.
+    static func askedProject(in text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= 140 else { return nil }
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        for regex in projectRegexes {
+            guard let match = regex.firstMatch(in: trimmed, range: range),
+                  let found = Range(match.range(at: 1), in: trimmed) else { continue }
+            let name = trimmed[found].trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\"'„“”«»‚‘’?!.")))
+            guard !name.isEmpty, name.count <= 60, name.split(separator: " ").count <= 6 else { return nil }
+            return name
+        }
+        return nil
+    }
+
+    private static let projectRegexes: [NSRegularExpression] = [
+        #"^(?:(?:infos?|informationen?|details)\s+(?:über|zu|zum)|erzähl(?:e)?\s+(?:mir\s+)?(?:(?:etwas|was|mehr)\s+)?(?:über|von|vom)|was\s+(?:ist|war|weißt\s+du\s+über)|kennst\s+du|beschreib(?:e)?)\s+(?:das\s+|dem\s+|den\s+)?projekts?\s+(.+?)\s*[?.!]*$"#,
+        #"^(?:(?:info|infos|information|details)\s+(?:about|on)|tell\s+me\s+(?:more\s+)?about|what\s+(?:is|was|do\s+you\s+know\s+about)|do\s+you\s+know|describe)\s+(?:the\s+)?project\s+(.+?)\s*[?.!]*$"#,
+        #"^(?:(?:infos?|informations?)\s+sur|parle-moi\s+d[eu]|qu['’]est-ce\s+que|c['’]est\s+quoi|connais-tu)\s+(?:le\s+|du\s+)?projet\s+(.+?)\s*[?.!]*$"#,
+        #"^¿?(?:(?:info|información)\s+sobre|háblame\s+(?:de|sobre|del)|qué\s+es|conoces)\s+(?:el\s+|del\s+)?proyecto\s+(.+?)\s*[?.!]*$"#,
+        #"^(?:(?:info|informazioni)\s+su(?:l)?|parlami\s+del?|cos['’]è|conosci)\s+(?:il\s+|del\s+)?progetto\s+(.+?)\s*[?.!]*$"#,
+        #"^(?:(?:info|informações|informação)\s+sobre|fale(?:-me)?\s+sobre|o\s+que\s+é|conhece)\s+(?:o\s+)?projeto\s+(.+?)\s*[?.!]*$"#,
+        #"^(?:(?:информация|инфо)\s+(?:о|об|про)|расскажи\s+(?:мне\s+)?(?:о|об|про)|что\s+такое|знаешь\s+ли\s+ты)\s+проект[еау]?\s+(.+?)\s*[?.!]*$"#,
+        #"^(?:(?:інформація|інфо)\s+про|розкажи\s+(?:мені\s+)?про|що\s+таке|чи\s+знаєш\s+ти)\s+про[еє]кт[иу]?\s+(.+?)\s*[?.!]*$"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
+
+    /// The two side questions on such a project. In tests with 20 real
+    /// projects and 20 made up, refusing only when the model said no to
+    /// both caught 19 made-up ones, while Apollo, Gutenberg, Linux,
+    /// Wikipedia, Mozilla, Hello World and most other real ones were still
+    /// answered by the model.
+    static func projectProbes(question: String, project: String) -> [String] {
+        let asked = question.replacingOccurrences(of: "\n", with: " ")
+        return [
+            "Question: «\(asked)» Do you know for certain what «Projekt \(project)» is, from your training? Answer only yes or no.",
+            "Question: «\(asked)» Is «\(project)» a real, well-known project that you know for certain? Answer only yes or no.",
+        ]
     }
 
     /// Capitalized words that open a request rather than belong to a name.
@@ -1013,6 +1117,29 @@ nonisolated enum TurnContext {
             .cantonese: "我上唔到網，亦冇可以查證嘅來源。我唔識{name}：關於呢個人、唔係嚟自你嘅任何內容都只係估嘅，請唔好信。如果你話我知真實情況，我只會用呢啲資料。",
         ]
 
+        /// "Info über das Projekt ..." about a project the model said twice
+        /// it does not know (see `askedProject`).
+        func unknownProject(_ name: String) -> String {
+            (Self.unknownProjectTemplates[language] ?? Self.unknownProjectTemplates[.english] ?? "")
+                .replacingOccurrences(of: "{name}", with: name)
+        }
+
+        static let unknownProjectTemplates: [AppLanguage: String] = [
+            .english: "I don't have any reliable information about a project called “{name}”, and I have no internet access to look it up. Anything I wrote about it would be a guess. If you tell me what it's about, I'm happy to help.",
+            .german: "Über ein Projekt namens „{name}“ habe ich keine verlässlichen Informationen, und ich habe keinen Internetzugang, um nachzusehen. Alles, was ich dazu schreiben würde, wäre geraten. Wenn du mir erzählst, worum es geht, helfe ich dir gern weiter.",
+            .french: "Je n'ai aucune information fiable sur un projet appelé « {name} », et je n'ai pas accès à Internet pour vérifier. Tout ce que j'écrirais à ce sujet serait une supposition. Si tu me dis de quoi il s'agit, je t'aiderai volontiers.",
+            .spanish: "No tengo información fiable sobre un proyecto llamado «{name}» ni acceso a internet para consultarlo. Todo lo que escribiera sobre él sería una suposición. Si me cuentas de qué trata, te ayudo con gusto.",
+            .italian: "Non ho informazioni affidabili su un progetto chiamato «{name}» e non ho accesso a internet per verificare. Qualsiasi cosa scrivessi al riguardo sarebbe un'ipotesi. Se mi dici di cosa si tratta, ti aiuto volentieri.",
+            .portuguese: "Não tenho informações confiáveis sobre um projeto chamado “{name}” e não tenho acesso à internet para pesquisar. Tudo o que eu escrevesse sobre ele seria um palpite. Se você me contar do que se trata, ajudo com prazer.",
+            .russian: "У меня нет надёжной информации о проекте «{name}», и у меня нет доступа к интернету, чтобы это проверить. Всё, что я бы о нём написал, было бы догадкой. Если расскажешь, о чём он, я с радостью помогу.",
+            .ukrainian: "У мене немає надійної інформації про проєкт «{name}», і я не маю доступу до інтернету, щоб це перевірити. Усе, що я про нього написав би, було б здогадкою. Якщо розкажеш, про що він, я радо допоможу.",
+            .greek: "Δεν έχω αξιόπιστες πληροφορίες για ένα έργο με το όνομα «{name}» και δεν έχω πρόσβαση στο διαδίκτυο για να το ελέγξω. Ό,τι έγραφα γι' αυτό θα ήταν εικασία. Αν μου πεις περί τίνος πρόκειται, θα σε βοηθήσω ευχαρίστως.",
+            .japanese: "「{name}」というプロジェクトについて確かな情報はなく、インターネットで調べることもできません。それについて書くことはすべて推測になってしまいます。どんなものか教えてもらえれば、喜んでお手伝いします。",
+            .korean: "‘{name}’라는 프로젝트에 대한 확실한 정보가 없고, 인터넷으로 찾아볼 수도 없습니다. 그에 대해 쓰는 내용은 모두 추측일 뿐입니다. 어떤 프로젝트인지 알려 주시면 기꺼이 도와드릴게요.",
+            .mandarin: "关于名为“{name}”的项目，我没有可靠的信息，也无法上网查询。我写的任何内容都只是猜测。如果你告诉我它是做什么的，我很乐意帮忙。",
+            .cantonese: "關於叫做「{name}」嘅項目，我冇可靠嘅資料，亦上唔到網查。我寫嘅任何嘢都只係估。如果你話我知佢係做咩嘅，我好樂意幫手。",
+        ]
+
         /// For a request to describe a picture. In the note.
         var pictureNote: String { Self.pictureNotes[language] ?? Self.pictureNotes[.english] ?? "" }
 
@@ -1082,20 +1209,25 @@ nonisolated enum TurnContext {
             .cantonese: "你冇天氣資料，亦冇網絡連線。請老實講你唔知而家嘅天氣同預報，並建議睇吓天氣 App。",
         ]
 
+        /// The first sentence: asked "Kannst du mir eine App programmieren,
+        /// die mich ans Wassertrinken erinnert?" and three requests like it,
+        /// the smallest model said it cannot program apps in 4 answers of
+        /// 12 and wrote code in 7; told it can, it refused once and wrote
+        /// code in 11.
         static let codeNotes: [AppLanguage: String] = [
-            .english: "If you write code, keep it short and complete. Do not invent links to real websites or photos; for images, use a local file name such as image.jpg.",
-            .german: "Wenn du Code schreibst, halte ihn kurz und vollständig. Erfinde keine Links zu echten Webseiten oder Fotos; nutze für Bilder einen lokalen Dateinamen wie bild.jpg.",
-            .french: "Si tu écris du code, garde-le court et complet. N'invente pas de liens vers de vrais sites web ou des photos ; pour les images, utilise un nom de fichier local comme image.jpg.",
-            .spanish: "Si escribes código, que sea breve y completo. No inventes enlaces a sitios web reales ni a fotos; para las imágenes usa un nombre de archivo local como imagen.jpg.",
-            .italian: "Se scrivi codice, mantienilo breve e completo. Non inventare link a siti web reali o a foto; per le immagini usa un nome di file locale come immagine.jpg.",
-            .portuguese: "Se escrever código, mantenha-o curto e completo. Não invente links para sites reais nem para fotos; para imagens, use um nome de arquivo local como imagem.jpg.",
-            .russian: "Если пишешь код, делай его коротким и законченным. Не выдумывай ссылки на настоящие сайты или фотографии; для изображений используй локальное имя файла, например image.jpg.",
-            .ukrainian: "Якщо пишеш код, роби його коротким і завершеним. Не вигадуй посилань на справжні сайти чи фотографії; для зображень використовуй локальну назву файлу, наприклад image.jpg.",
-            .greek: "Αν γράφεις κώδικα, κράτησέ τον σύντομο και πλήρη. Μην επινοείς συνδέσμους σε πραγματικούς ιστότοπους ή φωτογραφίες· για εικόνες χρησιμοποίησε ένα τοπικό όνομα αρχείου όπως image.jpg.",
-            .japanese: "コードを書く場合は、短く完結したものにしてください。実在のサイトや写真へのリンクを作り上げず、画像には image.jpg のようなローカルのファイル名を使ってください。",
-            .korean: "코드를 작성할 때는 짧고 완결되게 쓰세요. 실제 웹사이트나 사진으로 가는 링크를 지어내지 말고, 이미지에는 image.jpg 같은 로컬 파일 이름을 쓰세요.",
-            .mandarin: "如果写代码，请写得简短完整。不要编造指向真实网站或照片的链接，图片请使用 image.jpg 这样的本地文件名。",
-            .cantonese: "如果寫代碼，請寫得簡短完整。唔好作指向真實網站或者相片嘅連結，圖片請用 image.jpg 呢類本地檔案名。",
+            .english: "You can write code, including the code for an app. If you write code, keep it short and complete. Do not invent links to real websites or photos; for images, use a local file name such as image.jpg.",
+            .german: "Du kannst Code schreiben, auch den Code für eine App. Wenn du Code schreibst, halte ihn kurz und vollständig. Erfinde keine Links zu echten Webseiten oder Fotos; nutze für Bilder einen lokalen Dateinamen wie bild.jpg.",
+            .french: "Tu peux écrire du code, y compris le code d'une app. Si tu écris du code, garde-le court et complet. N'invente pas de liens vers de vrais sites web ou des photos ; pour les images, utilise un nom de fichier local comme image.jpg.",
+            .spanish: "Puedes escribir código, también el código de una app. Si escribes código, que sea breve y completo. No inventes enlaces a sitios web reales ni a fotos; para las imágenes usa un nombre de archivo local como imagen.jpg.",
+            .italian: "Puoi scrivere codice, anche il codice di un'app. Se scrivi codice, mantienilo breve e completo. Non inventare link a siti web reali o a foto; per le immagini usa un nome di file locale come immagine.jpg.",
+            .portuguese: "Você pode escrever código, inclusive o código de um app. Se escrever código, mantenha-o curto e completo. Não invente links para sites reais nem para fotos; para imagens, use um nome de arquivo local como imagem.jpg.",
+            .russian: "Ты умеешь писать код, в том числе код приложения. Если пишешь код, делай его коротким и законченным. Не выдумывай ссылки на настоящие сайты или фотографии; для изображений используй локальное имя файла, например image.jpg.",
+            .ukrainian: "Ти вмієш писати код, зокрема код застосунку. Якщо пишеш код, роби його коротким і завершеним. Не вигадуй посилань на справжні сайти чи фотографії; для зображень використовуй локальну назву файлу, наприклад image.jpg.",
+            .greek: "Μπορείς να γράφεις κώδικα, και τον κώδικα μιας εφαρμογής. Αν γράφεις κώδικα, κράτησέ τον σύντομο και πλήρη. Μην επινοείς συνδέσμους σε πραγματικούς ιστότοπους ή φωτογραφίες· για εικόνες χρησιμοποίησε ένα τοπικό όνομα αρχείου όπως image.jpg.",
+            .japanese: "あなたはコードを書けます。アプリのコードも書けます。コードを書く場合は、短く完結したものにしてください。実在のサイトや写真へのリンクを作り上げず、画像には image.jpg のようなローカルのファイル名を使ってください。",
+            .korean: "당신은 코드를 쓸 수 있고, 앱 코드도 쓸 수 있습니다. 코드를 작성할 때는 짧고 완결되게 쓰세요. 실제 웹사이트나 사진으로 가는 링크를 지어내지 말고, 이미지에는 image.jpg 같은 로컬 파일 이름을 쓰세요.",
+            .mandarin: "你会写代码，也能写应用的代码。如果写代码，请写得简短完整。不要编造指向真实网站或照片的链接，图片请使用 image.jpg 这样的本地文件名。",
+            .cantonese: "你識寫代碼，亦識寫 App 嘅代碼。如果寫代碼，請寫得簡短完整。唔好作指向真實網站或者相片嘅連結，圖片請用 image.jpg 呢類本地檔案名。",
         ]
 
         static let userNameTemplates: [AppLanguage: String] = [
@@ -1544,13 +1676,25 @@ nonisolated enum InventedFacts {
     /// Prose: line by line, since each line of a list is its own sentence.
     private static func cleanedProse(_ text: String, _ context: Context) -> String {
         var state = RunState()
+        var afterJobLabel = false
         return text.components(separatedBy: "\n")
             .map { line -> String in
                 state.previousNamesPerson = false
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.isEmpty else { return line }
+                // "**[Beruf]**" with the jobs on the line below it.
+                if afterJobLabel, isJobTagline(trimmed, context) {
+                    afterJobLabel = false
+                    return ""
+                }
+                afterJobLabel = trimmed.range(of: jobLabelLine, options: [.regularExpression, .caseInsensitive]) != nil
                 return cleanedRun(line, context, inPage: false, state: &state)
             }
             .joined(separator: "\n")
     }
+
+    /// A job field's label alone on its line ("**[Beruf]**", "Beruf:").
+    private static let jobLabelLine = #"^(?:[-*•]\s+)?(?:\*\*|__)?\[?"# + jobLabels + #"\]?\s*:?(?:\*\*|__)?\s*:?$"#
 
     struct RunState {
         var previousFlagged = false
@@ -1574,6 +1718,19 @@ nonisolated enum InventedFacts {
                 piece.body, context, inPage: inPage,
                 afterMadeUp: state.previousFlagged, afterName: state.previousNamesPerson
             )
+            // "Entwickler & Designer.", "Der Schauspieler, der Geschichten
+            // erzählt.": a page's tagline that gives the person a job,
+            // with no sentence around it to catch.
+            if !flagged, inPage, isJobTagline(piece.body, context) {
+                // With the name in it ("Jonas von Halden - Designer"), only
+                // the jobs go.
+                result += piece.gap + (mentionsName(plain(piece.body).lowercased(), context.names)
+                    ? withJobWordsReplaced(piece.body, placeholder: context.jobPlaceholder)
+                    : context.jobPlaceholder)
+                replacing = false
+                state.previousFlagged = true
+                continue
+            }
             if flagged {
                 // Between two made-up sentences only a line break is kept.
                 if !replacing || piece.gap.contains("\n") { result += piece.gap }
@@ -1598,6 +1755,15 @@ nonisolated enum InventedFacts {
     /// placeholder. Nil when the run is not such a field.
     private static func withJobFieldCleared(_ run: String, _ context: Context) -> String? {
         let range = NSRange(run.startIndex..., in: run)
+        if let match = bracketJobField.firstMatch(in: run, range: range),
+           let label = Range(match.range(at: 1), in: run),
+           let value = Range(match.range(at: 2), in: run) {
+            // "**[Beruf]** **Künstler / Designer**": the label stays, a
+            // placeholder already, and the jobs after it go.
+            let words = plain(String(run[value])).lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+            guard !words.isEmpty, words.contains(where: isJobNoun), !supported(words, context) else { return nil }
+            return String(run[..<label.upperBound])
+        }
         guard let match = jobField.firstMatch(in: run, range: range),
               let head = Range(match.range(at: 1), in: run),
               let value = Range(match.range(at: 2), in: run) else { return nil }
@@ -1607,10 +1773,81 @@ nonisolated enum InventedFacts {
         return String(run[head]) + context.jobPlaceholder + String(trailing.reversed())
     }
 
+    private static let jobLabels = #"(?:beruf|berufe|tätigkeit|position|rolle|branche|fachgebiet|spezialgebiet|schwerpunkt|job|role|profession|occupation|expertise|métier|profession|profesión|ocupación|professione|profissão)"#
+
     private static let jobField = try! NSRegularExpression(
-        pattern: #"^(\s*(?:[-*•]\s+)?(?:\*\*|__)?(?:<[^>]+>\s*)*(?:beruf|berufe|tätigkeit|position|rolle|branche|fachgebiet|spezialgebiet|schwerpunkt|job|role|profession|occupation|expertise|métier|profession|profesión|ocupación|professione|profissão)\s*:\s*(?:\*\*|__)?\s*(?:</[^>]+>\s*)*)([^\[\s_<*][^\[\n]*?)\s*$"#,
+        pattern: #"^(\s*(?:[-*•]\s+)?(?:\*\*|__)?(?:<[^>]+>\s*)*"# + jobLabels + #"\s*:\s*(?:\*\*|__)?\s*(?:</[^>]+>\s*)*)([^\[\s_<*][^\[\n]*?)\s*$"#,
         options: [.caseInsensitive]
     )
+
+    /// A placeholder label with the value written after it anyway.
+    private static let bracketJobField = try! NSRegularExpression(
+        pattern: #"^(\s*(?:[-*•]\s+)?(?:\*\*|__)?\["# + jobLabels + #"\]:?(?:\*\*|__)?)\s*:?\s*(?:\*\*|__)?\s*([^\[\s_<*][^\[\n]*?)\s*$"#,
+        options: [.caseInsensitive]
+    )
+
+    /// A short sentence in a page with a job in it and no placeholder:
+    /// a tagline under the name, which the user did not give.
+    static func isJobTagline(_ sentence: String, _ context: Context) -> Bool {
+        guard !sentence.contains("[") else { return false }
+        let words = plain(sentence).lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        guard (1...8).contains(words.count), words.contains(where: isJobNoun) else { return false }
+        return !supported(words, context)
+    }
+
+    /// `sentence` with each run of jobs ("Künstler / Designer und
+    /// Fotograf") replaced by one placeholder.
+    static func withJobWordsReplaced(_ sentence: String, placeholder: String) -> String {
+        guard let word = try? NSRegularExpression(pattern: #"\p{L}+"#) else { return sentence }
+        let joiners: Set<String> = ["", "&", "/", ",", "+", "|", "·", "-", "–", "und", "and", "oder", "or", "&amp;"]
+        var spans: [Range<String.Index>] = []
+        var current: Range<String.Index>?
+        for match in word.matches(in: sentence, range: NSRange(sentence.startIndex..., in: sentence)) {
+            guard let range = Range(match.range, in: sentence) else { continue }
+            let lower = sentence[range].lowercased()
+            if isJobNoun(lower) {
+                if let open = current,
+                   joiners.contains(sentence[open.upperBound..<range.lowerBound].trimmingCharacters(in: .whitespaces).lowercased()) {
+                    current = open.lowerBound..<range.upperBound
+                } else {
+                    if let open = current { spans.append(open) }
+                    current = range
+                }
+            } else if !["und", "and", "oder", "or"].contains(lower), let open = current {
+                spans.append(open)
+                current = nil
+            }
+        }
+        if let open = current { spans.append(open) }
+        var result = sentence
+        for span in spans.reversed() { result.replaceSubrange(span, with: placeholder) }
+        return result
+    }
+
+    static func isJobNoun(_ word: String) -> Bool {
+        if jobNouns.contains(word) { return true }
+        for suffix in ["in", "innen", "s", "es", "a", "e"] where word.hasSuffix(suffix) {
+            if jobNouns.contains(String(word.dropLast(suffix.count))) { return true }
+        }
+        return false
+    }
+
+    /// Jobs a page about someone was given most often, in the app's
+    /// languages that write them with letters.
+    private static let jobNouns: Set<String> = [
+        "designer", "webdesigner", "grafikdesigner", "entwickler", "softwareentwickler", "webentwickler", "schauspieler",
+        "fotograf", "künstler", "autor", "architekt", "musiker", "sänger", "maler", "schriftsteller", "journalist",
+        "unternehmer", "ingenieur", "programmierer", "lehrer", "berater", "produzent", "regisseur", "freelancer",
+        "freiberufler", "grafiker", "illustrator", "herausgeber", "blogger", "youtuber", "influencer", "wissenschaftler",
+        "forscher", "dichter", "komponist", "moderator", "sportler", "politiker", "kabarettist", "texter",
+        "author", "writer", "actor", "actress", "photographer", "artist", "developer", "engineer", "musician", "singer",
+        "painter", "entrepreneur", "consultant", "producer", "architect", "publisher", "scientist", "researcher",
+        "poet", "composer", "athlete", "politician", "programmer",
+        "artiste", "acteur", "actrice", "écrivain", "photographe", "développeur", "ingénieur", "chanteur", "peintre", "auteur",
+        "artista", "escritor", "fotógrafo", "desarrollador", "ingeniero", "cantante", "pintor",
+        "attore", "scrittore", "fotografo", "sviluppatore", "ingegnere", "pittore", "autore",
+        "ator", "atriz", "desenvolvedor", "engenheiro",
+    ]
 
     /// The run as (gap, sentence) pairs that together are the whole run.
     static func sentences(in run: String, inPage: Bool) -> [(gap: String, body: String)] {

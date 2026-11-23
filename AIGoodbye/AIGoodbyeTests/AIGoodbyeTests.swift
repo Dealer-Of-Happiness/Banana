@@ -2149,6 +2149,36 @@ struct MadeUpFactsPagesAndNamesTests {
         #expect(result.contains("<p>[Über mich]</p>"))
     }
 
+    @Test func aTaglineWithAMadeUpJobBecomesAPlaceholder() {
+        let page = """
+        ```html
+        <title>Jonas von Halden - Designer</title>
+        <h1>Jonas von Halden</h1>
+        <p>Entwickler & Designer. Ich bringe neue Ideen in die Welt ein.</p>
+        <p>Der Schauspieler, der Geschichten erzählt.</p>
+        <nav><a href="#kontakt">Kontakt</a></nav>
+        ```
+        """
+        let result = cleaned(page)
+        #expect(result.contains("<title>Jonas von Halden - [Beruf]</title>"))
+        #expect(result.contains("<p>[Beruf] Ich bringe neue Ideen in die Welt ein.</p>"))
+        #expect(result.contains("<p>[Beruf]</p>"))
+        #expect(result.contains("<h1>Jonas von Halden</h1>") && result.contains(">Kontakt</a>"))
+        // A job after a placeholder label, in Markdown.
+        let markdown = "**[Name]** **Jonas von Halden**\n**[Beruf]** **Künstler / Designer / Fotograf**\n**[Über mich]**"
+        let fields = cleaned(markdown)
+        #expect(fields == "**[Name]** **Jonas von Halden**\n**[Beruf]**\n**[Über mich]**")
+        let below = cleaned("**[Beruf]**\n**Künstler / Designer / Fotograf**\n\n**[Über mich]**")
+        #expect(below == "**[Beruf]**\n\n\n**[Über mich]**")
+        #expect(cleaned("**Beruf:**\nSchreiner") == "**Beruf:**\nSchreiner", "not a job the list knows: left alone")
+        // What the user said stays.
+        let anna = InventedFacts.removed(from: "```html\n<p>Fotografin aus Lindau</p>\n```", name: "Anna von Berg",
+                                         userText: "Erstelle eine Seite über Anna von Berg, Fotografin in Lindau", language: .german)
+        #expect(anna.contains("<p>Fotografin aus Lindau</p>"))
+        #expect(InventedFacts.withJobWordsReplaced("Künstler / Designer und Fotograf aus Lindau", placeholder: "[Beruf]")
+                == "[Beruf] aus Lindau")
+    }
+
     @Test func theTextAroundThePageLosesItsLifeStoryToo() {
         let text = "*Dieser Text wurde erstellt, um die Rolle von Jonas von Halden zu veranschaulichen. Er ist ein bekannter Autor und Herausgeber, der sich für die Kunst des Schreibens interessiert.*"
         let result = cleaned(text)
@@ -2261,5 +2291,158 @@ struct MadeUpFactsPagesAndNamesTests {
                 == "Mein Name ist Fuchs-the-Lotti-Rocker. Ja, Fuchs-the-Lotti-Rocker, so heiße ich.")
         #expect(NameHints.mendAll("Ein Bild von Fuchs der Lotti-Rocker.", using: hints)
                 == "Ein Bild von Fuchs-the-Lotti-Rocker.")
+    }
+}
+
+// MARK: - What the app knows exactly (3.6.6)
+
+struct AppFactsTests {
+
+    let assistant = AppFacts.Assistant(appVersion: "3.6.6", modelName: "Qwen3.5 Vision 0.8B",
+                                       modelMaker: "Alibaba", seesPictures: true)
+
+    @Test func questionsAboutTheAssistantAreRecognized() {
+        let expected: [(String, AppFacts.SelfTopic)] = [
+            ("In welcher Sprache bist du programmiert?", .programmingLanguage),
+            ("What programming language are you written in?", .programmingLanguage),
+            ("In welchen Sprachen könntest du programmieren", .coding),
+            ("Könntest du mir eine App programmieren?", .coding),
+            ("Kannst du programmieren?", .coding),
+            ("Can you make me an app?", .coding),
+            ("Wann wurdest du erschaffen?", .origin),
+            ("Wie alt bist du?", .origin),
+            ("Who made you?", .origin),
+            ("Welches Modell bist du?", .model),
+            ("Bist du ChatGPT?", .model),
+            ("Informationen über dich.", .about),
+            ("Wer bist du?", .about),
+            ("Tell me about yourself", .about),
+        ]
+        for (question, topic) in expected {
+            #expect(AppFacts.selfTopic(of: question) == topic, "\(question)")
+        }
+        // A task in the question, or a question about something else: the model's.
+        for question in ["Kannst du mir einen Igel-the-Lotti-Rocker Code programmieren",
+                         "Kannst du mir eine App programmieren, die mich ans Wassertrinken erinnert?",
+                         "Wer ist Albert Einstein?", "Was weißt du über mich?", "Info über das Projekt Apollo",
+                         "Wann wurde Python erfunden?", "Kannst du mir helfen?", "Wie alt ist die Erde?",
+                         "Wer bist du eigentlich, dass du mir das sagst? Erklär mir lieber die Photosynthese."] {
+            #expect(AppFacts.selfTopic(of: question) == nil, "\(question)")
+        }
+    }
+
+    @Test func theAppSaysWhatItIsAndWhoMadeIt() {
+        let origin = AppFacts.selfAnswer(.origin, assistant: assistant, language: .german)
+        #expect(origin.contains("Dmitry Mikhaylov") && origin.contains("3.6.6"))
+        #expect(origin.contains("Qwen3.5 Vision 0.8B von Alibaba"))
+        let language = AppFacts.selfAnswer(.programmingLanguage, assistant: assistant, language: .german)
+        #expect(language.contains("Swift") && language.contains("Python"))
+        let coding = AppFacts.selfAnswer(.coding, assistant: assistant, language: .german)
+        #expect(coding.hasPrefix("Ja, ich kann Code schreiben"))
+        // "Apple Intelligence", not "Apple Intelligence von Apple".
+        let apple = AppFacts.Assistant(appVersion: "3.6.6", modelName: "Apple Intelligence", modelMaker: "Apple", seesPictures: false)
+        let model = AppFacts.selfAnswer(.model, assistant: apple, language: .german)
+        #expect(model.contains("Apple Intelligence.") && !model.contains("von Apple"))
+        #expect(!AppFacts.selfAnswer(.about, assistant: apple, language: .german).contains("Bilder"))
+        // Every language has every answer, with the placeholders in it.
+        #expect(AppFacts.SelfPhrases.all.count == 13 && AppFacts.UUIDPhrases.all.count == 13)
+        for (_, p) in AppFacts.SelfPhrases.all {
+            #expect(p.origin.contains("{model}") && p.origin.contains("{version}") && p.model.contains("{model}"))
+        }
+        // While a persona speaks, "Wer bist du?" is the persona's.
+        #expect(AppFacts.answer(for: "Wer bist du?", assistant: assistant, language: .german, personaActive: true) == nil)
+    }
+
+    @Test func aUUIDIsReadExactly() {
+        // Version 5 of "Jonas von Halden/Igel-the-Lotti-Rocker" in the DNS namespace.
+        let message = """
+        Bitte dekodiere bzw. interpretiere diesen UUID-Code und prüfe, ob sich daraus mein ursprünglicher Name rekonstruieren lässt.
+        UUID: 3ee9e1dc-ade6-55e6-9bc3-1ebaaa50dd99
+        Der ursprüngliche Name lautet:
+        Jonas von Halden/Igel-the-Lotti-Rocker
+        """
+        let answer = AppFacts.answer(for: message, assistant: assistant, language: .german) ?? ""
+        #expect(answer.contains("ist eine gültige UUID") && answer.contains("Version 5") && answer.contains("SHA-1"))
+        #expect(answer.contains("Geprüft") && answer.contains("„Jonas von Halden/Igel-the-Lotti-Rocker“") && answer.contains("DNS"))
+        #expect(answer.contains("nicht zurückgewinnen"))
+        // Another name: computed, and said not to match.
+        let other = AppFacts.answer(for: message.replacingOccurrences(of: "Igel", with: "Fuchs"), assistant: assistant, language: .german) ?? ""
+        #expect(other.contains("Keine ergibt diese UUID") && !other.contains("Geprüft"))
+        // Version 3 in the URL namespace.
+        let v3 = AppFacts.answer(for: "UUID 84433043-2d8a-3cfe-8af0-4f3c53601248 für \"Anna von Berg\" prüfen", assistant: assistant, language: .german) ?? ""
+        #expect(v3.contains("Version 3") && v3.contains("MD5") && v3.contains("URL"))
+        // Times in versions 1 and 7, a random version 4, the nil UUID.
+        let utc = TimeZone(identifier: "UTC")!
+        let v1 = AppFacts.uuidAnswer(for: "c232ab00-9414-11ec-b3c8-9f6bdeced846", language: .english, timeZone: utc) ?? ""
+        #expect(v1.contains("version 1") && v1.contains("2022") && v1.contains("7:22:22"))
+        let v7 = AppFacts.uuidAnswer(for: "What is 017f22e2-79b0-7cc3-98c4-dc0c0c07398f?", language: .english, timeZone: utc) ?? ""
+        #expect(v7.contains("version 7") && v7.contains("February 22, 2022"))
+        let v4 = AppFacts.uuidAnswer(for: "Was bedeutet f47ac10b-58cc-4372-a567-0e02b2c3d479?", language: .german) ?? ""
+        #expect(v4.contains("Version 4") && v4.contains("zufällig"))
+        #expect((AppFacts.uuidAnswer(for: "00000000-0000-0000-0000-000000000000 uuid?", language: .german) ?? "").contains("Null-UUID"))
+    }
+
+    @Test func aWrongUUIDIsSaidToBeWrongAndWhy() {
+        let short = AppFacts.uuidAnswer(for: "Ist 0df1f64e-903c-5aaa-a700-056f55264 eine gültige UUID?", language: .german) ?? ""
+        #expect(short.contains("keine gültige UUID") && short.contains("29 Zeichen"))
+        let letter = AppFacts.uuidAnswer(for: "Prüf diese UUID: 0df1f64e-903c-5aaa-a700-056f552646fg", language: .german) ?? ""
+        #expect(letter.contains("keine gültige UUID") && letter.contains(": g."))
+        let groups = AppFacts.uuidAnswer(for: "Prüf diese UUID: 0df1f64e9-03c-5aaa-a700-056f552646ff", language: .german) ?? ""
+        #expect(groups.contains("9-3-4-4-12"))
+    }
+
+    @Test func aUUIDInAnotherRequestIsLeftToTheModel() {
+        #expect(AppFacts.uuidAnswer(for: "Schreib eine Python-Funktion, die die UUID f47ac10b-58cc-4372-a567-0e02b2c3d479 prüft", language: .german) == nil)
+        #expect(AppFacts.uuidAnswer(for: "Meine Bestellnummer ist f47ac10b-58cc-4372-a567-0e02b2c3d479, schreib mir bitte eine E-Mail an den Support.", language: .german) == nil)
+        #expect(AppFacts.uuidAnswer(for: "Wie geht es dir heute?", language: .german) == nil)
+        #expect(AppFacts.uuidToken(in: "Das Treffen ist am Mon-Tue-Wed-Thu-Friday") == nil)
+    }
+
+    @Test func projectsNobodyKnowsAreNotDescribed() async {
+        #expect(TurnContext.askedProject(in: "Info über das Projekt AI 666") == "AI 666")
+        #expect(TurnContext.askedProject(in: "Info über das Projekt Hello world") == "Hello world")
+        #expect(TurnContext.askedProject(in: "Was ist das Projekt Nordlicht X9?") == "Nordlicht X9")
+        #expect(TurnContext.askedProject(in: "Tell me about project Apollo") == "Apollo")
+        #expect(TurnContext.askedProject(in: "Info über Albert Einstein") == nil)
+        #expect(TurnContext.askedProject(in: "Erstelle ein Projekt für meine Schule") == nil)
+        #expect(TurnContext.nameCandidate(in: "Info über das Projekt Jonas von Halden") == "Jonas von Halden")
+
+        var state = PeopleState()
+        let unknown = await PeopleGuard.resolve(question: "Info über das Projekt Igel-the-Lotti-Rocker", hasImage: false,
+                                                appLanguage: .automatic, fallbackLanguage: .german, state: &state,
+                                                probe: { _, _ in "No" })
+        #expect(unknown.fixed?.contains("„Igel-the-Lotti-Rocker“") == true)
+        #expect(unknown.fixed?.contains("keine verlässlichen Informationen") == true)
+        // One yes is enough: the model describes it.
+        var asked = 0
+        var state2 = PeopleState()
+        let known = await PeopleGuard.resolve(question: "Info über das Projekt Apollo", hasImage: false,
+                                              appLanguage: .automatic, fallbackLanguage: .german, state: &state2,
+                                              probe: { prompt, _ in asked += 1; return prompt.contains("real, well-known") ? "Yes" : "No" })
+        #expect(known.fixed == nil && asked >= 2)
+    }
+
+    @Test func thePlainTextOfCodeIsTheCodeAsItWas() {
+        let answer = """
+        Hier ist ein Beispiel in Python:
+
+        ```python
+        import random
+
+        def igel():
+            igel_zahl = random.randint(1, 5)
+            for i in range(igel_zahl):
+                print("Igel!")
+        ```
+
+        Viel Spaß!
+        """
+        let blocks = TurnContext.codeBlocks(in: answer)
+        #expect(blocks.count == 1 && blocks[0].tag == "python")
+        let text = TurnContext.codeTextAnswer(blocks: blocks, language: .german)
+        #expect(text.hasPrefix("Das ist der Code aus meiner Antwort oben"))
+        #expect(text.contains("```python\nimport random\n\ndef igel():\n    igel_zahl = random.randint(1, 5)\n    for i in range(igel_zahl):\n        print(\"Igel!\")\n```"))
+        #expect(TurnContext.codeBlocks(in: "Keine Code-Blöcke hier.").isEmpty)
+        #expect(TurnContext.codeIntros.count == 13)
     }
 }

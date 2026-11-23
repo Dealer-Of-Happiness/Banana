@@ -2494,26 +2494,50 @@ class ChatViewModel: ObservableObject {
                     // the one meant.
                     let earlier = Array(messages.dropLast(request.persistUserMessage ? 1 : 0))
                     let lastDocument = earlier.lastIndex { $0.role == .user && $0.attachmentType == .document }
-                    let lastPage = earlier.lastIndex { $0.role == .assistant && TurnContext.pageCode(in: $0.content) != nil }
-                    if request.documentId == nil, let lastPage, lastPage > (lastDocument ?? -1),
-                       let page = TurnContext.pageCode(in: earlier[lastPage].content),
-                       !DocumentText.plainText(fromHTML: page).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        let spoken = request.spokenLanguage ?? appState.settings.appLanguage
-                        documentTextAnswer = TurnContext.pageTextAnswer(
-                            text: DocumentText.plainText(fromHTML: page),
-                            language: TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
-                                ?? TurnContext.uiLanguage(spoken)
-                        )
+                    // Any code counts: after a short Python program, the
+                    // model typed it out again with a variable renamed.
+                    let lastCode = earlier.lastIndex { $0.role == .assistant && !TurnContext.codeBlocks(in: $0.content).isEmpty }
+                    let spoken = request.spokenLanguage ?? appState.settings.appLanguage
+                    let language = TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
+                        ?? TurnContext.uiLanguage(spoken)
+                    if request.documentId == nil, let lastCode, lastCode > (lastDocument ?? -1) {
+                        let content = earlier[lastCode].content
+                        if let page = TurnContext.pageCode(in: content),
+                           !DocumentText.plainText(fromHTML: page).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            documentTextAnswer = TurnContext.pageTextAnswer(
+                                text: DocumentText.plainText(fromHTML: page), language: language
+                            )
+                        } else {
+                            documentTextAnswer = TurnContext.codeTextAnswer(
+                                blocks: TurnContext.codeBlocks(in: content), language: language
+                            )
+                        }
                     } else if let id = request.documentId ?? attached.last,
                        let text = await DocumentIndex.shared.fullText(for: id) {
                         let name = await DocumentIndex.shared.documentName(for: id) ?? ""
-                        let spoken = request.spokenLanguage ?? appState.settings.appLanguage
-                        documentTextAnswer = TurnContext.documentTextAnswer(
-                            name: name, text: text,
-                            language: TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
-                                ?? TurnContext.uiLanguage(spoken)
-                        )
+                        documentTextAnswer = TurnContext.documentTextAnswer(name: name, text: text, language: language)
                     }
+                }
+
+                // What the assistant itself is, and what a UUID says: the
+                // app knows, the model does not (see `AppFacts`). Asked
+                // when it was made, the smallest model named a famous
+                // entrepreneur and a date in 2019.
+                if documentTextAnswer == nil, request.image == nil, request.documentId == nil {
+                    let spoken = request.spokenLanguage ?? appState.settings.appLanguage
+                    let assistant = AppFacts.Assistant(
+                        appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                        modelName: routedModel.name,
+                        modelMaker: AppFacts.maker(huggingFaceId: routedModel.huggingFaceId,
+                                                   appleIntelligence: routedModel.backend == .appleIntelligence),
+                        seesPictures: routedModel.supportsVision
+                    )
+                    documentTextAnswer = AppFacts.answer(
+                        for: request.prompt, assistant: assistant,
+                        language: TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
+                            ?? TurnContext.uiLanguage(spoken),
+                        personaActive: !PersonaStore.shared.activeInstructions.isEmpty
+                    )
                 }
                 try Task.checkCancellation()
 

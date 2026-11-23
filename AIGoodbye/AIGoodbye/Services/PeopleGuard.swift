@@ -112,6 +112,25 @@ nonisolated enum PeopleGuard {
             return outcome
         }
 
+        // "Info über das Projekt ...": a project the model has never heard
+        // of is said to be unknown, not described (see `askedProject`).
+        if !hasImage, !TurnContext.asksForCode(question), let project = TurnContext.askedProject(in: question) {
+            var known = false
+            for prompt in TurnContext.projectProbes(question: question, project: project) {
+                // Not asked, or anything but a no: the model answers.
+                if await probe(prompt, 4).flatMap(TurnContext.yesOrNo) != false {
+                    known = true
+                    break
+                }
+            }
+            if !known {
+                state.lastTurnAboutUnknown = false
+                let language = TurnContext.replyLanguage(for: question, appLanguage: appLanguage) ?? fallbackLanguage
+                outcome.fixed = TurnContext.Phrases.for(language).unknownProject(project)
+                return outcome
+            }
+        }
+
         // More about someone the model already said it does not know: by
         // name, or as "er"/"sie"/"him" in the very next question.
         let knownUnknown = state.unknownNames.first { question.localizedCaseInsensitiveContains($0) }

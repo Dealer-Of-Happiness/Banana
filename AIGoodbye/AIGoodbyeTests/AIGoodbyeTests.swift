@@ -2446,3 +2446,133 @@ struct AppFactsTests {
         #expect(TurnContext.codeIntros.count == 13)
     }
 }
+
+// MARK: - 3.6.7: the app by name, its own text back, mended Python
+
+struct AppByNameEchoAndCodeTests {
+
+    let assistant = AppFacts.Assistant(appVersion: "3.6.7", modelName: "Qwen3.5 Vision 0.8B",
+                                       modelMaker: "Alibaba", seesPictures: true)
+
+    @Test func questionsAboutTheAppByNameAreAnsweredByTheApp() {
+        let expected: [(String, AppFacts.SelfTopic)] = [
+            ("Wer hat AiGoodbye entwickelt?", .origin),
+            ("Wann wurde AiGoodbye entwickelt?", .origin),
+            ("Welches KI-Modell verwendet AiGoodbye aktuell?", .model),
+            ("In welcher Sprache ist AiGoodbye programmiert?", .programmingLanguage),
+            ("Was ist AiGoodbye?", .about),
+            ("Kann AiGoodbye Bilder beschreiben?", .abilities),
+            ("Who made AiGoodbye?", .origin),
+            ("Which model does this app use?", .model),
+            ("Welche Aufgaben kannst du erledigen?", .abilities),
+            ("Was kannst du alles?", .abilities),
+            ("What can you do?", .abilities),
+        ]
+        for (question, topic) in expected {
+            #expect(AppFacts.selfTopic(of: question) == topic, "\(question)")
+        }
+        for question in ["Wie lösche ich einen Chat in AiGoodbye?", "Ist AiGoodbye kostenlos?",
+                         "Was kannst du mir über Berlin erzählen?", "Welche App ist gut für Fotos?",
+                         "Schreib eine kurze Werbung für AiGoodbye."] {
+            #expect(AppFacts.selfTopic(of: question) == nil, "\(question)")
+        }
+        let model = AppFacts.answer(for: "Welches KI-Modell verwendet AiGoodbye aktuell?", assistant: assistant, language: .german) ?? ""
+        #expect(model.contains("Qwen3.5 Vision 0.8B von Alibaba") && !model.contains("GPT"))
+        let abilities = AppFacts.selfAnswer(.abilities, assistant: assistant, language: .german)
+        #expect(abilities.contains("nichts im Internet nachsehen") && abilities.contains("Medizin, Recht oder Geld"))
+        for (_, p) in AppFacts.SelfPhrases.all {
+            #expect(!p.abilities.isEmpty && p.abilitiesNoPictures.count < p.abilities.count)
+        }
+    }
+
+    @Test func theUsersOwnCodeComesBackExactly() {
+        let message = "def hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n\tprint(\"Hallo\", name)\n\nhallo()\n\n\nGib mir diesen Code exakt und unverändert zurück."
+        let answer = AppFacts.answer(for: message, assistant: assistant, language: .german) ?? ""
+        #expect(answer.hasPrefix("Hier ist es, Zeichen für Zeichen so, wie du es geschrieben hast:"))
+        #expect(answer.contains("```\ndef hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n\tprint(\"Hallo\", name)\n\nhallo()\n```"))
+        // In fences, with the request first.
+        let fenced = AppFacts.echoAnswer(for: "Return this exactly as it is:\n```swift\nlet a = 1\n    let b = 2\n```", language: .english) ?? ""
+        #expect(fenced.contains("```swift\nlet a = 1\n    let b = 2\n```"))
+        // Something to do with the text, or nothing to give back: the model's.
+        #expect(AppFacts.echoAnswer(for: "Schreibe den Text noch einmal, aber exakt ohne Fehler:\nDas ist ein Tset.", language: .german) == nil)
+        #expect(AppFacts.echoAnswer(for: "Gib mir den Code exakt zurück.", language: .german) == nil)
+        #expect(AppFacts.echoAnswer(for: "Schreibe mir genau drei Ideen für ein Spiel.\nMit Fröschen.", language: .german) == nil)
+        #expect(AppFacts.echoIntros.count == 13)
+    }
+
+    @Test func pythonWithAMissingImportGetsIt() {
+        let answer = "Hier:\n\n```python\nclass App:\n    def save(self):\n        with open(\"a.json\", \"w\") as f:\n            json.dump(self.tasks, f)\n        if not os.path.exists(\"a\"):\n            pass\n        for t in json.load(open(\"a.json\")):\n            print(t, datetime.now())\n```\n\nViel Spaß!"
+        let fixed = CodeRepair.repaired(answer, language: .german)
+        #expect(fixed.contains("```python\nimport os\nimport json\nfrom datetime import datetime\nclass App:"))
+        #expect(fixed.contains("```\n\n*(Die App hat fehlende Importe ergänzt: os, json, datetime.)*\n\nViel Spaß!"))
+        // Already imported, or the code's own variable: left alone.
+        let fine = "```python\nimport json\njson.dumps({})\n```"
+        #expect(CodeRepair.repaired(fine, language: .german) == fine)
+        let own = "```python\ndef show(json):\n    print(json.keys())\nfor os in ['a']:\n    print(os.upper())\n```"
+        #expect(CodeRepair.repaired(own, language: .german) == own)
+        // Not Python: not touched.
+        let js = "```javascript\nconsole.log(json.stringify(x))\n```"
+        #expect(CodeRepair.repaired(js, language: .german) == js)
+    }
+
+    @Test func functionsWrittenASecondTimeAreDropped() {
+        let code = """
+        ```python
+        class ToDoApp:
+            def __init__(self):
+                self.tasks = []
+
+            def display_tasks(self):
+                print(", ".join(self.tasks))
+
+            def save_to_file(self, filename="to-do.txt"):
+                with open(filename, "w", encoding="utf-8") as f:
+                    for task in self.tasks:
+                        f.write(task + "\\n")
+
+            def save_to_file(self, filename="to-do.txt"):
+                self.save_to_file(filename)
+
+            def display_tasks(self):
+                self.display_tasks()
+
+            @property
+            def count(self):
+                return len(self.tasks)
+
+            @count.setter
+            def count(self, value):
+                pass
+
+            def add_task(self, text):
+        ```
+
+        (Hier angehalten: Die Antwort hatte begonnen, sich zu wiederholen.)
+        """
+        let fixed = CodeRepair.repaired(code, language: .german)
+        #expect(!fixed.contains("self.save_to_file(filename)") && !fixed.contains("self.display_tasks()"))
+        #expect(fixed.contains("f.write(task + \"\\n\")") && fixed.contains("print(\", \".join(self.tasks))"))
+        #expect(fixed.contains("@count.setter\n    def count(self, value):"), "a setter is meant to share the name")
+        #expect(fixed.contains("def add_task(self, text):"), "the first add_task is the only one")
+        #expect(fixed.contains("*(Die App hat doppelt geschriebene Funktionen entfernt: save_to_file, display_tasks.)*"))
+        // The same helper inside two methods is not a repeat.
+        let helpers = "```python\nclass A:\n    def one(self):\n        def helper():\n            return 1\n        return helper()\n    def two(self):\n        def helper():\n            return 2\n        return helper()\n```"
+        #expect(CodeRepair.repaired(helpers, language: .german) == helpers)
+        let branches = "```python\nif x:\n    def f():\n        return 1\nelse:\n    def f():\n        return 2\n```"
+        #expect(CodeRepair.repaired(branches, language: .german) == branches)
+        #expect(CodeRepair.notes.count == 13)
+    }
+
+    @Test func newCodeAfterCodeIsWrittenWithoutTheChat() {
+        let earlier = ["Hier ist es:\n\n```\nprint(\"Hallo\")\n```"]
+        #expect(TurnContext.asksForNewCode("Schreibe mir den Python-Code für eine kleine To-do-App mit Hinzufügen, Anzeigen und Löschen von Aufgaben.", earlierAnswers: earlier))
+        #expect(TurnContext.asksForNewCode("Write a Python script for a calculator.", earlierAnswers: earlier))
+        // Nothing to copy, or pointing back at it: the chat stays.
+        #expect(!TurnContext.asksForNewCode("Schreibe mir den Python-Code für einen Taschenrechner.", earlierAnswers: ["Eine Schleife wiederholt etwas."]))
+        for question in ["Ändere den Code so, dass er Zahlen addiert.", "Schreibe jetzt ein Python-Programm für einen Taschenrechner.",
+                         "Rewrite this code in JavaScript.", "Kannst du mir den Code kommentieren?", "Erweitere das Programm um eine Löschfunktion.",
+                         "Füge eine Funktion zum Speichern hinzu.", "Make it a web page instead."] {
+            #expect(!TurnContext.asksForNewCode(question, earlierAnswers: earlier), "\(question)")
+        }
+    }
+}

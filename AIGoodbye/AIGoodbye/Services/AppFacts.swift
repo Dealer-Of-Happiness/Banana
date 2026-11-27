@@ -41,11 +41,84 @@ nonisolated enum AppFacts {
     /// whose "Wer bist du?" is the persona's), or about a UUID in it.
     static func answer(for question: String, assistant: Assistant, language: AppLanguage,
                        personaActive: Bool = false, timeZone: TimeZone = .current) -> String? {
+        if let echo = echoAnswer(for: question, language: language) { return echo }
         if !personaActive, let topic = selfTopic(of: question) {
             return selfAnswer(topic, assistant: assistant, language: language)
         }
         return uuidAnswer(for: question, language: language, timeZone: timeZone)
     }
+
+    // MARK: - The user's own text, back exactly
+
+    /// "Gib mir diesen Code exakt und unverändert zurück" with the code in
+    /// the message: the app gives it back itself. Asked that with five
+    /// lines of Python, the smallest model typed them out again and changed
+    /// the indentation. Nil when the message asks for nothing of the kind,
+    /// or holds nothing besides the request.
+    static func echoAnswer(for message: String, language: AppLanguage) -> String? {
+        let lines = message.components(separatedBy: "\n")
+        let requests = lines.indices.filter { index in
+            let line = lines[index].lowercased().replacingOccurrences(of: "’", with: "'")
+            return line.count <= 200 && matches(line, unchangedWords) && matches(line, giveBackWords)
+                && !matches(line, changeWords)
+        }
+        guard !requests.isEmpty else { return nil }
+        let intro = echoIntros[language] ?? echoIntros[.english] ?? ""
+        // Code in fences: that, as it was.
+        if let block = TurnContext.codeBlocks(in: message).first {
+            return intro + "\n\n```" + block.tag + "\n" + block.code + "\n```"
+        }
+        var kept = lines.indices.filter { !requests.contains($0) }.map { lines[$0] }
+        while let first = kept.first, first.trimmingCharacters(in: .whitespaces).isEmpty { kept.removeFirst() }
+        while let last = kept.last, last.trimmingCharacters(in: .whitespaces).isEmpty { kept.removeLast() }
+        guard !kept.isEmpty else { return nil }
+        return intro + "\n\n```\n" + kept.joined(separator: "\n") + "\n```"
+    }
+
+    private static let unchangedWords: [String] = [
+        #"\b(exakt|unverändert|wortwörtlich|wortgetreu|identisch|zeichen für zeichen|eins zu eins|ohne (jede |eine )?(änderung|veränderung))\b|\b1:1\b"#,
+        #"\b(exactly|verbatim|unchanged|as[- ]is|character for character|word for word|identical(ly)?|without (any )?changes?)\b"#,
+        #"\b(exactement|tel quel|telle quelle|à l'identique|sans (le |la |les )?(modifier|changer|modification)|mot pour mot)\b"#,
+        #"\b(exactamente|tal cual|sin cambios|sin modificar(lo|la)?|palabra por palabra|idéntico)\b"#,
+        #"\b(esattamente|identico|così com'è|senza modific\w*|parola per parola)\b"#,
+        #"\b(exatamente|sem alteraç\w*|sem modificar|tal como está|palavra por palavra|idêntico)\b"#,
+        #"(точно|без изменений|дословно|как есть|без змін|дослівно|як є|ακριβώς|χωρίς αλλαγ|αυτολεξεί|そのまま|一字一句|変更せず|그대로|수정 없이|原样|原樣|一字不改|不要修改|唔好改)"#,
+    ]
+
+    private static let giveBackWords: [String] = [
+        #"\b(zurück|wiederhol\w*|wiedergeb\w*|wiedergib|kopier\w*|abschreib\w*|noch ?(ein)?mal|ausgeben|gib .{0,30}\baus)\b"#,
+        #"\b(return|repeat|echo|copy|back|output|reproduce|paste|again)\b"#,
+        #"\b(renvoie|rends|répète|redonne|recopie|réécris|de nouveau)\b"#,
+        #"\b(devuélve\w*|repite\w*|cópia\w*|copia\w*|otra vez|de nuevo)\b"#,
+        #"\b(restituisci\w*|ripeti\w*|ricopia\w*|di nuovo)\b"#,
+        #"\b(devolva|devolve|repita|repete|copie|novamente|de novo)\b"#,
+        #"(верни|повтори|скопируй|перепиши|поверни|скопіюй|επίστρεψε|επανάλαβε|αντίγραψε|返して|繰り返|書き直|돌려|반복|다시|返回|还给|還給|重复|重複|俾返|再寫)"#,
+    ]
+
+    /// Something to do with the text ("noch einmal, aber exakt ohne
+    /// Fehler"): the model's job.
+    private static let changeWords: [String] = [
+        #"korrigier|verbesser|ohne fehler|fehlerfrei|übersetz|zusammenfass|kürz|erklär|formatier|umschreib"#,
+        #"\b(correct|fix|improve|translate|summari|shorten|explain|format|rewrite|refactor)"#,
+        #"corrig|amélior|tradui|traduc|résum|explique|mejor|resum|corregg|miglior|riassum|spieg|corrija|melhor|traduz"#,
+        #"исправ|улучш|перевед|переве|поясн|виправ|покращ|перекла|διόρθ|μετάφρ|直して|翻訳|要約|고쳐|번역|요약|翻译|翻譯|总结|總結"#,
+    ]
+
+    static let echoIntros: [AppLanguage: String] = [
+        .english: "Here it is, character for character as you wrote it:",
+        .german: "Hier ist es, Zeichen für Zeichen so, wie du es geschrieben hast:",
+        .french: "Le voici, caractère pour caractère, tel que tu l'as écrit :",
+        .spanish: "Aquí está, carácter por carácter, tal como lo escribiste:",
+        .italian: "Eccolo, carattere per carattere, così come l'hai scritto:",
+        .portuguese: "Aqui está, caractere por caractere, do jeito que você escreveu:",
+        .russian: "Вот он, символ в символ, как ты написал:",
+        .ukrainian: "Ось він, символ у символ, як ти написав:",
+        .greek: "Ορίστε, χαρακτήρα προς χαρακτήρα, όπως το έγραψες:",
+        .japanese: "書かれたとおり、一文字も変えずにお返しします：",
+        .korean: "쓰신 그대로, 한 글자도 바꾸지 않았습니다:",
+        .mandarin: "这是你写的内容，一字不改：",
+        .cantonese: "呢個係你寫嘅內容，一隻字都冇改：",
+    ]
 
     /// Who made a model, from where it is published.
     static func maker(huggingFaceId: String?, appleIntelligence: Bool) -> String? {
@@ -71,6 +144,8 @@ nonisolated enum AppFacts {
         case coding
         /// "Wer bist du?", "Informationen über dich."
         case about
+        /// "Welche Aufgaben kannst du erledigen?", "Was kannst du?"
+        case abilities
     }
 
     /// The topic of a question about the assistant itself, or nil. Narrow
@@ -86,8 +161,68 @@ nonisolated enum AppFacts {
         if matches(text, modelPatterns) { return .model }
         if matches(text, originPatterns) { return .origin }
         if matches(text, aboutPatterns) { return .about }
+        if matches(text, abilitiesPatterns) { return .abilities }
+        return appTopic(of: text)
+    }
+
+    /// The same questions about the app by its name ("Wer hat AiGoodbye
+    /// entwickelt?", "Welches KI-Modell verwendet AiGoodbye aktuell?").
+    /// Asked that way, the smallest model said the app runs on GPT-4o, was
+    /// made on a date in 2023, and that its developer had presented it in
+    /// publications and interviews.
+    private static func appTopic(of text: String) -> SelfTopic? {
+        guard text.count <= 120,
+              text.range(of: #"\bai[ -]?goodbye\b|\b(die|diese|deine) app\b|\bthis app\b"#, options: .regularExpression) != nil,
+              text.contains("?") || text.contains("？") || matches(text, appQuestionOpeners) else { return nil }
+        if matches(text, languageWords), matches(text, programWords) { return .programmingLanguage }
+        if matches(text, modelWords) { return .model }
+        if matches(text, whenWords) || (matches(text, whoWords) && matches(text, madeWords)) { return .origin }
+        if matches(text, canWords) { return .abilities }
+        if matches(text, whatIsOpeners) { return .about }
         return nil
     }
+
+    private static let appQuestionOpeners: [String] = [
+        #"^(wer|wann|welche[srmn]?|was|wie|womit|who|when|which|what|how|qui|quand|quel|quelle|qu'|quién|cuándo|qué|cuál|chi|quando|quale|cosa|quem|qual|o que|кто|когда|какой|какую|что|хто|коли|який|яку|що|ποιος|πότε|τι)\b"#,
+        #"^(info|infos|informationen|erzähl|tell me|parle-moi|háblame|parlami|fale|расскажи|розкажи)"#,
+    ]
+    private static let languageWords: [String] = [
+        #"sprache|language|langage|lenguaje|linguaggio|linguagem|языке|мовою|γλώσσα|言語|언어|语言|語言"#,
+    ]
+    private static let programWords: [String] = [
+        #"programm|geschrieben|codiert|written|coded|écrit|codé|programad|escrit|programmat|scritt|написан|програм|γραμμ|προγραμ|プログラム|書か|프로그래밍|작성|编写|編寫|写|寫"#,
+    ]
+    private static let modelWords: [String] = [
+        #"modell|\bmodels?\b|modèle|modelo|modello|модел|μοντέλο|モデル|모델|模型|\bllm\b|\bgpt|chatgpt|\bqwen|\bgemma|\bllama"#,
+    ]
+    private static let whenWords: [String] = [
+        #"\bwann\b|seit wann|wie alt|\bwhen\b|how old|\bquand\b|cuándo|\bquando\b|когда|коли|πότε|いつ|언제|什么时候|什麼時候|幾時"#,
+    ]
+    private static let whoWords: [String] = [
+        #"\bwer\b|von wem|\bwho\b|by whom|\bqui\b|quién|\bchi\b|\bquem\b|\bкто\b|\bхто\b|ποιος|誰|누가|谁|邊個"#,
+    ]
+    private static let madeWords: [String] = [
+        #"entwickelt|gemacht|programmiert|erstellt|gebaut|erfunden|erschaffen|geschaffen|hinter|developed|made|created|built|behind|invented|créé|développé|conçu|creó|desarroll|creato|svilupp|criou|desenvolv|создал|разработ|створ|розроб|δημιούργ|ανέπτυξ|作っ|開発|만들|개발|开发|開發|创建|創建|整"#,
+    ]
+    private static let canWords: [String] = [
+        #"\b(kann|kannst|können|aufgaben|fähigkeiten|funktionen|can|capabilit|abilities|features|peut|puede|può|pode|умеет|может|вміє|може|μπορεί)\b|できる|할 수|能做|可以做|會做|識做"#,
+    ]
+    private static let whatIsOpeners: [String] = [
+        #"^(was ist|what is|what's|qu'est-ce que|c'est quoi|qué es|cos'è|o que é|что такое|що таке|τι είναι|info|infos|informationen|erzähl|tell me about)\b"#,
+    ]
+
+    private static let abilitiesPatterns: [String] = [
+        #"^(welche|was für) (aufgaben|dinge|sachen) (kannst|könntest) du( alles)?( für mich)? (erledigen|übernehmen|machen|tun)"# + end,
+        #"^was (kannst|könntest) du( alles| eigentlich| denn| so)*( für mich)?( machen| tun)?"# + end,
+        #"^wobei (kannst|könntest) du (mir )?helfen"# + end, #"^was sind deine (fähigkeiten|funktionen|aufgaben)"# + end,
+        #"^welche (fähigkeiten|funktionen) hast du"# + end,
+        #"^what (can|could) you do( for me)?"# + end, #"^what are you (able to|capable of) do(ing)?"# + end,
+        #"^what are your (capabilities|abilities|skills|features)"# + end, #"^how can you help( me)?"# + end,
+        #"^(que|qu'est-ce que tu) (sais|peux)(-tu)? faire"# + end, #"^¿?qué (puedes|sabes) hacer"# + end,
+        #"^cosa (sai|puoi) fare"# + end, #"^o que (você )?(pode|sabe|consegue) fazer"# + end,
+        #"^что ты (умеешь|можешь)( делать)?"# + end, #"^що ти (вмієш|можеш)( робити)?"# + end,
+        #"^τι μπορείς να κάνεις"# + end, #"何ができ"#, #"^(뭘|무엇을) 할 수 있"#, #"^你(能|会|會|可以)做(什么|什麼)"#, #"^你(識|可以)做咩"#,
+    ]
 
     /// The app's answer about itself.
     static func selfAnswer(_ topic: SelfTopic, assistant: Assistant, language: AppLanguage) -> String {
@@ -108,6 +243,7 @@ nonisolated enum AppFacts {
         case .model: return fill(p.model)
         case .coding: return fill(p.coding)
         case .about: return fill(assistant.seesPictures ? p.about : p.aboutNoPictures)
+        case .abilities: return fill(assistant.seesPictures ? p.abilities : p.abilitiesNoPictures)
         }
     }
 

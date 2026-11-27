@@ -2571,7 +2571,19 @@ class ChatViewModel: ObservableObject {
                     // turn: trailing user turns are pending questions
                     // (including the one being asked now) and are delivered
                     // via streamResponse instead.
-                    if !appState.engine.hasSession(for: routedModel) {
+                    // New code after code in the chat, on the smallest
+                    // models: written without the earlier messages, which
+                    // it otherwise copied (see `TurnContext.asksForNewCode`).
+                    // The next turn rebuilds the session from the whole chat.
+                    let freshForCode = routedModel.prefersCompactPrompt && request.image == nil
+                        && TurnContext.asksForNewCode(
+                            request.prompt,
+                            earlierAnswers: historyForModel.filter { $0.role == MessageRole.assistant.rawValue }.map(\.content)
+                        )
+                    if freshForCode {
+                        appState.engine.resetSessions()
+                        try await appState.engine.startConversation(model: routedModel, history: [])
+                    } else if !appState.engine.hasSession(for: routedModel) {
                         var history = historyForModel
                         while history.last?.role == MessageRole.user.rawValue {
                             history.removeLast()
@@ -2728,6 +2740,10 @@ class ChatViewModel: ObservableObject {
                             )
                             reachedLimit = true
                         }
+                        // Python with a module used but not imported, or a
+                        // function written twice (see `CodeRepair`).
+                        finalText = CodeRepair.repaired(finalText, language: replyLanguage)
+                        if freshForCode { appState.engine.resetSessions() }
                         // Final flush, so the last tokens are never skipped.
                         if generationToken == token, !finalText.isEmpty {
                             streamingText = finalText

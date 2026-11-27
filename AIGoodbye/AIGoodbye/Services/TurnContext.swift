@@ -268,6 +268,36 @@ nonisolated enum TurnContext {
         matches(text, codePatterns)
     }
 
+    /// Whether `question` asks for new code while code is already in the
+    /// chat, without referring back to it. Asked for a To-do app right after
+    /// a short program in the chat, the smallest model wrote that program
+    /// again in 8 answers of 12, and a calculator after a guessing game came
+    /// back as the guessing game in 6 of 12; told to write new code, it
+    /// copied more. Such a request is answered without the earlier messages.
+    /// "Füge eine Löschfunktion hinzu", "Ändere den Code", "diesen Code",
+    /// "oben", "auch", "jetzt" keep the chat.
+    static func asksForNewCode(_ question: String, earlierAnswers: [String]) -> Bool {
+        guard asksForCode(question),
+              earlierAnswers.suffix(3).contains(where: { !codeBlocks(in: $0).isEmpty }) else { return false }
+        return !matches(question, referBackPatterns)
+    }
+
+    private static let referBackPatterns: [String] = [
+        // German: pointing back, and edits named first.
+        #"\b(dies(en|es|e|er|em)?|obig\w*|vorherig\w*|letzt\w*|gleich\w*|selb\w*|oben|vorhin|davor|vorher|dazu|daran|darin|damit|darauf|daraus|stattdessen|nochmal|noch mal|noch einmal|auch|ebenfalls|jetzt|nun|weiter)\b"#,
+        #"^\s*(bitte\s+)?((kannst|könntest) du( mir)?\s+)?(änder|erweiter|ergänz|füg|verbesser|korrigier|optimier|erklär|kommentier|übersetz|repar|beheb|pass|bau|mach|schreib \w+ um)"#,
+        #"\b(den|das|dein|deinen|mein|meinen|deine|meine) (code|programm|skript|script|spiel|beispiel|funktion|klasse|app)\b(?!\s+für)"#,
+        // English
+        #"\b(this|that|these|those|it|above|previous|earlier|last|same|instead|again|also|too|now|further)\b"#,
+        #"^\s*(please\s+)?((can|could) you\s+)?(change|modify|extend|add|improve|fix|correct|optimi[sz]e|explain|comment|translate|rewrite|adapt|refactor|convert|make it)\b"#,
+        #"\b(the|your|my) (code|program|script|game|example|function|class|app)\b(?!\s+for)"#,
+        // French, Spanish, Italian, Portuguese
+        #"\b(ce|cet|cette|ces|ci-dessus|précédent\w*|même|aussi|maintenant|encore|este|esta|esto|ese|esa|anterior|mismo|también|ahora|questo|questa|quello|quella|precedente|stesso|anche|adesso|isso|isto|esse|essa|também|agora)\b"#,
+        #"^\s*(modifi|ajout|amélior|corrig|expliqu|tradui|adapt|cambi|añad|mejor|explic|traduc|aggiung|miglior|corregg|spieg|tradu|adatt|mud|adicion|melhor|corrij|expliq|traduz)"#,
+        // Russian, Ukrainian, Greek, Japanese, Korean, Chinese
+        #"(этот|эту|это|этого|выше|предыдущ|тот же|тоже|теперь|измени|добав|улучш|исправ|объясн|переведи|цей|цю|це |вище|попередн|теж|тепер|зміни|додай|покращ|виправ|поясни|переклади|αυτό|αυτόν|αυτή|παραπάνω|προηγούμεν|επίσης|τώρα|άλλαξε|πρόσθεσε|βελτίωσε|διόρθωσε|εξήγησε|この|その|上の|さっきの|前の|同じ|変更|追加|改善|修正|説明|翻訳|위의|이전|같은|바꿔|추가|개선|수정|설명|번역|这个|這個|那个|那個|上面|之前|同样|同樣|现在|現在|修改|添加|增加|改进|改進|修正|解释|解釋|翻译|翻譯)"#,
+    ]
+
     /// Requests for code or a web page. The note that goes with them is
     /// worded "if you write code", so a stray match costs nothing.
     private static let codePatterns: [String] = [

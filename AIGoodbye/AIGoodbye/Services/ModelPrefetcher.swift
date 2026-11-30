@@ -105,16 +105,25 @@ final class ModelPrefetcher {
     /// download failed with a network error. ModelScope (modelscope.cn) hosts
     /// byte-identical copies of the built-in models and is reachable there.
     /// It is only ever used for built-in models, whose every file is pinned
-    /// in `BuiltInModelManifests` and checked against Hugging Face's own
-    /// SHA-256 after it arrives.
+    /// in `BuiltInModelManifests`.
+    ///
+    /// From either source, every file of a built-in model is checked against
+    /// its pinned SHA-256 after it arrives, and from Hugging Face it comes
+    /// from the pinned commit, never from whatever `main` holds that day: a
+    /// repository that is changed or taken over later cannot hand the app
+    /// different weights.
     nonisolated enum Source: String, Sendable {
         case huggingFace
         case modelScope
 
-        func fileURL(repo: String, encodedPath: String) -> URL? {
+        /// `revision` is the Hugging Face commit to fetch from (a built-in
+        /// model's pinned one); nil means `main`, for a model a user added.
+        /// ModelScope's commits have their own ids, so its files come from
+        /// `master` and are held to the same SHA-256s.
+        func fileURL(repo: String, encodedPath: String, revision: String? = nil) -> URL? {
             switch self {
             case .huggingFace:
-                URL(string: "https://huggingface.co/\(repo)/resolve/main/\(encodedPath)")
+                URL(string: "https://huggingface.co/\(repo)/resolve/\(revision ?? "main")/\(encodedPath)")
             case .modelScope:
                 URL(string: "https://modelscope.cn/models/\(repo)/resolve/master/\(encodedPath)")
             }
@@ -235,7 +244,12 @@ final class ModelPrefetcher {
         for source in order {
             do {
                 try await prefetch(hfId: hfId, into: repoDir, from: source, pinned: pinned, progress: progress)
-                if pinned != nil { Self.preferredSource = source }
+                if let pinned {
+                    Self.preferredSource = source
+                    // Every file was just checked: no need for the one-time
+                    // check of models installed before that.
+                    UserDefaults.standard.set(true, forKey: ModelManager.verifiedKey(hfId: hfId, commit: pinned.commit))
+                }
                 attempts.append("\(source.displayName): ok")
                 DownloadDiagnostics.record("\(hfId) - " + attempts.joined(separator: "; "))
                 return
@@ -286,8 +300,12 @@ final class ModelPrefetcher {
             // 1. File listing with sizes. The HTTP status travels with the
             // error: a 503 from Hugging Face, a 429, and a gated repository
             // each need a different sentence, and a blanket "check Wi-Fi" was
-            // wrong for all.
-            guard let treeURL = URL(string: "https://\(hfHost)/api/models/\(hfId)/tree/main?recursive=true") else {
+            // wrong for all. For a built-in model it lists the pinned commit
+            // and only shows that Hugging Face answers (a blocked network
+            // fails over here, in seconds); which files to fetch, how big,
+            // and what each must hash to come from the pinned manifest.
+            let revision = pinned?.commit ?? "main"
+            guard let treeURL = URL(string: "https://\(hfHost)/api/models/\(hfId)/tree/\(revision)?recursive=true") else {
                 throw PrefetchError.listingFailed(status: 0)
             }
             let (treeData, treeResponse) = try await Self.apiSession.data(from: treeURL)
@@ -295,26 +313,33 @@ final class ModelPrefetcher {
             guard listingStatus == 200 else {
                 throw PrefetchError.listingFailed(status: listingStatus)
             }
-            let allEntries = try JSONDecoder().decode([RepoFile].self, from: treeData)
-            // `.jinja` too: newer repositories ship the chat template as a
-            // standalone file that the library prefers over the JSON copy,
-            // and a purely local load can only use what is on disk.
-            files = allEntries.filter { entry in
-                entry.type == "file"
-                    && (entry.path.hasSuffix(".safetensors")
-                        || entry.path.hasSuffix(".json")
-                        || entry.path.hasSuffix(".jinja"))
-            }
+            if let pinned {
+                commitHash = pinned.commit
+                files = pinned.files.map {
+                    RepoFile(type: "file", path: $0.path, size: $0.size, oid: $0.etag, lfs: nil)
+                }
+            } else {
+                let allEntries = try JSONDecoder().decode([RepoFile].self, from: treeData)
+                // `.jinja` too: newer repositories ship the chat template as a
+                // standalone file that the library prefers over the JSON copy,
+                // and a purely local load can only use what is on disk.
+                files = allEntries.filter { entry in
+                    entry.type == "file"
+                        && (entry.path.hasSuffix(".safetensors")
+                            || entry.path.hasSuffix(".json")
+                            || entry.path.hasSuffix(".jinja"))
+                }
 
-            // 2. Repo info: latest commit hash (nicety for metadata sidecars
-            // - a failure here must not forfeit the fast path). After the
-            // listing, so a blocked Hugging Face fails over on the first
-            // request rather than the second.
-            if let infoURL = URL(string: "https://\(hfHost)/api/models/\(hfId)"),
-               let (data, response) = try? await Self.apiSession.data(from: infoURL),
-               (response as? HTTPURLResponse)?.statusCode == 200,
-               let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                commitHash = info["sha"] as? String
+                // 2. Repo info: latest commit hash (nicety for metadata sidecars
+                // - a failure here must not forfeit the fast path). After the
+                // listing, so a blocked Hugging Face fails over on the first
+                // request rather than the second.
+                if let infoURL = URL(string: "https://\(hfHost)/api/models/\(hfId)"),
+                   let (data, response) = try? await Self.apiSession.data(from: infoURL),
+                   (response as? HTTPURLResponse)?.statusCode == 200,
+                   let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    commitHash = info["sha"] as? String
+                }
             }
         case .modelScope:
             // No listing: the pinned manifest says exactly which files, how
@@ -327,11 +352,12 @@ final class ModelPrefetcher {
         }
         guard !files.isEmpty else { throw PrefetchError.noFiles }
 
-        // Files from the fallback source are checked against Hugging Face's
-        // own fingerprints before the app trusts them.
-        let expectedHashes: [String: String] = source == .modelScope
-            ? Dictionary(uniqueKeysWithValues: (pinned?.files ?? []).map { ($0.path, $0.sha256) })
-            : [:]
+        // Every file of a built-in model, from either source, is checked
+        // against its pinned fingerprint before the app trusts it. (Up to
+        // 3.6.7 only ModelScope's were; Hugging Face's were taken on size.)
+        let expectedHashes: [String: String] = pinned.map {
+            Dictionary(uniqueKeysWithValues: $0.files.map { ($0.path, $0.sha256) })
+        } ?? [:]
 
         // Resolve every source URL before the first byte moves. Paths are
         // percent-encoded: a repository file name with a space or a
@@ -340,7 +366,7 @@ final class ModelPrefetcher {
         var sources: [(file: RepoFile, url: URL)] = []
         for file in files {
             guard let encodedPath = file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
-                  let url = source.fileURL(repo: hfId, encodedPath: encodedPath) else {
+                  let url = source.fileURL(repo: hfId, encodedPath: encodedPath, revision: pinned?.commit) else {
                 throw PrefetchError.downloadFailed(status: 0)
             }
             sources.append((file: file, url: url))
@@ -422,8 +448,8 @@ final class ModelPrefetcher {
         let expectedSize = file.actualSize
 
         // Already fully downloaded (size matches)? Count it and move on.
-        // From the fallback source the bytes must also match: a file can
-        // reach full size and the app be killed before it was checked.
+        // For a built-in model the bytes must also match: a file can reach
+        // full size and the app be killed before it was checked.
         if expectedSize > 0,
            let attrs = try? FileManager.default.attributesOfItem(atPath: destination.path),
            (attrs[.size] as? Int64) == expectedSize,
@@ -484,9 +510,9 @@ final class ModelPrefetcher {
                         throw PrefetchError.sizeMismatch
                     }
                 }
-                // The fallback source's bytes must be exactly Hugging
-                // Face's. Not retried: a mirror that serves the wrong
-                // file will serve it again.
+                // A built-in model's bytes must be exactly the pinned
+                // ones, from either source. Not retried: a server that
+                // serves the wrong file will serve it again.
                 if !(await Self.matches(destination, sha256: expectedHash)) {
                     try? FileManager.default.removeItem(at: destination)
                     try? FileManager.default.removeItem(at: resumeFile)
@@ -605,7 +631,7 @@ final class ModelPrefetcher {
               let pinned = BuiltInModelManifests.manifest(for: hfId) else { return [] }
         return pinned.files.compactMap { file in
             file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
-                .flatMap { Source.huggingFace.fileURL(repo: hfId, encodedPath: $0) }
+                .flatMap { Source.huggingFace.fileURL(repo: hfId, encodedPath: $0, revision: pinned.commit) }
         }
     }
 
@@ -677,6 +703,33 @@ final class ModelPrefetcher {
             try? Self.sha256(of: file)
         }.value
         return actual == expected.lowercased()
+    }
+
+    /// The pinned files on disk in `directory` whose SHA-256 is not the
+    /// pinned one. A pinned file that is not there is not counted: what is
+    /// missing gets fetched, and checked, when it is needed.
+    nonisolated static func mismatchedPinnedFiles(_ pinned: PinnedModelManifest, in directory: URL) -> [String] {
+        pinned.files.compactMap { file in
+            let url = directory.appendingPathComponent(file.path)
+            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return (try? sha256(of: url)) == file.sha256.lowercased() ? nil : file.path
+        }
+    }
+
+    /// Checks a built-in model's files on disk against its pinned manifest,
+    /// off the main actor. A file that differs is deleted (so it is fetched
+    /// again, from the pinned commit) and the check throws
+    /// `checksumMismatch`: weights nobody tested are never loaded.
+    nonisolated static func verifyPinnedFiles(_ pinned: PinnedModelManifest, in directory: URL) async throws {
+        let mismatched = await Task.detached(priority: .utility) {
+            mismatchedPinnedFiles(pinned, in: directory)
+        }.value
+        guard mismatched.isEmpty else {
+            for path in mismatched {
+                try? FileManager.default.removeItem(at: directory.appendingPathComponent(path))
+            }
+            throw PrefetchError.checksumMismatch
+        }
     }
 
     /// Lowercase hex SHA-256 of a file, read in 8 MB pieces so a 6 GB

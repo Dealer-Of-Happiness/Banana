@@ -11,6 +11,7 @@ import UIKit
 import SwiftUI
 import Speech
 import MLXLMCommon
+import Hub
 @testable import AIGoodbye
 
 struct HistoryTrimmingTests {
@@ -950,6 +951,51 @@ struct DownloadSourceTests {
                 == "https://modelscope.cn/models/mlx-community/Qwen3.5-0.8B-4bit/resolve/master/config.json")
     }
 
+    /// A built-in model comes from the commit it was tested with, never from
+    /// whatever `main` holds that day.
+    @Test func builtInModelsComeFromTheirPinnedCommit() throws {
+        let repo = "mlx-community/Qwen3.5-0.8B-8bit"
+        let pinned = try #require(BuiltInModelManifests.manifest(for: repo))
+        #expect(ModelPrefetcher.Source.huggingFace.fileURL(repo: repo, encodedPath: "model.safetensors", revision: pinned.commit)?.absoluteString
+                == "https://huggingface.co/mlx-community/Qwen3.5-0.8B-8bit/resolve/\(pinned.commit)/model.safetensors")
+        // ModelScope has its own commit ids; its files are held to the same hashes.
+        #expect(ModelPrefetcher.Source.modelScope.fileURL(repo: repo, encodedPath: "config.json", revision: pinned.commit)?.absoluteString
+                == "https://modelscope.cn/models/mlx-community/Qwen3.5-0.8B-8bit/resolve/master/config.json")
+        #expect(ModelManager.verifiedKey(hfId: repo, commit: pinned.commit) == "pinnedFilesVerified.\(repo)@\(pinned.commit)")
+    }
+
+    /// A file on disk that is not the pinned one is found, deleted, and the
+    /// check fails; a pinned file that is not there yet is not an error.
+    @Test func filesThatDifferFromThePinAreDeleted() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("aig-pin-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        try Data("abc".utf8).write(to: dir.appendingPathComponent("config.json"))
+        try Data("abd".utf8).write(to: dir.appendingPathComponent("model.safetensors"))
+        let pinned = PinnedModelManifest(commit: String(repeating: "a", count: 40), files: [
+            PinnedModelFile(path: "config.json", size: 3, sha256: abc, etag: "c"),
+            PinnedModelFile(path: "model.safetensors", size: 3, sha256: abc, etag: abc),
+            PinnedModelFile(path: "tokenizer.json", size: 3, sha256: abc, etag: "t"),
+        ])
+        #expect(ModelPrefetcher.mismatchedPinnedFiles(pinned, in: dir) == ["model.safetensors"])
+        await #expect(throws: PrefetchError.self) {
+            try await ModelPrefetcher.verifyPinnedFiles(pinned, in: dir)
+        }
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("model.safetensors").path))
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("config.json").path))
+        // What is left is exactly the pinned bytes.
+        try await ModelPrefetcher.verifyPinnedFiles(pinned, in: dir)
+        #expect(ModelPrefetcher.mismatchedPinnedFiles(pinned, in: dir).isEmpty)
+        // With a pinned file gone the model is not complete, so its next
+        // download fetches what is missing.
+        #expect(ModelManager.isMissingPinnedFiles(pinned, in: dir))
+        for name in ["model.safetensors", "tokenizer.json"] {
+            try Data("abc".utf8).write(to: dir.appendingPathComponent(name))
+        }
+        #expect(!ModelManager.isMissingPinnedFiles(pinned, in: dir))
+    }
+
     @Test func onlyAnUnreachableSourceTriesTheOther() {
         // A blocked or failing server: try the other source.
         #expect(ModelPrefetcher.isUnreachable(URLError(.cannotFindHost)))
@@ -1033,6 +1079,66 @@ struct ModelScopeNetworkTests {
         let sidecar = dir.appendingPathComponent(".cache/huggingface/download/config.json.metadata")
         let contents = try String(contentsOf: sidecar, encoding: .utf8)
         #expect(contents.hasPrefix(full.commit))
+    }
+
+    /// The small files of the tester model from Hugging Face, through the
+    /// app's own downloader: the pinned commit, every SHA-256 checked.
+    @Test @MainActor func huggingFaceServesThePinnedCommit() async throws {
+        let hfId = "mlx-community/Qwen3.5-0.8B-8bit"
+        let full = try #require(BuiltInModelManifests.manifest(for: hfId))
+        let small = PinnedModelManifest(commit: full.commit, files: full.files.filter { !$0.path.hasSuffix(".safetensors") })
+        let dir = tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let prefetcher = ModelPrefetcher()
+        prefetcher.wifiOnly = false
+        try await prefetcher.prefetch(hfId: hfId, into: dir, from: .huggingFace, pinned: small) { _, _ in }
+        for file in small.files {
+            #expect(try ModelPrefetcher.sha256(of: dir.appendingPathComponent(file.path)) == file.sha256, "\(file.path)")
+        }
+        let sidecar = dir.appendingPathComponent(".cache/huggingface/download/config.json.metadata")
+        #expect(try String(contentsOf: sidecar, encoding: .utf8).hasPrefix(full.commit))
+    }
+
+    /// A file from Hugging Face whose bytes are not the pinned ones is
+    /// refused and deleted, as one from ModelScope always was.
+    @Test @MainActor func huggingFaceFileThatDiffersIsRefused() async throws {
+        let hfId = "mlx-community/Qwen3.5-0.8B-8bit"
+        let full = try #require(BuiltInModelManifests.manifest(for: hfId))
+        let config = try #require(full.files.first { $0.path == "config.json" })
+        let wrongPin = PinnedModelManifest(commit: full.commit, files: [
+            PinnedModelFile(path: config.path, size: config.size, sha256: String(repeating: "0", count: 64), etag: config.etag)
+        ])
+        let dir = tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let prefetcher = ModelPrefetcher()
+        prefetcher.wifiOnly = false
+        var refused = false
+        do {
+            try await prefetcher.prefetch(hfId: hfId, into: dir, from: .huggingFace, pinned: wrongPin) { _, _ in }
+        } catch let error as PrefetchError {
+            refused = error.isChecksumMismatch
+        }
+        #expect(refused)
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("config.json").path))
+    }
+
+    /// The library's downloader, as the app hands it a built-in model when
+    /// the fast path could not: it asks for `main`, gets the pinned commit,
+    /// and every file is checked.
+    @Test func libraryDownloaderFetchesThePinnedCommit() async throws {
+        let hfId = "mlx-community/Qwen3.5-0.8B-8bit"
+        let pinned = try #require(BuiltInModelManifests.manifest(for: hfId))
+        let base = tempDir()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let downloader = AppHubDownloader(hub: HubApi(downloadBase: base))
+        let dir = try await downloader.download(id: hfId, revision: "main", matching: ["*.json"], useLatest: false) { _ in }
+        let jsonFiles = pinned.files.filter { $0.path.hasSuffix(".json") }
+        #expect(!jsonFiles.isEmpty)
+        for file in jsonFiles {
+            #expect(try ModelPrefetcher.sha256(of: dir.appendingPathComponent(file.path)) == file.sha256, "\(file.path)")
+        }
+        let sidecar = dir.appendingPathComponent(".cache/huggingface/download/config.json.metadata")
+        #expect(try String(contentsOf: sidecar, encoding: .utf8).hasPrefix(pinned.commit))
     }
 
     /// A whole model with Hugging Face blocked, through the same entry point

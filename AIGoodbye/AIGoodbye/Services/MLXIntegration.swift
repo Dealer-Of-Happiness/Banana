@@ -71,6 +71,11 @@ nonisolated struct TransformersTokenizerLoader: MLXLMCommon.TokenizerLoader {
 /// `<downloadBase>/models/<id>` folder the prefetcher fills and the loader
 /// reads. A downloader pointed anywhere else would fetch the whole model a
 /// second time.
+///
+/// A built-in model comes from the commit it was tested with, and every
+/// file is checked against its pinned SHA-256 before the loader reads it,
+/// as on the prefetcher's path: a file that differs is deleted and the load
+/// fails, rather than run weights nobody tested.
 nonisolated struct AppHubDownloader: MLXLMCommon.Downloader {
     let hub: HubApi
 
@@ -81,12 +86,17 @@ nonisolated struct AppHubDownloader: MLXLMCommon.Downloader {
         useLatest: Bool,
         progressHandler: @Sendable @escaping (Progress) -> Void
     ) async throws -> URL {
-        try await hub.snapshot(
+        let pinned = BuiltInModelManifests.manifest(for: id)
+        let directory = try await hub.snapshot(
             from: id,
-            revision: revision ?? "main",
+            revision: pinned?.commit ?? revision ?? "main",
             matching: patterns,
             progressHandler: progressHandler
         )
+        if let pinned {
+            try await ModelPrefetcher.verifyPinnedFiles(pinned, in: directory)
+        }
+        return directory
     }
 }
 

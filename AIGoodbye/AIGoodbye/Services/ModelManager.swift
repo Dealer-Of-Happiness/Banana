@@ -23,6 +23,9 @@ final class ModelManager: ObservableObject {
 
     private init() {
         sweepLegacyLibraryCache()
+        // After `shared` exists: the check asks the models, and they ask
+        // `shared` whether they are installed.
+        Task { @MainActor [weak self] in self?.verifyInstalledModelsOnce() }
     }
 
     // MARK: - Locations
@@ -99,6 +102,16 @@ final class ModelManager: ObservableObject {
         let hasWeights = contents.contains { $0.pathExtension == "safetensors" }
         let hasConfig = contents.contains { $0.lastPathComponent == "config.json" }
         guard hasWeights && hasConfig else { return false }
+
+        // A built-in model is complete only with every pinned file. The
+        // one-time check below deletes a file that differs from the pin;
+        // the model must then read as not installed, so its next download
+        // fetches that file again (the intact ones are checked and kept).
+        if let hfId = model.huggingFaceId,
+           let pinned = BuiltInModelManifests.manifest(for: hfId),
+           Self.isMissingPinnedFiles(pinned, in: dir) {
+            return false
+        }
 
         // ...but a download killed mid-flight can leave exactly that state.
         // Require the completion marker, or (for models downloaded before the
@@ -219,6 +232,54 @@ final class ModelManager: ObservableObject {
                 }
             }
             UserDefaults.standard.set(true, forKey: Self.legacyCacheSweptKey)
+        }
+    }
+
+    // MARK: - One-time check of installed models
+
+    nonisolated static func verifiedKey(hfId: String, commit: String) -> String {
+        "pinnedFilesVerified.\(hfId)@\(commit)"
+    }
+
+    /// Whether any of the pinned files is not in `dir`.
+    nonisolated static func isMissingPinnedFiles(_ pinned: PinnedModelManifest, in dir: URL) -> Bool {
+        pinned.files.contains { !FileManager.default.fileExists(atPath: dir.appendingPathComponent($0.path).path) }
+    }
+
+    /// Built-in models installed by 3.6.7 or earlier, when files from
+    /// Hugging Face were checked by size only, are checked once against
+    /// their pinned SHA-256s, in the background and a little after launch
+    /// (so the first model load has the disk to itself). A file that
+    /// differs is deleted: the model then shows as not installed (see
+    /// `computeIsModelDownloaded`) and its next download fetches that file
+    /// again, from the pinned commit, checked. Each model and pin is checked
+    /// once; downloads from now on are checked as they arrive.
+    func verifyInstalledModelsOnce() {
+        var seen = Set<String>()
+        let pending: [(hfId: String, dir: URL, pinned: PinnedModelManifest)] = AIModel.builtInModels.compactMap { model in
+            guard let hfId = model.huggingFaceId,
+                  seen.insert(hfId.lowercased()).inserted,
+                  let pinned = BuiltInModelManifests.manifest(for: hfId),
+                  !UserDefaults.standard.bool(forKey: Self.verifiedKey(hfId: hfId, commit: pinned.commit)),
+                  let dir = modelDirectory(for: model),
+                  isModelDownloaded(model) else { return nil }
+            return (hfId, dir, pinned)
+        }
+        guard !pending.isEmpty else { return }
+        Task.detached(priority: .background) {
+            try? await Task.sleep(for: .seconds(20))
+            var removedAny = false
+            for item in pending {
+                let mismatched = ModelPrefetcher.mismatchedPinnedFiles(item.pinned, in: item.dir)
+                for path in mismatched {
+                    try? FileManager.default.removeItem(at: item.dir.appendingPathComponent(path))
+                    removedAny = true
+                }
+                UserDefaults.standard.set(true, forKey: Self.verifiedKey(hfId: item.hfId, commit: item.pinned.commit))
+            }
+            if removedAny {
+                await MainActor.run { ModelManager.shared.refreshDiskState() }
+            }
         }
     }
 

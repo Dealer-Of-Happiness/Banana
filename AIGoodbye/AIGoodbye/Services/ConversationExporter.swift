@@ -207,19 +207,51 @@ enum ConversationExporter {
     /// The "share this answer with my landlord" PDF used to print `## Summary`
     /// and `**Key terms**` literally. Anything that doesn't parse is kept as
     /// plain text. Ends with a newline, like the plain blocks.
-    private static func renderedMarkdown(_ text: String, font: UIFont, spacingAfter: CGFloat) -> NSAttributedString {
+    private static func renderedMarkdown(_ text: String, font: UIFont, spacingAfter: CGFloat,
+                                         width: CGFloat = 595 - 96) -> NSAttributedString {
         let mono = UIFont.monospacedSystemFont(ofSize: max(font.pointSize - 1, 9), weight: .regular)
         let result = NSMutableAttributedString()
         var inCode = false
+        var codeLines: [String] = []
+        var codeRanges: [(range: NSRange, style: NSParagraphStyle)] = []
+
+        // A code block in the size its longest line fits at (down to 7 pt),
+        // each line its own paragraph; a line still too long continues
+        // indented under itself, so a wrap never reads as a line break of
+        // the code. A Python line wrapped flush left at the page edge was
+        // taken for a string broken in two, and the program for broken.
+        func flushCode() {
+            defer { codeLines = [] }
+            guard !codeLines.isEmpty else { return }
+            let longest = codeLines.map(\.count).max() ?? 0
+            let base = max(font.pointSize - 1, 9)
+            let advance = ("M" as NSString).size(withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: base, weight: .regular)]).width
+            var size = base
+            if longest > 0, advance * CGFloat(longest) > width {
+                size = max(7, floor(base * width / (advance * CGFloat(longest)) * 10) / 10)
+            }
+            let codeFont = UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
+            let charWidth = ("M" as NSString).size(withAttributes: [.font: codeFont]).width
+            for line in codeLines {
+                let leading = line.prefix { $0 == " " || $0 == "\t" }.count
+                let style = NSMutableParagraphStyle()
+                style.lineBreakMode = .byCharWrapping
+                style.headIndent = min(CGFloat(leading + 4) * charWidth, width / 2)
+                let start = result.length
+                result.append(NSAttributedString(string: line + "\n", attributes: [.font: codeFont]))
+                codeRanges.append((NSRange(location: start, length: result.length - start), style))
+            }
+        }
 
         for rawLine in text.components(separatedBy: "\n") {
             let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("```") {
+                if inCode { flushCode() }
                 inCode.toggle()
                 continue
             }
             if inCode {
-                result.append(NSAttributedString(string: rawLine + "\n", attributes: [.font: mono]))
+                codeLines.append(rawLine)
                 continue
             }
             if let match = trimmed.prefixMatch(of: headingPrefix) {
@@ -234,6 +266,8 @@ enum ConversationExporter {
                 result.append(inlineMarkdown(rawLine + "\n", font: font, mono: mono))
             }
         }
+        // A block the message ends in without closing.
+        flushCode()
 
         // Tight lines inside a message, the usual gap after it.
         let full = NSRange(location: 0, length: result.length)
@@ -241,14 +275,22 @@ enum ConversationExporter {
         lineStyle.paragraphSpacing = 4
         lineStyle.lineBreakMode = .byWordWrapping
         result.addAttribute(.paragraphStyle, value: lineStyle, range: full)
+        for code in codeRanges {
+            result.addAttribute(.paragraphStyle, value: code.style, range: code.range)
+        }
         if result.length > 0 {
             let last = (result.string as NSString).paragraphRange(for: NSRange(location: result.length - 1, length: 0))
-            let endStyle = NSMutableParagraphStyle()
+            let existing = result.attribute(.paragraphStyle, at: last.location, effectiveRange: nil) as? NSParagraphStyle
+            let endStyle = (existing?.mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
             endStyle.paragraphSpacing = spacingAfter
-            endStyle.lineBreakMode = .byWordWrapping
             result.addAttribute(.paragraphStyle, value: endStyle, range: last)
         }
         return result
+    }
+
+    /// The PDF's body text for one message, for the tests.
+    static func renderedMarkdownForTests(_ text: String) -> NSAttributedString {
+        renderedMarkdown(text, font: UIFont.systemFont(ofSize: 12), spacingAfter: 14)
     }
 
     /// Bold, italic, code and links within one line.

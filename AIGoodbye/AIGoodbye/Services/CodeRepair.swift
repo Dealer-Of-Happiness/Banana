@@ -214,6 +214,45 @@ nonisolated enum CodeRepair {
         return patterns.contains { code.range(of: $0, options: .regularExpression) != nil }
     }
 
+    // MARK: Longer programs from the smallest models
+
+    /// A note under a longer program from one of the smallest models, or
+    /// nil. Asked for a To-do app, the smallest model wrote programs that
+    /// run but do not do what they say: a delete that looks for a key it
+    /// never stored, a menu item that claims the tasks are saved, a "reset
+    /// menu" that deletes every task and quits. In 24 programs only one
+    /// added, showed and deleted correctly. That is not something the app
+    /// can mend, so it says so where the program is.
+    static func reviewNote(for answer: String, language: AppLanguage) -> String? {
+        let program = TurnContext.codeBlocks(in: answer).contains { block in
+            let tag = block.tag.lowercased()
+            guard !["html", "htm", "css", "xml", "svg", "json", "yaml", "markdown", "md", "text", "txt"].contains(tag) else { return false }
+            let lines = block.code.components(separatedBy: "\n")
+                .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            guard lines.count >= 25 else { return false }
+            return !tag.isEmpty || block.code.range(of: #"(?m)^\s*(def|class|function|func|import|from|public|int main|#include)\b"#,
+                                                    options: .regularExpression) != nil
+        }
+        guard program else { return nil }
+        return "*(" + (reviewNotes[language] ?? reviewNotes[.english]!) + ")*"
+    }
+
+    static let reviewNotes: [AppLanguage: String] = [
+        .english: "Note from the app: small language models often make logic mistakes in longer programs. Run the code and check it before you rely on it.",
+        .german: "Hinweis der App: Kleine Sprachmodelle machen in längeren Programmen oft Logikfehler. Probier den Code aus und prüf ihn, bevor du dich darauf verlässt.",
+        .french: "Remarque de l'app : les petits modèles de langage font souvent des erreurs de logique dans les programmes plus longs. Exécute le code et vérifie-le avant de t'y fier.",
+        .spanish: "Nota de la app: los modelos de lenguaje pequeños suelen cometer errores de lógica en programas más largos. Ejecuta el código y revísalo antes de fiarte de él.",
+        .italian: "Nota dell'app: i modelli linguistici piccoli fanno spesso errori di logica nei programmi più lunghi. Prova il codice e controllalo prima di fidarti.",
+        .portuguese: "Nota do app: modelos de linguagem pequenos costumam cometer erros de lógica em programas mais longos. Rode o código e confira antes de confiar nele.",
+        .russian: "Примечание приложения: маленькие языковые модели часто допускают логические ошибки в длинных программах. Запусти код и проверь его, прежде чем на него полагаться.",
+        .ukrainian: "Примітка застосунку: малі мовні моделі часто роблять логічні помилки в довших програмах. Запусти код і перевір його, перш ніж на нього покладатися.",
+        .greek: "Σημείωση της εφαρμογής: τα μικρά γλωσσικά μοντέλα κάνουν συχνά λογικά λάθη σε μεγαλύτερα προγράμματα. Τρέξε τον κώδικα και έλεγξέ τον πριν βασιστείς σε αυτόν.",
+        .japanese: "アプリからの注意：小さな言語モデルは、長めのプログラムで論理的な誤りをよく含みます。頼る前に、実行して確認してください。",
+        .korean: "앱 안내: 작은 언어 모델은 긴 프로그램에서 논리 오류를 자주 냅니다. 믿고 쓰기 전에 코드를 실행해 확인해 보세요.",
+        .mandarin: "应用提示：小型语言模型在较长的程序中经常出现逻辑错误。请先运行并检查代码，再依赖它。",
+        .cantonese: "App 提示：細型語言模型喺較長嘅程式入面成日有邏輯錯誤。用之前請先運行同檢查一下段代碼。",
+    ]
+
     // MARK: The note
 
     static func note(imports: [String], removed: [String], language: AppLanguage) -> String {

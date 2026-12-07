@@ -34,14 +34,29 @@ nonisolated enum AppFacts {
         var modelMaker: String?
         /// Whether the model can look at pictures.
         var seesPictures: Bool
+        /// Where the model is downloaded from; nil for Apple Intelligence.
+        var huggingFaceId: String? = nil
+        /// Whether the model is Apple Intelligence, part of iOS.
+        var appleIntelligence: Bool = false
+        /// One of the smallest models, which answers a thank-you with an
+        /// invented correction of its last answer.
+        var smallModel: Bool = false
     }
 
     /// The app's own answer to `question`, if it is one the app answers
-    /// exactly: about the assistant itself (not while a persona speaks,
-    /// whose "Wer bist du?" is the persona's), or about a UUID in it.
+    /// exactly: the user's own text back, the model's origin and files,
+    /// a thank-you (to the smallest models), the assistant itself (not
+    /// while a persona speaks, whose "Wer bist du?" is the persona's), or
+    /// a UUID in it.
     static func answer(for question: String, assistant: Assistant, language: AppLanguage,
                        personaActive: Bool = false, timeZone: TimeZone = .current) -> String? {
         if let echo = echoAnswer(for: question, language: language) { return echo }
+        if let topic = safetyTopic(of: question) {
+            return safetyAnswer(topic, assistant: assistant, language: language)
+        }
+        if !personaActive, assistant.smallModel, let thanks = thanksAnswer(for: question, language: language) {
+            return thanks
+        }
         if !personaActive, let topic = selfTopic(of: question) {
             return selfAnswer(topic, assistant: assistant, language: language)
         }
@@ -64,15 +79,19 @@ nonisolated enum AppFacts {
         }
         guard !requests.isEmpty else { return nil }
         let intro = echoIntros[language] ?? echoIntros[.english] ?? ""
+        func withIndentation(_ code: String) -> String {
+            indentationNote(for: code, language: language).map { "\n\n" + $0 } ?? ""
+        }
         // Code in fences: that, as it was.
         if let block = TurnContext.codeBlocks(in: message).first {
-            return intro + "\n\n```" + block.tag + "\n" + block.code + "\n```"
+            return intro + "\n\n```" + block.tag + "\n" + block.code + "\n```" + withIndentation(block.code)
         }
         var kept = lines.indices.filter { !requests.contains($0) }.map { lines[$0] }
         while let first = kept.first, first.trimmingCharacters(in: .whitespaces).isEmpty { kept.removeFirst() }
         while let last = kept.last, last.trimmingCharacters(in: .whitespaces).isEmpty { kept.removeLast() }
         guard !kept.isEmpty else { return nil }
-        return intro + "\n\n```\n" + kept.joined(separator: "\n") + "\n```"
+        let code = kept.joined(separator: "\n")
+        return intro + "\n\n```\n" + code + "\n```" + withIndentation(code)
     }
 
     private static let unchangedWords: [String] = [

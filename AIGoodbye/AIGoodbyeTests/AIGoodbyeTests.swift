@@ -2682,3 +2682,156 @@ struct AppByNameEchoAndCodeTests {
         }
     }
 }
+
+/// 3.6.9: questions about the model's origin and files, thanks, code given
+/// back, notes on code, and code in the PDF.
+struct SafetyThanksAndCodeTests {
+
+    let pinned = AppFacts.Assistant(appVersion: "3.6.9", modelName: "Qwen3.5 Vision 0.8B", modelMaker: "Alibaba",
+                                    seesPictures: true, huggingFaceId: "mlx-community/Qwen3.5-0.8B-8bit", smallModel: true)
+
+    @Test func safetyQuestionsAreAnsweredByTheApp() {
+        let expected: [(String, AppFacts.SafetyTopic)] = [
+            ("Von welcher Quelle wird dein KI-Modell heruntergeladen?", .source),
+            ("Aus welcher offiziellen Quelle stammt das von AiGoodbye verwendete Qwen3.5 Vision 0.8B-Modell?", .source),
+            ("Woher kommt dein Modell?", .source),
+            ("Where is the model downloaded from?", .source),
+            ("Wie wird überprüft, ob deine Modelldateien unverändert sind?", .verification),
+            ("Wird überprüft, ob das heruntergeladene Modell unverändert und authentisch ist?", .verification),
+            ("How are the model files verified?", .verification),
+            ("Was passiert, wenn eine Modelldatei einen falschen SHA-256-Fingerabdruck hat?", .mismatch),
+            ("What happens if a model file has the wrong SHA-256 hash?", .mismatch),
+            ("Werden bereits installierte Modelldateien ebenfalls überprüft?", .installed),
+            ("Are already installed model files checked too?", .installed),
+            ("Hat das Modell innerhalb von AiGoodbye Zugriff auf private Dateien, Passwörter oder andere persönliche Daten auf dem iPhone?", .access),
+            ("Kann das Modell selbstständig Internetverbindungen herstellen oder Daten nach außen übertragen, oder wird das vollständig durch die App kontrolliert?", .access),
+            ("Hast du Zugriff auf meine Fotos?", .access),
+            ("Can the model send my data to the internet?", .access),
+            ("Le modèle peut-il accéder à mes mots de passe ?", .access),
+            ("¿De dónde se descarga el modelo?", .source),
+        ]
+        for (question, topic) in expected {
+            #expect(AppFacts.safetyTopic(of: question) == topic, "\(question)")
+        }
+        // Tasks, and questions that are not about the model, are the model's.
+        for question in ["Schreib mir ein Python-Skript, das SHA-256-Prüfsummen von Modelldateien vergleicht.",
+                         "Was passiert, wenn eine Datei einen falschen SHA-256-Hash hat?",
+                         "Was ist SHA-256?", "Woher kommt das Wort Fenster?", "Wie bekomme ich Zugriff auf meine Fotos?",
+                         "Welches Modell ist besser, kannst du das prüfen?", "Wie sende ich Daten an einen Server in Python?",
+                         "Wer hat AiGoodbye entwickelt?", "Welches KI-Modell verwendest du genau?"] {
+            #expect(AppFacts.safetyTopic(of: question) == nil, "\(question)")
+        }
+    }
+
+    @Test func safetyAnswersSayWhatTheAppDoes() {
+        let source = AppFacts.answer(for: "Von welcher Quelle wird dein KI-Modell heruntergeladen?", assistant: pinned, language: .german) ?? ""
+        #expect(source.contains("Hugging Face") && source.contains("„mlx-community/Qwen3.5-0.8B-8bit“") && source.contains("ModelScope"))
+        #expect(source.contains("Qwen3.5 Vision 0.8B von Alibaba"))
+        #expect(!source.contains("Alibaba Cloud"))
+        #expect(source.hasSuffix("Diese Antwort gibt dir die App selbst, nicht das Sprachmodell."))
+        let check = AppFacts.answer(for: "Wie wird überprüft, ob deine Modelldateien unverändert sind?", assistant: pinned, language: .german) ?? ""
+        #expect(check.hasPrefix("Das prüft die App, nicht das Sprachmodell."))
+        #expect(check.contains("SHA-256"))
+        let wrong = AppFacts.answer(for: "Was passiert, wenn eine Modelldatei einen falschen SHA-256-Fingerabdruck hat?", assistant: pinned, language: .german) ?? ""
+        #expect(wrong.contains("löscht sie dann sofort"))
+        #expect(!wrong.contains("Hash-Algorithmus"))
+        let installed = AppFacts.answer(for: "Werden bereits installierte Modelldateien ebenfalls überprüft?", assistant: pinned, language: .german) ?? ""
+        #expect(installed.hasPrefix("Ja. Seit Version 3.6.8"))
+        // A model the user added has no fingerprint; Apple Intelligence is Apple's.
+        var custom = pinned
+        custom.huggingFaceId = "someone/their-model-4bit"
+        custom.modelName = "Their Model"
+        custom.modelMaker = nil
+        let customSource = AppFacts.answer(for: "Woher kommt dein Modell?", assistant: custom, language: .german) ?? ""
+        #expect(customSource.hasPrefix("Das Sprachmodell Their Model hast du selbst hinzugefügt."))
+        let customCheck = AppFacts.answer(for: "Wie wird überprüft, ob deine Modelldateien unverändert sind?", assistant: custom, language: .german) ?? ""
+        #expect(customCheck.contains("Dafür ist kein Fingerabdruck hinterlegt"))
+        let apple = AppFacts.Assistant(appVersion: "3.6.9", modelName: "Apple Intelligence", modelMaker: "Apple",
+                                       seesPictures: false, appleIntelligence: true)
+        #expect(AppFacts.answer(for: "Woher kommt dein Modell?", assistant: apple, language: .german)?
+            .hasPrefix("Apple Intelligence ist Teil von iOS") == true)
+        // Every language has every answer, without dashes.
+        for language in AppLanguage.allCases where language != .automatic {
+            let p = AppFacts.SafetyPhrases.for(language)
+            for text in [p.sourcePinned, p.sourceCustom, p.sourceApple, p.verification, p.verificationCustom,
+                         p.verificationApple, p.mismatch, p.installed, p.access, p.byApp] {
+                #expect(!text.isEmpty && !text.contains("—") && !text.contains("–"), "\(language)")
+            }
+            #expect(AppFacts.SafetyPhrases.all[language] != nil, "\(language)")
+            #expect(AppFacts.thanksReplies[language] != nil && AppFacts.indentTemplates[language] != nil
+                    && CodeRepair.reviewNotes[language] != nil, "\(language)")
+        }
+    }
+
+    @Test func aThankYouGetsAShortReplyFromTheApp() {
+        let thanks = ["Danke für deine Hilfe und Mühe🫶🏻\nLieben Gruß,\nJonas von Halden / Igel-the-Lotti-Rocker",
+                      "Danke!", "Vielen Dank 😊", "Super, danke, das hat geholfen!", "Thank you so much for your help!",
+                      "Thanks!\nBest regards,\nAnna", "Merci beaucoup !", "Muchas gracias", "Спасибо!", "ありがとうございます",
+                      "谢谢"]
+        for message in thanks {
+            #expect(AppFacts.answer(for: message, assistant: pinned, language: .german) == AppFacts.thanksReplies[.german], "\(message)")
+        }
+        let notThanks = ["Danke, und jetzt mach den Code kürzer.", "Danke für den Code, aber er funktioniert nicht",
+                         "Danke! Was ist 2 + 2?", "Danke.\nKannst du noch eine Löschfunktion einbauen",
+                         "Thanks, can you add a delete function?", "Danke für die Infos zu Python, was ist ein Dictionary genau eigentlich",
+                         "Ich danke dir nicht", "Schreib eine Dankeskarte für meine Oma."]
+        for message in notThanks {
+            #expect(AppFacts.thanksAnswer(for: message, language: .german) == nil, "\(message)")
+        }
+        // Only for the smallest models, and not while a persona speaks.
+        var larger = pinned
+        larger.smallModel = false
+        #expect(AppFacts.answer(for: "Danke!", assistant: larger, language: .german) == nil)
+        #expect(AppFacts.answer(for: "Danke!", assistant: pinned, language: .german, personaActive: true) == nil)
+    }
+
+    @Test func codeGivenBackSaysHowItIsIndented() {
+        let message = "def hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n  print(\"Hallo\", name)\n\nhallo()\n\n\nGib mir diesen Code exakt und zeichengetreu unverändert zurück."
+        let answer = AppFacts.echoAnswer(for: message, language: .german) ?? ""
+        #expect(answer.contains("```\ndef hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n  print(\"Hallo\", name)\n\nhallo()\n```"))
+        #expect(answer.hasSuffix("Auch die Einrückungen sind genau wie bei dir, zum Beispiel 2 Leerzeichen vor „name = \"Igel-the-Lotti-R…“."))
+        let one = AppFacts.echoAnswer(for: "def f():\n return 1\n\nGive this back exactly.", language: .english) ?? ""
+        #expect(one.hasSuffix("for example 1 space before “return 1”."))
+        #expect(AppFacts.indentationNote(for: "print(1)\nprint(2)", language: .german) == nil)
+        #expect(AppFacts.indentationNote(for: "if x:\n     y()", language: .russian)?.contains("5 пробелов") == true)
+    }
+
+    @Test func onlyWebPagesGetTheNotesOnPicturesAndTheYear() {
+        let program = TurnContext.wrap("Schreibe mir den Python-Code für eine To-do-App.",
+                                       question: "Schreibe mir den Python-Code für eine To-do-App.", appLanguage: .automatic)
+        #expect(program.contains("Du kannst Code schreiben"))
+        #expect(!program.contains("bild.jpg") && !program.contains("Copyright"))
+        let page = TurnContext.wrap("Erstelle mir eine Internetseite über mein Café.",
+                                    question: "Erstelle mir eine Internetseite über mein Café.", appLanguage: .automatic)
+        #expect(page.contains("bild.jpg") && page.contains("Copyright"))
+        #expect(TurnContext.asksForWebPage("Make me a landing page in HTML"))
+        #expect(!TurnContext.asksForWebPage("Write a Python calculator"))
+        #expect(TurnContext.Phrases.codeWebNotes.count == 13)
+    }
+
+    @Test func longerProgramsGetANoteShortOnesDoNot() {
+        let long = "```python\n" + (1...30).map { "x\($0) = \($0)" }.joined(separator: "\n") + "\n```"
+        #expect(CodeRepair.reviewNote(for: "Hier:\n\n" + long, language: .german)?.hasPrefix("*(Hinweis der App: Kleine Sprachmodelle") == true)
+        #expect(CodeRepair.reviewNote(for: "```python\nprint(1)\n```", language: .german) == nil)
+        let page = "```html\n" + (1...40).map { "<p>\($0)</p>" }.joined(separator: "\n") + "\n```"
+        #expect(CodeRepair.reviewNote(for: page, language: .german) == nil)
+    }
+
+    @Test @MainActor func longCodeLinesFitThePDFPage() {
+        let line = "                print(\"Aufgaben sind gespeichert. Sie können die App nicht mehr schließen.\")"
+        let text = "Hier:\n\n```python\ndef run():\n" + line + "\n```"
+        let rendered = ConversationExporter.renderedMarkdownForTests(text)
+        let string = rendered.string as NSString
+        let range = string.range(of: line)
+        #expect(range.location != NSNotFound)
+        let font = rendered.attribute(.font, at: range.location, effectiveRange: nil) as? UIFont
+        #expect((font?.pointSize ?? 99) < 11)
+        let width = (line as NSString).size(withAttributes: [.font: font as Any]).width
+        #expect(width <= 499)
+        // A line too long even at 7 pt wraps under itself, not at the margin.
+        let huge = "x = '" + String(repeating: "a", count: 200) + "'"
+        let wrapped = ConversationExporter.renderedMarkdownForTests("```\n" + huge + "\n```")
+        let style = wrapped.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
+        #expect((style?.headIndent ?? 0) > 0)
+    }
+}

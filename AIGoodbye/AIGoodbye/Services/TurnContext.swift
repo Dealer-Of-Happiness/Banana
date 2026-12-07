@@ -103,7 +103,7 @@ nonisolated enum TurnContext {
         if code {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
-            parts.append(phrases.codeNote(year: calendar.component(.year, from: now)))
+            parts.append(phrases.codeNote(year: calendar.component(.year, from: now), web: asksForWebPage(question)))
         }
         if language != nil {
             parts.append(phrases.answerIn)
@@ -267,6 +267,15 @@ nonisolated enum TurnContext {
     static func asksForCode(_ text: String) -> Bool {
         matches(text, codePatterns)
     }
+
+    /// Whether a request for code is for a web page, where pictures, links
+    /// and a copyright year come up.
+    static func asksForWebPage(_ text: String) -> Bool {
+        text.lowercased().range(of: webPagePattern, options: .regularExpression) != nil
+    }
+
+    private static let webPagePattern =
+        #"html|\bcss\b|internetseite|webseite|website|homepage|web ?page|landing ?page|page web|site web|site internet|sitio web|página web|pagina web|sito web|sito internet|\bsite\b|сайт|веб-?страниц|веб-?сторінк|ιστοσελίδα|ιστότοπο|ウェブ|ホームページ|サイト|웹페이지|웹사이트|홈페이지|网页|網頁|网站|網站"#
 
     /// Whether `question` asks for new code while code is already in the
     /// chat, without referring back to it. Asked for a To-do app right after
@@ -1192,13 +1201,17 @@ nonisolated enum TurnContext {
         /// For a request for code. In the note.
         var codeNote: String { Self.codeNotes[language] ?? Self.codeNotes[.english] ?? "" }
 
-        /// The code note with this year in it: a page written in 2026 had
-        /// "© 2023" in its footer, near where the model's knowledge ends.
-        /// In 48 pages it wrote 2023 or 2024 every time it wrote a year;
-        /// told the year, it wrote that year all 22 times.
-        func codeNote(year: Int) -> String {
+        /// The code note; for a web page with the note on links and images,
+        /// and with this year in it: a page written in 2026 had "© 2023" in
+        /// its footer, near where the model's knowledge ends. In 48 pages it
+        /// wrote 2023 or 2024 every time it wrote a year; told the year, it
+        /// wrote that year all 22 times. Not for other code, where the
+        /// smallest model wrote those notes into its answer instead.
+        func codeNote(year: Int, web: Bool) -> String {
+            guard web else { return codeNote }
+            let webNote = Self.codeWebNotes[language] ?? Self.codeWebNotes[.english] ?? ""
             let template = Self.codeYearTemplates[language] ?? Self.codeYearTemplates[.english] ?? ""
-            return codeNote + " " + template.replacingOccurrences(of: "{year}", with: String(year))
+            return codeNote + " " + webNote + " " + template.replacingOccurrences(of: "{year}", with: String(year))
         }
 
         static let codeYearTemplates: [AppLanguage: String] = [
@@ -1245,19 +1258,38 @@ nonisolated enum TurnContext {
         /// 12 and wrote code in 7; told it can, it refused once and wrote
         /// code in 11.
         static let codeNotes: [AppLanguage: String] = [
-            .english: "You can write code, including the code for an app. If you write code, keep it short and complete. Do not invent links to real websites or photos; for images, use a local file name such as image.jpg.",
-            .german: "Du kannst Code schreiben, auch den Code für eine App. Wenn du Code schreibst, halte ihn kurz und vollständig. Erfinde keine Links zu echten Webseiten oder Fotos; nutze für Bilder einen lokalen Dateinamen wie bild.jpg.",
-            .french: "Tu peux écrire du code, y compris le code d'une app. Si tu écris du code, garde-le court et complet. N'invente pas de liens vers de vrais sites web ou des photos ; pour les images, utilise un nom de fichier local comme image.jpg.",
-            .spanish: "Puedes escribir código, también el código de una app. Si escribes código, que sea breve y completo. No inventes enlaces a sitios web reales ni a fotos; para las imágenes usa un nombre de archivo local como imagen.jpg.",
-            .italian: "Puoi scrivere codice, anche il codice di un'app. Se scrivi codice, mantienilo breve e completo. Non inventare link a siti web reali o a foto; per le immagini usa un nome di file locale come immagine.jpg.",
-            .portuguese: "Você pode escrever código, inclusive o código de um app. Se escrever código, mantenha-o curto e completo. Não invente links para sites reais nem para fotos; para imagens, use um nome de arquivo local como imagem.jpg.",
-            .russian: "Ты умеешь писать код, в том числе код приложения. Если пишешь код, делай его коротким и законченным. Не выдумывай ссылки на настоящие сайты или фотографии; для изображений используй локальное имя файла, например image.jpg.",
-            .ukrainian: "Ти вмієш писати код, зокрема код застосунку. Якщо пишеш код, роби його коротким і завершеним. Не вигадуй посилань на справжні сайти чи фотографії; для зображень використовуй локальну назву файлу, наприклад image.jpg.",
-            .greek: "Μπορείς να γράφεις κώδικα, και τον κώδικα μιας εφαρμογής. Αν γράφεις κώδικα, κράτησέ τον σύντομο και πλήρη. Μην επινοείς συνδέσμους σε πραγματικούς ιστότοπους ή φωτογραφίες· για εικόνες χρησιμοποίησε ένα τοπικό όνομα αρχείου όπως image.jpg.",
-            .japanese: "あなたはコードを書けます。アプリのコードも書けます。コードを書く場合は、短く完結したものにしてください。実在のサイトや写真へのリンクを作り上げず、画像には image.jpg のようなローカルのファイル名を使ってください。",
-            .korean: "당신은 코드를 쓸 수 있고, 앱 코드도 쓸 수 있습니다. 코드를 작성할 때는 짧고 완결되게 쓰세요. 실제 웹사이트나 사진으로 가는 링크를 지어내지 말고, 이미지에는 image.jpg 같은 로컬 파일 이름을 쓰세요.",
-            .mandarin: "你会写代码，也能写应用的代码。如果写代码，请写得简短完整。不要编造指向真实网站或照片的链接，图片请使用 image.jpg 这样的本地文件名。",
-            .cantonese: "你識寫代碼，亦識寫 App 嘅代碼。如果寫代碼，請寫得簡短完整。唔好作指向真實網站或者相片嘅連結，圖片請用 image.jpg 呢類本地檔案名。",
+            .english: "You can write code, including the code for an app. If you write code, keep it short and complete.",
+            .german: "Du kannst Code schreiben, auch den Code für eine App. Wenn du Code schreibst, halte ihn kurz und vollständig.",
+            .french: "Tu peux écrire du code, y compris le code d'une app. Si tu écris du code, garde-le court et complet.",
+            .spanish: "Puedes escribir código, también el código de una app. Si escribes código, que sea breve y completo.",
+            .italian: "Puoi scrivere codice, anche il codice di un'app. Se scrivi codice, mantienilo breve e completo.",
+            .portuguese: "Você pode escrever código, inclusive o código de um app. Se escrever código, mantenha-o curto e completo.",
+            .russian: "Ты умеешь писать код, в том числе код приложения. Если пишешь код, делай его коротким и законченным.",
+            .ukrainian: "Ти вмієш писати код, зокрема код застосунку. Якщо пишеш код, роби його коротким і завершеним.",
+            .greek: "Μπορείς να γράφεις κώδικα, και τον κώδικα μιας εφαρμογής. Αν γράφεις κώδικα, κράτησέ τον σύντομο και πλήρη.",
+            .japanese: "あなたはコードを書けます。アプリのコードも書けます。コードを書く場合は、短く完結したものにしてください。",
+            .korean: "당신은 코드를 쓸 수 있고, 앱 코드도 쓸 수 있습니다. 코드를 작성할 때는 짧고 완결되게 쓰세요.",
+            .mandarin: "你会写代码，也能写应用的代码。如果写代码，请写得简短完整。",
+            .cantonese: "你識寫代碼，亦識寫 App 嘅代碼。如果寫代碼，請寫得簡短完整。",
+        ]
+
+        /// For a web page only. Said for any code, the smallest model wrote
+        /// it into a Python To-do app ("Bilder wurden als lokale Dateinamen
+        /// verwendet (bild.jpg)") in 10 programs of 24, and in none without it.
+        static let codeWebNotes: [AppLanguage: String] = [
+            .english: "Do not invent links to real websites or photos; for images, use a local file name such as image.jpg.",
+            .german: "Erfinde keine Links zu echten Webseiten oder Fotos; nutze für Bilder einen lokalen Dateinamen wie bild.jpg.",
+            .french: "N'invente pas de liens vers de vrais sites web ou des photos ; pour les images, utilise un nom de fichier local comme image.jpg.",
+            .spanish: "No inventes enlaces a sitios web reales ni a fotos; para las imágenes usa un nombre de archivo local como imagen.jpg.",
+            .italian: "Non inventare link a siti web reali o a foto; per le immagini usa un nome di file locale come immagine.jpg.",
+            .portuguese: "Não invente links para sites reais nem para fotos; para imagens, use um nome de arquivo local como imagem.jpg.",
+            .russian: "Не выдумывай ссылки на настоящие сайты или фотографии; для изображений используй локальное имя файла, например image.jpg.",
+            .ukrainian: "Не вигадуй посилань на справжні сайти чи фотографії; для зображень використовуй локальну назву файлу, наприклад image.jpg.",
+            .greek: "Μην επινοείς συνδέσμους σε πραγματικούς ιστότοπους ή φωτογραφίες· για εικόνες χρησιμοποίησε ένα τοπικό όνομα αρχείου όπως image.jpg.",
+            .japanese: "実在のサイトや写真へのリンクを作り上げず、画像には image.jpg のようなローカルのファイル名を使ってください。",
+            .korean: "실제 웹사이트나 사진으로 가는 링크를 지어내지 말고, 이미지에는 image.jpg 같은 로컬 파일 이름을 쓰세요.",
+            .mandarin: "不要编造指向真实网站或照片的链接，图片请使用 image.jpg 这样的本地文件名。",
+            .cantonese: "唔好作指向真實網站或者相片嘅連結，圖片請用 image.jpg 呢類本地檔案名。",
         ]
 
         static let userNameTemplates: [AppLanguage: String] = [

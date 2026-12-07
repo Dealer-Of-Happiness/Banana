@@ -2530,7 +2530,10 @@ class ChatViewModel: ObservableObject {
                         modelName: routedModel.name,
                         modelMaker: AppFacts.maker(huggingFaceId: routedModel.huggingFaceId,
                                                    appleIntelligence: routedModel.backend == .appleIntelligence),
-                        seesPictures: routedModel.supportsVision
+                        seesPictures: routedModel.supportsVision,
+                        huggingFaceId: routedModel.huggingFaceId,
+                        appleIntelligence: routedModel.backend == .appleIntelligence,
+                        smallModel: routedModel.prefersCompactPrompt
                     )
                     documentTextAnswer = AppFacts.answer(
                         for: request.prompt, assistant: assistant,
@@ -2743,6 +2746,12 @@ class ChatViewModel: ObservableObject {
                         // Python with a module used but not imported, or a
                         // function written twice (see `CodeRepair`).
                         finalText = CodeRepair.repaired(finalText, language: replyLanguage)
+                        // A longer program from one of the smallest models:
+                        // say under it that it needs checking.
+                        if routedModel.prefersCompactPrompt, !stoppedLooping,
+                           let note = CodeRepair.reviewNote(for: finalText, language: replyLanguage) {
+                            finalText += "\n\n" + note
+                        }
                         if freshForCode { appState.engine.resetSessions() }
                         // Final flush, so the last tokens are never skipped.
                         if generationToken == token, !finalText.isEmpty {

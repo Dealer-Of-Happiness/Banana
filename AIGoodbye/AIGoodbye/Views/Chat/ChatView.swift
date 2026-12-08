@@ -2453,6 +2453,9 @@ class ChatViewModel: ObservableObject {
                 // generation only - never written into history, which would
                 // crowd out the conversation itself.
                 var generationPrompt = request.prompt
+                // The documents' text, when the answer is about them: its
+                // dates are checked against it afterwards (`DocumentFacts`).
+                var documentSource: String?
                 let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
                 let searchableIds = Array(Set((conversation?.attachedDocumentIds ?? []) + libraryIds))
                 if request.image == nil, !searchableIds.isEmpty {
@@ -2471,6 +2474,16 @@ class ChatViewModel: ObservableObject {
                         libraryIds: Set(libraryIds), budget: budget
                     ) {
                         generationPrompt = "\(retrieved)\n\nUsing the document text above when it is relevant, answer:\n\(request.prompt)"
+                        // Documents attached to this chat, not the library
+                        // in the background of every chat.
+                        let attachedHere = searchableIds.filter { !libraryIds.contains($0) }
+                        if !attachedHere.isEmpty {
+                            var texts: [String] = [retrieved]
+                            for id in searchableIds {
+                                if let full = await DocumentIndex.shared.fullText(for: id) { texts.append(full) }
+                            }
+                            documentSource = texts.joined(separator: "\n")
+                        }
                     } else if let seed = request.transientContext {
                         generationPrompt = "\(seed)\n\n\(request.prompt)"
                     }
@@ -2746,11 +2759,22 @@ class ChatViewModel: ObservableObject {
                         // Python with a module used but not imported, or a
                         // function written twice (see `CodeRepair`).
                         finalText = CodeRepair.repaired(finalText, language: replyLanguage)
+                        // An answer about a document: dates that are not in
+                        // it are marked where they stand.
+                        if let documentSource {
+                            finalText = DocumentFacts.marked(finalText, source: documentSource + "\n" + request.prompt,
+                                                             language: replyLanguage)
+                        }
                         // A longer program from one of the smallest models:
                         // say under it that it needs checking.
                         if routedModel.prefersCompactPrompt, !stoppedLooping,
                            let note = CodeRepair.reviewNote(for: finalText, language: replyLanguage) {
                             finalText += "\n\n" + note
+                        }
+                        // Asked for a PDF or a file: say where the export is.
+                        if TurnContext.asksToExportFile(request.prompt),
+                           !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            finalText += "\n\n*(" + (TurnContext.exportNotes[replyLanguage] ?? TurnContext.exportNotes[.english]!) + ")*"
                         }
                         if freshForCode { appState.engine.resetSessions() }
                         // Final flush, so the last tokens are never skipped.
@@ -3326,6 +3350,21 @@ struct MessageBubble: View {
     var onTapImage: (() -> Void)? = nil
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
+    /// The user's text, with lines of code in a monospaced font (see
+    /// `UserCode`): two spaces at the start of a line then look like two.
+    nonisolated static func userAttributed(_ text: String) -> AttributedString {
+        let code = UserCode.codeLineIndices(in: text)
+        guard !code.isEmpty else { return AttributedString(text) }
+        let lines = text.components(separatedBy: "\n")
+        var result = AttributedString()
+        for (index, line) in lines.enumerated() {
+            var part = AttributedString(line + (index < lines.count - 1 ? "\n" : ""))
+            if code.contains(index) { part.font = .body.monospaced() }
+            result += part
+        }
+        return result
+    }
+
     /// A document question is stored as "[file name] question" - older chats
     /// and the exports depend on that - and shown as a chip naming the file
     /// above the question alone, instead of a chip reading just "Document"
@@ -3369,7 +3408,7 @@ struct MessageBubble: View {
                     if message.role == .assistant {
                         MarkdownText(content: message.content)
                     } else {
-                        Text(parts.text)
+                        Text(Self.userAttributed(parts.text))
                             .textSelection(.enabled)
                     }
                 }

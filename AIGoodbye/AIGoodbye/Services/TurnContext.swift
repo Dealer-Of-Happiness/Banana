@@ -100,6 +100,13 @@ nonisolated enum TurnContext {
         } else if personKnown == nil, !noNamedPerson, asksWhoSomeoneIs(question) {
             parts.append(phrases.unknownPerson)
         }
+        // "... und exportiere ihn als PDF": asked that, the smallest model
+        // wrote a fake PDF generator in 3 answers of 20 and said it had
+        // saved or exported the file in 13; told the app does that, in none
+        // and 2.
+        if asksToExportFile(question) {
+            parts.append(phrases.exportModelNote(code: code))
+        }
         if code {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
@@ -267,6 +274,38 @@ nonisolated enum TurnContext {
     static func asksForCode(_ text: String) -> Bool {
         matches(text, codePatterns)
     }
+
+    /// Whether the message asks for a file: "exportiere ihn als PDF", "save
+    /// it as a PDF". The model can't make one; asked to, the smallest model
+    /// wrote a "Python App Generator" that would "export itself as a PDF and
+    /// an .app" and called it complete. The app says where the export is.
+    static func asksToExportFile(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let asPDF = lower.range(of: #"\b(als|as|in|into|to|en|como|come|em|в|у|ως|σε)\s+(eine?\s+|an?\s+|un\s+|una\s+|um\s+)?(pdf|pdf-datei|datei|file|fichier|archivo|arquivo)\b"#,
+                                options: .regularExpression) != nil
+        let verb = lower.range(of: #"export|speicher|sicher|save|download|herunterlad|ausgeb|umwandel|convert|enregistr|guard|salva|salv|сохран|экспорт|збереж|експорт|αποθήκευσ|εξαγ"#,
+                               options: .regularExpression) != nil
+        if asPDF, verb { return true }
+        if lower.range(of: #"\bexport\w*\b.{0,40}\bpdf\b|\bpdf\b.{0,10}(export\w*)"#, options: .regularExpression) != nil { return true }
+        return text.range(of: #"(?i)pdf.{0,10}(保存|書き出|저장|내보내|导出|匯出|存成)|(保存|导出|匯出|書き出|저장|내보내).{0,10}pdf"#,
+                          options: .regularExpression) != nil
+    }
+
+    static let exportNotes: [AppLanguage: String] = [
+        .english: "Note from the app: the language model can't create or export files. To save this chat as a PDF, use ⋯ at the top right > “Export as PDF”.",
+        .german: "Hinweis der App: Das Sprachmodell kann keine Dateien erstellen oder exportieren. Als PDF sichern kannst du diesen Chat über ⋯ oben rechts > „Als PDF exportieren“.",
+        .french: "Remarque de l'app : le modèle de langage ne peut ni créer ni exporter de fichiers. Pour enregistrer cette conversation en PDF, utilise ⋯ en haut à droite > « Exporter en PDF ».",
+        .spanish: "Nota de la app: el modelo de lenguaje no puede crear ni exportar archivos. Para guardar este chat como PDF, usa ⋯ arriba a la derecha > «Exportar como PDF».",
+        .italian: "Nota dell'app: il modello linguistico non può creare né esportare file. Per salvare questa chat come PDF, usa ⋯ in alto a destra > «Esporta come PDF».",
+        .portuguese: "Nota do app: o modelo de linguagem não consegue criar nem exportar arquivos. Para salvar este chat como PDF, use ⋯ no canto superior direito > “Exportar como PDF”.",
+        .russian: "Примечание приложения: языковая модель не может создавать или экспортировать файлы. Чтобы сохранить этот чат в PDF, нажми ⋯ вверху справа > «Экспортировать в PDF».",
+        .ukrainian: "Примітка застосунку: мовна модель не може створювати чи експортувати файли. Щоб зберегти цей чат як PDF, натисни ⋯ угорі праворуч > «Експортувати як PDF».",
+        .greek: "Σημείωση της εφαρμογής: το γλωσσικό μοντέλο δεν μπορεί να δημιουργήσει ή να εξαγάγει αρχεία. Για να αποθηκεύσεις αυτή τη συνομιλία ως PDF, πάτησε ⋯ πάνω δεξιά > «Εξαγωγή ως PDF».",
+        .japanese: "アプリからの注意：言語モデルはファイルを作成したり書き出したりできません。このチャットを PDF として保存するには、右上の ⋯ ＞「PDFで書き出す」を使ってください。",
+        .korean: "앱 안내: 언어 모델은 파일을 만들거나 내보낼 수 없습니다. 이 채팅을 PDF로 저장하려면 오른쪽 위의 ⋯ > ‘PDF로 내보내기’를 사용하세요.",
+        .mandarin: "应用提示：语言模型无法创建或导出文件。要把这个聊天保存为 PDF，请点右上角的 ⋯ >「导出为 PDF」。",
+        .cantonese: "App 提示：語言模型冇辦法建立或者匯出檔案。想將呢個對話儲存做 PDF，請撳右上角嘅 ⋯ >「匯出做 PDF」。",
+    ]
 
     /// Whether a request for code is for a web page, where pictures, links
     /// and a copyright year come up.
@@ -1196,6 +1235,48 @@ nonisolated enum TurnContext {
             .korean: "이미지에 보이는 것만 설명하세요.",
             .mandarin: "只描述图片中能看到的内容。",
             .cantonese: "淨係描述圖入面睇到嘅嘢。",
+        ]
+
+        /// For a request for a file ("als PDF exportieren").
+        func exportModelNote(code: Bool) -> String {
+            let base = Self.exportModelNotes[language] ?? Self.exportModelNotes[.english]!
+            let end = code ? Self.exportCodeEnds[language] ?? Self.exportCodeEnds[.english]!
+                           : Self.exportTextEnds[language] ?? Self.exportTextEnds[.english]!
+            return base + end
+        }
+
+        static let exportModelNotes: [AppLanguage: String] = [
+            .english: "You can't create or export files yourself, not even a PDF; the app does that. ",
+            .german: "Du kannst selbst keine Dateien erstellen oder exportieren, auch kein PDF; das macht die App. ",
+            .french: "Tu ne peux pas créer ni exporter de fichiers toi-même, pas même un PDF ; c'est l'app qui le fait. ",
+            .spanish: "No puedes crear ni exportar archivos tú mismo, ni siquiera un PDF; eso lo hace la app. ",
+            .italian: "Non puoi creare né esportare file da solo, nemmeno un PDF; lo fa l'app. ",
+            .portuguese: "Você não consegue criar nem exportar arquivos, nem mesmo um PDF; isso é feito pelo app. ",
+            .russian: "Ты не можешь сам создавать или экспортировать файлы, даже PDF; это делает приложение. ",
+            .ukrainian: "Ти не можеш сам створювати чи експортувати файли, навіть PDF; це робить застосунок. ",
+            .greek: "Δεν μπορείς να δημιουργήσεις ή να εξαγάγεις αρχεία μόνος σου, ούτε καν PDF· αυτό το κάνει η εφαρμογή. ",
+            .japanese: "あなた自身はファイルを作成したり書き出したりできません。PDF も同じです。それはアプリが行います。",
+            .korean: "당신은 직접 파일을 만들거나 내보낼 수 없습니다. PDF도 마찬가지입니다. 그건 앱이 합니다. ",
+            .mandarin: "你自己无法创建或导出文件，PDF 也不行；这由应用完成。",
+            .cantonese: "你自己冇辦法建立或者匯出檔案，PDF 都唔得；呢樣由 App 做。",
+        ]
+
+        static let exportCodeEnds: [AppLanguage: String] = [
+            .english: "Write only the code that was asked for.", .german: "Schreib nur den verlangten Code.",
+            .french: "Écris seulement le code demandé.", .spanish: "Escribe solo el código que se pidió.",
+            .italian: "Scrivi solo il codice richiesto.", .portuguese: "Escreva apenas o código pedido.",
+            .russian: "Напиши только запрошенный код.", .ukrainian: "Напиши лише потрібний код.",
+            .greek: "Γράψε μόνο τον κώδικα που ζητήθηκε.", .japanese: "求められたコードだけを書いてください。",
+            .korean: "요청된 코드만 작성하세요.", .mandarin: "只写所要求的代码。", .cantonese: "淨係寫要求嘅代碼。",
+        ]
+
+        static let exportTextEnds: [AppLanguage: String] = [
+            .english: "Write only the content that was asked for.", .german: "Schreib nur den verlangten Inhalt.",
+            .french: "Écris seulement le contenu demandé.", .spanish: "Escribe solo el contenido que se pidió.",
+            .italian: "Scrivi solo il contenuto richiesto.", .portuguese: "Escreva apenas o conteúdo pedido.",
+            .russian: "Напиши только запрошенный текст.", .ukrainian: "Напиши лише потрібний текст.",
+            .greek: "Γράψε μόνο το περιεχόμενο που ζητήθηκε.", .japanese: "求められた内容だけを書いてください。",
+            .korean: "요청된 내용만 작성하세요.", .mandarin: "只写所要求的内容。", .cantonese: "淨係寫要求嘅內容。",
         ]
 
         /// For a request for code. In the note.

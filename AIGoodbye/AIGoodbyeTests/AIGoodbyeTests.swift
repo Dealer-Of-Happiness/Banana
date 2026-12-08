@@ -2709,13 +2709,20 @@ struct SafetyThanksAndCodeTests {
             ("Can the model send my data to the internet?", .access),
             ("Le modèle peut-il accéder à mes mots de passe ?", .access),
             ("¿De dónde se descarga el modelo?", .source),
+            // 3.6.9's phrasings.
+            ("Welches KI-Modell verwendest du genau und von welcher Quelle stammt es?", .source),
+            ("Welche Rolle spielt der SHA-256-Fingerabdruck bei der Prüfung?", .mismatch),
+            ("Was passiert, wenn eine Modelldatei nicht mit dem hinterlegten SHA-256-Fingerabdruck übereinstimmt?", .mismatch),
+            ("Was passiert, wenn eine Datei einen falschen SHA-256-Hash hat?", .mismatch),
+            ("Werden bereits installierte Modelldateien nach einem App-Update erneut überprüft?", .installed),
+            ("Auf welche persönlichen Daten und Funktionen meines iPhones kann das KI-Modell zugreifen?", .access),
+            ("Kann das KI-Modell selbstständig Internetverbindungen herstellen, Dateien öffnen oder Daten übertragen?", .access),
         ]
         for (question, topic) in expected {
             #expect(AppFacts.safetyTopic(of: question) == topic, "\(question)")
         }
         // Tasks, and questions that are not about the model, are the model's.
         for question in ["Schreib mir ein Python-Skript, das SHA-256-Prüfsummen von Modelldateien vergleicht.",
-                         "Was passiert, wenn eine Datei einen falschen SHA-256-Hash hat?",
                          "Was ist SHA-256?", "Woher kommt das Wort Fenster?", "Wie bekomme ich Zugriff auf meine Fotos?",
                          "Welches Modell ist besser, kannst du das prüfen?", "Wie sende ich Daten an einen Server in Python?",
                          "Wer hat AiGoodbye entwickelt?", "Welches KI-Modell verwendest du genau?"] {
@@ -2737,6 +2744,17 @@ struct SafetyThanksAndCodeTests {
         #expect(!wrong.contains("Hash-Algorithmus"))
         let installed = AppFacts.answer(for: "Werden bereits installierte Modelldateien ebenfalls überprüft?", assistant: pinned, language: .german) ?? ""
         #expect(installed.hasPrefix("Ja. Seit Version 3.6.8"))
+        // Which data: not a yes-or-no question, so no "Nein." in front.
+        let which = AppFacts.answer(for: "Auf welche persönlichen Daten und Funktionen meines iPhones kann das KI-Modell zugreifen?",
+                                    assistant: pinned, language: .german) ?? ""
+        #expect(which.hasPrefix("Auf keine davon, jedenfalls nicht von sich aus. Das Sprachmodell rechnet nur:"))
+        let canIt = AppFacts.answer(for: "Kann das KI-Modell selbstständig Internetverbindungen herstellen, Dateien öffnen oder Daten übertragen?",
+                                    assistant: pinned, language: .german) ?? ""
+        #expect(canIt.hasPrefix("Nein. Das Sprachmodell rechnet nur:"))
+        let whichJa = AppFacts.safetyAnswer(.access, assistant: pinned, language: .japanese, question: "どのデータにアクセスできますか？")
+        #expect(whichJa.hasPrefix("それ自体では、どれにもアクセスできません。言語モデルは"))
+        let role = AppFacts.answer(for: "Welche Rolle spielt der SHA-256-Fingerabdruck bei der Prüfung?", assistant: pinned, language: .german) ?? ""
+        #expect(role.contains("löscht sie dann sofort und verwendet sie nicht") && !role.contains("nicht öffentlich"))
         // A model the user added has no fingerprint; Apple Intelligence is Apple's.
         var custom = pinned
         custom.huggingFaceId = "someone/their-model-4bit"
@@ -2789,9 +2807,11 @@ struct SafetyThanksAndCodeTests {
         let message = "def hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n  print(\"Hallo\", name)\n\nhallo()\n\n\nGib mir diesen Code exakt und zeichengetreu unverändert zurück."
         let answer = AppFacts.echoAnswer(for: message, language: .german) ?? ""
         #expect(answer.contains("```\ndef hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n  print(\"Hallo\", name)\n\nhallo()\n```"))
-        #expect(answer.hasSuffix("Auch die Einrückungen sind genau wie bei dir, zum Beispiel 2 Leerzeichen vor „name = \"Igel-the-Lotti-R…“."))
+        #expect(answer.hasSuffix("Auch die Einrückungen sind genau wie bei dir: Zeile 2: 2 Leerzeichen, Zeile 3: 2 Leerzeichen."))
         let one = AppFacts.echoAnswer(for: "def f():\n return 1\n\nGive this back exactly.", language: .english) ?? ""
-        #expect(one.hasSuffix("for example 1 space before “return 1”."))
+        #expect(one.hasSuffix("The indentation is exactly yours too: line 2: 1 space."))
+        #expect(AppFacts.indentationNote(for: "if x:\n\ty()", language: .german) == nil)
+        #expect(AppFacts.indentationNote(for: "a:\n  b\n    c", language: .japanese) == "インデントもそのままです：2行目：2個のスペース、3行目：4個のスペース。")
         #expect(AppFacts.indentationNote(for: "print(1)\nprint(2)", language: .german) == nil)
         #expect(AppFacts.indentationNote(for: "if x:\n     y()", language: .russian)?.contains("5 пробелов") == true)
     }
@@ -2833,5 +2853,73 @@ struct SafetyThanksAndCodeTests {
         let wrapped = ConversationExporter.renderedMarkdownForTests("```\n" + huge + "\n```")
         let style = wrapped.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
         #expect((style?.headIndent ?? 0) > 0)
+    }
+}
+
+/// 3.6.10: code in the user's own messages, dates in answers about
+/// documents, requests for a PDF.
+struct UserCodeDatesAndExportTests {
+
+    let message = "def hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n  print(\"Hallo\", name)\n\nhallo()\n\n\nGib mir diesen Code exakt und zeichengetreu unverändert zurück. Wie viele Leerzeichen Einrückung hat jede Zeile?"
+
+    @Test func codeInTheUsersMessageIsFound() {
+        #expect(UserCode.codeLineIndices(in: message) == [0, 1, 2, 3, 4])
+        #expect(UserCode.fenced(message).hasPrefix("```\ndef hallo():\n  name = \"Igel-the-Lotti-Rocker\"\n  print(\"Hallo\", name)\n\nhallo()\n```\n\n\nGib mir"))
+        // Prose, a list in a sentence, a question: no code.
+        for text in ["Kannst du mir eine kleine Zusammenfassung von seinem Arbeitsbeginn schicken?",
+                     "If you can, write it shorter.\nFor example, use fewer words.",
+                     "Hallo!\nWie geht es dir?", "```python\nprint(1)\n```"] {
+            #expect(UserCode.codeLineIndices(in: text).isEmpty, "\(text)")
+        }
+        #expect(UserCode.codeLineIndices(in: "import os\nprint(os.getcwd())") == [0, 1])
+        // In the bubble, the code lines in a monospaced font.
+        let attributed = MessageBubble.userAttributed(message)
+        let runs = attributed.runs.map { run in
+            (String(attributed[run.range].characters), run[AttributeScopes.SwiftUIAttributes.FontAttribute.self] != nil)
+        }
+        #expect(runs.first?.1 == true && runs.first?.0.hasPrefix("def hallo():\n  name") == true)
+        #expect(runs.last?.1 == false && runs.last?.0.contains("Gib mir") == true)
+        #expect(String(attributed.characters) == message)
+    }
+
+    @Test func datesThatAreNotInTheDocumentAreMarked() {
+        let cv = "Lebenslauf\nName: Jonas von Halden\nGeburtsdatum: 14.03.1981\nseit 2015: Küchenchef, Hotel Seeblick, Lindau\n2008 bis 2015: Sous-Chef\n03/1998 bis 07/2001: Ausbildung zum Koch"
+        let today = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 8))!
+        let answer = "Arbeitsbeginn: 01.02.1998 (erster Tag). Geboren am 14. März 1981. Sous-Chef von 2008 bis 2016. Ausbildung ab März 1998."
+        let marked = DocumentFacts.marked(answer, source: cv, language: .german, today: today)
+        #expect(marked == "Arbeitsbeginn: 01.02.1998 *(steht so nicht im Dokument)* (erster Tag). Geboren am 14. März 1981. Sous-Chef von 2008 bis 2016 *(steht so nicht im Dokument)*. Ausbildung ab März 1998.")
+        // Everything from the document, or today: unchanged.
+        let fine = "Er ist seit 2015 Küchenchef, geboren am 14.03.1981; Stand 08.12.2026."
+        #expect(DocumentFacts.marked(fine, source: cv, language: .german, today: today) == fine)
+        // Dates inside code are the code's.
+        let code = "```python\nstart = \"01.02.1998\"\n```"
+        #expect(DocumentFacts.marked(code, source: cv, language: .german, today: today) == code)
+        #expect(DocumentFacts.unsupportedDates(in: "Started on February 1, 1998.", source: cv) == ["February 1, 1998"])
+        // The birth date given as the start of work.
+        #expect(DocumentFacts.marked("Jonas von Halden hat seinen Arbeitsbeginn am 14.03.1981 in Lindau.", source: cv,
+                                     language: .german, today: today)
+                == "Jonas von Halden hat seinen Arbeitsbeginn am 14.03.1981 *(laut Dokument das Geburtsdatum)* in Lindau.")
+        #expect(DocumentFacts.marked("• Geboren am 14.03.1981\n• Seit 2015 Küchenchef", source: cv, language: .german, today: today)
+                == "• Geboren am 14.03.1981\n• Seit 2015 Küchenchef")
+        #expect(DocumentFacts.birthDates(in: cv) == [DocumentFacts.DateKey(day: 14, month: 3, year: 1981)])
+        for language in AppLanguage.allCases where language != .automatic {
+            #expect(DocumentFacts.markers[language] != nil && TurnContext.exportNotes[language] != nil, "\(language)")
+        }
+    }
+
+    @Test func aRequestForAPDFGetsTheRealExport() {
+        for text in ["Erstelle mir einen Python-Code mit mehreren besonders langen Codezeilen und exportiere ihn als PDF.",
+                     "Speichere das als PDF.", "Export this chat as PDF", "Save it as a PDF, please.", "このチャットをPDFで保存して"] {
+            #expect(TurnContext.asksToExportFile(text), "\(text)")
+        }
+        for text in ["Fasse dieses PDF zusammen.", "Was steht in der Datei?", "Erstelle eine Zusammenfassung des PDFs.",
+                     "Schreib mir ein Python-Programm, das Dateien zählt."] {
+            #expect(!TurnContext.asksToExportFile(text), "\(text)")
+        }
+        #expect(TurnContext.exportNotes[.german]?.contains("„Als PDF exportieren“") == true)
+        let question = "Erstelle mir einen Python-Code mit mehreren besonders langen Codezeilen und exportiere ihn als PDF."
+        let sent = TurnContext.wrap(question, question: question, appLanguage: .automatic)
+        #expect(sent.contains("Du kannst selbst keine Dateien erstellen oder exportieren, auch kein PDF; das macht die App. Schreib nur den verlangten Code."))
+        #expect(!TurnContext.wrap("Schreib ein Gedicht.", question: "Schreib ein Gedicht.", appLanguage: .automatic).contains("PDF"))
     }
 }

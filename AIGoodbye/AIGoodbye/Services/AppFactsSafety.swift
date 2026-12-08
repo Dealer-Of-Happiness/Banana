@@ -48,9 +48,19 @@ nonisolated extension AppFacts {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count <= 220, isQuestion(text), !has(text, safetyTaskWords) else { return nil }
         let model = has(text, safetyModelWords)
-        let integrity = has(text, hashWords) || has(text, integrityWords)
-        if has(text, hashWords), has(text, wrongWords), model { return .mismatch }
+        let hash = has(text, hashWords)
+        let integrity = hash || has(text, integrityWords)
         if has(text, installedWords), has(text, checkWords) || integrity, model || has(text, fileWords) { return .installed }
+        // "Was passiert, wenn eine Modelldatei nicht mit dem hinterlegten
+        // SHA-256-Fingerabdruck übereinstimmt?", and "Welche Rolle spielt
+        // der SHA-256-Fingerabdruck bei der Prüfung?" asked in the same
+        // chat: the answer that says what the fingerprint is and what
+        // happens when it differs. (In 3.6.9 the first got the answer on
+        // how files are checked, the second went to the model, which said
+        // the model is "not published" on Hugging Face.)
+        if hash, has(text, wrongWords) || has(text, splitMismatch) || has(text, whatHappensWords),
+           model || has(text, fileWords) || has(text, checkWords) { return .mismatch }
+        if hash, has(text, roleWords), model || has(text, fileWords) || has(text, checkWords) { return .mismatch }
         if has(text, checkWords) || integrity, model, has(text, fileWords) || integrity { return .verification }
         if has(text, sourceWords), model, !has(text, firstPersonWords) { return .source }
         let you = has(text, youWords)
@@ -61,7 +71,8 @@ nonisolated extension AppFacts {
 
     /// The app's answer about the model's origin, its files or what it can
     /// reach, for the model answering now.
-    static func safetyAnswer(_ topic: SafetyTopic, assistant: Assistant, language: AppLanguage) -> String {
+    static func safetyAnswer(_ topic: SafetyTopic, assistant: Assistant, language: AppLanguage,
+                             question: String = "") -> String {
         let p = SafetyPhrases.for(language)
         let s = SelfPhrases.for(language)
         var model = assistant.modelName
@@ -82,7 +93,16 @@ nonisolated extension AppFacts {
         case .verification: answer = p.verification + (tail.map { " " + $0 } ?? "")
         case .mismatch: answer = p.mismatch + (tail.map { " " + $0 } ?? "")
         case .installed: answer = p.installed + (tail.map { " " + $0 } ?? "")
-        case .access: answer = p.access
+        case .access:
+            // "Auf welche persönlichen Daten ... kann das KI-Modell
+            // zugreifen?" is not a yes-or-no question; it was answered
+            // "Nein." in 3.6.9.
+            if isOpenQuestion(question.lowercased()), let end = p.access.firstIndex(where: { ".。".contains($0) }) {
+                let body = p.access[p.access.index(after: end)...].drop { $0 == " " }
+                answer = p.accessOpenLead + (p.accessOpenLead.hasSuffix("。") ? "" : " ") + body
+            } else {
+                answer = p.access
+            }
         }
         answer = answer.replacingOccurrences(of: "{model}", with: model)
             .replacingOccurrences(of: "{repo}", with: repo)
@@ -91,6 +111,12 @@ nonisolated extension AppFacts {
 
     private static func has(_ text: String, _ pattern: String) -> Bool {
         text.range(of: pattern, options: .regularExpression) != nil
+    }
+
+    /// "Auf welche Daten ...?", "What can it access?": asks for a list, not
+    /// a yes or a no.
+    private static func isOpenQuestion(_ text: String) -> Bool {
+        has(text.trimmingCharacters(in: .whitespaces), #"^(auf |an |zu |to |for |à |a |à quelles? |a qué |a quali |a quais |к |до |σε )?(welche\w*|worauf|wozu|was\b|which|what|quel\w*|qué|cuál\w*|qual\w*|quais|какие|каким|к каким|які|яких|до яких|ποια|ποιες|ποιους)|^(どの|何|어떤|무엇|哪些|哪|什么|什麼|邊啲)"#)
     }
 
     private static func isQuestion(_ text: String) -> Bool {
@@ -115,6 +141,17 @@ nonisolated extension AppFacts {
 
     private static let wrongWords =
         #"falsch|abweich|stimmt nicht|nicht überein|passt nicht|wrong|incorrect|mismatch|(doesn't|does not|don't|do not) match|\bfaux|fausse|ne correspond|no coincide|erróne|equivocad|incorrect|sbagliat|errat|non corrisponde|errad|incorret|não (bate|confere|corresponde)|неправильн|неверн|не совпада|не збіга|хибн|λάθος|λανθασμέν|δεν ταιριάζ|違う|一致しない|間違|틀린|틀리|일치하지|不对|不對|不一致|不匹配|错误|錯誤"#
+
+    /// "nicht mit dem hinterlegten SHA-256-Fingerabdruck übereinstimmt":
+    /// the negation and the verb apart.
+    private static let splitMismatch =
+        #"\b(nicht|not|pas|no|non|não|не|δεν)\b.{0,70}(überein|match|correspond|coincid|corrispond|confer|bate|совпада|збіга|ταιριάζ)|stimmt.{0,50}\bnicht\b"#
+
+    private static let whatHappensWords =
+        #"was passiert|was geschieht|was macht die app|what happens|what does the app do|qu'est-ce qui se passe|que se passe|qu'arrive|qué pasa|qué ocurre|qué sucede|cosa succede|cosa accade|o que acontece|o que ocorre|что произойдёт|что произойдет|что происходит|что будет|що станеться|що відбувається|що буде|τι συμβαίνει|τι γίνεται|どうなる|어떻게 되|会怎样|會怎樣|會點樣|会发生什么|會發生什麼"#
+
+    private static let roleWords =
+        #"\brolle\b|wozu|wofür|bedeutet|bedeutung|\bwas ist\b|was sagt|\brole\b|purpose|what is|what does .{0,30}mean|\brôle\b|à quoi sert|\bsert\b|\bpapel\b|para qué sirve|\bruolo\b|a cosa serve|para que serve|\bроль\b|для чего|зачем|\bроль\b|для чого|навіщо|\bρόλο\b|σε τι χρησιμεύει|役割|何のため|역할|무슨 의미|作用|有什么用|有什麼用|用嚟做咩"#
 
     private static let checkWords =
         #"geprüft|überprüf|\bprüf|verifiz|kontrollier|sichergestellt|\bchecked\b|\bcheck(s|ed|ing)?\b|verif|vérifi|contrôl|comprob|controll|провер|перевір|ελέγχ|έλεγχ|検証|確認|チェック|검증|확인|验证|驗證|检查|檢查|校验|校驗"#
@@ -236,18 +273,49 @@ nonisolated extension AppFacts {
 
     // MARK: - Indentation in code given back
 
-    /// A sentence after code given back exactly, saying how its first
-    /// indented line is indented. In a chat bubble two spaces look like
-    /// one; told "Einrückung verändert" about code given back byte for
-    /// byte, the app now says what the indentation is.
+    /// A sentence after code given back exactly, saying how each indented
+    /// line is indented ("Zeile 2: 2 Leerzeichen, Zeile 3: 2 Leerzeichen").
+    /// In a chat bubble two spaces look like one; told "Einrückung
+    /// verändert" about code given back byte for byte, and asked "Wie viele
+    /// Leerzeichen Einrückung hat jede Zeile?", the app now says. Nil when
+    /// no line is indented, or one is indented with tabs.
     static func indentationNote(for code: String, language: AppLanguage) -> String? {
-        guard let line = code.components(separatedBy: "\n").first(where: { $0.hasPrefix(" ") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return nil }
-        let indent = line.prefix { $0 == " " }.count
-        var start = line.trimmingCharacters(in: .whitespaces)
-        if start.count > 24 { start = String(start.prefix(24)) + "…" }
+        let lines = code.components(separatedBy: "\n")
+        var items: [String] = []
+        for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).isEmpty {
+            guard let first = line.first, first == " " || first == "\t" else { continue }
+            let leading = line.prefix { $0 == " " || $0 == "\t" }
+            guard !leading.contains("\t") else { return nil }
+            items.append(lineLabel(index + 1, language: language) + (fullWidth(language) ? "：" : ": ")
+                         + spaces(leading.count, language: language))
+        }
+        guard !items.isEmpty else { return nil }
+        let separator = fullWidth(language) ? "、" : ", "
+        var list = items.prefix(8).joined(separator: separator)
+        if items.count > 8 { list += separator + "…" }
         let template = indentTemplates[language] ?? indentTemplates[.english] ?? ""
-        return template.replacingOccurrences(of: "{spaces}", with: spaces(indent, language: language))
-            .replacingOccurrences(of: "{start}", with: start)
+        return template.replacingOccurrences(of: "{list}", with: list)
+    }
+
+    private static func fullWidth(_ language: AppLanguage) -> Bool {
+        [.japanese, .mandarin, .cantonese].contains(language)
+    }
+
+    private static func lineLabel(_ n: Int, language: AppLanguage) -> String {
+        switch language {
+        case .german: return "Zeile \(n)"
+        case .french: return "ligne \(n)"
+        case .spanish: return "línea \(n)"
+        case .italian: return "riga \(n)"
+        case .portuguese: return "linha \(n)"
+        case .russian: return "строка \(n)"
+        case .ukrainian: return "рядок \(n)"
+        case .greek: return "γραμμή \(n)"
+        case .japanese: return "\(n)行目"
+        case .korean: return "\(n)번째 줄"
+        case .mandarin, .cantonese: return "第\(n)行"
+        default: return "line \(n)"
+        }
     }
 
     private static func spaces(_ n: Int, language: AppLanguage) -> String {
@@ -273,18 +341,18 @@ nonisolated extension AppFacts {
     }
 
     static let indentTemplates: [AppLanguage: String] = [
-        .english: "The indentation is exactly yours too, for example {spaces} before “{start}”.",
-        .german: "Auch die Einrückungen sind genau wie bei dir, zum Beispiel {spaces} vor „{start}“.",
-        .french: "L'indentation est aussi exactement la tienne, par exemple {spaces} avant « {start} ».",
-        .spanish: "La sangría también es exactamente la tuya, por ejemplo {spaces} antes de «{start}».",
-        .italian: "Anche il rientro è esattamente il tuo, per esempio {spaces} prima di «{start}».",
-        .portuguese: "O recuo também é exatamente o seu, por exemplo {spaces} antes de “{start}”.",
-        .russian: "Отступы тоже точно как у тебя, например {spaces} перед «{start}».",
-        .ukrainian: "Відступи теж точно як у тебе, наприклад {spaces} перед «{start}».",
-        .greek: "Και οι εσοχές είναι ακριβώς όπως τις έγραψες, για παράδειγμα {spaces} πριν από «{start}».",
-        .japanese: "インデントもそのままです。たとえば「{start}」の前に{spaces}があります。",
-        .korean: "들여쓰기도 그대로입니다. 예를 들어 “{start}” 앞에 {spaces}가 있습니다.",
-        .mandarin: "缩进也完全一样，例如“{start}”前面有{spaces}。",
-        .cantonese: "縮排都一模一樣，例如「{start}」前面有{spaces}。",
+        .english: "The indentation is exactly yours too: {list}.",
+        .german: "Auch die Einrückungen sind genau wie bei dir: {list}.",
+        .french: "L'indentation est aussi exactement la tienne : {list}.",
+        .spanish: "La sangría también es exactamente la tuya: {list}.",
+        .italian: "Anche il rientro è esattamente il tuo: {list}.",
+        .portuguese: "O recuo também é exatamente o seu: {list}.",
+        .russian: "Отступы тоже точно как у тебя: {list}.",
+        .ukrainian: "Відступи теж точно як у тебе: {list}.",
+        .greek: "Και οι εσοχές είναι ακριβώς όπως τις έγραψες: {list}.",
+        .japanese: "インデントもそのままです：{list}。",
+        .korean: "들여쓰기도 그대로입니다: {list}.",
+        .mandarin: "缩进也完全一样：{list}。",
+        .cantonese: "縮排都一模一樣：{list}。",
     ]
 }

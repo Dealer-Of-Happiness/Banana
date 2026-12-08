@@ -33,8 +33,11 @@ enum ConversationExporter {
     /// The message text, with a note where a picture was attached (the
     /// export used to show only the question, as if no picture existed).
     private static func exportBody(of message: Message) -> String {
-        guard message.attachmentType == .image else { return message.content }
-        return "[" + L10n.text("Image attached") + "]\n\n" + message.content
+        // Code the user typed, as code: in the PDF two spaces of
+        // indentation in a question looked like one (see `UserCode`).
+        let content = message.role == .user ? UserCode.fenced(message.content) : message.content
+        guard message.attachmentType == .image else { return content }
+        return "[" + L10n.text("Image attached") + "]\n\n" + content
     }
 
     /// Writes Markdown to a temporary file for the share sheet.

@@ -52,7 +52,7 @@ nonisolated enum AppFacts {
                        personaActive: Bool = false, timeZone: TimeZone = .current) -> String? {
         if let echo = echoAnswer(for: question, language: language) { return echo }
         if let topic = safetyTopic(of: question) {
-            return safetyAnswer(topic, assistant: assistant, language: language)
+            return safetyAnswer(topic, assistant: assistant, language: language, question: question)
         }
         if !personaActive, assistant.smallModel, let thanks = thanksAnswer(for: question, language: language) {
             return thanks

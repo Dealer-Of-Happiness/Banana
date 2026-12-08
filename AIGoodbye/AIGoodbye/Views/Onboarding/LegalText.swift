@@ -54,8 +54,8 @@ enum LegalText {
                 icon: "exclamationmark.triangle.fill"
             ),
             (
-                title: L10n.text("Free to Use"),
-                body: L10n.text("AiGoodbye is free. There are no subscriptions, no in-app purchases and no ads."),
+                title: L10n.text("One-Time Purchase"),
+                body: L10n.text("AiGoodbye is a one-time purchase. There are no subscriptions, no in-app purchases and no ads."),
                 icon: "checkmark.seal.fill"
             )
         ]

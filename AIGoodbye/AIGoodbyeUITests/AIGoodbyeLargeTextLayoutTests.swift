@@ -74,7 +74,8 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
-        field.typeText("Wie spät ist es?")
+        // Not the time: since 3.6.11 the app tells that itself, no model needed.
+        field.typeText("Erzähl mir etwas über Wale.")
         app.buttons["Nachricht senden"].tap()
         let download = app.buttons.matching(NSPredicate(format: "label IN {'Herunterladen', 'Laden'}")).firstMatch
         if download.waitForExistence(timeout: 5) {

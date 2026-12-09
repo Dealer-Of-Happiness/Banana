@@ -1122,7 +1122,7 @@ final class MLXService: ObservableObject {
         let cap = max(4000, charBudget * 2 / 3)
         for entry in history.reversed() {
             let content = entry.content.count > cap
-                ? String(entry.content.prefix(cap)) + "\n[Truncated]"
+                ? shortened(entry.content, to: cap)
                 : entry.content
             let cost = weightedLength(of: content)
             if used + cost > charBudget { break }
@@ -1130,6 +1130,21 @@ final class MLXService: ObservableObject {
             used += cost
         }
         return result.reversed()
+    }
+
+    /// `text` cut to about `cap` characters for the history: at the end of a
+    /// line, with an open code block closed, and marked. Cut at exactly
+    /// `cap`, a long program ended mid-word in the middle of a docstring,
+    /// and asked for "a complete program" next, the smallest model copied
+    /// it to that very word and went on with its usage notes.
+    nonisolated static func shortened(_ text: String, to cap: Int) -> String {
+        var cut = String(text.prefix(cap))
+        if let newline = cut.lastIndex(of: "\n"), cut.distance(from: cut.startIndex, to: newline) >= cap * 2 / 3 {
+            cut = String(cut[..<newline])
+        }
+        var result = cut.trimmingCharacters(in: .whitespacesAndNewlines)
+        if result.components(separatedBy: "```").count % 2 == 0 { result += "\n```" }
+        return result + "\n[Truncated]"
     }
 
     /// Character count with CJK characters weighted at 2.3x (they carry far

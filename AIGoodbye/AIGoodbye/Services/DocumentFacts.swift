@@ -26,13 +26,18 @@ nonisolated enum DocumentFacts {
 
     /// `answer` with every date that `source` does not contain marked
     /// after it; unchanged when there is none.
-    static func marked(_ answer: String, source: String, language: AppLanguage,
+    ///
+    /// - Parameter question: what the user asked. A date in it is no
+    ///   invention either, but its words are not the document's: appended
+    ///   to it, "War ich in den U.S.A.?" made the U.S.A. one line more,
+    ///   under the CV's last heading.
+    static func marked(_ answer: String, source: String, question: String = "", language: AppLanguage,
                        today: Date = Date()) -> String {
         let calendar = Calendar(identifier: .gregorian)
         let parts = calendar.dateComponents([.day, .month, .year], from: today)
         let currentYear = parts.year ?? 0
         // Today is no invention: the app gives the model the date.
-        var known = Set(dates(in: source).map(\.key))
+        var known = Set(dates(in: source + "\n" + question).map(\.key))
         known.insert(DateKey(day: parts.day, month: parts.month, year: currentYear))
         let births = birthDates(in: source)
         var marks: [(range: Range<String.Index>, text: String)] = []
@@ -48,6 +53,9 @@ nonisolated enum DocumentFacts {
                 marks.append((found.range, birthMarkers[language] ?? birthMarkers[.english]!))
             }
         }
+        // Years and sections of the entries the answer names (see
+        // `entryMarks`), where the dates themselves are all in the document.
+        marks += entryMarks(in: answer, source: source, language: language, skipping: marks.map(\.range))
         guard !marks.isEmpty else { return answer }
         var result = answer
         // From the end, so earlier ranges stay valid.
@@ -62,7 +70,7 @@ nonisolated enum DocumentFacts {
     // MARK: - The birth date
 
     private static let birthWords =
-        #"geburt|geboren|\bborn\b|birth|naissance|\bné\b|\bnée\b|nacimiento|naci[óo]|nascita|\bnat[oa]\b|nascimento|nasceu|nascid|рожден|родил|народж|γέννησ|γεννήθ|生年月日|生まれ|誕生|출생|태어|생년월일|出生|生日"#
+        #"geburt|geboren|\bgeb\.|\bdob\b|d\.o\.b|\bborn\b|birth|naissance|\bné\b|\bnée\b|nacimiento|naci[óo]|nascita|\bnat[oa]\b|nascimento|nasceu|nascid|рожден|родил|народж|γέννησ|γεννήθ|生年月日|生まれ|誕生|출생|태어|생년월일|出生|生日"#
 
     /// The full dates the document gives as a birth date: on a line, or
     /// right after words, that say so.
@@ -167,6 +175,14 @@ nonisolated enum DocumentFacts {
         // February 1, 1998
         scan(#"\b("# + months + #")\.?\s+(\d{1,2}),?\s+(\d{4})(?![\d])"#) { g in
             DateKey(day: Int(g[1]), month: monthNumber(g[0]), year: Int(g[2]) ?? 0)
+        }
+        // 01/96 – 07/96: months with two-digit years, as CVs write a
+        // period. Only in a range, where "1/2" can't be a fraction.
+        scan(#"(?<![\d./])(\d{1,2})/(\d{2})(?=\s*[-–—]\s*\d{1,2}/\d{2}(?![\d/]))"#) { g in
+            DateKey(day: nil, month: Int(g[0]), year: fullYear(g[1]))
+        }
+        scan(#"(?<=[-–—]\s{0,3})(\d{1,2})/(\d{2})(?![\d/])"#) { g in
+            DateKey(day: nil, month: Int(g[0]), year: fullYear(g[1]))
         }
         // März 1981, 03/1981, 03.1981
         scan(#"\b("# + months + #")\.?\s+(?:de\s+)?(\d{4})(?![\d])"#) { g in

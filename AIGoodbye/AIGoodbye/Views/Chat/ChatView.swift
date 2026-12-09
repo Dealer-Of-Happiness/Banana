@@ -2473,7 +2473,15 @@ class ChatViewModel: ObservableObject {
                         for: request.prompt, documentIds: searchableIds,
                         libraryIds: Set(libraryIds), budget: budget
                     ) {
-                        generationPrompt = "\(retrieved)\n\nUsing the document text above when it is relevant, answer:\n\(request.prompt)"
+                        // A CV with a section of schooling: asked "War ich in
+                        // den U.S.A. und in Kanada?", the smallest model said
+                        // "Ja, du hast in den USA und Kanada gearbeitet" in 7
+                        // answers of 8 when the U.S.A. were schools; told to
+                        // keep each entry in its section, in none.
+                        let lead = DocumentFacts.listsSchooling(retrieved)
+                            ? "Using the document text above when it is relevant, answer. Keep every entry in the section it is listed under: schooling is not work."
+                            : "Using the document text above when it is relevant, answer:"
+                        generationPrompt = "\(retrieved)\n\n\(lead)\n\(request.prompt)"
                         // Documents attached to this chat, not the library
                         // in the background of every chat.
                         let attachedHere = searchableIds.filter { !libraryIds.contains($0) }
@@ -2554,6 +2562,19 @@ class ChatViewModel: ObservableObject {
                             ?? TurnContext.uiLanguage(spoken),
                         personaActive: !PersonaStore.shared.activeInstructions.isEmpty
                     )
+                }
+
+                // An age from a birth date in the chat's documents, and
+                // today's date: the app's arithmetic (see `DocumentAnswers`).
+                if documentTextAnswer == nil, request.image == nil {
+                    let spoken = request.spokenLanguage ?? appState.settings.appLanguage
+                    let language = TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
+                        ?? TurnContext.uiLanguage(spoken)
+                    if let documentSource, DocumentAnswers.asksAge(request.prompt) {
+                        documentTextAnswer = DocumentAnswers.ageAnswer(source: documentSource, language: language)
+                    } else if DocumentAnswers.asksForToday(request.prompt) {
+                        documentTextAnswer = DocumentAnswers.todayAnswer(language: language)
+                    }
                 }
                 try Task.checkCancellation()
 
@@ -2762,7 +2783,7 @@ class ChatViewModel: ObservableObject {
                         // An answer about a document: dates that are not in
                         // it are marked where they stand.
                         if let documentSource {
-                            finalText = DocumentFacts.marked(finalText, source: documentSource + "\n" + request.prompt,
+                            finalText = DocumentFacts.marked(finalText, source: documentSource, question: request.prompt,
                                                              language: replyLanguage)
                         }
                         // A longer program from one of the smallest models:

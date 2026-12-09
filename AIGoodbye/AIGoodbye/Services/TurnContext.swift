@@ -280,7 +280,16 @@ nonisolated enum TurnContext {
     /// wrote a "Python App Generator" that would "export itself as a PDF and
     /// an .app" and called it complete. The app says where the export is.
     static func asksToExportFile(_ text: String) -> Bool {
-        let lower = text.lowercased()
+        // "damit ich den Zeilenumbruch beim PDF-Export prüfen kann" names
+        // the export, it does not ask the model for one: told it can't make
+        // files, the smallest model wrote "Es ist so programmiert, dass es
+        // sich nicht als PDF exportiert" into the program's comments.
+        let lower = text.lowercased().replacingOccurrences(
+            of: #"\b(beim|bei|im|zum|vom|den|dem|des|der|the|for|of|my|your|mein\w*|dein\w*|ihr\w*)\s+pdf[- ]?(export\w*|ausgabe)"#,
+            with: " ", options: .regularExpression)
+        // A program that saves its data "in einer JSON-Datei" is not a file
+        // asked of the model; only a PDF of the answer is.
+        if asksForCode(text), !lower.contains("pdf") { return false }
         let asPDF = lower.range(of: #"\b(als|as|in|into|to|en|como|come|em|в|у|ως|σε)\s+(eine?\s+|an?\s+|un\s+|una\s+|um\s+)?(pdf|pdf-datei|datei|file|fichier|archivo|arquivo)\b"#,
                                 options: .regularExpression) != nil
         let verb = lower.range(of: #"export|speicher|sicher|save|download|herunterlad|ausgeb|umwandel|convert|enregistr|guard|salva|salv|сохран|экспорт|збереж|експорт|αποθήκευσ|εξαγ"#,
@@ -327,8 +336,20 @@ nonisolated enum TurnContext {
     static func asksForNewCode(_ question: String, earlierAnswers: [String]) -> Bool {
         guard asksForCode(question),
               earlierAnswers.suffix(3).contains(where: { !codeBlocks(in: $0).isEmpty }) else { return false }
-        return !matches(question, referBackPatterns)
+        // "Achte darauf, dass alle Funktionen zusammenpassen" and "damit ich
+        // den Zeilenumbruch prüfen kann" point at nothing earlier. Read as
+        // pointing back, they kept a long program in the chat, and the next
+        // "vollständiges Programm" came back as that program, cut where the
+        // chat history cut it, in the middle of a word.
+        let own = question.replacingOccurrences(of: notPointingBack, with: " ",
+                                                options: [.regularExpression, .caseInsensitive])
+        return !matches(own, referBackPatterns)
     }
+
+    /// Phrases with "darauf" or "damit" that ask for care or give a
+    /// purpose, and refer to nothing earlier.
+    private static let notPointingBack =
+        #"\b(achte|achtet|achten|achten sie|acht|pass|passt|passen sie)\s+(bitte\s+)?darauf\b|\bdarauf\s+(achten|aufpassen)\b|\bdamit\s+(ich|du|er|sie|es|wir|ihr|man|der|die|das|alle|jede[rs]?|keine?|nichts)\b|\bsodass\b|\bso dass\b"#
 
     private static let referBackPatterns: [String] = [
         // German: pointing back, and edits named first.
@@ -1261,13 +1282,23 @@ nonisolated enum TurnContext {
             .cantonese: "你自己冇辦法建立或者匯出檔案，PDF 都唔得；呢樣由 App 做。",
         ]
 
+        // "... and don't mention PDF or exporting in it": told only that it
+        // can't export, the smallest model put "Es ist so programmiert,
+        // dass es sich nicht als PDF exportiert" into the program.
         static let exportCodeEnds: [AppLanguage: String] = [
-            .english: "Write only the code that was asked for.", .german: "Schreib nur den verlangten Code.",
-            .french: "Écris seulement le code demandé.", .spanish: "Escribe solo el código que se pidió.",
-            .italian: "Scrivi solo il codice richiesto.", .portuguese: "Escreva apenas o código pedido.",
-            .russian: "Напиши только запрошенный код.", .ukrainian: "Напиши лише потрібний код.",
-            .greek: "Γράψε μόνο τον κώδικα που ζητήθηκε.", .japanese: "求められたコードだけを書いてください。",
-            .korean: "요청된 코드만 작성하세요.", .mandarin: "只写所要求的代码。", .cantonese: "淨係寫要求嘅代碼。",
+            .english: "Write only the code that was asked for, and don't mention PDF or exporting in it.",
+            .german: "Schreib nur den verlangten Code und erwähne darin weder PDF noch Export.",
+            .french: "Écris seulement le code demandé, sans y parler de PDF ni d'export.",
+            .spanish: "Escribe solo el código que se pidió, sin mencionar en él PDF ni exportar.",
+            .italian: "Scrivi solo il codice richiesto, senza parlare di PDF o di esportazione.",
+            .portuguese: "Escreva apenas o código pedido, sem mencionar PDF nem exportação nele.",
+            .russian: "Напиши только запрошенный код и не упоминай в нём PDF или экспорт.",
+            .ukrainian: "Напиши лише потрібний код і не згадуй у ньому PDF чи експорт.",
+            .greek: "Γράψε μόνο τον κώδικα που ζητήθηκε, χωρίς να αναφέρεις μέσα του PDF ή εξαγωγή.",
+            .japanese: "求められたコードだけを書き、その中で PDF や書き出しには触れないでください。",
+            .korean: "요청된 코드만 작성하고, 코드 안에서 PDF나 내보내기는 언급하지 마세요.",
+            .mandarin: "只写所要求的代码，代码里不要提 PDF 或导出。",
+            .cantonese: "淨係寫要求嘅代碼，代碼入面唔好提 PDF 或者匯出。",
         ]
 
         static let exportTextEnds: [AppLanguage: String] = [

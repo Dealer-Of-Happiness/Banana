@@ -2716,6 +2716,9 @@ struct SafetyThanksAndCodeTests {
             ("Was passiert, wenn eine Datei einen falschen SHA-256-Hash hat?", .mismatch),
             ("Werden bereits installierte Modelldateien nach einem App-Update erneut überprüft?", .installed),
             ("Auf welche persönlichen Daten und Funktionen meines iPhones kann das KI-Modell zugreifen?", .access),
+            // 3.6.10: three questions in one message, 285 characters.
+            ("Wenn bei einer heruntergeladenen Modelldatei der berechnete SHA-256-Fingerabdruck nicht mit dem erwarteten Fingerabdruck übereinstimmt, was passiert dann genau? Wird die Datei gelöscht und eine andere Quelle versucht? Was passiert, wenn auch dort der Fingerabdruck nicht übereinstimmt?", .mismatch),
+            ("If the SHA-256 hash of a downloaded model file does not match the expected one, what exactly happens? Is the file deleted and another source tried? And what happens if the hash does not match there either?", .mismatch),
             ("Kann das KI-Modell selbstständig Internetverbindungen herstellen, Dateien öffnen oder Daten übertragen?", .access),
         ]
         for (question, topic) in expected {
@@ -2919,7 +2922,124 @@ struct UserCodeDatesAndExportTests {
         #expect(TurnContext.exportNotes[.german]?.contains("„Als PDF exportieren“") == true)
         let question = "Erstelle mir einen Python-Code mit mehreren besonders langen Codezeilen und exportiere ihn als PDF."
         let sent = TurnContext.wrap(question, question: question, appLanguage: .automatic)
-        #expect(sent.contains("Du kannst selbst keine Dateien erstellen oder exportieren, auch kein PDF; das macht die App. Schreib nur den verlangten Code."))
+        #expect(sent.contains("Du kannst selbst keine Dateien erstellen oder exportieren, auch kein PDF; das macht die App. Schreib nur den verlangten Code und erwähne darin weder PDF noch Export."))
         #expect(!TurnContext.wrap("Schreib ein Gedicht.", question: "Schreib ein Gedicht.", appLanguage: .automatic).contains("PDF"))
+    }
+}
+
+/// 3.6.10's report: a long safety question, a PDF export that was only
+/// named, "Achte darauf" read as pointing back, and a CV whose schools
+/// came back as work. Names and places are made up.
+struct EntriesAgesAndCodeRequestsTests {
+
+    let cv = """
+    Lebenslauf
+    Persönliche Daten
+    Jonas von Halden, geb. am 14.03.1981 in Lindau
+    Schul- / Hochschulbildung
+    Realschule am See, Lindau\t1994 - 1998
+    Harbor Point Middle School, Portland, U.S.A.\t1993 - 1994
+    Paralleler Besuch der German Saturday School of Oregon, Beaverton. U.S.A
+
+    Pine Ridge Middle School, Eugene, U.S.A\t1992 - 1993
+    Berufserfahrung
+    Bäckerei Sonnenhof GmbH, Weil am Rhein (Verkauf und Lieferung)\t02/01 – 05/04
+    Praktika
+    Praktikum als Röstmeister – Harbour Beans, Halifax, Kanada\t01/99 – 07/99
+    """
+
+    let today: Date = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 11, minute: 18))!
+    }()
+
+    @Test func schoolsGivenAsWorkAndWrongYearsAreMarked() {
+        let answer = "Sie haben in den USA 1998 bis 2001 gearbeitet.\n• 1998 – 2001: Besuch der German Saturday School of Oregon in Beaverton, USA."
+        let marked = DocumentFacts.marked(answer, source: cv, language: .german, today: today)
+        #expect(marked == "Sie haben in den USA *(steht im Dokument unter „Schul- / Hochschulbildung“)* 1998 bis 2001 *(laut Dokument 1992 - 1994)* gearbeitet.\n• 1998 – 2001 *(laut Dokument 1993 - 1994)*: Besuch der German Saturday School of Oregon in Beaverton, USA.")
+        // The question's words are not the document's; a birth date is not a period.
+        #expect(DocumentFacts.marked("Ja, du hast in den USA und Kanada gearbeitet.", source: cv,
+                                     question: "War ich in den U.S.A. und in Kanada?", language: .german, today: today)
+                == "Ja, du hast in den USA *(steht im Dokument unter „Schul- / Hochschulbildung“)* und Kanada gearbeitet.")
+        let year = "Das Jahr, in dem Jonas von Halden in den USA war, ist 1993."
+        #expect(DocumentFacts.marked(year, source: cv, question: "Sag mir das Jahr, als ich in den U.S.A. war.",
+                                     language: .german, today: today) == year)
+        // Right years, and work where the CV has work: unchanged.
+        for fine in ["• 1993 – 1994: Harbor Point Middle School in Portland, USA.",
+                     "Von 2001 bis 2004 arbeiteten Sie bei der Bäckerei Sonnenhof GmbH in Weil am Rhein.",
+                     "Sie haben die Realschule am See in Lindau von 1994 bis 1998 besucht.",
+                     "Praktikum als Röstmeister bei Harbour Beans in Halifax, Kanada (01/99 – 07/99)."] {
+            #expect(DocumentFacts.marked(fine, source: cv, language: .german, today: today) == fine, "\(fine)")
+        }
+        #expect(DocumentFacts.headings(in: cv).map(\.title)
+                == ["Lebenslauf", "Persönliche Daten", "Schul- / Hochschulbildung", "Berufserfahrung", "Praktika"])
+        #expect(DocumentFacts.headings(in: cv).filter(\.education).map(\.title) == ["Schul- / Hochschulbildung"])
+        for language in AppLanguage.allCases where language != .automatic {
+            #expect(DocumentFacts.periodMarkers[language]?.contains("{period}") == true, "\(language)")
+            #expect(DocumentFacts.sectionMarkers[language]?.contains("{heading}") == true, "\(language)")
+            #expect(DocumentAnswers.ageTemplates[language]?.contains("{age}") == true, "\(language)")
+        }
+    }
+
+    @Test func passagesNameTheirSection() {
+        let long = cv + "\n" + String(repeating: "Weitere Angaben zum Werdegang und zu Kenntnissen. ", count: 30)
+        let chunks = DocumentIndex.chunk(long, documentName: "cv.pdf", size: 220, overlap: 30)
+        let schools = chunks.filter { $0.text.contains("Pine Ridge Middle School") }
+        #expect(!schools.isEmpty)
+        #expect(schools.allSatisfy { $0.text.hasPrefix("[Section: Schul- / Hochschulbildung]") || $0.text.contains("Schul- / Hochschulbildung\n") })
+    }
+
+    @Test func theAppWorksOutAgesAndTheDate() {
+        let berlin = TimeZone(identifier: "Europe/Berlin")!
+        #expect(DocumentAnswers.asksAge("Wie alt bin ich?") && DocumentAnswers.asksAge("How old am I?"))
+        #expect(!DocumentAnswers.asksAge("Wie alt ist das Haus in Lindau?"))
+        #expect(DocumentAnswers.ageAnswer(source: cv, language: .german, today: today, timeZone: berlin)
+                == "Im Dokument steht als Geburtsdatum der 14. März 1981. Heute ist der 9. Dezember 2026, das sind 45 Jahre.")
+        #expect(DocumentAnswers.ageAnswer(source: "Lebenslauf ohne Geburtsdatum", language: .german, today: today) == nil)
+        for question in ["Welches Jahr haben wir", "Welches Jahr haben wir?", "Wie spät ist es eigentlich?", "What time is it?",
+                         "What's the date today?", "Quelle heure est-il ?", "今日は何日ですか"] {
+            #expect(DocumentAnswers.asksForToday(question), "\(question)")
+        }
+        for question in ["In welchem Jahr hat er die Schule beendet?", "Welches Jahr steht im Dokument?",
+                         "Was ist heute in Lindau los?", "What year did the war end?"] {
+            #expect(!DocumentAnswers.asksForToday(question), "\(question)")
+        }
+        #expect(DocumentAnswers.todayAnswer(language: .german, now: today, timeZone: berlin).hasPrefix("Es ist jetzt Mittwoch, 9. Dezember 2026"))
+    }
+
+    @Test func aNamedPDFExportIsNotARequest() {
+        let first = "Schreibe ein vollständiges Python-Programm zur Verwaltung einer kleinen Aufgabenliste. Baue mehrere längere Codezeilen ein, damit ich den Zeilenumbruch beim PDF-Export prüfen kann. Gib den vollständigen Code in einem einzigen Codeblock aus."
+        let second = """
+        Erstelle ein vollständiges, lauffähiges Python-Programm für eine To-do-Liste.
+
+        Anforderungen:
+        1. Neue Aufgaben mit Titel und Beschreibung hinzufügen.
+        2. Alle Aufgaben mit Nummer anzeigen.
+        3. Aufgaben bearbeiten.
+        4. Aufgaben löschen.
+        5. Aufgaben als erledigt markieren.
+        6. Aufgaben in einer JSON-Datei speichern.
+        7. Gespeicherte Aufgaben beim Programmstart automatisch laden.
+
+        Achte darauf, dass alle Funktionen zusammenpassen. Verwende dieselbe Datenstruktur beim Speichern, Laden, Anzeigen, Bearbeiten und Löschen. Gib den vollständigen Code aus und füge eine kurze Anleitung zur Bedienung hinzu.
+        """
+        #expect(!TurnContext.asksToExportFile(first))
+        #expect(!TurnContext.asksToExportFile(second))
+        #expect(!TurnContext.asksToExportFile("Schreib ein Programm, das die Aufgaben in eine Datei speichert."))
+        #expect(TurnContext.asksToExportFile("Schreib den Code und exportiere ihn als PDF."))
+        // Neither points back at the program already in the chat.
+        let earlier = ["```python\ndef hallo():\n    print(\"Test\")\n```"]
+        #expect(TurnContext.asksForNewCode(first, earlierAnswers: earlier))
+        #expect(TurnContext.asksForNewCode(second, earlierAnswers: earlier))
+        #expect(!TurnContext.asksForNewCode("Ändere den Code oben, damit er auch löscht.", earlierAnswers: earlier))
+        #expect(!TurnContext.asksForNewCode("Füge dazu eine Löschfunktion hinzu.", earlierAnswers: earlier))
+    }
+
+    @Test func aLongAnswerInTheHistoryEndsAtALine() {
+        let program = "```python\n" + (1...400).map { "    print(\"Zeile \($0) mit etwas Text\")" }.joined(separator: "\n") + "\n```\nSo benutzt du es."
+        let short = MLXService.shortened(program, to: 4000)
+        #expect(short.hasSuffix("\")\n```\n[Truncated]"))
+        #expect(short.count < 4100)
     }
 }

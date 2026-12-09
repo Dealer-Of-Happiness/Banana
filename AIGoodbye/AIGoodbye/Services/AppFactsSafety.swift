@@ -46,7 +46,15 @@ nonisolated extension AppFacts {
         let text = question.lowercased()
             .replacingOccurrences(of: "’", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.count <= 220, isQuestion(text), !has(text, safetyTaskWords) else { return nil }
+        // Several questions in one message count: "Wenn ... nicht mit dem
+        // erwarteten Fingerabdruck übereinstimmt, was passiert dann genau?
+        // Wird die Datei gelöscht ...? Was passiert, wenn auch dort ...?"
+        // is 285 characters, and under the old limit of 220 it went to the
+        // model, which said the file is not deleted. A pasted text or code
+        // is still not a question about the app.
+        guard text.count <= 600, !text.contains("```"),
+              text.components(separatedBy: "\n").count <= 8,
+              isQuestion(text), !has(text, safetyTaskWords) else { return nil }
         let model = has(text, safetyModelWords)
         let hash = has(text, hashWords)
         let integrity = hash || has(text, integrityWords)

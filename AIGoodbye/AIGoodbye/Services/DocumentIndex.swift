@@ -313,7 +313,26 @@ actor DocumentIndex {
 
         var chunks: [DocumentChunk] = []
         var start = cleaned.startIndex
+        var startOffset = 0
         var position = 0
+
+        // The section each passage is in, named before it: picked for "Wann
+        // war ich in den USA?", the passage with the American schools came
+        // without its heading "Schul- / Hochschulbildung", and the smallest
+        // model said the user had worked there.
+        let headings = DocumentFacts.headings(in: cleaned)
+        var headingOffsets: [(offset: Int, title: String)] = []
+        if headings.count >= 2 {
+            var offset = 0
+            var next = 0
+            for (index, line) in cleaned.components(separatedBy: "\n").enumerated() {
+                if next < headings.count, headings[next].line == index {
+                    headingOffsets.append((offset, headings[next].title))
+                    next += 1
+                }
+                offset += line.count + 1
+            }
+        }
 
         while start < cleaned.endIndex {
             let hardEnd = cleaned.index(start, offsetBy: size, limitedBy: cleaned.endIndex) ?? cleaned.endIndex
@@ -326,7 +345,12 @@ actor DocumentIndex {
                 }
             }
 
-            let piece = cleaned[start..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+            var piece = cleaned[start..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+            let pieceOffset = startOffset + cleaned[start..<end].prefix(while: { $0.isWhitespace || $0.isNewline }).count
+            if !piece.isEmpty, let heading = headingOffsets.last(where: { $0.offset <= pieceOffset }),
+               !piece.hasPrefix(heading.title) {
+                piece = "[Section: \(heading.title)]\n" + piece
+            }
             if !piece.isEmpty {
                 chunks.append(DocumentChunk(documentName: documentName, text: piece,
                                             position: position, tokens: tokens(of: piece)))
@@ -337,11 +361,9 @@ actor DocumentIndex {
             // Step back by `overlap` for context continuity, but always make
             // forward progress relative to the previous chunk start.
             let stepped = cleaned.index(end, offsetBy: -overlap, limitedBy: start)
-            if let stepped, stepped > start {
-                start = stepped
-            } else {
-                start = end
-            }
+            let newStart = (stepped.map { $0 > start } ?? false) ? stepped! : end
+            startOffset += cleaned.distance(from: start, to: newStart)
+            start = newStart
         }
         return chunks
     }

@@ -89,6 +89,24 @@ nonisolated enum BuiltInModelManifests {
                 PinnedModelFile(path: "tokenizer_config.json", size: 2740, sha256: "080d9e1aff284e2f6043889cd05367966f7c7b80e025fbc0b06745e218158656", etag: "cf6235aee46a24bf71f251c0a4e7a0379948f7d2"),
             ]
         ),
+        "mlx-community/Qwen3.8-27B-4bit": PinnedModelManifest(
+            commit: "b935172e4bb5dcd0543774a34748fb92422e3027",
+            files: [
+                PinnedModelFile(path: "chat_template.jinja", size: 8952, sha256: "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041", etag: "c0c686f9c38d70d179fb7b5f5aa7530bc913dda3"),
+                PinnedModelFile(path: "config.json", size: 4932, sha256: "14b65a0ee06517060a6bbd979bb1a8ff54e7b304b1a1f01d54344b88b8285e85", etag: "3fb03e916f494e6745aa23df751da26f79e06470"),
+                PinnedModelFile(path: "generation_config.json", size: 202, sha256: "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e", etag: "023756cfadf88e5bf69eefeee3e172f38c448d64"),
+                PinnedModelFile(path: "model-00001-of-00003.safetensors", size: 5343268662, sha256: "6cc1508e96fb5d0865dfd5753a79f4ec60651bf3e2a82844a7e8ae9c60528c0d", etag: "6cc1508e96fb5d0865dfd5753a79f4ec60651bf3e2a82844a7e8ae9c60528c0d"),
+                PinnedModelFile(path: "model-00002-of-00003.safetensors", size: 5354185130, sha256: "83f2a20ca8058f486a3634a27faf99587f4cd3c156a83dee34fb99e6ac178670", etag: "83f2a20ca8058f486a3634a27faf99587f4cd3c156a83dee34fb99e6ac178670"),
+                PinnedModelFile(path: "model-00003-of-00003.safetensors", size: 5357087557, sha256: "31b8c91ef899f79efaaa69e3d2c096f6e2ebeb2ff20e29222abbd9ebc79e560a", etag: "31b8c91ef899f79efaaa69e3d2c096f6e2ebeb2ff20e29222abbd9ebc79e560a"),
+                PinnedModelFile(path: "model.safetensors.index.json", size: 218281, sha256: "13b840162b4cb35c66fef7df072f7dbb4717908204364f5e5d9f9655a2758fa8", etag: "05a3a3a17368d54d2887783e96b3a8191e9655f0"),
+                PinnedModelFile(path: "preprocessor_config.json", size: 390, sha256: "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516", etag: "2ea84a437d448ff71b08df68fdd949d5cc4ebb64"),
+                PinnedModelFile(path: "processor_config.json", size: 991, sha256: "222e060084f093738ca7af4c89ef09d844e415876021325fdf7d5c6821b119d4", etag: "4bbac788e2cf449e619d7fee64f206c793a4695e"),
+                PinnedModelFile(path: "tokenizer.json", size: 12809320, sha256: "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3", etag: "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"),
+                PinnedModelFile(path: "tokenizer_config.json", size: 1165, sha256: "792fa3f0cb88b111e54ef3134c873531008c4df471d108da17903426e308aa7b", etag: "1d134cd298be1e3be25db393d93a1cefe80e3214"),
+                PinnedModelFile(path: "video_preprocessor_config.json", size: 385, sha256: "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13", etag: "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe"),
+                PinnedModelFile(path: "vocab.json", size: 6722759, sha256: "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003", etag: "0aa0ce0658d60ac4a5d609f4eadb0e8e43514176"),
+            ]
+        ),
         "mlx-community/Qwen3.6-27B-4bit": PinnedModelManifest(
             commit: "c000ac2c2057d94be3fa931000c31723aac53282",
             files: [

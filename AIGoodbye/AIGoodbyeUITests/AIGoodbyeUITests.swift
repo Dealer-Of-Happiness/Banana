@@ -270,6 +270,48 @@ final class AIGoodbyeUITests: XCTestCase {
         XCTAssertTrue(voiceButton.waitForExistence(timeout: 10))
     }
 
+    /// A CV laid out as a table, attached as a PDF: the app answers when and
+    /// where, ages and the birthday from the document itself, with no model
+    /// downloaded. The person, places and dates are made up.
+    @MainActor
+    func testDocumentQuestionsAreAnsweredFromTheDocument() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["AIG_FORCE_NO_AI"] = "1"
+        app.launchEnvironment["AIG_SIM_TEST_DOWNLOAD"] = "1"
+        app.launchEnvironment["AIG_TEST_TABLE_CV"] = "1"
+        app.launchArguments += [
+            "-hasAcceptedTerms", "YES",
+            "-hasSeenSetup", "YES",
+            "-selectedModelId", "qwen3.5-0.8b-8bit",
+            "-AppleLanguages", "(de)",
+            "-AppleLocale", "de_DE",
+        ]
+        app.launch()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        func ask(_ question: String, expect fragment: String, _ message: String) {
+            field.tap()
+            field.typeText(question)
+            app.buttons["Nachricht senden"].tap()
+            // With no model on the phone yet, the first question asks to
+            // download one; the app's own answers need none of it.
+            let download = app.buttons.matching(NSPredicate(format: "label IN {'Herunterladen', 'Laden'}")).firstMatch
+            if download.waitForExistence(timeout: 3) { download.tap() }
+            let answer = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", fragment)).firstMatch
+            XCTAssertTrue(answer.waitForExistence(timeout: 10), message)
+        }
+        ask("In welchem Jahr war ich in den U.S.A.?", expect: "1993 - 1994: Harbor Point Middle School",
+            "the U.S.A. entries with their own years")
+        ask("Wie alt war ich da?", expect: "Von 1992 bis 1994: 10 bis 13 Jahre", "the age for those years")
+        ask("In welchem Monat habe ich Geburtstag?", expect: "14. März 1981", "the birth date from the document")
+        ask("Was habe ich 2027 gemacht?", expect: "2027 liegt in der Zukunft", "no entry for a future year")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "document-answers"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     // MARK: - Helpers
 
     /// System permission alerts (microphone, speech) belong to SpringBoard,

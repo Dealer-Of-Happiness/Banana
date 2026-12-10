@@ -416,6 +416,30 @@ extension AIModel {
         )
     }
 
+    /// Qwen3.8 27B: the newest dense Qwen of this size, the same design and
+    /// memory as Qwen3.6 27B. On a 32 GB M5 it answered the Mac test set
+    /// right (an unknown name left unknown, the apple sum, a logo's text
+    /// read exactly), with an 18.33 GB peak.
+    static var qwen38_27B: AIModel {
+        let bytes: Int64 = 16_074_308_726
+        return AIModel(
+            id: "qwen3.8-27b",
+            name: "Qwen3.8 Vision 27B",
+            shortDescription: L10n.text("Newest Qwen, top quality - for Macs with 32 GB or more"),
+            fullDescription: L10n.text("Qwen3.8 27B (4-bit), the newest model of this size from the Qwen team. Excellent reasoning, writing and image understanding in many languages. All of its parameters work on each word, so it takes its time, most of all on Macs without a Pro, Max or Ultra chip. It needs about 19 GB while answering: for Macs with 32 GB of memory or more."),
+            size: AIModel.formattedCatalogSize(bytes),
+            sizeBytes: bytes,
+            capabilities: [.chat, .vision, .multilingual, .documentAnalysis],
+            memoryRequired: L10n.text("About 19 GB RAM while active"),
+            backend: .mlx,
+            supportsVision: true,
+            huggingFaceId: "mlx-community/Qwen3.8-27B-4bit",
+            minRecommendedRAMGB: 32,
+            imageProcessingEdge: 768,
+            isLegacy: false
+        )
+    }
+
     /// Qwen3.6 27B: dense, the most careful of the 32 GB models.
     static var qwen36_27B: AIModel {
         let bytes: Int64 = 16_081_487_798
@@ -502,7 +526,7 @@ extension AIModel {
 
     /// The Mac models, largest first.
     static var macModels: [AIModel] {
-        [qwen35_397BA17B, qwen35_122BA10B, qwen36_35BA3B, qwen36_27B, gemma4_31B, gemma4_26BA4B, gemma4_12B]
+        [qwen35_397BA17B, qwen35_122BA10B, qwen36_35BA3B, qwen38_27B, qwen36_27B, gemma4_31B, gemma4_26BA4B, gemma4_12B]
     }
 
     /// Made for a Mac's memory: listed on iPhones and iPads only when one
@@ -576,7 +600,7 @@ extension AIModel {
 
     /// The ids of `macModels`, for checks that run on every redraw.
     nonisolated static let macModelIds: Set<String> = [
-        "gemma4-12b", "gemma4-26b-a4b", "gemma4-31b", "qwen3.6-27b", "qwen3.6-35b-a3b",
+        "gemma4-12b", "gemma4-26b-a4b", "gemma4-31b", "qwen3.8-27b", "qwen3.6-27b", "qwen3.6-35b-a3b",
         "qwen3.5-122b-a10b", "qwen3.5-397b-a17b",
     ]
 
@@ -613,6 +637,8 @@ extension AIModel {
         // file plus what the 26B, the same family, needed on top.
         "gemma4-31b": 22.6,
         "qwen3.6-27b": 19.4,
+        // 18.33 GB peak with a photo, as the 3.6.
+        "qwen3.8-27b": 19.4,
         "qwen3.6-35b-a3b": 22.6,
         // Not measurable on a 32 GB Mac: the file plus 5% plus what the
         // measured Qwen3.6 35B A3B, the same design, needed on top.
@@ -689,7 +715,7 @@ extension AIModel {
         case "qwen3.5-4b", "qwen3.5-9b": return 32
         case "qwen3.5-122b-a10b": return 24
         case "qwen3.5-397b-a17b": return 30
-        case "qwen3.6-27b": return 64
+        case "qwen3.6-27b", "qwen3.8-27b": return 64
         case "qwen3.6-35b-a3b": return 20
         case "gemma4-e2b": return 14
         case "gemma4-e4b": return 28

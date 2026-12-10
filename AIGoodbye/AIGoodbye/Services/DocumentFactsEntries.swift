@@ -94,38 +94,63 @@ nonisolated extension DocumentFacts {
                 return lower..<upper
             }
 
-            // Years next to the entries.
-            let found = dates(in: line)
-            if let first = found.first,
-               !found.contains(where: { f in alreadyMarked.contains { $0.overlaps(absolute(f.range)) } }) {
-                let years = Set(found.map(\.key.year))
-                var allowed = Set<Int>()
-                var period: String?
-                var periodLength = 0
-                // Not the person the document is about: "Jonas von Halden"
-                // stands under the personal data and again under the
-                // signature, next to "Lindau, im Oktober 2026".
-                for entity in entities where document.isEntry(entity.lines) {
-                    let near = document.periods(near: entity.lines)
-                    allowed.formUnion(near.years)
-                    // The most specific entry named says the period: as the
-                    // document writes it, or from its first year to its last.
-                    let length = line.distance(from: entity.range.lowerBound, to: entity.range.upperBound)
-                    guard length > periodLength, let low = near.years.min(), let high = near.years.max() else { continue }
-                    period = near.texts.count == 1 ? near.texts.first : (low == high ? "\(low)" : "\(low) - \(high)")
-                    periodLength = length
+            // Years next to the entries, sentence by sentence: in "Er ist
+            // seit 2020 Koch am Bodensee. Er war 1999 in Kanada.", 2020 is
+            // not Canada's year.
+            let lineDates = dates(in: line)
+            // And each year against the name nearest to it: in "Er war als
+            // selbständiger Koch seit 2020 tätig und hatte auch Praktika als
+            // Röstmeister bei Harbour Beans in Kanada", 2020 is the cook's,
+            // not the internship's.
+            func gap(_ a: Range<String.Index>, _ b: Range<String.Index>) -> Int {
+                if a.overlaps(b) { return 0 }
+                return a.upperBound <= b.lowerBound
+                    ? line.distance(from: a.upperBound, to: b.lowerBound)
+                    : line.distance(from: b.upperBound, to: a.lowerBound)
+            }
+            for sentence in sentences(in: line) {
+                let inSentence = entities.filter { $0.range.overlaps(sentence) }
+                var datesOf: [Int: [(range: Range<String.Index>, key: DateKey)]] = [:]
+                for date in lineDates where sentence.contains(date.range.lowerBound) {
+                    guard let nearest = inSentence.indices.min(by: {
+                        gap(inSentence[$0].range, date.range) < gap(inSentence[$1].range, date.range)
+                    }), gap(inSentence[nearest].range, date.range) <= 40 else { continue }
+                    datesOf[nearest, default: []].append(date)
                 }
-                if let period, !allowed.isEmpty, years.isDisjoint(with: allowed) {
-                    // After the first date, or the range it starts.
-                    var end = first.range.upperBound
-                    for next in found.dropFirst() {
-                        let gap = line[end..<next.range.lowerBound].lowercased()
-                        guard gap.count <= 6, gap.allSatisfy({ " -–—bistoau".contains($0) }) else { break }
-                        end = next.range.upperBound
+                for (index, found) in datesOf.sorted(by: { $0.key < $1.key }) {
+                    let named = [inSentence[index]]
+                    if let first = found.first, !named.isEmpty,
+                       !found.contains(where: { f in alreadyMarked.contains { $0.overlaps(absolute(f.range)) } }) {
+                        let years = Set(found.map(\.key.year))
+                        var allowed = Set<Int>()
+                        var period: String?
+                        var periodLength = 0
+                        // Not the person the document is about: "Jonas von Halden"
+                        // stands under the personal data and again under the
+                        // signature, next to "Lindau, im Oktober 2026".
+                        for entity in named where document.isEntry(entity.lines) {
+                            let near = document.periods(near: entity.lines)
+                            allowed.formUnion(near.years)
+                            // The most specific entry named says the period: as the
+                            // document writes it, or from its first year to its last.
+                            let length = line.distance(from: entity.range.lowerBound, to: entity.range.upperBound)
+                            guard length > periodLength, let low = near.years.min(), let high = near.years.max() else { continue }
+                            period = near.texts.count == 1 ? near.texts.first : (low == high ? "\(low)" : "\(low) - \(high)")
+                            periodLength = length
+                        }
+                        if let period, !allowed.isEmpty, years.isDisjoint(with: allowed) {
+                            // After the first date, or the range it starts.
+                            var end = first.range.upperBound
+                            for next in found.dropFirst() {
+                                let gap = line[end..<next.range.lowerBound].lowercased()
+                                guard gap.count <= 6, gap.allSatisfy({ " -–—bistoau".contains($0) }) else { break }
+                                end = next.range.upperBound
+                            }
+                            let text = (periodMarkers[language] ?? periodMarkers[.english]!)
+                                .replacingOccurrences(of: "{period}", with: period)
+                            marks.append((absolute(first.range.lowerBound..<end), text))
+                        }
                     }
-                    let text = (periodMarkers[language] ?? periodMarkers[.english]!)
-                        .replacingOccurrences(of: "{period}", with: period)
-                    marks.append((absolute(first.range.lowerBound..<end), text))
                 }
             }
 
@@ -166,7 +191,13 @@ nonisolated extension DocumentFacts {
             if char == ".", next < line.endIndex, line[next] == " " {
                 let after = line.index(after: next)
                 let capitalNext = after < line.endIndex && line[after].isUppercase
-                let initial = index > line.startIndex && line[line.index(before: index)].isUppercase
+                // "U.S.A.", "A. Meier": one capital letter after a full stop
+                // or a space. "in den USA. Seine ..." ends there.
+                var initial = false
+                if index > line.startIndex, line[line.index(before: index)].isUppercase {
+                    let letter = line.index(before: index)
+                    initial = letter == line.startIndex || ". ".contains(line[line.index(before: letter)])
+                }
                 ends = capitalNext && !initial
             }
             if ends {
@@ -238,16 +269,25 @@ nonisolated extension DocumentFacts {
             var current: Heading?
             var index = 0
             var byLine: [Heading?] = []
+            let dates = lines.map { DocumentFacts.dates(in: $0) }
             for line in 0..<lines.count {
                 while index < heads.count, heads[index].line <= line {
                     current = heads[index]
                     index += 1
                 }
+                // "Lindau, im Oktober 2026" signs the letter off: it and
+                // what follows belong to no section above. ("Seit 2020
+                // arbeite ich als Koch" under it was marked as listed
+                // under schooling, the CV's last heading.)
+                if DocumentLookup.isPlaceAndDate(lines[line], dates[line]) { current = nil }
                 // A heading line belongs to no section of its own.
                 byLine.append(current?.line == line ? nil : current)
             }
             headingOfLine = byLine
-            datesOfLine = lines.map { DocumentFacts.dates(in: $0) }
+            datesOfLine = dates.enumerated().map { line, found in
+                // Nor is its date the period of any entry near it.
+                DocumentLookup.isPlaceAndDate(lines[line], found) ? [] : found
+            }
         }
 
         /// The entries of the document that `line` names, longest first,

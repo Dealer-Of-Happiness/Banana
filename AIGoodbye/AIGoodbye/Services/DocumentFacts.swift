@@ -76,17 +76,37 @@ nonisolated enum DocumentFacts {
     /// right after words, that say so.
     static func birthDates(in source: String) -> Set<DateKey> {
         var result = Set<DateKey>()
-        for line in source.components(separatedBy: "\n") {
+        let lines = source.components(separatedBy: "\n")
+        for (index, line) in lines.enumerated() {
             let lower = line.lowercased()
             guard let birth = lower.range(of: birthWords, options: .regularExpression) else { continue }
-            for found in dates(in: line) where found.key.day != nil {
+            let full = dates(in: line).filter { $0.key.day != nil }
+            for found in full {
                 // The date after the word, close to it.
                 let start = line.distance(from: line.startIndex, to: found.range.lowerBound)
                 let wordEnd = lower.distance(from: lower.startIndex, to: birth.upperBound)
                 if start >= wordEnd - 1, start - wordEnd <= 40 { result.insert(found.key) }
             }
+            // A label alone ("Geburtsdatum:"), its value on a line of its
+            // own just below, as a table's columns can come out of a PDF.
+            let label = line.trimmingCharacters(in: .whitespaces)
+            guard full.isEmpty, label.count <= 30, label.rangeOfCharacter(from: .decimalDigits) == nil else { continue }
+            for next in lines[(index + 1)..<min(lines.count, index + 4)] {
+                let value = next.trimmingCharacters(in: .whitespaces)
+                let found = dates(in: value)
+                if let date = found.first, found.count == 1, date.key.day != nil,
+                   value.distance(from: value.startIndex, to: date.range.lowerBound) <= 2 {
+                    result.insert(date.key)
+                    break
+                }
+            }
         }
         return result
+    }
+
+    /// Whether `line` speaks of a birth ("geb. am", "Geburtsdatum").
+    static func isAboutBirth(_ line: String) -> Bool {
+        line.lowercased().range(of: birthWords, options: .regularExpression) != nil
     }
 
     /// Whether the line (or list item) around `range` says it is a birth.

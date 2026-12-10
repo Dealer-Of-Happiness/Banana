@@ -56594,6 +56594,82 @@
         }
       }
     },
+    "Newest Qwen, top quality - for Macs with 32 GB or more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuestes Qwen, Spitzenqualität - für Macs ab 32 GB"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το νεότερο Qwen, κορυφαία ποιότητα - για Mac με 32 GB ή περισσότερα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Qwen más nuevo, máxima calidad - para Mac con 32 GB o más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Qwen le plus récent, qualité supérieure - pour Mac avec 32 Go ou plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il Qwen più recente, qualità al top - per Mac con 32 GB o più"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新のQwen、最高品質 - 32 GB以上のMac向け"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최신 Qwen, 최고 품질 - 32GB 이상 Mac용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Qwen mais recente, qualidade máxima - para Mac com 32 GB ou mais"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новейшая Qwen, высшее качество - для Mac с 32 ГБ и больше"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найновіша Qwen, найвища якість - для Mac із 32 ГБ і більше"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新 Qwen，頂級質素 - 適合 32 GB 或以上嘅 Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新 Qwen，顶级质量 - 适合 32 GB 及以上的 Mac"
+          }
+        }
+      }
+    },
     "Fast and very capable - for Macs with 32 GB or more": {
       "localizations": {
         "de": {
@@ -57502,6 +57578,82 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qwen 团队的 Qwen3.6 27B（4 位）。在多种语言中推理、写作和图像理解都很出色。所有参数都参与每个词，因此速度较慢，尤其是在没有 Pro、Max 或 Ultra 芯片的 Mac 上。回答时需要约 19 GB：适合 32 GB 及以上内存的 Mac。"
+          }
+        }
+      }
+    },
+    "Qwen3.8 27B (4-bit), the newest model of this size from the Qwen team. Excellent reasoning, writing and image understanding in many languages. All of its parameters work on each word, so it takes its time, most of all on Macs without a Pro, Max or Ultra chip. It needs about 19 GB while answering: for Macs with 32 GB of memory or more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4-Bit), das neueste Modell dieser Größe vom Qwen-Team. Hervorragendes Denken, Schreiben und Bildverständnis in vielen Sprachen. Alle Parameter arbeiten an jedem Wort, deshalb lässt es sich Zeit, vor allem auf Macs ohne Pro-, Max- oder Ultra-Chip. Beim Antworten braucht es etwa 19 GB: für Macs mit 32 GB Arbeitsspeicher oder mehr."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4-bit), το νεότερο μοντέλο αυτού του μεγέθους από την ομάδα Qwen. Εξαιρετική συλλογιστική, γραφή και κατανόηση εικόνων σε πολλές γλώσσες. Όλες οι παράμετροί του δουλεύουν σε κάθε λέξη, οπότε παίρνει τον χρόνο του, ειδικά σε Mac χωρίς τσιπ Pro, Max ή Ultra. Χρειάζεται περίπου 19 GB όταν απαντά: για Mac με 32 GB μνήμης ή περισσότερα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4 bits), el modelo más reciente de este tamaño del equipo Qwen. Excelente razonamiento, redacción y comprensión de imágenes en muchos idiomas. Todos sus parámetros trabajan en cada palabra, así que se toma su tiempo, sobre todo en Mac sin chip Pro, Max o Ultra. Necesita unos 19 GB mientras responde: para Mac con 32 GB de memoria o más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4 bits), le modèle le plus récent de cette taille de l'équipe Qwen. Excellents raisonnement, rédaction et compréhension des images dans de nombreuses langues. Tous ses paramètres travaillent sur chaque mot, il prend donc son temps, surtout sur les Mac sans puce Pro, Max ou Ultra. Il lui faut environ 19 Go pendant qu'il répond : pour les Mac avec 32 Go de mémoire ou plus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4 bit), il modello più recente di queste dimensioni del team Qwen. Ragionamento, scrittura e comprensione delle immagini eccellenti in molte lingue. Tutti i suoi parametri lavorano su ogni parola, quindi si prende il suo tempo, soprattutto sui Mac senza chip Pro, Max o Ultra. Mentre risponde richiede circa 19 GB: per Mac con 32 GB di memoria o più."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen チームによる、このサイズで最新のモデル Qwen3.8 27B（4ビット）。多くの言語で優れた推論、文章、画像理解を発揮します。すべてのパラメータが1語ごとに働くため、特に Pro、Max、Ultra チップを搭載していない Mac では時間がかかります。回答中は約19 GBを使用します。32 GB以上のメモリを搭載した Mac 向けです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen 팀의 이 크기 최신 모델 Qwen3.8 27B(4비트). 여러 언어에서 뛰어난 추론, 글쓰기, 이미지 이해를 보여 줍니다. 모든 매개변수가 단어마다 작동해 시간이 걸리며, 특히 Pro, Max, Ultra 칩이 없는 Mac에서 그렇습니다. 답변하는 동안 약 19GB가 필요합니다. 메모리 32GB 이상의 Mac용입니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4 bits), o modelo mais recente deste tamanho da equipe Qwen. Raciocínio, escrita e compreensão de imagens excelentes em muitos idiomas. Todos os seus parâmetros trabalham em cada palavra, então ele leva seu tempo, sobretudo em Macs sem chip Pro, Max ou Ultra. Precisa de cerca de 19 GB enquanto responde: para Macs com 32 GB de memória ou mais."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4 бита), новейшая модель такого размера от команды Qwen. Отличные рассуждения, тексты и понимание изображений на многих языках. Над каждым словом работают все её параметры, поэтому она не спешит, особенно на Mac без чипа Pro, Max или Ultra. Во время ответа ей нужно около 19 ГБ: для Mac с памятью от 32 ГБ."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3.8 27B (4 біти), найновіша модель такого розміру від команди Qwen. Чудові міркування, тексти й розуміння зображень багатьма мовами. Над кожним словом працюють усі її параметри, тож вона не поспішає, особливо на Mac без чипа Pro, Max або Ultra. Під час відповіді їй потрібно близько 19 ГБ: для Mac із пам'яттю від 32 ГБ."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen 團隊呢個大細最新嘅模型 Qwen3.8 27B（4 位元）。喺多種語言入面推理、寫作同睇圖都好出色。所有參數個個字都用晒，所以會慢慢嚟，特別係冇 Pro、Max 或 Ultra 晶片嘅 Mac。回答時需要約 19 GB：適合 32 GB 或以上記憶體嘅 Mac。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen 团队同等规模中最新的模型 Qwen3.8 27B（4 位）。在多种语言中推理、写作和图像理解都很出色。所有参数都参与每个词，因此速度较慢，尤其是在没有 Pro、Max 或 Ultra 芯片的 Mac 上。回答时需要约 19 GB：适合 32 GB 及以上内存的 Mac。"
           }
         }
       }

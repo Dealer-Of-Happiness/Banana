@@ -2095,7 +2095,9 @@ class ChatViewModel: ObservableObject {
             var fullText = ""
             let pageCount = min(document.pageCount, 300)
             for pageIndex in 0..<pageCount {
-                if let page = document.page(at: pageIndex), let pageText = page.string {
+                // Dates of a table back beside their entries (see `PDFText`).
+                if let page = document.page(at: pageIndex),
+                   let pageText = PDFText.text(of: page, layout: pageIndex < PDFText.maximumLaidOutPages) {
                     fullText += "[Page \(pageIndex + 1)]\n\(pageText)\n\n"
                 }
             }
@@ -2456,6 +2458,9 @@ class ChatViewModel: ObservableObject {
                 // The documents' text, when the answer is about them: its
                 // dates are checked against it afterwards (`DocumentFacts`).
                 var documentSource: String?
+                // The same documents whole, once each: what the app looks
+                // up itself (see `DocumentAnswers`).
+                var documentFullText: String?
                 let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
                 let searchableIds = Array(Set((conversation?.attachedDocumentIds ?? []) + libraryIds))
                 if request.image == nil, !searchableIds.isEmpty {
@@ -2469,6 +2474,18 @@ class ChatViewModel: ObservableObject {
                         : MLXService.effectiveContextWindow(for: routedModel, requested: appState.settings.contextWindow)
                     let budgetTokens = max(300, windowTokens / 4)
                     let budget = min(budgetTokens * 3, 12000)
+                    // Documents attached to this chat, not the library in
+                    // the background of every chat: whole, for what the app
+                    // looks up itself, even when a question has no words
+                    // to search for ("Von wann bis wann?").
+                    let attachedHere = searchableIds.filter { !libraryIds.contains($0) }
+                    var wholeTexts: [String] = []
+                    if !attachedHere.isEmpty {
+                        for id in searchableIds {
+                            if let full = await DocumentIndex.shared.fullText(for: id) { wholeTexts.append(full) }
+                        }
+                        documentFullText = wholeTexts.joined(separator: "\n\n")
+                    }
                     if let retrieved = await DocumentIndex.shared.context(
                         for: request.prompt, documentIds: searchableIds,
                         libraryIds: Set(libraryIds), budget: budget
@@ -2482,15 +2499,8 @@ class ChatViewModel: ObservableObject {
                             ? "Using the document text above when it is relevant, answer. Keep every entry in the section it is listed under: schooling is not work."
                             : "Using the document text above when it is relevant, answer:"
                         generationPrompt = "\(retrieved)\n\n\(lead)\n\(request.prompt)"
-                        // Documents attached to this chat, not the library
-                        // in the background of every chat.
-                        let attachedHere = searchableIds.filter { !libraryIds.contains($0) }
                         if !attachedHere.isEmpty {
-                            var texts: [String] = [retrieved]
-                            for id in searchableIds {
-                                if let full = await DocumentIndex.shared.fullText(for: id) { texts.append(full) }
-                            }
-                            documentSource = texts.joined(separator: "\n")
+                            documentSource = ([retrieved] + wholeTexts).joined(separator: "\n")
                         }
                     } else if let seed = request.transientContext {
                         generationPrompt = "\(seed)\n\n\(request.prompt)"
@@ -2564,15 +2574,28 @@ class ChatViewModel: ObservableObject {
                     )
                 }
 
-                // An age from a birth date in the chat's documents, and
-                // today's date: the app's arithmetic (see `DocumentAnswers`).
+                // Ages and the birthday from a birth date in the chat's
+                // documents, when and where from their entries, and
+                // today's date: worked out by the app (see
+                // `DocumentAnswers`, `DocumentLookup`).
                 if documentTextAnswer == nil, request.image == nil {
                     let spoken = request.spokenLanguage ?? appState.settings.appLanguage
                     let language = TurnContext.replyLanguage(for: request.prompt, appLanguage: spoken)
                         ?? TurnContext.uiLanguage(spoken)
-                    if let documentSource, DocumentAnswers.asksAge(request.prompt) {
-                        documentTextAnswer = DocumentAnswers.ageAnswer(source: documentSource, language: language)
-                    } else if DocumentAnswers.asksForToday(request.prompt) {
+                    if let documentFullText {
+                        // The turns before this question: "Wie alt war ich
+                        // da?", "Von wann bis wann?".
+                        var earlier = messages
+                        if earlier.last?.role == .user { earlier.removeLast() }
+                        let previousQuestions = earlier.filter { $0.role == .user }.suffix(3).reversed().map(\.content)
+                        let previousAnswer = earlier.last(where: { $0.role == .assistant })?.content
+                        documentTextAnswer = DocumentAnswers.answer(
+                            for: request.prompt, source: documentFullText,
+                            previousQuestions: Array(previousQuestions), previousAnswer: previousAnswer,
+                            language: language
+                        )
+                    }
+                    if documentTextAnswer == nil, DocumentAnswers.asksForToday(request.prompt) {
                         documentTextAnswer = DocumentAnswers.todayAnswer(language: language)
                     }
                 }

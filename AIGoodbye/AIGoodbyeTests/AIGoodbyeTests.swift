@@ -2070,12 +2070,17 @@ struct PagesSourcesAndFormsTests {
         #expect(AIModel.gemma4_12B.fitsThisDevice(budgetGB: 12, physicalGB: 17))
         #expect(!AIModel.gemma4_12B.isMacClass, "listed on 16 GB iPads that can run it")
         // 32 GB (34 decimal GB): everything up to 35B A3B.
-        for model in [AIModel.qwen36_35BA3B, .qwen36_27B, .gemma4_31B, .gemma4_26BA4B, .gemma4_12B] {
+        for model in [AIModel.qwen36_35BA3B, .qwen38_27B, .qwen36_27B, .gemma4_31B, .gemma4_26BA4B, .gemma4_12B] {
             #expect(model.fitsThisDevice(budgetGB: 26.5, physicalGB: 34), "\(model.name)")
         }
         // 24 GB: the dense 27B squeezes into the budget but not into the RAM it needs.
         #expect(AIModel.gemma4_26BA4B.fitsThisDevice(budgetGB: 20.1, physicalGB: 26))
         #expect(!AIModel.qwen36_27B.fitsThisDevice(budgetGB: 20.1, physicalGB: 26))
+        #expect(!AIModel.qwen38_27B.fitsThisDevice(budgetGB: 20.1, physicalGB: 26))
+        // Every built-in model downloads from a pinned, checked commit.
+        #expect(BuiltInModelManifests.manifest(for: "mlx-community/Qwen3.8-27B-4bit")?.commit
+                == "b935172e4bb5dcd0543774a34748fb92422e3027")
+        #expect(AIModel.qwen38_27B.kvKilobytesPerToken == 64)
         #expect(!AIModel.qwen35_122BA10B.fitsThisDevice(budgetGB: 26.5, physicalGB: 34))
         #expect(AIModel.qwen35_122BA10B.fitsThisDevice(budgetGB: 102, physicalGB: 137))
         #expect(!AIModel.qwen35_397BA17B.fitsThisDevice(budgetGB: 102, physicalGB: 137))
@@ -2978,7 +2983,7 @@ struct EntriesAgesAndCodeRequestsTests {
         for language in AppLanguage.allCases where language != .automatic {
             #expect(DocumentFacts.periodMarkers[language]?.contains("{period}") == true, "\(language)")
             #expect(DocumentFacts.sectionMarkers[language]?.contains("{heading}") == true, "\(language)")
-            #expect(DocumentAnswers.ageTemplates[language]?.contains("{age}") == true, "\(language)")
+            #expect(DocumentAnswers.phrases[language]?.today.contains("{age}") == true, "\(language)")
         }
     }
 
@@ -2995,7 +3000,7 @@ struct EntriesAgesAndCodeRequestsTests {
         #expect(DocumentAnswers.asksAge("Wie alt bin ich?") && DocumentAnswers.asksAge("How old am I?"))
         #expect(!DocumentAnswers.asksAge("Wie alt ist das Haus in Lindau?"))
         #expect(DocumentAnswers.ageAnswer(source: cv, language: .german, today: today, timeZone: berlin)
-                == "Im Dokument steht als Geburtsdatum der 14. März 1981. Heute ist der 9. Dezember 2026, das sind 45 Jahre.")
+                == "Im Dokument steht als Geburtsdatum der 14. März 1981. Heute ist der 9. Dezember 2026, das sind 45 Jahre.\n\nDas hat die App selbst aus dem Dokument berechnet, nicht das Sprachmodell.")
         #expect(DocumentAnswers.ageAnswer(source: "Lebenslauf ohne Geburtsdatum", language: .german, today: today) == nil)
         for question in ["Welches Jahr haben wir", "Welches Jahr haben wir?", "Wie spät ist es eigentlich?", "What time is it?",
                          "What's the date today?", "Quelle heure est-il ?", "今日は何日ですか"] {
@@ -3041,5 +3046,190 @@ struct EntriesAgesAndCodeRequestsTests {
         let short = MLXService.shortened(program, to: 4000)
         #expect(short.hasSuffix("\")\n```\n[Truncated]"))
         #expect(short.count < 4100)
+    }
+}
+
+/// 3.6.11's report: a CV laid out as a table, ages for other dates, the
+/// birthday, and when and where questions with follow-ups. Names, places
+/// and dates are made up.
+struct DocumentLookupsAndAgesTests {
+
+    /// As `PDFText` gives a table CV: each period beside its entry.
+    let cv = """
+    [Page 1]
+    Lebenslauf
+    Persönliche Daten
+    Name: Jonas von Halden
+    Geburtsdatum: 14.03.1981
+    Geburtsort: Lindau
+    Berufserfahrung
+    Bäckerei Sonnenhof GmbH, Weil am Rhein\t02/01 - 05/04
+    Café am Markt, Ravensburg\t10/10 - 03/15
+    Praktika
+    Praktikum als Röstmeister, Harbour Beans, Halifax, Kanada\t01/99 - 07/99
+    Schul- / Hochschulbildung
+    Harbor Point Middle School, Portland, U.S.A.\t1993 - 1994
+    Paralleler Besuch der German Saturday School of Oregon,
+    Beaverton. U.S.A
+    Pine Ridge Middle School, Eugene, U.S.A\t1992 - 1993
+    Grundschule am Hafen, Lindau\t1988 - 1992
+    Lindau, im Oktober 2026
+    Seit 2020 lebe ich wieder am Bodensee und arbeite als selbständiger Koch.
+    """
+
+    let berlin = TimeZone(identifier: "Europe/Berlin")!
+
+    var today: Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = berlin
+        return calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9))!
+    }
+
+    func answer(_ question: String, after earlier: [String] = [], previous: String? = nil,
+                language: AppLanguage = .german) -> String? {
+        DocumentAnswers.answer(for: question, source: cv, previousQuestions: earlier.reversed(), previousAnswer: previous,
+                               language: language, today: today, timeZone: berlin)
+    }
+
+    @Test func aTablesYearsGoBackBesideTheirEntries() {
+        // PDFKit's reading order for a table: the years after the entries.
+        let flowing = """
+        Berufserfahrung
+        Bäckerei Sonnenhof GmbH, Weil am Rhein Café am Markt, Ravensburg Praktika
+        Pine Ridge Middle School, Eugene, U.S.A
+        Grundschule am Hafen, Lindau
+        02/01 - 05/04
+        10/10 - 03/15
+        1992 - 1993
+        1988 - 1992
+        """
+        let rows = [["Berufserfahrung"], ["Bäckerei Sonnenhof GmbH, Weil am Rhein", "02/01 - 05/04"],
+                    ["Café am Markt, Ravensburg", "10/10 - 03/15"], ["Praktika"],
+                    ["Pine Ridge Middle School, Eugene, U.S.A", "1992 - 1993"],
+                    ["Grundschule am Hafen, Lindau", "1988 - 1992"]]
+        #expect(PDFText.withDatesBesideEntries(flowing, rows: rows) == """
+        Berufserfahrung
+        Bäckerei Sonnenhof GmbH, Weil am Rhein\t02/01 - 05/04
+        Café am Markt, Ravensburg\t10/10 - 03/15
+        Praktika
+        Pine Ridge Middle School, Eugene, U.S.A\t1992 - 1993
+        Grundschule am Hafen, Lindau\t1988 - 1992
+
+        """)
+        // Years in a column before the entries.
+        let before = "Schulen\n1992 - 1993\n1988 - 1992\nPine Ridge Middle School, Eugene\nGrundschule am Hafen, Lindau"
+        #expect(PDFText.withDatesBesideEntries(before, rows: [["1992 - 1993", "Pine Ridge Middle School, Eugene"],
+                                                               ["1988 - 1992", "Grundschule am Hafen, Lindau"]])
+                == "Schulen\n1992 - 1993\tPine Ridge Middle School, Eugene\n1988 - 1992\tGrundschule am Hafen, Lindau")
+        // Text that is no table stays as it is.
+        let prose = "Ein Absatz über Katzen.\nNoch eine Zeile."
+        #expect(PDFText.withDatesBesideEntries(prose, rows: [["Ein Absatz über Katzen."], ["Noch eine Zeile."]]) == prose)
+        #expect(PDFText.isPeriod("1993 - 1994") && PDFText.isPeriod("seit 2015") && PDFText.isPeriod("2019 - heute"))
+        #expect(!PDFText.isPeriod("Lindau, im Oktober 2026") && !PDFText.isPeriod("Grundschule am Hafen"))
+    }
+
+    @Test func aBirthDateBelowItsLabelIsFound() {
+        let split = "Persönliche Daten\nGeburtsdatum:\nGeburtsort:\n14.03.1981\nLindau"
+        #expect(DocumentFacts.birthDates(in: split) == [DocumentFacts.DateKey(day: 14, month: 3, year: 1981)])
+    }
+
+    @Test func agesForAnyDateComeFromTheApp() {
+        let birth = "Im Dokument steht als Geburtsdatum der 14. März 1981."
+        #expect(answer("Welches Geburtsdatum steht in meinem Lebenslauf? Wie alt bin ich heute? Bitte berechne das Alter anhand des Geburtsdatums.")?
+            .hasPrefix(birth + " Heute ist der 10. Dezember 2026, das sind 45 Jahre.") == true)
+        #expect(answer("Wie alt war ich am 1. Januar 2020? Berechne es anhand meines Geburtsdatums im Lebenslauf. Nenne nur das Alter.")?
+            .hasPrefix(birth + " Am 1. Januar 2020: 38 Jahre.") == true)
+        #expect(answer("War ich 1985 49 Jahre alt?")?
+            .hasPrefix(birth + " Im Jahr 1985: bis zum 13. März 3 Jahre, ab dem 14. März 4 Jahre.") == true)
+        #expect(answer("Wie alt war ich 1981?")?.hasPrefix(birth + " 1981 ist das Geburtsjahr.") == true)
+        #expect(answer("Wie alt war ich 1970?")?.hasPrefix(birth + " 1970 liegt vor dem Geburtsdatum.") == true)
+        // From the turn before; from what the question names; or not known.
+        #expect(answer("Wie alt war ich da?", after: ["Was habe ich 1993 gemacht?"])?
+            .hasPrefix(birth + " Im Jahr 1993: bis zum 13. März 11 Jahre, ab dem 14. März 12 Jahre.") == true)
+        #expect(answer("Wie alt war ich zu diesem Zeitpunkt?", after: ["Von wann bis wann?"], previous: "• 1992 - 1993: Pine Ridge\n• 1993 - 1994: Harbor Point")?
+            .hasPrefix(birth + " Von 1992 bis 1994: 10 bis 13 Jahre.") == true)
+        #expect(answer("Wie alt war ich, als ich das Praktikum in Halifax gemacht habe?")?
+            .hasPrefix(birth + " Im Jahr 1999: bis zum 13. März 17 Jahre, ab dem 14. März 18 Jahre.") == true)
+        #expect(answer("Wie alt war ich damals?", after: ["Was siehst du auf dem Bild?"], previous: "Ein Schulgebäude.")?
+            .hasPrefix(birth + " Mit einem Datum oder Jahr in der Frage rechnet die App das Alter aus.") == true)
+        #expect(answer("How old was I in 1999?", language: .english)?
+            .hasPrefix("The document gives March 14, 1981 as the date of birth. In 1999: 17 years old until March 13, 18 from March 14.") == true)
+    }
+
+    @Test func theBirthdayComesFromTheDocument() {
+        for question in ["In welchem Monat habe ich laut Lebenslauf Geburtstag? Antworte nur mit dem Monatsnamen.",
+                         "Wann habe ich Geburtstag?", "Wann bin ich geboren?", "When was I born?"] {
+            #expect(answer(question)?.hasPrefix("Im Dokument steht als Geburtsdatum der 14. März 1981.") == true, "\(question)")
+        }
+        for question in ["Schreib eine kurze Geburtstagsnachricht für meine Nachbarin.",
+                         "Wann hat meine Tochter Geburtstag?", "Fasse meinen Lebenslauf zusammen."] {
+            #expect(answer(question) == nil, "\(question)")
+        }
+    }
+
+    @Test func whenAndWhereComeFromTheEntries() {
+        let usa = """
+        Im Dokument steht zu „U.S.A.“:
+        • 1993 - 1994: Harbor Point Middle School, Portland, U.S.A. Paralleler Besuch der German Saturday School of Oregon, Beaverton. U.S.A (unter „Schul- / Hochschulbildung“)
+        • 1992 - 1993: Pine Ridge Middle School, Eugene, U.S.A (unter „Schul- / Hochschulbildung“)
+
+        Diese Angaben stammen direkt aus dem Dokument, nicht vom Sprachmodell.
+        """
+        let first = "In welchem Jahr war ich in den U.S.A.? Nennen mir nur die Jahreszahl."
+        #expect(answer(first) == usa)
+        #expect(answer("Von wann bis wann?", after: [first]) == usa)
+        #expect(answer("Was habe ich da gemacht?", after: [first, "Von wann bis wann?"]) == usa)
+        #expect(answer("Wo genau war ich in den U.S.A.?") == usa)
+        #expect(answer("Wann war ich in Kanada?")?
+            .contains("• 01/99 - 07/99: Praktikum als Röstmeister, Harbour Beans, Halifax, Kanada (unter „Praktika“)") == true)
+        // Work asked of schools: the entries say what they were.
+        #expect(answer("Wo habe ich in den USA gearbeitet?")?.contains("(unter „Schul- / Hochschulbildung“)") == true)
+        #expect(answer("Was habe ich 1993 gemacht?")?.hasPrefix("Im Dokument steht für 1993:\n• 1993 - 1994: Harbor Point") == true)
+        #expect(answer("Was habe ich 2027 gemacht?")?
+            .hasPrefix("Für 2027 steht im Dokument kein Eintrag. 2027 liegt in der Zukunft.") == true)
+        #expect(answer("Und was habe ich im Jahr 1981 gemacht?")?
+            .hasPrefix("Für 1981 steht im Dokument kein Eintrag. Im Dokument steht als Geburtsdatum der 14. März 1981.") == true)
+        // Not under the last heading: the letter's place and date end it.
+        #expect(answer("Was habe ich 2021 gemacht?")?.contains("Seit 2020: lebe ich wieder am Bodensee") == true)
+        #expect(answer("Was habe ich 2021 gemacht?")?.contains("unter") == false)
+        #expect(answer("What did I do in 1999?", language: .english)?.hasPrefix("The document lists for 1999:") == true)
+        // Not for the app: the world, writing, a summary, nothing named.
+        for question in ["Wo liegt Halifax?", "Fasse meinen Lebenslauf zusammen.", "Wo habe ich gearbeitet?",
+                         "Wann wurde der Eiffelturm gebaut?", "Was habe ich studiert?", "Und wo noch?"] {
+            #expect(answer(question) == nil, "\(question)")
+        }
+        for language in AppLanguage.allCases where language != .automatic {
+            let phrases = DocumentAnswers.phrases[language]
+            #expect(phrases?.inYear.contains("{dayBefore}") == true && phrases?.span.contains("{max}") == true
+                    && phrases?.aboutSubject.contains("{subject}") == true && phrases?.under.contains("{heading}") == true
+                    && phrases?.forYear.contains("{year}") == true, "\(language)")
+        }
+    }
+
+    @Test func entriesKeepTheirPeriodsAndSections() {
+        let entries = DocumentLookup.entries(in: cv, currentYear: 2026)
+        let school = entries.first { $0.text.hasPrefix("Harbor Point") }
+        #expect(school?.years == 1993...1994 && school?.heading == "Schul- / Hochschulbildung")
+        #expect(school?.text.hasSuffix("Beaverton. U.S.A") == true)
+        #expect(entries.first { $0.text.hasPrefix("Bäckerei") }?.years == 2001...2004)
+        #expect(entries.contains { $0.text.contains("Geburtsdatum") && $0.years == nil })
+        #expect(DocumentLookup.period(of: "Lindau, im Oktober 2026", currentYear: 2026) == nil)
+        #expect(DocumentLookup.period(of: "Küchenchef seit 2015", currentYear: 2026)?.years == 2015...2026)
+        #expect(DocumentLookup.period(of: "Sommelier-Kurs, Weinakademie Freiburg 2011", currentYear: 2026)?.years == 2011...2011)
+        // After the letter's place and date, no section; and that date is
+        // no entry's period.
+        let after = "Seit 2020 arbeitet er als selbständiger Koch am Bodensee."
+        #expect(DocumentFacts.marked(after, source: cv, language: .german, today: today) == after)
+        let usa = "Er war von 1992 bis 1994 an der Pine Ridge Middle School in Eugene."
+        #expect(!DocumentFacts.marked(usa, source: cv, language: .german, today: today).contains("Oktober 2026"))
+        // A year is checked against the entries of its own sentence.
+        let two = "Er ist ein Koch, der seit 2020 wieder am Bodensee lebt. Er hat ein Praktikum in Kanada gemacht."
+        #expect(DocumentFacts.marked(two, source: cv, language: .german, today: today) == two)
+        let usaThen = "Er hat ein Praktikum in Kanada gemacht und war in der USA. Seine Karriere begann 1988 am Bodensee."
+        #expect(DocumentFacts.marked(usaThen, source: cv, language: .german, today: today) == usaThen)
+        let cook = "Er war als selbständiger Koch seit 2020 tätig und hatte auch Praktika als Röstmeister bei Harbour Beans in Kanada absolviert."
+        #expect(DocumentFacts.marked(cook, source: cv, language: .german, today: today) == cook)
+        #expect(DocumentFacts.marked("Er war 1993 in Kanada.", source: cv, language: .german, today: today)
+                == "Er war 1993 *(laut Dokument 01/99 - 07/99)* in Kanada.")
     }
 }

@@ -361,6 +361,15 @@ class AppState: ObservableObject {
         await KnowledgeLibrary.shared.dropMissingDocuments()
         // A share that arrived before storage was ready waited in the inbox.
         if !AppLock.shared.isLocked { consumeSharedContent() }
+        #if DEBUG
+        // UI tests: an invented CV laid out as a table, attached as a PDF
+        // through the same path a shared file takes (AIG_TEST_TABLE_CV=1).
+        if ProcessInfo.processInfo.environment["AIG_TEST_TABLE_CV"] == "1", let url = TestDocuments.tableCV() {
+            createNewConversation()
+            await Task.yield()
+            await chatViewModel.processSharedFile(url, displayName: url.lastPathComponent)
+        }
+        #endif
 
         // Warm up the weights in the background so the first answer is quick.
         //

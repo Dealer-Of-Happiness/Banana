@@ -17,6 +17,8 @@ h1{font-size:clamp(2rem,5vw,2.6rem);letter-spacing:-.02em;line-height:1.15;margi
 .summary{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:14px;padding:18px 20px;margin-bottom:12px;color:var(--text2)}
 .summary b{color:var(--text)}
 h2{font-size:1.25rem;margin:34px 0 10px;letter-spacing:-.01em}
+h3{font-size:1.05rem;margin:22px 0 6px}
+.summary b,p b{color:var(--text)}
 p,li{color:var(--text2)}
 p+p{margin-top:10px}
 ul{padding-left:22px;margin-top:8px;display:grid;gap:6px}

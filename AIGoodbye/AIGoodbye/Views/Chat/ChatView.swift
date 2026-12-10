@@ -53,6 +53,10 @@ struct ChatView: View {
     @State private var showingSceneDescription = false
     @State private var showingRenameAlert = false
     @State private var renameText = ""
+    #if DEBUG
+    /// The sample recording, opened for a store screenshot (AIG_DEMO_OPEN).
+    @State private var showingDemoRecording = false
+    #endif
     /// A Markdown or PDF export waiting for the share sheet.
     @State private var exportURL: URL?
     @State private var exportFailed = false
@@ -232,14 +236,22 @@ struct ChatView: View {
                 LiveCameraView()
                     .environmentObject(appState)
             }
-            .sheet(isPresented: $showingTranslate) {
+            .sheet(isPresented: $showingTranslate, onDismiss: maybeRequestReviewAfterFeature) {
                 TranslateModeView()
                     .environmentObject(appState)
             }
-            .fullScreenCover(isPresented: $showingRecorder) {
+            .fullScreenCover(isPresented: $showingRecorder, onDismiss: maybeRequestReviewAfterFeature) {
                 RecorderView()
                     .environmentObject(appState)
             }
+            #if DEBUG
+            .sheet(isPresented: $showingDemoRecording) {
+                NavigationStack {
+                    RecordingDetailView(recordingId: DemoContent.recordingId)
+                }
+                .environmentObject(appState)
+            }
+            #endif
             .fullScreenCover(isPresented: $showingSceneDescription) {
                 SceneDescriptionView()
                     .environmentObject(appState)
@@ -385,6 +397,9 @@ struct ChatView: View {
             // A route set before this view existed (cold launch from a
             // widget or Control Center) would never fire onChange.
             applyPendingRoute()
+            #if DEBUG
+            openDemoScreen()
+            #endif
             // First run: say what's needed before the user types, not after.
             if !hasSeenSetup {
                 hasSeenSetup = true
@@ -438,6 +453,24 @@ struct ChatView: View {
         }
     }
 
+    #if DEBUG
+    /// Store screenshots in every language can't find screens by their
+    /// translated labels, so the screen is named at launch instead.
+    private func openDemoScreen() {
+        guard let screen = DemoContent.screenToOpen else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1))
+            switch screen {
+            case "voice": showingVoiceMode = true
+            case "models": showingModelPicker = true
+            case "recording": showingDemoRecording = true
+            case "newchat": appState.createNewConversation()
+            default: break
+            }
+        }
+    }
+    #endif
+
     private func applyPendingRoute() {
         guard let route = appState.pendingRoute else { return }
         appState.pendingRoute = nil
@@ -466,6 +499,20 @@ struct ChatView: View {
         guard ReviewPrompter.shouldAskAfterAnswer() else { return }
         ReviewPrompter.markAsked()
         requestReview()
+    }
+
+    /// The recorder and the translator count their summaries and
+    /// translations as good moments too; the prompt waits until their screen
+    /// has closed, so it never covers a meeting or a conversation.
+    private func maybeRequestReviewAfterFeature() {
+        guard hasSeenSetup, !coveringFeatureIsUp else { return }
+        guard ReviewPrompter.shouldAskAfterAnswer() else { return }
+        ReviewPrompter.markAsked()
+        Task { @MainActor in
+            // Let the dismissal finish first.
+            try? await Task.sleep(for: .milliseconds(600))
+            requestReview()
+        }
     }
 
     // MARK: - Toolbar

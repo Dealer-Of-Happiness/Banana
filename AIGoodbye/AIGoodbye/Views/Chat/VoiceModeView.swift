@@ -575,8 +575,8 @@ struct VoiceModeView: View {
         #if DEBUG
         if ProcessInfo.processInfo.environment["AIG_DEMO_VOICE"] == "1" {
             // A finished turn, frozen for a screenshot. No microphone.
-            demoTranscript = "What can I cook tonight with eggs, spinach and feta?"
-            lastStreamed = "A spinach and feta frittata. Sauté the spinach with a little garlic, pour over six beaten eggs, crumble the feta on top and bake at 200 degrees for about fifteen minutes. Serve with crusty bread. Want a side salad to go with it?"
+            demoTranscript = DemoStrings.current.voiceQuestion
+            lastStreamed = DemoStrings.current.voiceAnswer
             turn = .speaking
             return
         }

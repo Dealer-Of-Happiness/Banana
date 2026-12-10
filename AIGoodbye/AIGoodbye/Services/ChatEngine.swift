@@ -393,6 +393,13 @@ final class ChatEngine: ObservableObject {
     ///   out of the answer (on-device models; see `ScriptGuard`).
     func respondStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false) -> AsyncThrowingStream<String, Error> {
         #if targetEnvironment(simulator)
+        #if DEBUG
+        // App Store preview video: the sample question gets its sample
+        // answer, streamed, whatever model the Simulator has (AIG_DEMO=1).
+        if let answer = DemoStrings.demoAnswer(for: prompt) {
+            return Self.simulatorEchoStream(prompt: prompt, hasImage: image != nil, reply: answer)
+        }
+        #endif
         // Simulator: MLX cannot execute; stream a canned response so the full
         // chat experience (streaming, Stop, Markdown) can be exercised in
         // previews and UI tests. Compiled out of device builds entirely.
@@ -410,10 +417,10 @@ final class ChatEngine: ObservableObject {
 
     #if targetEnvironment(simulator)
     /// Canned streaming response used only in the iOS Simulator.
-    nonisolated static func simulatorEchoStream(prompt: String, hasImage: Bool) -> AsyncThrowingStream<String, Error> {
+    nonisolated static func simulatorEchoStream(prompt: String, hasImage: Bool, reply demoReply: String? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                let reply = """
+                let reply = demoReply ?? """
                 **Simulator test mode.** MLX models need a real device, so this is a canned reply.
 
                 You said: *\(prompt.prefix(120))*\(hasImage ? "\n\nAn image was attached." : "")
@@ -433,7 +440,7 @@ final class ChatEngine: ObservableObject {
                 // UI tests that exercise Stop need the answer to take a
                 // while; the default pace finishes in two seconds.
                 let pace: UInt64 = ProcessInfo.processInfo.environment["AIG_SIM_SLOW_ECHO"] == "1"
-                    ? 160_000_000 : 40_000_000
+                    ? 160_000_000 : (demoReply == nil ? 40_000_000 : 85_000_000)
                 var shown = ""
                 for word in reply.split(separator: " ", omittingEmptySubsequences: false) {
                     if Task.isCancelled { break }

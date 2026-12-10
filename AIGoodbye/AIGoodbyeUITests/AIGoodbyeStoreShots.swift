@@ -135,6 +135,101 @@ final class AIGoodbyeStoreShots: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// The store set in any of the app's languages, with sample content in
+    /// that language (DemoContentStrings) and no element lookups, since
+    /// every label is translated. Each screen is named at launch through
+    /// AIG_DEMO_OPEN. Uninstall the app between languages so the sample
+    /// content is seeded again: AIG_SHOT_LANGUAGE=de (default en).
+    @MainActor
+    func testLocalizedStoreShots() throws {
+        let language = ProcessInfo.processInfo.environment["AIG_SHOT_LANGUAGE"] ?? "en"
+        let memory = ProcessInfo.processInfo.environment["AIG_MEMORY_LIMIT_GB"] ?? "6.3"
+        let shots: [(String, String, [String: String])] = [
+            ("01-hero", sunday, [:]),
+            ("02-voice", sunday, ["AIG_DEMO_OPEN": "voice", "AIG_DEMO_VOICE": "1"]),
+            ("03-recording", sunday, ["AIG_DEMO_OPEN": "recording"]),
+            ("04-document", lease, [:]),
+            ("05-language", japanese, [:]),
+            ("06-models", sunday, ["AIG_DEMO_OPEN": "models", "AIG_MEMORY_LIMIT_GB": memory]),
+        ]
+        for (name, conversation, environment) in shots {
+            let app = XCUIApplication()
+            app.launchEnvironment["AIG_DEMO"] = "1"
+            app.launchEnvironment["AIG_DEMO_TOP"] = "1"
+            app.launchEnvironment["AIG_DEMO_LANG"] = language
+            for (key, value) in environment { app.launchEnvironment[key] = value }
+            app.launchArguments += [
+                "-AppleLanguages", "(\(language))",
+                "-AppleLocale", language.replacingOccurrences(of: "-", with: "_"),
+                "-hasAcceptedTerms", "YES",
+                "-hasSeenSetup", "YES",
+                "-showSidebar", "YES",
+                "-lastConversationId", conversation,
+            ]
+            app.launch()
+            sleep(environment["AIG_DEMO_OPEN"] == nil ? 4 : 6)
+            snap(app, "\(language)-\(name)")
+            app.terminate()
+        }
+    }
+
+    /// The App Store preview video, in English: a typed question with its
+    /// streamed answer, voice, the chat list and a meeting summary. Record
+    /// the Simulator screen around this test (`simctl io recordVideo`) and
+    /// cut the clip from the recording.
+    @MainActor
+    func testPreviewVideo() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["AIG_DEMO"] = "1"
+        app.launchEnvironment["AIG_DEMO_OPEN"] = "newchat"
+        app.launchEnvironment["AIG_DEMO_VOICE"] = "1"
+        app.launchArguments += [
+            "-hasAcceptedTerms", "YES",
+            "-hasSeenSetup", "YES",
+            "-showSidebar", "YES",
+            "-lastConversationId", sunday,
+        ]
+        app.launch()
+        sleep(4)
+        // 1. Ask, letter by letter, and watch the answer stream in.
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        sleep(1)
+        for word in "What can I cook tonight with eggs, spinach and feta?".split(separator: " ") {
+            field.typeText(String(word) + " ")
+            usleep(140_000)
+        }
+        sleep(1)
+        app.buttons["Send message"].tap()
+        sleep(8)
+        // 2. Voice.
+        let voice = app.buttons["Start a voice conversation"]
+        if voice.waitForExistence(timeout: 5) {
+            voice.tap()
+            sleep(4)
+            app.buttons["Close voice mode"].tap()
+            sleep(1)
+        }
+        // 3. The chats, then a meeting with its summary.
+        let menu = app.buttons["Conversations menu"]
+        if menu.waitForExistence(timeout: 5) {
+            menu.tap()
+            sleep(3)
+            let recordings = app.staticTexts["Recordings"].firstMatch
+            if recordings.waitForExistence(timeout: 5) {
+                recordings.tap()
+                sleep(1)
+                let row = app.staticTexts["Product sync - Thursday"].firstMatch
+                if row.waitForExistence(timeout: 5) {
+                    row.tap()
+                    sleep(4)
+                }
+            }
+        }
+        sleep(2)
+    }
+
     @MainActor
     private func launch(conversation: String, extraEnvironment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()

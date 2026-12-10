@@ -673,6 +673,7 @@ struct RecordingDetailView: View {
                         recording.title = outcome.title
                     }
                 }
+                ReviewPrompter.noteCompletedAnswer()
             } catch is CancellationError {
                 // Left as it was.
             } catch let error as RecordingSummarizer.SummarizerError {

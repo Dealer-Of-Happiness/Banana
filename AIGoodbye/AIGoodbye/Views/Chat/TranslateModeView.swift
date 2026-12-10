@@ -709,6 +709,7 @@ struct TranslateModeView: View {
                 turns[index].translation = cleaned
             }
             turn.translation = cleaned
+            if !cleaned.isEmpty { ReviewPrompter.noteCompletedAnswer() }
             // A translation came through, so a notice from an earlier turn
             // ("the AI is busy") that hands-free kept on screen is done with.
             notice = nil

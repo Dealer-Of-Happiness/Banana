@@ -318,13 +318,15 @@ private struct ModelChoiceRow: View {
                 } else if model.backend == .mlx && !model.isDownloaded {
                     // Colour on the icon only: orange caption text on white
                     // is about 2:1, unreadable for low vision.
-                    HStack(spacing: 4) {
+                    // One sentence that wraps as a paragraph: two Texts side
+                    // by side squeezed each other into narrow columns in
+                    // longer languages.
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Image(systemName: "arrow.down.circle")
                             .foregroundStyle(.orange)
-                        Text("Not downloaded")
+                        Text(L10n.text("Not downloaded") + " · " + L10n.text("Downloads on first use"))
                             .foregroundStyle(.secondary)
-                        Text("Downloads on first use")
-                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.caption)
                 }

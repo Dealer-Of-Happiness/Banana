@@ -1,0 +1,15 @@
+{
+ "en-US": {"name": "AiGoodbye: Offline AI Chat", "subtitle": "Private, on-device assistant", "keywords": "local,llm,chatbot,voice,translator,recorder,transcribe,summarize,pdf,ocr,meeting,notes,vision,qwen"},
+ "de-DE": {"name": "AiGoodbye: Offline KI-Chat", "subtitle": "Privater Assistent ohne Cloud", "keywords": "lokal,Chatbot,Sprache,Übersetzer,Diktiergerät,Transkription,Zusammenfassung,PDF,OCR,Meeting,Qwen"},
+ "fr-FR": {"name": "AiGoodbye : Chat IA hors ligne", "subtitle": "Assistant privé, sans cloud", "keywords": "local,chatbot,vocal,traducteur,dictaphone,transcription,résumé,PDF,OCR,réunion,notes,vision,Qwen"},
+ "es-ES": {"name": "AiGoodbye: IA sin conexión", "subtitle": "Chat y asistente privados", "keywords": "local,chatbot,voz,traductor,grabadora,transcripción,resumen,PDF,OCR,reuniones,notas,dictado,Qwen"},
+ "it": {"name": "AiGoodbye: Chat IA offline", "subtitle": "Assistente privato senza cloud", "keywords": "locale,chatbot,voce,traduttore,registratore,trascrizione,riassunto,PDF,OCR,riunioni,note,visione"},
+ "pt-BR": {"name": "AiGoodbye: Chat IA offline", "subtitle": "Assistente privado, sem nuvem", "keywords": "local,chatbot,voz,tradutor,gravador,transcrição,resumo,PDF,OCR,reunião,notas,visão,inteligência,Qwen"},
+ "ru": {"name": "AiGoodbye: ИИ-чат офлайн", "subtitle": "Личный ассистент без облака", "keywords": "локальный,чатбот,нейросеть,голос,переводчик,диктофон,транскрипция,конспект,PDF,OCR,встречи,заметки"},
+ "uk": {"name": "AiGoodbye: ШІ-чат офлайн", "subtitle": "Особистий асистент без хмари", "keywords": "локальний,чатбот,нейромережа,голос,перекладач,диктофон,транскрипція,конспект,PDF,OCR,зустрічі,Qwen"},
+ "el": {"name": "AiGoodbye: AI χωρίς σύνδεση", "subtitle": "Ιδιωτικός βοηθός, χωρίς cloud", "keywords": "τοπικό,chatbot,φωνή,μετάφραση,εγγραφή,απομαγνητοφώνηση,σύνοψη,PDF,OCR,σύσκεψη,σημειώσεις,Qwen,Gemma"},
+ "ja": {"name": "AiGoodbye：オフラインAIチャット", "subtitle": "クラウド不要のプライベートアシスタント", "keywords": "音声,翻訳,録音,文字起こし,要約,議事録,PDF,文字認識,OCR,ローカル,人工知能,生成AI,LLM,チャットボット,ボイスメモ,通訳,音声入力,スキャン,プライバシー,Qwen,Gemma"},
+ "ko": {"name": "AiGoodbye: 오프라인 AI 채팅", "subtitle": "클라우드 없는 개인 AI 비서", "keywords": "로컬,챗봇,인공지능,음성,번역기,녹음기,받아쓰기,요약,PDF,OCR,회의록,메모,통역,음성인식,문서,스캔,생성형AI,LLM,프라이버시,보이스메모,Qwen,Gemma"},
+ "zh-Hans": {"name": "AiGoodbye：离线 AI 聊天", "subtitle": "无需云端的私密智能助手", "keywords": "本地,聊天机器人,人工智能,语音助手,翻译,录音,转写,会议纪要,总结,PDF,OCR,笔记,视觉,大模型,语音转文字,文字识别,扫描,口译,隐私,AI助手,LLM,Qwen,Gemma"},
+ "zh-Hant": {"name": "AiGoodbye：離線 AI 聊天", "subtitle": "無需雲端的私密智慧助理", "keywords": "本機,聊天機器人,人工智慧,語音助理,翻譯,錄音,轉錄,會議記錄,摘要,PDF,OCR,筆記,視覺,大型語言模型,語音轉文字,文字辨識,掃描,口譯,隱私,AI助理,LLM,Qwen,Gemma"}
+}

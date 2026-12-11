@@ -43,12 +43,13 @@ nonisolated enum TurnContext {
         introducedName: String? = nil,
         noNamedPerson: Bool = false,
         hasImage: Bool = false,
+        pictureFollowUp: Bool = false,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String {
         guard let note = note(for: question, appLanguage: appLanguage, personKnown: personKnown,
                               introducedName: introducedName, noNamedPerson: noNamedPerson,
-                              hasImage: hasImage, now: now, timeZone: timeZone) else {
+                              hasImage: hasImage, pictureFollowUp: pictureFollowUp, now: now, timeZone: timeZone) else {
             return prompt
         }
         return hasImage ? prompt + "\n\n" + note : note + "\n\n" + prompt
@@ -71,6 +72,7 @@ nonisolated enum TurnContext {
         introducedName: String? = nil,
         noNamedPerson: Bool = false,
         hasImage: Bool = false,
+        pictureFollowUp: Bool = false,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String? {
@@ -122,6 +124,13 @@ nonisolated enum TurnContext {
         // and the QR codes named in 63 answers instead of 46.
         if hasImage, asksToDescribePicture(question) {
             parts.append(phrases.pictureNote)
+        }
+        // "Kannst du mir etwas über diese App erzählen?" after a screenshot
+        // of a review: the smallest model added the developer's name, the
+        // app's features, its purpose and its audience, none of them in
+        // the picture.
+        if pictureFollowUp, !hasImage, !code, asksAboutPictureSubject(question) {
+            parts.append(phrases.pictureOnlyNote)
         }
         guard !parts.isEmpty else { return nil }
         return "(" + parts.joined(separator: " ") + ")"
@@ -526,6 +535,27 @@ nonisolated enum TurnContext {
     static func asksToDescribePicture(_ text: String) -> Bool {
         matches(text, describePicturePatterns)
     }
+
+    /// "Kannst du mir etwas über diese App erzählen?", "Was weißt du
+    /// darüber?", "Tell me more about it": about what a picture shows.
+    static func asksAboutPictureSubject(_ text: String) -> Bool {
+        matches(text, pictureSubjectPatterns)
+    }
+
+    private static let pictureSubjectPatterns: [String] = [
+        #"\b(erzähl|erzähle|sag|berichte)\w*\b.*\b(über|davon|darüber|dazu|mehr)\b"#,
+        #"\bwas (kannst|weißt) du\b.*\b(über|davon|darüber|dazu|erzählen|sagen)\b"#,
+        #"\b(diese[rnms]?|das|dem|den) (app|produkt|programm|anwendung|spiel|buch|film|marke|firma|unternehmen)\b"#,
+        #"\btell me\b.*\babout\b"#, #"\bwhat (can|do) you (tell|know|say)\b.*\babout\b"#, #"\bmore about\b"#,
+        #"\b(this|that|the) (app|product|program|game|book|film|movie|brand|company)\b"#,
+        #"\bparle[- ]moi\b"#, #"\b(cette|cet|ce) (app|application|produit)\b"#,
+        #"\bháblame\b"#, #"\b(esta|este) (app|aplicación|producto)\b"#,
+        #"\bparlami\b"#, #"\b(questa|questo) (app|applicazione|prodotto)\b"#,
+        #"\bme (fale|conte)\b"#, #"\b(este|esta|esse|essa) (app|aplicativo|produto)\b"#,
+        #"расскажи"#, #"(это|этом|этого) (приложени|продукт)"#, #"розкажи"#, #"(цей|цього|цьому|цій) (застосун|продукт)"#,
+        #"πες μου"#, #"(αυτή την|αυτό το) (εφαρμογή|προϊόν)"#,
+        "について教えて", "このアプリ", "この製品", "에 대해 알려", "이 앱", "이 제품", "介绍一下", "介紹一下", "这个应用", "這個應用", "这个产品", "這個產品", "呢個 App", "呢個產品",
+    ]
 
     private static let describePicturePatterns: [String] = [
         #"\bbeschreib"#, #"\bwas (ist|siehst du|sieht man|zeigt|erkennst du)\b.*\b(bild|foto|abbildung|grafik)"#,
@@ -948,9 +978,10 @@ nonisolated enum TurnContext {
     ]
 
     /// Whether the message names the app's developer or the name he
-    /// publishes under. The system prompt says who made the app, and the
-    /// smallest model still did not connect "Who is Dmitry Mikhaylov?" with
-    /// it.
+    /// publishes under. When the system prompt still said who made the app,
+    /// the smallest model did not connect "Who is Dmitry Mikhaylov?" with
+    /// it; it no longer says so (see `MLXService.basePrompt`), so a message
+    /// that names him gets the note.
     static func mentionsDeveloper(_ text: String) -> Bool {
         matches(text, [#"\bmikhaylov\b"#, #"\bdealer of happiness\b"#, #"\bdealerofhappiness\b"#])
     }
@@ -1256,6 +1287,25 @@ nonisolated enum TurnContext {
             .korean: "이미지에 보이는 것만 설명하세요.",
             .mandarin: "只描述图片中能看到的内容。",
             .cantonese: "淨係描述圖入面睇到嘅嘢。",
+        ]
+
+        /// For a question about what an earlier picture shows. In the note.
+        var pictureOnlyNote: String { Self.pictureOnlyNotes[language] ?? Self.pictureOnlyNotes[.english] ?? "" }
+
+        static let pictureOnlyNotes: [AppLanguage: String] = [
+            .english: "Say only what the picture above shows or what is written in it. What the picture does not show, you do not know; say so instead of adding anything.",
+            .german: "Sag nur, was das Bild weiter oben zeigt oder was darin steht. Was das Bild nicht zeigt, weißt du nicht; sag das, statt etwas zu ergänzen.",
+            .french: "Dis seulement ce que montre l'image ci-dessus ou ce qui y est écrit. Ce que l'image ne montre pas, tu ne le sais pas ; dis-le au lieu d'ajouter quoi que ce soit.",
+            .spanish: "Di solo lo que muestra la imagen de arriba o lo que está escrito en ella. Lo que la imagen no muestra, no lo sabes; dilo en vez de añadir nada.",
+            .italian: "Di' solo ciò che mostra l'immagine qui sopra o ciò che vi è scritto. Ciò che l'immagine non mostra non lo sai; dillo invece di aggiungere qualcosa.",
+            .portuguese: "Diga só o que a imagem acima mostra ou o que está escrito nela. O que a imagem não mostra, você não sabe; diga isso em vez de acrescentar algo.",
+            .russian: "Говори только то, что показывает изображение выше или что на нём написано. Чего на изображении нет, ты не знаешь; так и скажи, ничего не добавляя.",
+            .ukrainian: "Кажи лише те, що показує зображення вище або що на ньому написано. Чого на зображенні немає, ти не знаєш; так і скажи, нічого не додаючи.",
+            .greek: "Πες μόνο ό,τι δείχνει η εικόνα παραπάνω ή ό,τι γράφει. Ό,τι δεν δείχνει η εικόνα, δεν το ξέρεις· πες το αντί να προσθέσεις κάτι.",
+            .japanese: "上の画像に写っているもの、または書かれていることだけを答えてください。画像にないことはわからないので、何も付け加えずにそう言ってください。",
+            .korean: "위 이미지에 보이는 것이나 적힌 내용만 말하세요. 이미지에 없는 것은 모르는 것이니, 덧붙이지 말고 그렇다고 말하세요.",
+            .mandarin: "只说上面图片显示的内容或上面写的字。图片没有显示的，你并不知道；请直接说明，不要补充任何内容。",
+            .cantonese: "淨係講上面張圖顯示嘅嘢或者寫咗嘅字。圖冇顯示嘅，你唔知道；直接講明，唔好加任何嘢。",
         ]
 
         /// For a request for a file ("als PDF exportieren").

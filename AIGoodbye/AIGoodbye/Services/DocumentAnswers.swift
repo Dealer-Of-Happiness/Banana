@@ -40,12 +40,26 @@ nonisolated enum DocumentAnswers {
         }
         if asksBirthDate(asked), let birth = birth(in: source, timeZone: timeZone) {
             let phrases = Phrases.for(language)
-            return phrases.birth.replacingOccurrences(of: "{birth}", with: longDate(birth.date, language: language, timeZone: timeZone))
+            // "In welchem Monat habe ich Geburtstag? Antworte nur mit dem
+            // Monatsnamen.": the month first, then where it comes from.
+            var lead = ""
+            if asked.lowercased().range(of: monthPattern, options: .regularExpression) != nil {
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: language == .automatic ? "en" : language.rawValue)
+                formatter.timeZone = timeZone
+                formatter.dateFormat = "LLLL"
+                lead = formatter.string(from: birth.date) + ([.japanese, .mandarin, .cantonese].contains(language) ? "。" : ".") + "\n\n"
+            }
+            return lead + phrases.birth.replacingOccurrences(of: "{birth}", with: longDate(birth.date, language: language, timeZone: timeZone))
                 + "\n\n" + phrases.fromDocument
         }
         return DocumentLookup.answer(for: asked, source: source, previousQuestions: previousQuestions,
                                      previousAnswer: previousAnswer, language: language, today: today, timeZone: timeZone)
     }
+
+    /// A question for the month alone.
+    private static let monthPattern =
+        #"\b(monat\w*|month|mois|mes|mese|mês|месяц\w*|місяц\w*|μήνα)\b|何月|몇 월|哪个月|哪個月|邊個月"#
 
     // MARK: - Age
 

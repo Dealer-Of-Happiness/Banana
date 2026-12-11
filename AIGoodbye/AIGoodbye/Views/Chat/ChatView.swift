@@ -2597,6 +2597,74 @@ class ChatViewModel: ObservableObject {
                     }
                 }
 
+                // The chat's latest picture, when it is newer than its
+                // latest document: what "Was steht da?" and "Woher stammt
+                // diese Information?" are about (see `PictureAnswers`).
+                let earlierMessages = Array(messages.dropLast(request.persistUserMessage ? 1 : 0))
+                let lastPictureIndex = earlierMessages.lastIndex { $0.role == .user && $0.attachmentType == .image }
+                let lastDocumentIndex = earlierMessages.lastIndex { $0.role == .user && $0.attachmentType == .document }
+                let pictureInChat: UIImage? = {
+                    if let image = request.image { return image }
+                    guard request.documentId == nil, let index = lastPictureIndex, index > (lastDocumentIndex ?? -1),
+                          earlierMessages.count - index <= 8, let id = earlierMessages[index].attachmentId else { return nil }
+                    return getImage(for: id)
+                }()
+                let replyLanguageNow = TurnContext.replyLanguage(
+                    for: request.prompt, appLanguage: request.spokenLanguage ?? appState.settings.appLanguage
+                ) ?? TurnContext.uiLanguage(request.spokenLanguage ?? appState.settings.appLanguage)
+                if documentTextAnswer == nil, PictureAnswers.asksForPictureText(request.prompt), let picture = pictureInChat {
+                    let read = await TextRecognizer.text(
+                        in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
+                    )
+                    if PictureAnswers.isEnoughText(read) {
+                        documentTextAnswer = PictureAnswers.pictureTextAnswer(
+                            NameHints.mendAll(read, using: NameHints.savedVocabulary()), language: replyLanguageNow
+                        )
+                    }
+                }
+                if documentTextAnswer == nil, PictureAnswers.asksWhereFrom(request.prompt),
+                   let previous = earlierMessages.last(where: { $0.role == .assistant })?.content {
+                    var pictureText: String?
+                    if let picture = pictureInChat {
+                        pictureText = await TextRecognizer.text(
+                            in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
+                        )
+                    }
+                    let answers = earlierMessages.filter { $0.role == .assistant }.map(\.content)
+                    documentTextAnswer = PictureAnswers.sourceAnswer(
+                        for: request.prompt, previousAnswer: previous,
+                        userText: (earlierMessages.filter { $0.role == .user }.map(\.content) + [request.prompt]).joined(separator: "\n"),
+                        chatText: answers.dropLast().joined(separator: "\n"),
+                        documentText: documentFullText, pictureText: pictureText,
+                        hasPicture: pictureInChat != nil, language: replyLanguageNow
+                    )
+                }
+
+                // "Kannst du mir etwas über diese App erzählen?" after a
+                // screenshot that shows AiGoodbye: the app's own words about
+                // itself, said to be not from the picture.
+                if documentTextAnswer == nil, request.image == nil, let picture = pictureInChat,
+                   TurnContext.asksAboutPictureSubject(request.prompt), PictureAnswers.asksAboutAnApp(request.prompt) {
+                    let read = await TextRecognizer.text(
+                        in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
+                    )
+                    if read.localizedCaseInsensitiveContains("aigoodbye") {
+                        let assistant = AppFacts.Assistant(
+                            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                            modelName: routedModel.name,
+                            modelMaker: AppFacts.maker(huggingFaceId: routedModel.huggingFaceId,
+                                                       appleIntelligence: routedModel.backend == .appleIntelligence),
+                            seesPictures: routedModel.supportsVision,
+                            huggingFaceId: routedModel.huggingFaceId,
+                            appleIntelligence: routedModel.backend == .appleIntelligence,
+                            smallModel: routedModel.prefersCompactPrompt
+                        )
+                        documentTextAnswer = (PictureAnswers.ownAppIntros[replyLanguageNow] ?? PictureAnswers.ownAppIntros[.english]!)
+                            + "\n\n" + AppFacts.selfAnswer(.about, assistant: assistant, language: replyLanguageNow)
+                            + "\n\n" + PictureAnswers.Phrases.for(replyLanguageNow).fromApp
+                    }
+                }
+
                 // What the assistant itself is, and what a UUID says: the
                 // app knows, the model does not (see `AppFacts`). Asked
                 // when it was made, the smallest model named a famous
@@ -2636,11 +2704,28 @@ class ChatViewModel: ObservableObject {
                         if earlier.last?.role == .user { earlier.removeLast() }
                         let previousQuestions = earlier.filter { $0.role == .user }.suffix(3).reversed().map(\.content)
                         let previousAnswer = earlier.last(where: { $0.role == .assistant })?.content
-                        documentTextAnswer = DocumentAnswers.answer(
-                            for: request.prompt, source: documentFullText,
-                            previousQuestions: Array(previousQuestions), previousAnswer: previousAnswer,
-                            language: language
-                        )
+                        // "Stimmen diese Angaben?" after a summary: checked
+                        // by the app against the document (see
+                        // `DocumentCheck`). The smallest model, asked that,
+                        // called a right age wrong and a wrong continent right.
+                        if let previousAnswer, DocumentCheck.asksToVerify(request.prompt) {
+                            documentTextAnswer = DocumentCheck.answer(
+                                for: request.prompt, previousAnswer: previousAnswer, source: documentFullText,
+                                language: language, factCheck: { Places.correction(in: $0, language: language) }
+                            )
+                        }
+                        if documentTextAnswer == nil {
+                            documentTextAnswer = DocumentAnswers.answer(
+                                for: request.prompt, source: documentFullText,
+                                previousQuestions: Array(previousQuestions), previousAnswer: previousAnswer,
+                                language: language
+                            )
+                        }
+                    }
+                    // "Auf welchem Kontinent liegt Mallorca?": the smallest
+                    // model said South America (see `Places`).
+                    if documentTextAnswer == nil {
+                        documentTextAnswer = Places.answer(for: request.prompt, language: language)
                     }
                     if documentTextAnswer == nil, DocumentAnswers.asksForToday(request.prompt) {
                         documentTextAnswer = DocumentAnswers.todayAnswer(language: language)
@@ -2755,7 +2840,8 @@ class ChatViewModel: ObservableObject {
                             personKnown: people.personKnown,
                             introducedName: people.introducedName,
                             noNamedPerson: people.noNamedPerson,
-                            hasImage: request.image != nil
+                            hasImage: request.image != nil,
+                            pictureFollowUp: request.image == nil && pictureInChat != nil
                         ),
                         image: request.image,
                         // No Chinese characters in the middle of a German
@@ -2856,6 +2942,9 @@ class ChatViewModel: ObservableObject {
                             finalText = DocumentFacts.marked(finalText, source: documentSource, question: request.prompt,
                                                              language: replyLanguage)
                         }
+                        // A known place on the wrong continent is marked
+                        // where it stands (see `Places`).
+                        finalText = Places.marked(finalText, language: replyLanguage)
                         // A longer program from one of the smallest models:
                         // say under it that it needs checking.
                         if routedModel.prefersCompactPrompt, !stoppedLooping,

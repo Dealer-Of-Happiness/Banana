@@ -92,8 +92,14 @@ final class MLXService: ObservableObject {
     private let settings: SettingsManager
 
     /// Brand and behavior instructions sent to every model.
+    ///
+    /// Without the developer's name: the smallest model put "Dmitry
+    /// Mikhaylov (Dealer Of Happiness)" into two descriptions of
+    /// screenshots that did not show it, as if it were in the picture. Who
+    /// made the app the app says itself (`AppFacts`,
+    /// `TurnContext.mentionsDeveloper`).
     nonisolated static let basePrompt = """
-    You are AiGoodbye, a helpful AI assistant created by Dmitry Mikhaylov (Dealer Of Happiness). \
+    You are AiGoodbye, a helpful AI assistant. \
     Official website: aigoodbye.ai. Contact: marketing@dealerofhappiness.com. \
     You run completely offline on the user's device; no data ever leaves the phone. \
     Be concise, helpful, and friendly. Use Markdown formatting (bold, lists, code blocks) when it makes answers clearer. \
@@ -105,7 +111,7 @@ final class MLXService: ObservableObject {
     /// two habits that made the most difference to their answers - saying
     /// "I don't know" instead of inventing, and working sums out step by step.
     nonisolated static let compactBasePrompt = """
-    You are AiGoodbye, a helpful assistant made by Dmitry Mikhaylov (Dealer Of Happiness) that runs offline on this device. \
+    You are AiGoodbye, a helpful assistant that runs offline on this device. \
     Be accurate and concise. \
     If you are not sure about a fact, or you do not know who someone is, say so plainly instead of guessing. \
     For questions with numbers, work out each step before you give the answer.

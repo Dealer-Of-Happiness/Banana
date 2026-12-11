@@ -62,7 +62,7 @@ nonisolated enum DocumentLookup {
         guard !entries.isEmpty else { return nil }
         let phrases = DocumentAnswers.Phrases.for(language)
 
-        let subject = subject(in: asked, lines: lines)
+        let subject = subjects(in: asked, lines: lines)
         let years = DocumentAnswers.years(in: asked)
         let personal = lower.range(of: personalPattern, options: .regularExpression) != nil
 
@@ -72,14 +72,14 @@ nonisolated enum DocumentLookup {
                               phrases: phrases, language: language, timeZone: timeZone)
         }
         if let subject {
-            return subjectAnswer(subject, entries: entries, phrases: phrases)
+            return subjectAnswer(subject, entries: entries, phrases: phrases, short: shortForm(asked))
         }
         // "Von wann bis wann?", "Und wo noch?", "Was habe ich da gemacht?":
         // what the conversation was just about.
         guard isFollowUp(asked) else { return nil }
         for earlier in previousQuestions {
-            if let before = DocumentLookup.subject(in: DocumentAnswers.withoutAttachmentLabel(earlier), lines: lines) {
-                return subjectAnswer(before, entries: entries, phrases: phrases)
+            if let before = DocumentLookup.subjects(in: DocumentAnswers.withoutAttachmentLabel(earlier), lines: lines) {
+                return subjectAnswer(before, entries: entries, phrases: phrases, short: shortForm(asked))
             }
         }
         guard DocumentAnswers.refersBack(asked) else { return nil }
@@ -107,11 +107,64 @@ nonisolated enum DocumentLookup {
     // MARK: - Answers
 
     private static func subjectAnswer(_ subject: (phrase: String, lines: Set<Int>), entries: [Entry],
-                                      phrases: DocumentAnswers.Phrases) -> String? {
+                                      phrases: DocumentAnswers.Phrases, short: ShortForm? = nil) -> String? {
         let matching = entries.filter { !subject.lines.isDisjoint(with: $0.lines) }
         guard !matching.isEmpty else { return nil }
         let header = phrases.aboutSubject.replacingOccurrences(of: "{subject}", with: subject.phrase)
-        return header + "\n" + bullets(matching, phrases: phrases) + "\n\n" + phrases.fromDocument
+        var lead = ""
+        if let short, let first = shortAnswer(short, subject: subject.phrase, entries: matching, phrases: phrases) {
+            lead = first + "\n\n"
+        }
+        return lead + header + "\n" + bullets(matching, phrases: phrases) + "\n\n" + phrases.fromDocument
+    }
+
+    // MARK: - "Nenne nur ..."
+
+    /// What a question asks to be given alone: "Nenne nur den Stadtnamen",
+    /// "Nenne mir nur die Jahreszahl". The entries still follow, so that
+    /// the answer shows where it comes from; the bare answer goes first.
+    enum ShortForm { case city, years }
+
+    static func shortForm(_ question: String) -> ShortForm? {
+        let lower = question.lowercased()
+        guard lower.range(of: onlyPattern, options: .regularExpression) != nil else { return nil }
+        if lower.range(of: #"\b(stadt\w*|ort\w*|city|cities|town|ville|ciudad|città|cidade|город\w*|міст\w*|πόλη)\b"#,
+                       options: .regularExpression) != nil { return .city }
+        if lower.range(of: #"\b(jahreszahl\w*|jahr|jahre|year|years|année|années|año|años|anno|anni|ano|anos|год\w*|рік|роки|έτος|χρονιά)\b"#,
+                       options: .regularExpression) != nil { return .years }
+        return nil
+    }
+
+    private static let onlyPattern =
+        #"\b(nur|only|just|seulement|uniquement|solo|sólo|soltanto|apenas|somente|только|лише|тільки|μόνο)\b"#
+
+    /// The bare answer: the place named just before the subject in the
+    /// entries ("Halifax" from "..., Halifax, Kanada" for "In welcher
+    /// Stadt in Kanada"), or the span of their years.
+    private static func shortAnswer(_ form: ShortForm, subject: String, entries: [Entry],
+                                    phrases: DocumentAnswers.Phrases) -> String? {
+        switch form {
+        case .city:
+            var cities: [String] = []
+            let escaped = NSRegularExpression.escapedPattern(for: subject.trimmingCharacters(in: CharacterSet(charactersIn: ". ")))
+            let pattern = #"(\p{Lu}[\p{L}'.-]*(?: \p{Lu}[\p{L}'.-]*){0,2}),\s*(?i:"# + escaped + ")"
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+            for entry in entries {
+                let text = entry.text as NSString
+                for match in regex.matches(in: entry.text, range: NSRange(location: 0, length: text.length)) {
+                    let city = text.substring(with: match.range(at: 1))
+                    // "Praktikum als Röstmeister - Harbour Beans, Halifax":
+                    // only the last words before the comma.
+                    guard city.first?.isUppercase == true, !cities.contains(city) else { continue }
+                    cities.append(city)
+                }
+            }
+            return cities.isEmpty ? nil : cities.joined(separator: ", ") + "."
+        case .years:
+            let ranges = entries.compactMap(\.years)
+            guard let low = ranges.map(\.lowerBound).min(), let high = ranges.map(\.upperBound).max() else { return nil }
+            return (low == high ? phrases.yearLabel(low) : phrases.yearLabel(low) + " - " + phrases.yearLabel(high)) + "."
+        }
     }
 
     private static func yearAnswer(_ years: ClosedRange<Int>, subject: (phrase: String, lines: Set<Int>)?,
@@ -171,7 +224,7 @@ nonisolated enum DocumentLookup {
 
     /// What: "Was habe ich ... gemacht".
     private static let whatPattern =
-        #"\bwas (habe|hab|hatte|machte|tat|mache|war) (ich|er|sie)\b|\bwas (hat|machte|tat) (er|sie)\b|\bwhat did (i|he|she) do\b|\bwhat (was|were) (i|he|she) doing\b|\bwhat have i done\b|\bqu'(est-ce que j'ai|ai-je) fait\b|\bqué (hice|hizo)\b|\bcosa ho fatto\b|\bo que (eu )?fiz\b|\bчто я делал|\bчем я занимал|\bщо я робив|\bчим я займав|\bτι έκανα\b"#
+        #"\bwelche (tätigkeit|arbeit|aufgabe|stelle|position)\w* (habe|hab|hatte|hat|übte)\b|\bals was (habe|hab|hatte|hat|war|arbeitete)\b|\bwelchen beruf\b|\bwhat (job|work|position|role) did (i|he|she)\b|\bwhat did (i|he|she) work as\b|\bwas (habe|hab|hatte|machte|tat|mache|war) (ich|er|sie)\b|\bwas (hat|machte|tat) (er|sie)\b|\bwhat did (i|he|she) do\b|\bwhat (was|were) (i|he|she) doing\b|\bwhat have i done\b|\bqu'(est-ce que j'ai|ai-je) fait\b|\bqué (hice|hizo)\b|\bcosa ho fatto\b|\bo que (eu )?fiz\b|\bчто я делал|\bчем я занимал|\bщо я робив|\bчим я займав|\bτι έκανα\b"#
 
     /// "Wo liegt Halifax?" asks about the world, not the document.
     private static let geographyPattern =
@@ -214,6 +267,31 @@ nonisolated enum DocumentLookup {
             if let best { return best }
         }
         return nil
+    }
+
+    /// Everything `question` names in the document, up to three things:
+    /// "Von wann bis wann war ich an der Harbor Point Middle School und an
+    /// der Pine Ridge Middle School?" got only the longer name's entry.
+    /// The phrases are joined with " / " and their lines put together.
+    static func subjects(in question: String, lines: [String]) -> (phrase: String, lines: Set<Int>)? {
+        var rest = question
+        var found: [(phrase: String, lines: Set<Int>)] = []
+        while found.count < 3, let next = subject(in: rest, lines: lines) {
+            found.append(next)
+            guard let range = rest.range(of: next.phrase) else { break }
+            // Blanked out, not removed, so the words around it stay apart.
+            rest.replaceSubrange(range, with: String(repeating: " ", count: next.phrase.count))
+        }
+        guard let first = found.first else { return nil }
+        // A second name whose lines the first already has ("Middle School"
+        // after "Harbor Point Middle School") adds nothing.
+        var phrases = [first.phrase]
+        var lines = first.lines
+        for other in found.dropFirst() where !other.lines.isSubset(of: lines) {
+            phrases.append(other.phrase)
+            lines.formUnion(other.lines)
+        }
+        return (phrases.joined(separator: " / "), lines)
     }
 
     private static func isSubject(_ window: [DocumentFacts.Token]) -> Bool {

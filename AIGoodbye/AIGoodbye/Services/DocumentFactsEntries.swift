@@ -61,11 +61,35 @@ nonisolated extension DocumentFacts {
                   !line.contains(","), !line.contains(":"), !line.contains("@"),
                   !line.hasSuffix(".") else { continue }
             let lower = line.lowercased()
-            guard lower.range(of: sectionWords, options: .regularExpression) != nil else { continue }
+            guard lower.range(of: sectionWords, options: .regularExpression) != nil,
+                  !isDescription(lower) else { continue }
             result.append(Heading(line: index, title: line,
                                   education: lower.range(of: educationWords, options: .regularExpression) != nil))
         }
         return result
+    }
+
+    /// Whether a short line with a section word is an entry's description
+    /// rather than a heading: "Alten- und Krankenpflege sowie
+    /// Bürotätigkeiten", under an internship in a CV, was taken for a
+    /// heading because of "tätigkeit", and the next entry was then said to
+    /// stand under it. Headings name the section word as a word of its own
+    /// or in two or three words ("Ehrenamtliche Tätigkeiten", "Aus- und
+    /// Weiterbildung"); a list of tasks ends in a compound with it after
+    /// four words or more, or joins its items with "sowie".
+    static func isDescription(_ lower: String) -> Bool {
+        if lower.range(of: #"\b(sowie|as well as|ainsi que|así como|nonché|bem como|а также|а також|καθώς και)\b"#,
+                       options: .regularExpression) != nil { return true }
+        let words = lower.split(whereSeparator: { $0 == " " || $0 == "/" })
+        guard words.count >= 4 else { return false }
+        var start = lower.startIndex
+        while let found = lower.range(of: sectionWords, options: .regularExpression, range: start..<lower.endIndex) {
+            if found.lowerBound == lower.startIndex { return false }
+            let before = lower[lower.index(before: found.lowerBound)]
+            if !before.isLetter { return false }
+            start = found.upperBound
+        }
+        return true
     }
 
     // MARK: - Checking an answer's entries

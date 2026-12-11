@@ -81,11 +81,17 @@ nonisolated enum DocumentFacts {
             let lower = line.lowercased()
             guard let birth = lower.range(of: birthWords, options: .regularExpression) else { continue }
             let full = dates(in: line).filter { $0.key.day != nil }
-            for found in full {
-                // The date after the word, close to it.
+            // The first date after the word, close to it. Only the first:
+            // in a chat saved as a PDF, "Im Dokument steht als Geburtsdatum
+            // der 7. März 1981. Am 1. Januar 2020: 38 Jahre." made the
+            // other date a second birth date, so the app found none it
+            // could trust and a summary called New Year's Day the birthday.
+            let wordEnd = lower.distance(from: lower.startIndex, to: birth.upperBound)
+            if let found = full.first(where: { found in
                 let start = line.distance(from: line.startIndex, to: found.range.lowerBound)
-                let wordEnd = lower.distance(from: lower.startIndex, to: birth.upperBound)
-                if start >= wordEnd - 1, start - wordEnd <= 40 { result.insert(found.key) }
+                return start >= wordEnd - 1 && start - wordEnd <= 40
+            }) {
+                result.insert(found.key)
             }
             // A label alone ("Geburtsdatum:"), its value on a line of its
             // own just below, as a table's columns can come out of a PDF.

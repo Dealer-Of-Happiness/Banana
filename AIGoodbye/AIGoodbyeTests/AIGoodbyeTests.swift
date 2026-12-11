@@ -3157,10 +3157,12 @@ struct DocumentLookupsAndAgesTests {
     }
 
     @Test func theBirthdayComesFromTheDocument() {
-        for question in ["In welchem Monat habe ich laut Lebenslauf Geburtstag? Antworte nur mit dem Monatsnamen.",
-                         "Wann habe ich Geburtstag?", "Wann bin ich geboren?", "When was I born?"] {
+        for question in ["Wann habe ich Geburtstag?", "Wann bin ich geboren?", "When was I born?"] {
             #expect(answer(question)?.hasPrefix("Im Dokument steht als Geburtsdatum der 14. März 1981.") == true, "\(question)")
         }
+        // Asked for the month alone: the month first.
+        #expect(answer("In welchem Monat habe ich laut Lebenslauf Geburtstag? Antworte nur mit dem Monatsnamen.")?
+            .hasPrefix("März.\n\nIm Dokument steht als Geburtsdatum der 14. März 1981.") == true)
         for question in ["Schreib eine kurze Geburtstagsnachricht für meine Nachbarin.",
                          "Wann hat meine Tochter Geburtstag?", "Fasse meinen Lebenslauf zusammen."] {
             #expect(answer(question) == nil, "\(question)")
@@ -3176,7 +3178,8 @@ struct DocumentLookupsAndAgesTests {
         Diese Angaben stammen direkt aus dem Dokument, nicht vom Sprachmodell.
         """
         let first = "In welchem Jahr war ich in den U.S.A.? Nennen mir nur die Jahreszahl."
-        #expect(answer(first) == usa)
+        // Asked for the year alone: the years first, then the entries.
+        #expect(answer(first) == "1992 - 1994.\n\n" + usa)
         #expect(answer("Von wann bis wann?", after: [first]) == usa)
         #expect(answer("Was habe ich da gemacht?", after: [first, "Von wann bis wann?"]) == usa)
         #expect(answer("Wo genau war ich in den U.S.A.?") == usa)

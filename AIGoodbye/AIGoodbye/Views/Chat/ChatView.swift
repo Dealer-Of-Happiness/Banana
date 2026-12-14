@@ -2612,57 +2612,75 @@ class ChatViewModel: ObservableObject {
                 let replyLanguageNow = TurnContext.replyLanguage(
                     for: request.prompt, appLanguage: request.spokenLanguage ?? appState.settings.appLanguage
                 ) ?? TurnContext.uiLanguage(request.spokenLanguage ?? appState.settings.appLanguage)
-                if documentTextAnswer == nil, PictureAnswers.asksForPictureText(request.prompt), let picture = pictureInChat {
+                // The picture's text, read once when a question needs it.
+                let prompt = request.prompt
+                let asksAboutThisApp = request.image == nil && TurnContext.asksAboutPictureSubject(prompt)
+                    && PictureAnswers.asksAboutAnApp(prompt)
+                var pictureText: String?
+                if documentTextAnswer == nil, let picture = pictureInChat,
+                   PictureAnswers.asksForPictureText(prompt) || PictureAnswers.askedText(in: prompt) != nil
+                    || PictureAnswers.asksWhatIsShown(prompt) || PictureAnswers.asksWhereFrom(prompt) || asksAboutThisApp {
                     let read = await TextRecognizer.text(
                         in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
                     )
-                    if PictureAnswers.isEnoughText(read) {
-                        documentTextAnswer = PictureAnswers.pictureTextAnswer(
-                            NameHints.mendAll(read, using: NameHints.savedVocabulary()), language: replyLanguageNow
-                        )
+                    pictureText = NameHints.mendAll(read, using: NameHints.savedVocabulary())
+                }
+                if documentTextAnswer == nil, let pictureText {
+                    if let item = PictureAnswers.askedText(in: prompt) {
+                        // "Steht der Name ... im Screenshot?": the model said
+                        // "Nein." rightly once, but the app can look.
+                        documentTextAnswer = PictureAnswers.textPresenceAnswer(item, pictureText: pictureText,
+                                                                               language: replyLanguageNow)
+                    } else if PictureAnswers.isEnoughText(pictureText) {
+                        if PictureAnswers.asksForPictureText(prompt) {
+                            documentTextAnswer = PictureAnswers.pictureTextAnswer(pictureText, language: replyLanguageNow)
+                        } else if PictureAnswers.asksWhatIsShown(prompt) {
+                            documentTextAnswer = PictureAnswers.shownAnswer(
+                                pictureText, missing: PictureAnswers.asksWhatIsMissing(prompt), language: replyLanguageNow
+                            )
+                        }
                     }
                 }
-                if documentTextAnswer == nil, PictureAnswers.asksWhereFrom(request.prompt),
+                // "Woher stammt diese Information?": where the names and
+                // numbers of the answer before are written, if anywhere.
+                if documentTextAnswer == nil, PictureAnswers.asksWhereFrom(prompt),
                    let previous = earlierMessages.last(where: { $0.role == .assistant })?.content {
-                    var pictureText: String?
-                    if let picture = pictureInChat {
-                        pictureText = await TextRecognizer.text(
-                            in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
-                        )
-                    }
                     let answers = earlierMessages.filter { $0.role == .assistant }.map(\.content)
                     documentTextAnswer = PictureAnswers.sourceAnswer(
-                        for: request.prompt, previousAnswer: previous,
-                        userText: (earlierMessages.filter { $0.role == .user }.map(\.content) + [request.prompt]).joined(separator: "\n"),
+                        for: prompt, previousAnswer: previous,
+                        userText: (earlierMessages.filter { $0.role == .user }.map(\.content) + [prompt]).joined(separator: "\n"),
                         chatText: answers.dropLast().joined(separator: "\n"),
-                        documentText: documentFullText, pictureText: pictureText,
+                        documentText: documentFullText, pictureText: pictureInChat == nil ? nil : (pictureText ?? ""),
                         hasPicture: pictureInChat != nil, language: replyLanguageNow
+                    )
+                }
+                // Where the developer is from, his age, greetings for him
+                // (see `DeveloperAnswers`).
+                if documentTextAnswer == nil {
+                    documentTextAnswer = DeveloperAnswers.answer(
+                        for: prompt, previousAnswer: earlierMessages.last(where: { $0.role == .assistant })?.content,
+                        language: replyLanguageNow
                     )
                 }
 
                 // "Kannst du mir etwas über diese App erzählen?" after a
                 // screenshot that shows AiGoodbye: the app's own words about
                 // itself, said to be not from the picture.
-                if documentTextAnswer == nil, request.image == nil, let picture = pictureInChat,
-                   TurnContext.asksAboutPictureSubject(request.prompt), PictureAnswers.asksAboutAnApp(request.prompt) {
-                    let read = await TextRecognizer.text(
-                        in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
+                if documentTextAnswer == nil, asksAboutThisApp, let read = pictureText,
+                   read.localizedCaseInsensitiveContains("aigoodbye") {
+                    let assistant = AppFacts.Assistant(
+                        appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                        modelName: routedModel.name,
+                        modelMaker: AppFacts.maker(huggingFaceId: routedModel.huggingFaceId,
+                                                   appleIntelligence: routedModel.backend == .appleIntelligence),
+                        seesPictures: routedModel.supportsVision,
+                        huggingFaceId: routedModel.huggingFaceId,
+                        appleIntelligence: routedModel.backend == .appleIntelligence,
+                        smallModel: routedModel.prefersCompactPrompt
                     )
-                    if read.localizedCaseInsensitiveContains("aigoodbye") {
-                        let assistant = AppFacts.Assistant(
-                            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-                            modelName: routedModel.name,
-                            modelMaker: AppFacts.maker(huggingFaceId: routedModel.huggingFaceId,
-                                                       appleIntelligence: routedModel.backend == .appleIntelligence),
-                            seesPictures: routedModel.supportsVision,
-                            huggingFaceId: routedModel.huggingFaceId,
-                            appleIntelligence: routedModel.backend == .appleIntelligence,
-                            smallModel: routedModel.prefersCompactPrompt
-                        )
-                        documentTextAnswer = (PictureAnswers.ownAppIntros[replyLanguageNow] ?? PictureAnswers.ownAppIntros[.english]!)
-                            + "\n\n" + AppFacts.selfAnswer(.about, assistant: assistant, language: replyLanguageNow)
-                            + "\n\n" + PictureAnswers.Phrases.for(replyLanguageNow).fromApp
-                    }
+                    documentTextAnswer = (PictureAnswers.ownAppIntros[replyLanguageNow] ?? PictureAnswers.ownAppIntros[.english]!)
+                        + "\n\n" + AppFacts.selfAnswer(.about, assistant: assistant, language: replyLanguageNow)
+                        + "\n\n" + PictureAnswers.Phrases.for(replyLanguageNow).fromApp
                 }
 
                 // What the assistant itself is, and what a UUID says: the
@@ -2708,7 +2726,15 @@ class ChatViewModel: ObservableObject {
                         // by the app against the document (see
                         // `DocumentCheck`). The smallest model, asked that,
                         // called a right age wrong and a wrong continent right.
-                        if let previousAnswer, DocumentCheck.asksToVerify(request.prompt) {
+                        if DocumentCheck.asksAboutAllAnswers(request.prompt) {
+                            // "Welche deiner bisherigen Antworten waren
+                            // falsch?": every earlier answer of the chat.
+                            documentTextAnswer = DocumentCheck.answer(
+                                for: request.prompt, previousAnswers: earlier.filter { $0.role == .assistant }.map(\.content),
+                                source: documentFullText, language: language,
+                                factCheck: { Places.correction(in: $0, language: language) }
+                            )
+                        } else if let previousAnswer, DocumentCheck.asksToVerify(request.prompt) {
                             documentTextAnswer = DocumentCheck.answer(
                                 for: request.prompt, previousAnswer: previousAnswer, source: documentFullText,
                                 language: language, factCheck: { Places.correction(in: $0, language: language) }
@@ -2725,7 +2751,8 @@ class ChatViewModel: ObservableObject {
                     // "Auf welchem Kontinent liegt Mallorca?": the smallest
                     // model said South America (see `Places`).
                     if documentTextAnswer == nil {
-                        documentTextAnswer = Places.answer(for: request.prompt, language: language)
+                        documentTextAnswer = Places.answer(for: request.prompt, language: language,
+                                                           knownNames: NameHints.savedVocabulary())
                     }
                     if documentTextAnswer == nil, DocumentAnswers.asksForToday(request.prompt) {
                         documentTextAnswer = DocumentAnswers.todayAnswer(language: language)

@@ -84,17 +84,18 @@ struct PlacesTests {
     }
 
     @Test func countryQuestions() {
+        // Asked for the country, the country comes first.
         #expect(Places.answer(for: "In welchem Land liegt Sizilien?", language: .german)
-                == "Sizilien liegt in Europa (Italien).")
+                == "Sizilien liegt in Italien (Europa).")
         #expect(Places.answer(for: "In welchem Land liegt Sizilien? Nur das Land.", language: .german) == "Italien.")
         #expect(Places.answer(for: "In which country is Sicily? Just the country.", language: .english) == "Italy.")
-        #expect(Places.answer(for: "Which country is Sicily in?", language: .english) == "Sicily is in Europe (Italy).")
+        #expect(Places.answer(for: "Which country is Sicily in?", language: .english) == "Sicily is in Italy (Europe).")
         #expect(Places.answer(for: "In welchem Land liegt London?", language: .german)
-                == "London liegt in Europa (Vereinigtes Königreich).")
+                == "London liegt im Vereinigten Königreich (Europa).")
         #expect(Places.answer(for: "В какой стране находится Сицилия?", language: .russian)
-                == "Сицилия находится в Европе (Италия).")
+                == "Сицилия: Италия (Европа).")
         #expect(Places.answer(for: "シチリア島はどの国にありますか？", language: .japanese)
-                == "シチリア島はヨーロッパ（イタリア）にあります。")
+                == "シチリア島はイタリア（ヨーロッパ）にあります。")
         // A country is in no other country; Borneo is in three.
         #expect(Places.answer(for: "In welchem Land liegt Kenia?", language: .german) == nil)
         #expect(Places.answer(for: "In welchem Land liegt Borneo?", language: .german) == nil)
@@ -150,8 +151,8 @@ struct PlacesTests {
     @Test func otherQuestionsAreLeftToTheModel() {
         #expect(Places.answer(for: "Auf welchem Kontinent leben die meisten Menschen?", language: .german) == nil)
         #expect(Places.answer(for: "Wo liegt mein Schlüssel?", language: .german) == nil)
-        #expect(Places.answer(for: "Wo liegt Mallorca?", language: .german) == nil)
-        #expect(Places.answer(for: "Is Mallorca in Europe?", language: .english) == nil)
+        // "Wo liegt Mallorca?" and "Is Mallorca in Europe?" are answered now
+        // (PlacesGermanyTests).
         // More asked than the continent.
         #expect(Places.answer(for: "Auf welchem Kontinent liegt Mallorca? Und wie ist das Wetter dort?",
                               language: .german) == nil)
@@ -308,7 +309,7 @@ struct PlacesTests {
     // MARK: - The tables
 
     @Test func everySpotHasThirteenNames() {
-        for spot in Places.spots {
+        for spot in Places.spots + Places.townSpots {
             #expect(spot.names.components(separatedBy: "|").count == Places.fieldOrder.count, "\(spot.names)")
         }
         #expect(Set(Places.fieldOrder).count == Places.appLanguages.count)

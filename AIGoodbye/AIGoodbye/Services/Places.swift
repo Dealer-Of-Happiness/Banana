@@ -26,83 +26,60 @@ nonisolated enum Places {
     // MARK: - The question
 
     /// The app's own answer to "Auf welchem Kontinent liegt Mallorca?",
-    /// "In welchem Land liegt Sizilien?", "What continent is Kenya in?", in
-    /// the 13 app languages; nil when the question is not that or names no
-    /// place in the table.
-    static func answer(for question: String, language: AppLanguage) -> String? {
+    /// "In welchem Land liegt Sizilien?" ("Sizilien liegt in Italien
+    /// (Europa)."), "Wo liegt Emmerich am Rhein?", "In welchem Bundesland
+    /// liegt Bocholt?", "Ist Emmerich am Rhein nicht in Nordrhein
+    /// Westfalen?", "What continent is Kenya in?", in the 13 app languages;
+    /// nil when the question is not one of these or names no place in the
+    /// table.
+    ///
+    /// `knownNames` is the user's word list. Asked for the continent of a
+    /// name from it, or of a stage name like "Igel-the-Lotti-Rocker", the
+    /// smallest model copied the app's answer from the turn before ("...
+    /// liegt in Deutschland (Deutschland)."); the app says it is a name, not
+    /// a place it knows.
+    static func answer(for question: String, language: AppLanguage, knownNames: [String] = []) -> String? {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.count <= 300 else { return nil }
         // Typed all in lower case ("what continent is kenya in"), names count
         // in lower case too; otherwise only with a capital, so "the island"
         // in an English question is not Iceland ("Island" in German).
         let strict = hasInnerCapital(text)
-        var asked: (place: Place, byCountry: Bool)?
-        var onlyContinent = false
-        var onlyCountry = false
+        var asked: Asked?
+        var only = Only()
         for range in sentences(in: text) {
             let scan = Scan(String(text[range]), strict: strict)
             let folded = String(scan.folded)
-            if matches(Patterns.onlyContinent, folded) { onlyContinent = true }
-            if matches(Patterns.onlyCountry, folded) { onlyCountry = true }
-            let byContinent = matches(Patterns.continentQuestion, folded)
-            let byCountry = matches(Patterns.countryQuestion, folded)
-            if byContinent || byCountry {
+            if matches(Patterns.onlyContinent, folded) { only.continent = true }
+            if matches(Patterns.onlyCountry, folded) { only.country = true }
+            if matches(Patterns.onlyRegion, folded) { only.region = true }
+            if let kind = questionKind(folded) {
                 // One question to a message.
-                guard asked == nil, let place = askedPlace(in: scan) else { return nil }
-                asked = (place, byCountry && !byContinent)
+                guard asked == nil, let subject = askedSubject(in: scan, knownNames: knownNames) else { return nil }
+                asked = Asked(kind: kind, subject: subject)
+            } else if let yesNo = yesNoQuestion(in: scan, knownNames: knownNames) {
+                guard asked == nil else { return nil }
+                asked = yesNo
             } else if !isInstruction(folded) {
                 // "Und wie ist das Wetter dort?": more is asked than the app knows.
                 return nil
             }
         }
         guard let asked else { return nil }
-        let phrases = Phrases.for(language)
-        let place = asked.place
-        if asked.byCountry {
-            // "In welchem Land liegt Kenia?" is no question for the table.
-            guard let code = place.country else { return nil }
-            let country = countryName(code, language: language)
-            if onlyCountry { return finished(country + phrases.stop) }
-            return phrases.fill(phrases.statement, place: place.name(language), areas: place.areas, country: country)
-        }
-        if onlyContinent { return finished(phrases.list(place.areas, locative: false) + phrases.stop) }
-        return phrases.fill(phrases.statement, place: place.name(language), areas: place.areas,
-                            country: place.country.map { countryName($0, language: language) })
-    }
-
-    /// The one place `scan` asks about, when the rest of the sentence is
-    /// only the question's words: "Auf welchem Kontinent liegt die Insel
-    /// Mallorca eigentlich?" but not "... liegt das Land mit der Hauptstadt
-    /// Paris?".
-    private static func askedPlace(in scan: Scan) -> Place? {
-        var ids = Set<Int>()
-        var chars = scan.folded
-        for mention in scan.mentions {
-            // A continent or a blocked name stays in the text and fails the
-            // check below.
-            guard case .place(let id) = mention.kind else { continue }
-            ids.insert(id)
-            for index in mention.folded { chars[index] = " " }
-        }
-        guard ids.count == 1, let id = ids.first else { return nil }
-        var rest = String(chars)
-        for pattern in [Patterns.continentQuestion, Patterns.countryQuestion, Patterns.onlyContinent, Patterns.onlyCountry] {
-            rest = rest.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
-        }
-        return onlyFillers(rest) ? table.places[id] : nil
+        return reply(to: asked, only: only, language: language)
     }
 
     /// "Antworte nur mit dem Kontinent.", "Bitte kurz.", "Danke!".
-    private static func isInstruction(_ folded: String) -> Bool {
+    static func isInstruction(_ folded: String) -> Bool {
         guard folded.count <= 120 else { return false }
         var rest = folded
-        for pattern in [Patterns.onlyContinent, Patterns.onlyCountry] {
+        for pattern in [Patterns.onlyContinent, Patterns.onlyCountry, Patterns.onlyRegion] {
             rest = rest.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
         }
         return onlyFillers(rest)
     }
 
-    private static func onlyFillers(_ text: String) -> Bool {
+    static func onlyFillers(_ text: String) -> Bool {
         let words = text.components(separatedBy: CharacterSet.whitespacesAndNewlines
             .union(.punctuationCharacters).union(.symbols))
         return words.allSatisfy { word in
@@ -129,19 +106,30 @@ nonisolated enum Places {
 
     /// A one-sentence correction for a sentence that puts a known place on
     /// the wrong continent ("Mallorca liegt im Südamerika." -> "Mallorca
-    /// liegt in Europa, nicht in Südamerika."), nil if nothing is wrong or
-    /// nothing checkable.
+    /// liegt in Europa, nicht in Südamerika.") or a town in the wrong Land
+    /// ("Emmerich liegt im Bundesland Baden-Württemberg." -> "Emmerich am
+    /// Rhein liegt in Nordrhein-Westfalen, nicht in Baden-Württemberg."),
+    /// nil if nothing is wrong or nothing checkable.
     static func correction(in sentence: String, language: AppLanguage) -> String? {
+        var previous: [Int] = []
         for range in sentences(in: sentence) {
-            guard let claim = wrongClaim(in: String(sentence[range])) else { continue }
-            let phrases = Phrases.for(language)
-            return phrases.fill(phrases.correction, place: claim.place.name(language), areas: claim.place.areas,
-                                wrong: claim.said)
+            // A model writes names with capitals; "turkey", "china" and
+            // "island" in lower case are other words.
+            let scan = Scan(String(sentence[range]), strict: true)
+            if let claim = wrongClaim(in: scan) {
+                let phrases = Phrases.for(language)
+                return phrases.fill(phrases.correction, place: claim.place.name(language), areas: claim.place.areas,
+                                    wrong: claim.said)
+            }
+            if let claim = regionClaim(in: scan, previous: previous) {
+                return regionCorrection(claim, language: language)
+            }
+            previous = checkableTowns(in: scan)
         }
         return nil
     }
 
-    /// The answer with each wrong continent claim marked right after the
+    /// The answer with each wrong continent or Land marked right after the
     /// sentence or line: "Mallorca liegt im Südamerika." -> "Mallorca liegt
     /// im Südamerika. *(Mallorca liegt in Europa.)*". Lines inside ``` code
     /// blocks stay as they are. Unchanged when nothing is wrong.
@@ -149,14 +137,17 @@ nonisolated enum Places {
         var lines = answer.components(separatedBy: "\n")
         var inCode = false
         var changed = false
+        // The towns of the sentence before, for "Es gehört nicht zu ...".
+        var previous: [Int] = []
         for index in lines.indices {
             let trimmed = lines[index].trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("```") {
                 inCode.toggle()
+                previous = []
                 continue
             }
             guard !inCode, !trimmed.isEmpty else { continue }
-            let line = markedLine(lines[index], language: language)
+            let line = markedLine(lines[index], language: language, previous: &previous)
             if line != lines[index] {
                 lines[index] = line
                 changed = true
@@ -165,13 +156,22 @@ nonisolated enum Places {
         return changed ? lines.joined(separator: "\n") : answer
     }
 
-    private static func markedLine(_ line: String, language: AppLanguage) -> String {
+    private static func markedLine(_ line: String, language: AppLanguage, previous: inout [Int]) -> String {
         let phrases = Phrases.for(language)
         var notes: [(offset: Int, text: String)] = []
         for range in sentences(in: line) {
-            guard let claim = wrongClaim(in: String(line[range])) else { continue }
-            let note = " *(" + phrases.fill(phrases.mark, place: claim.place.name(language),
-                                            areas: claim.place.areas) + ")*"
+            let scan = Scan(String(line[range]), strict: true)
+            let text: String
+            if let claim = wrongClaim(in: scan) {
+                text = phrases.fill(phrases.mark, place: claim.place.name(language), areas: claim.place.areas)
+            } else if let claim = regionClaim(in: scan, previous: previous) {
+                text = regionMark(claim, language: language)
+            } else {
+                previous = checkableTowns(in: scan)
+                continue
+            }
+            previous = checkableTowns(in: scan)
+            let note = " *(" + text + ")*"
             // Marked before: the answer went through here once already.
             if line[range.upperBound...].hasPrefix(note) { continue }
             notes.append((line.distance(from: line.startIndex, to: range.upperBound), note))
@@ -192,10 +192,11 @@ nonisolated enum Places {
     /// The place and the continent of a sentence that puts the place on a
     /// continent it is not on; nil for anything else.
     static func wrongClaim(in sentence: String) -> Claim? {
-        guard sentence.count <= 400 else { return nil }
-        // A model writes names with capitals; "turkey", "china" and "island"
-        // in lower case are other words.
-        let scan = Scan(sentence, strict: true)
+        wrongClaim(in: Scan(sentence, strict: true))
+    }
+
+    static func wrongClaim(in scan: Scan) -> Claim? {
+        guard scan.original.count <= 400 else { return nil }
         var places: [(mention: Mention, id: Int)] = []
         var areas: [(mention: Mention, area: Area)] = []
         for mention in scan.mentions {
@@ -214,7 +215,9 @@ nonisolated enum Places {
         guard places.count == 1, areas.count == 1 else { return nil }
         let place = table.places[places[0].id]
         let area = areas[0]
-        guard place.accepted.isDisjoint(with: area.area.covers),
+        // "Achim ist in Asien" is about a man, not the town.
+        guard !table.words.contains(Array(scan.folded[places[0].mention.folded])),
+              place.accepted.isDisjoint(with: area.area.covers),
               !scan.touchesHyphen(area.mention) else { return nil }
         let skeleton = scan.skeleton(place: places[0].mention, area: area.mention)
         guard !matches(Patterns.negation, skeleton), matches(Patterns.claim, skeleton) else { return nil }
@@ -280,6 +283,8 @@ nonisolated enum Places {
     private static let abbreviations: Set<String> = [
         "st", "dr", "mr", "mrs", "ms", "nr", "ca", "bzw", "vgl", "prof", "sr", "jr", "mt", "ft", "inc", "ltd",
         "co", "evtl", "ggf", "inkl", "sog", "jh",
+        // In town names: "Hann. Münden", "Halle (Westf.)", "Adorf/Vogtl.".
+        "hann", "westf", "vogtl", "erzgeb", "rhld", "sa",
     ]
 
     // MARK: - Finding names
@@ -322,6 +327,10 @@ nonisolated enum Places {
             let index = Places.table.index
             for start in folded.indices {
                 guard let entries = index[folded[start]] else { continue }
+                // Inside a word no name starts (`startsWell`); with 2,262
+                // towns in the table, this skips most of the work.
+                if start > 0, Places.script(of: folded[start]) == .alphabetic,
+                   Places.isAlphanumeric(folded[start - 1]) { continue }
                 for entry in entries {
                     let end = start + entry.chars.count
                     guard end <= folded.count,
@@ -369,15 +378,17 @@ nonisolated enum Places {
         /// The folded sentence with PLACE and CONT for the two names,
         /// without Markdown and list marks: "kontinent: CONT (PLACE)".
         func skeleton(place: Mention, area: Mention) -> String {
+            skeleton(marks: [(place.folded, "\u{E000}"), (area.folded, "\u{E001}")])
+        }
+
+        /// The same with any names replaced by their marks.
+        func skeleton(marks: [(Range<Int>, Character)]) -> String {
             var chars: [Character] = []
             var position = 0
             while position < folded.count {
-                if position == place.folded.lowerBound {
-                    chars.append("\u{E000}")
-                    position = place.folded.upperBound
-                } else if position == area.folded.lowerBound {
-                    chars.append("\u{E001}")
-                    position = area.folded.upperBound
+                if let mark = marks.first(where: { $0.0.lowerBound == position }) {
+                    chars.append(mark.1)
+                    position = mark.0.upperBound
                 } else {
                     if !"*_`~".contains(folded[position]) { chars.append(folded[position]) }
                     position += 1
@@ -453,7 +464,7 @@ nonisolated enum Places {
         }
     }
 
-    private static func isAlphanumeric(_ character: Character) -> Bool {
+    static func isAlphanumeric(_ character: Character) -> Bool {
         if character.isNumber { return true }
         return character.isLetter && script(of: character) == .alphabetic
     }
@@ -529,6 +540,14 @@ nonisolated enum Places {
     struct Table: Sendable {
         let places: [Place]
         let byCode: [String: Int]
+        /// The Länder by code ("DE-NW").
+        let regions: [String: Int]
+        /// For a town's name as a text writes it, folded, the Länder with
+        /// another municipality of that name (`townHomonyms`).
+        let homonyms: [[Character]: Set<String>]
+        /// Town names that are also ordinary words or first names, folded
+        /// (`townWords`): never checked in an answer.
+        let words: Set<[Character]>
         /// Names by their first folded character.
         let index: [Character: [Entry]]
     }
@@ -577,8 +596,22 @@ nonisolated enum Places {
             namesOf.append(match)
         }
 
+        // The Länder, and the towns in them by official name. A name of two
+        // towns in two Länder ("Lichtenau") is neither.
+        var regionsByName: [String: RegionInfo] = [:]
+        for info in regionInfos {
+            regionsByName[parse(info.names.components(separatedBy: "|")[0]).match] = info
+        }
+        var townRegions: [String: Set<String>] = [:]
+        for (code, names) in townLists {
+            for name in names.components(separatedBy: "|") { townRegions[name, default: []].insert(code) }
+        }
+        var regions: [String: Int] = [:]
+        // German names that are a place already: Berlin, München.
+        var taken = Set<String>()
+
         // Islands, regions and cities.
-        for spot in spots {
+        for spot in spots + townSpots {
             let fields = spot.names.components(separatedBy: "|")
             guard fields.count == fieldOrder.count else { continue }
             var names: [AppLanguage: Name] = [:]
@@ -595,9 +628,65 @@ nonisolated enum Places {
             let countryAreasHere = spot.country.flatMap { code in byCode[code].map { places[$0] } }
             let areas = spot.areas ?? countryAreasHere?.areas ?? []
             let accepted = spot.areas.map { Set($0) } ?? countryAreasHere?.accepted ?? Set(areas)
+            // Berlin and Wien are cities and Länder; München is in Bayern.
+            let german = parse(fields[0]).match
+            var region: String?
+            var isRegion = false
+            if let info = regionsByName[german], info.country == spot.country {
+                region = info.code
+                isRegion = true
+                regions[info.code] = places.count
+                match += regionNames(info)
+            } else if let codes = townRegions[german], codes.count == 1, let code = codes.first,
+                      code.hasPrefix((spot.country ?? "") + "-") {
+                region = code
+            }
+            if region != nil { taken.insert(german) }
             places.append(Place(id: fields[0], country: spot.country, areas: areas,
-                                accepted: accepted.union(spot.accept), names: names, bare: [:]))
+                                accepted: accepted.union(spot.accept), names: names, bare: [:],
+                                region: region, isRegion: isRegion))
             namesOf.append(match)
+        }
+
+        // The other Länder.
+        for info in regionInfos where regions[info.code] == nil {
+            let fields = info.names.components(separatedBy: "|")
+            guard fields.count == fieldOrder.count, let countryID = byCode[info.country] else { continue }
+            var names: [AppLanguage: Name] = [:]
+            var bare: [AppLanguage: String] = [:]
+            for (language, field) in zip(fieldOrder, fields) {
+                let parsed = parse(field.isEmpty ? fields[0] : field)
+                names[language] = parsed.name
+                bare[language] = parsed.match
+            }
+            let german = parse(fields[0]).match
+            regions[info.code] = places.count
+            taken.insert(german)
+            places.append(Place(id: german, country: info.country, areas: places[countryID].areas,
+                                accepted: places[countryID].accepted, names: names, bare: bare,
+                                region: info.code, isRegion: true))
+            namesOf.append(regionNames(info))
+        }
+
+        // The towns, by their official names and the ways to write them
+        // ("Emmerich am Rhein", "Sankt Ingbert", "Muenster"); their short
+        // forms ("Emmerich") only where no other place has them.
+        var shortNamesOf: [Int: [String]] = [:]
+        for (code, names) in townLists {
+            guard let countryID = byCode[String(code.prefix(2))] else { continue }
+            for name in names.components(separatedBy: "|") {
+                guard !taken.contains(name), townRegions[name]?.count == 1, !townsLeftOut.contains(name) else { continue }
+                var strong = townVariants(of: name)
+                if let alias = townAliases[name] { strong += townVariants(of: alias) }
+                if let short = shortTownName(name), !townsLeftOut.contains(short) {
+                    shortNamesOf[places.count] = townVariants(of: short)
+                }
+                places.append(Place(id: name, country: String(code.prefix(2)), areas: places[countryID].areas,
+                                    accepted: places[countryID].accepted,
+                                    names: [.german: Name(text: name, plural: false)], bare: [:],
+                                    region: code, isTown: true))
+                namesOf.append(strong)
+            }
         }
 
         // Continents and blocked names take their words first.
@@ -610,7 +699,7 @@ nonisolated enum Places {
                 entries.append(Entry(chars: chars, kind: .area(area), common: false, exact: nil))
             }
         }
-        for word in list(blockerWords) {
+        for word in list(blockerWords) + list(regionBlockers) {
             let chars = folded(word)
             reserved.insert(chars)
             entries.append(Entry(chars: chars, kind: .blocker, common: false, exact: nil))
@@ -622,15 +711,26 @@ nonisolated enum Places {
         let excluded = Set(excludedNames.map(folded))
         var owners: [[Character]: Set<Int>] = [:]
         var written: [[Character]: String] = [:]
+        // "Münster" counts only as written: "Munster" is another town, and
+        // a province of Ireland.
+        var exactOwners: [String: Set<Int>] = [:]
         for (id, names) in namesOf.enumerated() {
             for name in names where !name.isEmpty {
                 let chars = folded(name)
                 guard !excluded.contains(chars), !reserved.contains(chars) else { continue }
+                if places[id].isTown, townsSpelledExactly.contains(name) {
+                    exactOwners[name, default: []].insert(id)
+                    continue
+                }
                 owners[chars, default: []].insert(id)
                 if written[chars] == nil || isAllCapitals(name) { written[chars] = name }
             }
         }
-        let common = Set(commonWords.map(folded))
+        var words = Set<[Character]>()
+        for word in townWords {
+            for variant in townVariants(of: word) { words.insert(folded(variant)) }
+        }
+        let common = Set(commonWords.map(folded)).union(words)
         for (chars, ids) in owners {
             let countries = ids.filter { places[$0].country == nil && byCode[places[$0].id] != nil }
             let chosen = countries.isEmpty ? ids : countries
@@ -639,12 +739,103 @@ nonisolated enum Places {
             entries.append(Entry(chars: chars, kind: .place(id), common: common.contains(chars),
                                  exact: isAllCapitals(name) ? name : nil))
         }
+        for (name, ids) in exactOwners {
+            guard ids.count == 1, let id = ids.first else { continue }
+            let chars = folded(name)
+            entries.append(Entry(chars: chars, kind: .place(id), common: common.contains(chars), exact: name))
+        }
+
+        // A short form counts when no place, town or name left out has it:
+        // "Emmerich" and "Lindau", but not "Halle" (Saale and Westf.) or
+        // "Naumburg" (a town in Hessen, and Naumburg (Saale)).
+        var blocked = Set(owners.keys)
+        for (_, names) in townLists {
+            for name in names.components(separatedBy: "|") { blocked.insert(folded(name)) }
+        }
+        for name in townsLeftOut.union(exactOwners.keys).union(townsSpelledExactly) { blocked.insert(folded(name)) }
+        var shortOwners: [[Character]: Set<Int>] = [:]
+        for (id, names) in shortNamesOf {
+            for name in names {
+                let chars = folded(name)
+                guard !blocked.contains(chars), !excluded.contains(chars), !reserved.contains(chars) else { continue }
+                shortOwners[chars, default: []].insert(id)
+            }
+        }
+        for (chars, ids) in shortOwners {
+            guard ids.count == 1, let id = ids.first else { continue }
+            entries.append(Entry(chars: chars, kind: .place(id), common: common.contains(chars), exact: nil))
+        }
+
+        var homonyms: [[Character]: Set<String>] = [:]
+        for item in townHomonyms.components(separatedBy: "|") {
+            let parts = item.components(separatedBy: ":")
+            guard parts.count == 2 else { continue }
+            let codes = Set(parts[1].components(separatedBy: " ").filter { !$0.isEmpty })
+            for variant in townVariants(of: parts[0]) { homonyms[folded(variant), default: []].formUnion(codes) }
+        }
 
         var index: [Character: [Entry]] = [:]
         for entry in entries where !entry.chars.isEmpty {
             index[entry.chars[0], default: []].append(entry)
         }
-        return Table(places: places, byCode: byCode, index: index)
+        return Table(places: places, byCode: byCode, regions: regions, homonyms: homonyms, words: words, index: index)
+    }
+
+    /// Every name of a Land: its 13 names, the other ways to write them,
+    /// and "Nordrhein Westfalen" without the hyphen, as the tester wrote it.
+    private static func regionNames(_ info: RegionInfo) -> [String] {
+        let fields = info.names.components(separatedBy: "|")
+        var result = fields.map { parse($0.isEmpty ? fields[0] : $0).match } + list(info.also)
+        for name in result where name.contains("-") && name.unicodeScalars.allSatisfy({ $0.value < 0x0400 }) {
+            result.append(name.replacingOccurrences(of: "-", with: " "))
+        }
+        return result
+    }
+
+    /// The ways a text may write a town's name: "Castrop-Rauxel" also as
+    /// "Castrop Rauxel", "St. Ingbert" as "Sankt Ingbert", "Halle (Saale)"
+    /// as "Halle/Saale", "Münster" as "Muenster".
+    static func townVariants(of name: String) -> [String] {
+        var result = [name]
+        if name.contains("-") { result.append(name.replacingOccurrences(of: "-", with: " ")) }
+        if name.contains("St. ") { result.append(name.replacingOccurrences(of: "St. ", with: "Sankt ")) }
+        if name.contains("Sankt ") { result.append(name.replacingOccurrences(of: "Sankt ", with: "St. ")) }
+        if let open = name.range(of: " ("), name.hasSuffix(")") {
+            result.append(String(name[..<open.lowerBound]) + "/" + String(name[open.upperBound...].dropLast()))
+        }
+        guard name.contains(where: { "äöüÄÖÜß".contains($0) }) else { return result }
+        for variant in result {
+            var spelled = ""
+            for character in variant {
+                switch character {
+                case "ä": spelled += "ae"
+                case "ö": spelled += "oe"
+                case "ü": spelled += "ue"
+                case "Ä": spelled += "Ae"
+                case "Ö": spelled += "Oe"
+                case "Ü": spelled += "Ue"
+                case "ß": spelled += "ss"
+                default: spelled.append(character)
+                }
+            }
+            result.append(spelled)
+        }
+        return result
+    }
+
+    /// The name without what official names add to tell towns apart:
+    /// "Emmerich" for "Emmerich am Rhein", "Lindau" for "Lindau (Bodensee)",
+    /// "Adorf" for "Adorf/Vogtl.".
+    static func shortTownName(_ name: String) -> String? {
+        guard name.contains(where: { $0 == " " || $0 == "/" }) else { return nil }
+        let markers = [" (", "/", " am ", " an der ", " an den ", " in der ", " im ", " in ", " bei ", " ob der ",
+                       " vor der ", " vorm ", " auf ", " a.d.", " a. d. "]
+        var cut: String.Index?
+        for marker in markers {
+            guard let range = name.range(of: marker), range.lowerBound > name.startIndex else { continue }
+            if cut.map({ range.lowerBound < $0 }) ?? true { cut = range.lowerBound }
+        }
+        return cut.map { String(name[..<$0]) }
     }
 
     /// "die^Azoren+": shown as "die Azoren" with a plural verb, found as "Azoren".

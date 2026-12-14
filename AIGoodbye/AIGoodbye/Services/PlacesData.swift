@@ -57,9 +57,25 @@ nonisolated extension Places {
         let names: [AppLanguage: Name]
         /// Without an article: "(Vereinigte Staaten)".
         let bare: [AppLanguage: String]
+        /// The Land it is in ("DE-NW"), or is: Bayern, and Berlin, a city
+        /// and a Land. Nil when the table does not know it, as for
+        /// "Frankfurt", which is two towns in two Länder.
+        var region: String? = nil
+        /// A Land itself, not only in one.
+        var isRegion = false
+        /// One of the 2,262 towns of `townLists`, not a well-known city:
+        /// another town abroad may have its name (there is a Bocholt in
+        /// Belgium), so the app does not say it is in no other country.
+        var isTown = false
 
         func name(_ language: AppLanguage) -> Name {
-            names[language] ?? names[.english] ?? Name(text: id, plural: false)
+            names[language] ?? names[.english] ?? names[.german] ?? Name(text: id, plural: false)
+        }
+
+        /// Without an article, for a label or after another name:
+        /// "Nordrhein-Westfalen, Deutschland".
+        func bareName(_ language: AppLanguage) -> String {
+            bare[language] ?? bare[.english] ?? name(language).text
         }
     }
 
@@ -283,8 +299,7 @@ nonisolated extension Places {
         spot("GB", "Schottland|Scotland|Écosse|Escocia|Scozia|Escócia|Шотландия|Шотландія|Σκωτία|スコットランド|스코틀랜드|苏格兰|蘇格蘭"),
         spot("GB", "Wales|Wales|pays de Galles|Gales|Galles|País de Gales|Уэльс|Уельс|Ουαλία|ウェールズ|웨일스|威尔士|威爾士"),
         spot("NL", "Holland|Holland|~Hollande|Holanda|Olanda|Holanda|Голландия|Голландія|Ολλανδία|オランダ|홀란드|荷兰|荷蘭"),
-        spot("DE", "Bayern|Bavaria|Bavière|Baviera|Baviera|Baviera|Бавария|Баварія|Βαυαρία|バイエルン|바이에른|巴伐利亚|巴伐利亞",
-             also: "バイエルン州, 바이에른주, 巴伐利亚州"),
+        // Bayern and the other Länder are in `regionInfos`.
         spot("IT", "die^Toskana|Tuscany|Toscane|la^Toscana|Toscana|Toscana|Тоскана|Тоскана|Τοσκάνη|トスカーナ|토스카나|托斯卡纳|托斯卡納",
              also: "Toscana, トスカーナ州, 토스카나주"),
         spot("US", "Kalifornien|California|Californie|California|California|Califórnia|Калифорния|Каліфорнія|Καλιφόρνια|カリフォルニア|캘리포니아|加利福尼亚|加利福尼亞",
@@ -308,8 +323,10 @@ nonisolated extension Places {
         spot("DE", "Hamburg||Hambourg|Hamburgo|Amburgo|Hamburgo|Гамбург|Гамбург|Αμβούργο|ハンブルク|함부르크|汉堡|漢堡"),
         spot("DE", "München|Munich|Munich|Múnich|Monaco di Baviera|Munique|Мюнхен|Мюнхен|Μόναχο|ミュンヘン|뮌헨|慕尼黑|慕尼黑",
              also: "Muenchen"),
+        // "Frankfurt" alone may be Frankfurt (Oder) too: in Germany, but in
+        // no one Land. "Frankfurt am Main" is a town of `townLists`.
         spot("DE", "Frankfurt||Francfort|Fráncfort|Francoforte|Frankfurt|Франкфурт-на-Майне|Франкфурт-на-Майні|Φρανκφούρτη|フランクフルト|프랑크푸르트|法兰克福|法蘭克福",
-             also: "Frankfurt am Main, Франкфурт"),
+             also: "Франкфурт"),
         spot("AT", "Wien|Vienna|Vienne|Viena|Vienna|Viena|Вена|Відень|Βιέννη|ウィーン|빈|维也纳|維也納",
              also: "비엔나"),
         spot("CH", "Zürich|Zurich|Zurich|Zúrich|Zurigo|Zurique|Цюрих|Цюрих|Ζυρίχη|チューリッヒ|취리히|苏黎世|蘇黎世",

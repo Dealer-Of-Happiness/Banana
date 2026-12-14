@@ -53,6 +53,12 @@ nonisolated enum DocumentAnswers {
             return lead + phrases.birth.replacingOccurrences(of: "{birth}", with: longDate(birth.date, language: language, timeZone: timeZone))
                 + "\n\n" + phrases.fromDocument
         }
+        // Sections as a whole: lists, the first and the last job, their
+        // total, the personal details given (see `DocumentSections`).
+        if let sections = DocumentSections.answer(for: asked, source: source, language: language,
+                                                  today: today, timeZone: timeZone) {
+            return sections
+        }
         return DocumentLookup.answer(for: asked, source: source, previousQuestions: previousQuestions,
                                      previousAnswer: previousAnswer, language: language, today: today, timeZone: timeZone)
     }

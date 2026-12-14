@@ -49,14 +49,19 @@ nonisolated extension Places {
         }
 
         func fill(_ template: String, place: Name, areas: [Area], wrong: Area? = nil, country: String? = nil) -> String {
-            let text = template
+            Places.finished(fillRaw(template, place: place, areas: areas, wrong: wrong, country: country))
+        }
+
+        /// `fill` without the capital at the start, for after "Ja, ": "Ja,
+        /// die Schweiz liegt in Europa."
+        func fillRaw(_ template: String, place: Name, areas: [Area], wrong: Area? = nil, country: String? = nil) -> String {
+            template
                 .replacingOccurrences(of: "{place}", with: place.text)
                 .replacingOccurrences(of: "{verb}", with: place.plural ? plural : singular)
                 .replacingOccurrences(of: "{where}", with: list(areas, locative: true))
                 .replacingOccurrences(of: "{wrong}", with: wrong.map { name($0, locative: true) } ?? "")
                 .replacingOccurrences(of: "{country}",
                                       with: country.map { countryNote.replacingOccurrences(of: "{name}", with: $0) } ?? "")
-            return Places.finished(text)
         }
     }
 
@@ -254,7 +259,8 @@ nonisolated extension Places {
             die|der|das|den|dem|des|denn|eigentlich|genau|bitte|danke|insel|stadt|land|staat|region|liegt|liegen|\
             befindet|befinden|sich|ist|sind|gehort|gehoren|zahlt|zahlen|zu|zum|in|im|auf|mal|nochmal|ungefahr|\
             geografisch|geographisch|also|antworte|antwort|antworten|gib|nenne|nenn|sag|sage|schreib|\
-            schreibe|mir|nur|kurz|knapp|einfach|und|hallo|hi|hey|frage|eine|einer|ein|\
+            schreibe|mir|nur|kurz|knapp|einfach|und|hallo|hi|hey|frage|eine|einer|ein|du|weisst|weißt|wissen|\
+            kannst|sagen|know|sais|sabes|sai|знаешь|знаєш|\
             the|a|an|is|are|on|of|located|situated|found|part|belong|belongs|to|does|do|lie|lies|island|city|\
             country|state|exactly|actually|again|please|geographically|thanks|thank|you|answer|reply|respond|give|\
             tell|name|say|write|me|just|only|briefly|short|hello|question|\

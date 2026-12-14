@@ -23,6 +23,16 @@
 //  from that document is the document's word; the user's questions and
 //  the model's answers in it are not.
 //
+//  Asked "Welche deiner bisherigen Antworten waren möglicherweise falsch
+//  oder nicht vollständig durch das Dokument belegt? Überprüfe sie anhand
+//  des Dokuments.", the app did not see a request for a check, and the
+//  model invented mistakes and answers it had never given, while its
+//  real ones had listed three schools as restaurants and added three
+//  periods of four years to ten. `answer(for:previousAnswers:...)` checks
+//  every earlier answer, and the checks now also cover totals of years,
+//  schooling given as work, the period of one entry given to another,
+//  and things called missing that the document does give.
+//
 
 import Foundation
 
@@ -77,36 +87,128 @@ nonisolated enum DocumentCheck {
         // A check of the app's own check would only quote it back.
         guard asksToVerify(question), !source.isEmpty, !isOwnCheck(previousAnswer) else { return nil }
         let checker = Checker(source: source, language: language, today: today, timeZone: timeZone)
+        let result = findings(in: previousAnswer, checker: checker, factCheck: factCheck)
+        guard !result.findings.isEmpty else { return nil }
+        let phrases = Phrases.for(language)
+        var lines = [phrases.intro]
+        lines += capped(result.findings, to: maximumFindings).map { bullet($0, phrases: phrases) }
+        if result.unchecked { lines.append(phrases.unchecked) }
+        return lines.joined(separator: "\n") + "\n\n" + phrases.footer
+    }
+
+    /// The app's own check of every earlier answer of the chat against
+    /// `source`, the earliest first, each answer's findings under its
+    /// number in the chat ("Antwort 4:"). The app's own answers from the
+    /// document, and its earlier checks, are not checked again; the first
+    /// are named. Nil only when the question asks for no check or there
+    /// is nothing to check; otherwise an answer, also when nothing could
+    /// be compared (asked to find its mistakes, the model made some up).
+    static func answer(for question: String, previousAnswers: [String], source: String, language: AppLanguage,
+                       today: Date = Date(), timeZone: TimeZone = .current,
+                       factCheck: (String) -> String? = { _ in nil }) -> String? {
+        guard asksToVerify(question), !source.isEmpty, !previousAnswers.isEmpty else { return nil }
+        let checker = Checker(source: source, language: language, today: today, timeZone: timeZone)
+        let phrases = Phrases.for(language)
+        let more = SectionPhrases.for(language)
+        var blocks: [(number: Int, findings: [Finding])] = []
+        var own: [Int] = []
+        var unchecked = false
+        for (index, earlier) in previousAnswers.enumerated() {
+            if isOwnCheck(earlier) { continue }
+            if isOwnAnswer(earlier) {
+                own.append(index + 1)
+                continue
+            }
+            let result = findings(in: earlier, checker: checker, factCheck: factCheck)
+            if result.unchecked { unchecked = true }
+            if !result.findings.isEmpty { blocks.append((index + 1, result.findings)) }
+        }
+        var lines: [String]
+        if blocks.isEmpty {
+            lines = [more.nothingFound]
+        } else {
+            lines = [more.introAll]
+            // At most `maximumAllFindings` in all, what is wrong first.
+            let all = blocks.flatMap { block in block.findings.map { (block.number, $0) } }
+            let kept = keptIndices(all.map { $0.1 }, limit: maximumAllFindings)
+            var number = 0
+            for (index, item) in all.enumerated() where kept.contains(index) {
+                if item.0 != number {
+                    number = item.0
+                    lines.append(more.answerLabel.replacingOccurrences(of: "{number}", with: String(number)))
+                }
+                lines.append(bullet(item.1, phrases: phrases))
+            }
+            if unchecked { lines.append(phrases.unchecked) }
+        }
+        if !own.isEmpty {
+            lines.append(more.ownAnswers.replacingOccurrences(of: "{numbers}", with: own.map(String.init).joined(separator: ", ")))
+        }
+        return lines.joined(separator: "\n") + "\n\n" + phrases.footer
+    }
+
+    /// "Welche deiner bisherigen Antworten ...?", "Check all your
+    /// answers": a check of every earlier answer, for
+    /// `answer(for:previousAnswers:...)`, not only of the last one.
+    static func asksAboutAllAnswers(_ question: String) -> Bool {
+        guard asksToVerify(question) else { return false }
+        return DocumentAnswers.withoutAttachmentLabel(question).lowercased()
+            .range(of: allAnswersPattern, options: .regularExpression) != nil
+    }
+
+    /// How many findings the check of all earlier answers lists.
+    static let maximumAllFindings = 16
+
+    /// What the app finds in one answer, statement by statement, and
+    /// whether it says things the app cannot check. An item of a list
+    /// under a line about work ("Hier sind die drei Restaurants:") is
+    /// said to be work.
+    private static func findings(in answer: String, checker: Checker,
+                                 factCheck: (String) -> String?) -> (findings: [Finding], unchecked: Bool) {
         var findings: [Finding] = []
         var unchecked = false
-        for sentence in statements(in: previousAnswer) {
-            var found = checker.check(sentence)
+        for statement in contextualStatements(in: answer) {
+            let sentence = statement.text
+            var found = checker.check(sentence, workContext: statement.workContext)
+            if found.isEmpty { found = checker.marks(in: sentence) }
             if let general = factCheck(sentence)?.trimmingCharacters(in: .whitespacesAndNewlines), !general.isEmpty {
                 found.append(Finding(right: false, text: general))
             }
             if found.isEmpty, isClaim(sentence) { unchecked = true }
             for finding in found where !findings.contains(finding) { findings.append(finding) }
         }
-        guard !findings.isEmpty else { return nil }
-        let phrases = Phrases.for(language)
-        var lines = [phrases.intro]
-        lines += capped(findings).map { "• " + ($0.right ? phrases.right : phrases.wrong) + $0.text }
-        if unchecked { lines.append(phrases.unchecked) }
-        return lines.joined(separator: "\n") + "\n\n" + phrases.footer
+        return (findings, unchecked)
     }
 
-    /// At most `maximumFindings`, in the answer's order; what is wrong
-    /// comes first when there are more.
-    private static func capped(_ findings: [Finding]) -> [Finding] {
-        guard findings.count > maximumFindings else { return findings }
-        let order = findings.indices.filter { !findings[$0].right } + findings.indices.filter { findings[$0].right }
-        let kept = Set(order.prefix(maximumFindings))
+    private static func bullet(_ finding: Finding, phrases: Phrases) -> String {
+        "• " + (finding.right ? phrases.right : phrases.wrong) + finding.text
+    }
+
+    /// At most `limit`, in the answer's order; what is wrong comes first
+    /// when there are more.
+    private static func capped(_ findings: [Finding], to limit: Int) -> [Finding] {
+        let kept = keptIndices(findings, limit: limit)
         return findings.indices.filter(kept.contains).map { findings[$0] }
+    }
+
+    private static func keptIndices(_ findings: [Finding], limit: Int) -> Set<Int> {
+        guard findings.count > limit else { return Set(findings.indices) }
+        let order = findings.indices.filter { !findings[$0].right } + findings.indices.filter { findings[$0].right }
+        return Set(order.prefix(limit))
     }
 
     private static func isOwnCheck(_ answer: String) -> Bool {
         let flat = collapsed(answer)
         return phrases.values.contains { flat.contains(collapsed($0.footer)) }
+    }
+
+    /// An answer the app gave itself from the document (`DocumentAnswers`,
+    /// `DocumentSections`): it ends with the line saying so.
+    private static func isOwnAnswer(_ answer: String) -> Bool {
+        let flat = collapsed(answer)
+        return DocumentAnswers.phrases.values.contains {
+            flat.contains(collapsed($0.fromDocument)) || flat.contains(collapsed($0.computed))
+        }
     }
 
     /// A sentence that says something: not a heading ("Zusammenfassung:"),
@@ -133,6 +235,14 @@ nonisolated enum DocumentCheck {
         let entries: [DocumentLookup.Entry]
         /// The entries with a period, in the document's order.
         let dated: [Int]
+        let more: SectionPhrases
+        let sectionPhrases: DocumentSections.Phrases
+        let currentMonth: Int
+        /// The entries under schooling and under work (see `DocumentSections`).
+        let schooling: Set<Int>
+        let work: Set<Int>
+        /// The personal details the document gives.
+        let details: Set<DocumentSections.Detail>
 
         init(source: String, language: AppLanguage, today: Date, timeZone: TimeZone) {
             var calendar = Calendar(identifier: .gregorian)
@@ -143,20 +253,28 @@ nonisolated enum DocumentCheck {
             self.facts = facts
             phrases = Phrases.for(language)
             answerPhrases = DocumentAnswers.Phrases.for(language)
+            more = SectionPhrases.for(language)
+            sectionPhrases = DocumentSections.Phrases.for(language)
             self.language = language
             self.timeZone = timeZone
             self.calendar = calendar
             self.today = today
             self.currentYear = currentYear
+            currentMonth = calendar.component(.month, from: today)
             birth = DocumentCheck.birth(in: facts, timeZone: timeZone)
             document = DocumentFacts.Document(facts)
             self.entries = entries
             dated = entries.indices.filter { DocumentCheck.isPeriod(entries[$0]) }
+            schooling = Set(DocumentSections.indices(of: .schooling, in: entries))
+            work = Set(DocumentSections.indices(of: .work, in: entries))
+            details = DocumentSections.personalDetails(in: facts)
         }
 
         typealias Claim = (right: Bool, text: String)
 
-        func check(_ sentence: String) -> [Finding] {
+        /// - Parameter workContext: the sentence is an item of a list
+        ///   under a line about work ("Hier sind die drei Restaurants:").
+        func check(_ sentence: String, workContext: Bool = false) -> [Finding] {
             var claims: [Claim] = []
             var birthRange: Range<String.Index>?
             if let claim = birthClaim(in: sentence) {
@@ -166,11 +284,17 @@ nonisolated enum DocumentCheck {
             claims += ages(in: sentence)
             let groups = DocumentCheck.groups(in: sentence, currentYear: currentYear)
                 .filter { group in birthRange.map { !group.range.overlaps($0) } ?? true }
-            if let only = onlyPeriod(in: sentence, groups: groups) {
+            if let missing = missing(in: sentence, groups: groups) {
+                // "Für 2006 bis 2010 gibt es keine Angabe": what the
+                // sentence calls missing, not the period it names.
+                claims.append(missing)
+            } else if let only = onlyPeriod(in: sentence, groups: groups) {
                 claims.append(only)
             } else {
                 claims += entryPeriods(in: sentence, groups: groups)
             }
+            claims += totals(in: sentence, groups: groups, workContext: workContext)
+            claims += schoolsAsWork(in: sentence, workContext: workContext)
             if let study = studies(in: sentence) { claims.append(study) }
             if claims.isEmpty, let missing = missingDates(in: sentence) { claims.append(missing) }
             guard DocumentCheck.matches(sentence, DocumentCheck.deniedPattern) else {
@@ -366,7 +490,16 @@ nonisolated enum DocumentCheck {
             if merged.contains(where: { $0.low <= group.span.start.year && group.span.end.year <= $0.high }) {
                 return (true, fill(phrases.periodWithin, values(periods.joined(separator: ", "))))
             }
-            return (false, fill(phrases.periodWrong, values(periods.joined(separator: ", "))))
+            var text = fill(phrases.periodWrong, values(periods.joined(separator: ", ")))
+            // The period of another entry: the model listed the schools'
+            // years beside restaurants ("Restaurant Zum Igel, 1985 - 1989").
+            if let owner = dated.first(where: { index in
+                !candidates.contains(index) && DocumentCheck.span(of: entries[index]).map { $0.same(as: group.span) } == true
+            }) {
+                text += " " + fill(more.periodOf, ["claimed": group.text,
+                                                   "other": DocumentCheck.shortened(entries[owner].text, limit: 40)])
+            }
+            return (false, text)
         }
 
         /// "Die Angaben beziehen sich ausschließlich auf den Zeitraum von
@@ -405,6 +538,146 @@ nonisolated enum DocumentCheck {
             guard !missing.isEmpty else { return nil }
             return (false, fill(phrases.notInDocument, ["quote": DocumentCheck.quote(sentence),
                                                        "dates": missing.joined(separator: ", ")]))
+        }
+
+        // MARK: Missing, totals, sections
+
+        /// Something the sentence calls missing from the document: a
+        /// personal detail ("Ein Geburtsdatum ist nicht angegeben"), a
+        /// period ("keine Angabe zu 2006 bis 2010") or an entry it names.
+        /// Wrong when the document gives it, right when it does not.
+        func missing(in sentence: String, groups: [Group]) -> Claim? {
+            let lower = sentence.lowercased()
+            guard !sentence.contains("?"), !sentence.contains("？"),
+                  DocumentCheck.matches(lower, DocumentCheck.missingPattern) else { return nil }
+            let quote = DocumentCheck.quote(sentence)
+            let email = DocumentCheck.matches(lower, DocumentSections.Detail.email.pattern)
+            let asked = DocumentSections.Detail.allCases.filter {
+                DocumentCheck.matches(lower, $0.pattern) && !($0 == .address && email)
+            }
+            if !asked.isEmpty {
+                let given = asked.filter(details.contains)
+                guard given.isEmpty else {
+                    let names = given.map { sectionPhrases.details[$0.rawValue] }.joined(separator: sectionPhrases.separator)
+                    return (false, fill(more.detailGiven, ["quote": quote, "details": names]))
+                }
+                return (true, fill(more.missingRight, ["quote": quote]))
+            }
+            // "Genaue Monate sind nicht angegeben" says how exact the
+            // periods are, not that they are missing.
+            guard !DocumentCheck.matches(lower, DocumentCheck.precisionPattern) else { return nil }
+            var found: [Int] = []
+            for group in groups {
+                let called = DocumentSections.interval(group.span, open: false, currentYear: currentYear,
+                                                       currentMonth: currentMonth)
+                for index in dated where !found.contains(index) {
+                    guard let span = DocumentCheck.span(of: entries[index]) else { continue }
+                    let own = DocumentSections.interval(span, open: false, currentYear: currentYear,
+                                                        currentMonth: currentMonth)
+                    if own.start < called.end && called.start < own.end { found.append(index) }
+                }
+            }
+            // What it names: an entry, or a heading ("zum Praktikum"). Only
+            // entries with a period: "keine Angaben" named the CV's line
+            // "Alle Namen, Orte und Angaben ... sind frei erfunden".
+            for entity in document.entities(in: sentence) {
+                let lines = Set(entity.lines)
+                for index in DocumentLookup.named(by: lines, in: entries).compactMap({ entries.firstIndex(of: $0) })
+                    where !found.contains(index) && entries[index].period != nil && !DocumentCheck.isPersonal(entries[index]) {
+                    found.append(index)
+                }
+            }
+            if !found.isEmpty {
+                let listed = found.prefix(3).map { describe(entries[$0], heading: false, limit: 50) }
+                return (false, fill(more.missingWrong, ["quote": quote, "entries": listed.joined(separator: "; ")]))
+            }
+            return groups.isEmpty ? nil : (true, fill(more.missingRight, ["quote": quote]))
+        }
+
+        /// A total of years ("insgesamt 10 Jahre in den Restaurants") or a
+        /// span ("insgesamt von 1985 bis 2006") for work, schooling or
+        /// internships, against the document's periods added up (see
+        /// `DocumentSections.total`; with periods that overlap, either sum
+        /// is right).
+        func totals(in sentence: String, groups: [Group], workContext: Bool) -> [Claim] {
+            let lower = sentence.lowercased()
+            guard DocumentCheck.matches(lower, DocumentSections.totalPattern) else { return [] }
+            let named = DocumentSections.category(in: lower)
+            let category: DocumentSections.Category?
+            if let named {
+                category = named.hasPeriods ? named : nil
+            } else {
+                category = workContext ? .work : nil
+            }
+            guard let category else { return [] }
+            let list = DocumentSections.indices(of: category, in: entries).filter { entries[$0].period != nil }
+            let lengths = list.compactMap {
+                DocumentSections.length(of: entries[$0], currentYear: currentYear, currentMonth: currentMonth)
+            }
+            guard !lengths.isEmpty else { return [] }
+            let together = DocumentSections.total(lengths)
+            let quote = DocumentCheck.quote(sentence)
+            var periods = list.prefix(4).compactMap { entries[$0].period }.joined(separator: ", ")
+            if list.count > 4 { periods += ", …" }
+            var result: [Claim] = []
+            if let claimed = DocumentCheck.claimedMonths(in: lower) {
+                let right = abs(claimed - together.sum) < 12 || abs(claimed - together.union) < 12
+                result.append((right, fill(more.total, [
+                    "quote": quote, "periods": periods,
+                    "total": DocumentSections.duration(together.union, language: language),
+                ])))
+            }
+            let years = list.compactMap { entries[$0].years }
+            if let span = groups.first(where: { $0.span.start.year < $0.span.end.year }),
+               let low = years.map(\.lowerBound).min(), let high = years.map(\.upperBound).max() {
+                let headings = list.compactMap { entries[$0].heading }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+                result.append((span.span.start.year == low && span.span.end.year == high, fill(more.span, [
+                    "quote": quote, "headings": sectionPhrases.quoted(headings),
+                    "from": answerPhrases.yearLabel(low), "to": answerPhrases.yearLabel(high),
+                ])))
+            }
+            return result
+        }
+
+        /// A school given as a workplace: "Beschäftigungszeitraum 1989 -
+        /// 1993, Gymnasium für Kulinarik", or listed under "Hier sind die
+        /// drei Restaurants:". Not when the sentence also names a real
+        /// workplace ("nach der Kochakademie im Restaurant Zum Igel"), says
+        /// it was schooling, or denies it.
+        func schoolsAsWork(in sentence: String, workContext: Bool) -> [Claim] {
+            guard !schooling.isEmpty, !work.isEmpty else { return [] }
+            let lower = sentence.lowercased()
+            guard workContext || DocumentCheck.matches(lower, DocumentSections.workWords),
+                  !DocumentCheck.matches(lower, DocumentCheck.negationPattern),
+                  !DocumentCheck.matches(lower, DocumentSections.schoolingWords),
+                  !DocumentCheck.matches(lower, DocumentCheck.studyPattern),
+                  !DocumentCheck.matches(lower, DocumentCheck.learnPattern) else { return [] }
+            let names = named(in: sentence)
+            guard !names.contains(where: { !$0.entries.isDisjoint(with: work) && $0.entries.isDisjoint(with: schooling) })
+            else { return [] }
+            var seen = Set<Int>()
+            var result: [Claim] = []
+            for name in names where name.entries.isSubset(of: schooling) {
+                guard let index = name.entries.min(), seen.insert(index).inserted,
+                      let heading = entries[index].heading else { continue }
+                var subject = name.phrase
+                if let start = subject.firstIndex(where: \.isUppercase) { subject = String(subject[start...]) }
+                result.append((false, fill(more.schoolAsWork, ["subject": subject, "heading": heading])))
+            }
+            return result
+        }
+
+        /// What `DocumentFacts.marked` would mark in the sentence: a year
+        /// next to an entry the document gives other years, for a statement
+        /// nothing else here could check. Not its mark for work said of
+        /// schooling: "Nach der Kochakademie Lindau arbeitete ich im
+        /// Restaurant Zum Igel" is about both, which `schoolsAsWork` sees.
+        func marks(in sentence: String) -> [Finding] {
+            let template = DocumentFacts.sectionMarkers[language] ?? DocumentFacts.sectionMarkers[.english]!
+            let section = template.components(separatedBy: "{heading}").first ?? template
+            return DocumentFacts.entryMarks(in: sentence, source: facts, language: language)
+                .filter { section.isEmpty || !$0.text.hasPrefix(section) }
+                .map { Finding(right: false, text: fill(more.marked, ["quote": DocumentCheck.quote(sentence), "mark": $0.text])) }
         }
 
         // MARK: Study or work
@@ -722,8 +995,16 @@ nonisolated enum DocumentCheck {
     /// emphasis, split into sentences, without the app's own marks
     /// ("*(laut Dokument 1993 - 1994)*"). Code is no statement.
     static func statements(in answer: String) -> [String] {
-        var result: [String] = []
+        contextualStatements(in: answer).map(\.text)
+    }
+
+    /// The statements, each with whether it is an item of a list under a
+    /// line about work ("Hier sind die drei Restaurants mit Standort und
+    /// Beschäftigungszeitraum:"): the model listed the three schools there.
+    static func contextualStatements(in answer: String) -> [(text: String, workContext: Bool)] {
+        var result: [(text: String, workContext: Bool)] = []
         var inCode = false
+        var context = false
         for raw in answer.components(separatedBy: "\n") {
             let trimmed = raw.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("```") {
@@ -731,6 +1012,12 @@ nonisolated enum DocumentCheck {
                 continue
             }
             guard !inCode else { continue }
+            let item = trimmed.range(of: #"^(?:[•◦·▪*+]\s*|[-\x{2013}]\s+|\d{1,2}[.)]\s+)"#, options: .regularExpression) != nil
+            if !item, !trimmed.isEmpty {
+                // A line of its own says what the list after it is.
+                let lower = trimmed.lowercased()
+                context = matches(lower, DocumentSections.workWords) && !matches(lower, DocumentSections.schoolingWords)
+            }
             let line = trimmed
                 .replacingOccurrences(of: #"^(?:#+\s*|[•◦·▪*+>]\s*|[-\u2013]\s+)+"#, with: "", options: .regularExpression)
                 .replacingOccurrences(of: "**", with: "")
@@ -743,7 +1030,7 @@ nonisolated enum DocumentCheck {
                                           options: .regularExpression)
                     .split(whereSeparator: { $0 == " " || $0 == "\t" })
                     .joined(separator: " ")
-                if !cleaned.isEmpty { result.append(cleaned) }
+                if !cleaned.isEmpty { result.append((cleaned, item && context)) }
             }
         }
         return result
@@ -975,6 +1262,54 @@ nonisolated enum DocumentCheck {
     private static let notOnlyPattern =
         #"nicht nur|not only|non seulement|no solo|no sólo|non solo|não só|não apenas|не только|не лише|не тільки|όχι μόνο"#
 
+    /// Words that call something missing from the document: "keine
+    /// Angabe zu 2006 bis 2010", "nicht angegeben", "not mentioned".
+    private static let missingPattern =
+        #"\bkeine\w* (angabe|information|info|eintr[aä]g|daten|hinweis|erwähnung|details)|\bnicht (angegeben|erwähnt|genannt|aufgeführt|dokumentiert|enthalten|vermerkt|ersichtlich|vorhanden|belegt|beschrieben)|\bfehl(t|en|ende\w*)\b|\bunbekannt\b|\bnichts (über|zu|dazu|davon)\b|\bno (information|details|data|entry|entries|mention|record)|\bnot (mentioned|stated|given|listed|specified|documented|included|provided|recorded)|\bmissing\b|\bunknown\b|\baucune (information|mention|donnée|indication)|\bpas (mentionné|indiqué|précisé)|\bninguna (información|mención|indicación)|\bno (se )?(menciona|indica)|\bnessuna (informazione|indicazione|menzione)|\bnon (è )?(indicat|menzionat|riportat)|\bnenhuma (informação|menção|indicação)|\bnão (é )?(mencionad|informad|indicad)|нет (информации|данных|сведений|упоминани)|не (указан|упомянут)|немає (інформації|даних|відомостей|згадк)|не (вказан|зазначен|згадан)|δεν (αναφέρ|υπάρχ)|記載がな|書かれていな|不明|기재되어 있지 않|언급되지 않|没有(提到|记载|说明|信息)|沒有(提到|記載|說明|資料)|未(提及|注明|註明)|冇(提|寫)"#
+
+    /// How exact a period is ("Genaue Monate sind nicht angegeben"), not
+    /// whether it is there.
+    private static let precisionPattern =
+        #"\b(monat\w*|tag|tage|datum|genau\w*|exakt\w*|month\w*|days?|dates?|exact\w*|precise\w*|mois|jours?|mes|meses|días?|fechas?|exact[oa]s?|mes[ei]|giorn[oi]|precis[oi]|mês|dias?|datas?|месяц\w*|дн\w*|точн\w*|місяц\w*|точн\w*|μήν\w*|ημέρ\w*|ακριβ\w*)\b"#
+
+    /// Words that say an entry was schooling: "besuchte", "gelernt".
+    private static let learnPattern =
+        #"\b(besuch\w*|gelernt|lernte\w*|schüler\w*|abschluss|abitur|attended|graduated|learned|learnt|student|pupil|fréquent\w*|élève|asisti\w*|alumn[oa]|frequent\w*|allievo|cursou|aluno|училс|учился|училась|навчав\w*|φοίτ\w*)\b|通っ|卒業|다녔|졸업|就读|就讀|毕业|畢業"#
+
+    /// An earlier answer, not only the last: "bisherigen Antworten",
+    /// "your previous answers".
+    private static let allAnswersPattern =
+        #"bisherig|vorherig|früher|irgendwo|irgendwelche fehler|any mistakes|anything wrong|alle (deine |ihre )?antworten|deine(r|n)? antworten|ihre(r|n)? antworten|previous answers|earlier answers|your answers|all (of )?your answers|tes réponses|vos réponses|réponses précédentes|tus respuestas|sus respuestas|respuestas anteriores|tue risposte|risposte precedenti|suas respostas|tuas respostas|respostas anteriores|твоих|ваших|твои ответы|ваши ответы|предыдущ|твоїх|твої відповіді|ваші відповіді|попередн|απαντήσεις σου|προηγούμεν|これまでの|今までの|前の回答|지금까지|이전 답변|앞선 답변|之前的|以前的|前面的|頭先|之前嘅"#
+
+    /// The years (and months) a sentence gives as a length: "10 Jahre",
+    /// "3 Jahre und 4 Monate", "12 years"; in months.
+    static func claimedMonths(in lower: String) -> Int? {
+        let yearsPattern =
+            #"(?<![\d.,])(\d{1,2})(?:[.,](\d))?\s*(?:jahre?n?|years?|yrs?|ans?|años?|anni|anno|anos?|лет|года?|років|роки|рік|χρόνια|έτη|έτος)\b|(?<![\d.,])(\d{1,2})\s*(?:年|년)"#
+        let monthsPattern =
+            #"(?<![\d.,])(\d{1,2})\s*(?:monate?n?|months?|mois|mes(?:es)?|mes[ei]|mês|месяц\w*|місяц\w*|μήνες|μήνας|か月|ヶ月|개월|个月|個月)"#
+        let ns = lower as NSString
+        var months = 0
+        var found = false
+        if let regex = try? NSRegularExpression(pattern: yearsPattern),
+           let match = regex.firstMatch(in: lower, range: NSRange(location: 0, length: ns.length)) {
+            let whole = match.range(at: 1).location != NSNotFound ? match.range(at: 1) : match.range(at: 3)
+            if whole.location != NSNotFound, let years = Int(ns.substring(with: whole)) {
+                months += years * 12
+                found = true
+                let tenth = match.range(at: 2)
+                if tenth.location != NSNotFound, let digit = Int(ns.substring(with: tenth)) { months += digit * 12 / 10 }
+            }
+        }
+        if let regex = try? NSRegularExpression(pattern: monthsPattern),
+           let match = regex.firstMatch(in: lower, range: NSRange(location: 0, length: ns.length)),
+           let value = Int(ns.substring(with: match.range(at: 1))) {
+            months += value
+            found = true
+        }
+        return found ? months : nil
+    }
+
     // MARK: - Asking for a check
 
     private static let thanksPattern =
@@ -1068,6 +1403,37 @@ nonisolated enum DocumentCheck {
             #"(?:呢啲|呢個|你啲|啲)?(?:資料|答案|內容)?(?:係咪)?(?:真係)?(?:啱|正確|準確)(?:唔啱|嘅)?(?:呀|嗎|㗎|架|啊)?"#,
             #"係咪真㗎|真係㗎|你肯定|你肯定嗎|係咪真"#,
             #"(?:幫我)?(?:再)?(?:檢查|核對)(?:下|一下)?(?:你嘅)?(?:答案|回答|資料)?"#,
+            // Every earlier answer: "Welche deiner bisherigen Antworten
+            // waren möglicherweise falsch oder nicht vollständig durch das
+            // Dokument belegt?" was not taken for a check, and the model
+            // made up mistakes.
+            #"welche (?:deiner|ihrer|von deinen|von ihren) (?:bisherigen |vorherigen |früheren |letzten |obigen |eigenen |gegebenen )?(?:antworten|aussagen|angaben)\b.*"#,
+            #"(?:sind|waren|stimmen|stimmten) (?:alle |denn |wirklich )*(?:deine|ihre|die bisherigen|die vorherigen|die früheren|die obigen) (?:bisherigen |vorherigen |früheren |letzten |obigen )?(?:antworten|aussagen|angaben)\b.*"#,
+            #"(?:überprüfe|überprüf|prüfe|prüf|kontrolliere|kontrollier|checke|vergleiche)(?: bitte| nochmal| noch einmal| mal)* (?:alle )?(?:deine|ihre|die bisherigen|die vorherigen|die früheren|die obigen) (?:bisherigen |vorherigen |früheren |letzten |obigen )?(?:antworten|aussagen|angaben)\b.*"#,
+            #"(?:hast du|haben sie) (?:dich |sich )?(?:irgendwo |bisher |vielleicht |möglicherweise )*(?:geirrt|vertan|fehler gemacht|etwas falsch (?:gesagt|angegeben|gemacht))\b.*"#,
+            #"wo (?:hast du|haben sie) (?:dich |sich )?(?:geirrt|vertan|fehler gemacht)\b.*"#,
+            #"which (?:of )?(?:your (?:previous |earlier |past |prior |last |former )?|the (?:previous|earlier|past|prior|last|former) )(?:answers|responses|statements|replies)\b.*"#,
+            #"(?:please )?(?:check|verify|review|double[- ]?check|recheck|re-check|fact[- ]?check|cross[- ]?check)(?: again| please)* (?:all )?(?:of )?(?:your (?:previous |earlier |past |prior |last |former )?|the (?:previous|earlier|past|prior|last|former) )(?:answers|responses|statements|replies)\b.*"#,
+            #"(?:were|are) (?:all )?(?:of )?(?:your (?:previous |earlier |past |prior )?|the (?:previous|earlier|past|prior) )(?:answers|responses|statements|replies) (?:all )?(?:correct|right|accurate|true|supported|backed)\b.*"#,
+            #"did you (?:make any mistakes|make a mistake|make any errors|get anything wrong)\b.*"#,
+            #"(?:lesquelles|quelles) (?:de tes|de vos) (?:réponses|affirmations)(?: précédentes)?\b.*"#,
+            #"(?:vérifie|vérifiez|contrôle|contrôlez|revérifie|revérifiez) (?:toutes )?(?:tes|vos) (?:réponses|affirmations)(?: précédentes)?\b.*"#,
+            #"(?:cuáles|cuales|qué) de (?:tus|sus) respuestas(?: anteriores)?\b.*"#,
+            #"(?:revisa|comprueba|verifica|revise|compruebe|verifique) (?:todas )?(?:tus|sus) respuestas(?: anteriores)?\b.*"#,
+            #"quali (?:delle tue|delle sue|tra le tue) risposte(?: precedenti)?\b.*"#,
+            #"(?:controlla|verifica|ricontrolla) (?:tutte )?le (?:tue|sue) risposte(?: precedenti)?\b.*"#,
+            #"quais (?:das suas|de suas|das tuas) respostas(?: anteriores)?\b.*"#,
+            #"(?:verifique|confira|revise|verifica|confere|revisa) (?:todas )?(?:as )?(?:suas|tuas) respostas(?: anteriores)?\b.*"#,
+            #"какие из (?:твоих|ваших|предыдущих)(?: предыдущих)? ответов\b.*"#,
+            #"(?:проверь|проверьте|перепроверь|перепроверьте) (?:все )?(?:свои|твои|ваши) (?:предыдущие )?ответы\b.*"#,
+            #"які з (?:твоїх|ваших|попередніх)(?: попередніх)? відповідей\b.*"#,
+            #"(?:перевір|перевірте) (?:усі |всі )?(?:свої|твої|ваші) (?:попередні )?відповіді\b.*"#,
+            #"ποιες από τις (?:προηγούμενες )?απαντήσεις σου\b.*"#,
+            #"(?:έλεγξε|ελέγξτε) (?:όλες )?τις (?:προηγούμενες )?απαντήσεις σου\b.*"#,
+            #"(?:これまでの|今までの|前の|あなたの)(?:回答|答え).*(?:間違|誤り|正しくな|根拠|確認|チェック|見直|検証).*"#,
+            #"(?:지금까지의|이전|앞선|네|당신의)\s*(?:답변|대답).*(?:틀|잘못|확인|검토|근거|검증).*"#,
+            #"(?:你)?(?:之前|以前|前面|此前|先前)(?:的|给出的)?(?:回答|答案).*(?:错|不对|核对|检查|依据|根据|有误).*"#,
+            #"(?:你)?(?:之前|頭先|前面)(?:嘅|俾嘅)?(?:回答|答案).*(?:錯|唔啱|檢查|核對|根據).*"#,
         ]
         return "^" + lead + "(?:" + asks.joined(separator: "|") + ")" + trail + "$"
     }()

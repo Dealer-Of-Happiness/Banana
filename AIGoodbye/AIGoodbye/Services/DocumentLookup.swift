@@ -30,6 +30,9 @@ nonisolated enum DocumentLookup {
         let period: String?
         let years: ClosedRange<Int>?
         let heading: String?
+        /// The line of that heading: a question can name the section
+        /// itself ("Wo und wann habe ich mein Praktikum absolviert?").
+        var headingLine: Int? = nil
     }
 
     /// How many entries one answer lists.
@@ -97,18 +100,28 @@ nonisolated enum DocumentLookup {
     static func years(named question: String, source: String, currentYear: Int) -> ClosedRange<Int>? {
         guard let subject = subject(in: DocumentAnswers.withoutAttachmentLabel(question),
                                     lines: source.components(separatedBy: "\n")) else { return nil }
-        let ranges = entries(in: source, currentYear: currentYear)
-            .filter { !subject.lines.isDisjoint(with: $0.lines) }
+        let ranges = named(by: subject.lines, in: entries(in: source, currentYear: currentYear))
             .compactMap(\.years)
         guard let low = ranges.map(\.lowerBound).min(), let high = ranges.map(\.upperBound).max() else { return nil }
         return low...high
+    }
+
+    /// The entries on `lines`, and every entry under a heading on them.
+    /// "Wo und wann habe ich mein Praktikum absolviert?" named only the
+    /// heading "Praktikum", and entries never include their heading's
+    /// line, so the app had no entry and the model answered with the
+    /// period alone.
+    static func named(by lines: Set<Int>, in entries: [Entry]) -> [Entry] {
+        entries.filter { entry in
+            !lines.isDisjoint(with: entry.lines) || entry.headingLine.map(lines.contains) == true
+        }
     }
 
     // MARK: - Answers
 
     private static func subjectAnswer(_ subject: (phrase: String, lines: Set<Int>), entries: [Entry],
                                       phrases: DocumentAnswers.Phrases, short: ShortForm? = nil) -> String? {
-        let matching = entries.filter { !subject.lines.isDisjoint(with: $0.lines) }
+        let matching = named(by: subject.lines, in: entries)
         guard !matching.isEmpty else { return nil }
         let header = phrases.aboutSubject.replacingOccurrences(of: "{subject}", with: subject.phrase)
         var lead = ""
@@ -173,7 +186,7 @@ nonisolated enum DocumentLookup {
                                    timeZone: TimeZone) -> String {
         var matching = entries.filter { $0.years?.overlaps(years) == true }
         if let subject {
-            let named = matching.filter { !subject.lines.isDisjoint(with: $0.lines) }
+            let named = Self.named(by: subject.lines, in: matching)
             if !named.isEmpty { matching = named }
         }
         let label = years.lowerBound == years.upperBound
@@ -360,7 +373,8 @@ nonisolated enum DocumentLookup {
                 $0.title.lowercased().range(of: DocumentFacts.personalWords, options: .regularExpression) != nil
             } ?? false
             result.append(Entry(lines: open.lines, text: text, period: personal ? nil : open.period?.text,
-                                years: personal ? nil : open.period?.years, heading: section?.title))
+                                years: personal ? nil : open.period?.years, heading: section?.title,
+                                headingLine: section?.line))
         }
 
         for (index, raw) in lines.enumerated() {

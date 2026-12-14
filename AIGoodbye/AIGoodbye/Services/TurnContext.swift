@@ -558,7 +558,7 @@ nonisolated enum TurnContext {
     ]
 
     private static let describePicturePatterns: [String] = [
-        #"\bbeschreib"#, #"\bwas (ist|siehst du|sieht man|zeigt|erkennst du)\b.*\b(bild|foto|abbildung|grafik)"#,
+        #"\bbeschreib"#, #"\bwas (ist|siehst du|sieht man|zeigt|erkennst du)\b.*\b(bild|foto|abbildung|grafik|screenshot|bildschirmfoto)"#,
         #"^\s*was (ist|siehst du|sieht man) (das|hier|da|darauf|drauf)\b"#, #"\bwas siehst du\b"#, #"\bwas zeigt (das|dieses|es)\b"#,
         #"\bdescribe\b"#, #"\bwhat(['’]s| is| do you see| can you see| does)\b.*\b(picture|image|photo)"#,
         #"^\s*what(['’]s| is) (this|that|here)\b"#, #"\bwhat do you see\b"#,

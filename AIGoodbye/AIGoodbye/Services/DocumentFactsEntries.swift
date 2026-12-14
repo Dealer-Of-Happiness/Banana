@@ -29,9 +29,12 @@ nonisolated extension DocumentFacts {
         let education: Bool
     }
 
-    /// Words that headings of a CV or similar document are made of.
+    /// Words that headings of a CV or similar document are made of. Duties
+    /// and awards too ("Aufgaben", "Auszeichnungen", "Responsibilities"):
+    /// asked for the duties as a chef, the app answered with the title
+    /// line alone, because a CV's list of duties had no section to belong to.
     static let sectionWords =
-        #"bildung|schul|studium|hochschul|universit|ausbildung|beruf|arbeit|erfahrung|tätigkeit|praktik|kenntnis|sprach|persönlich|lebenslauf|education|school|studies|experience|employment|work|career|internship|skills|languages|personal|formation|scolarit|études|expérience|emploi|stage|compétence|langue|formación|estudios|experiencia|empleo|práctica|habilidad|idioma|istruzione|formazione|studi|esperienz|lavor|tirocin|competenz|lingu|educação|formação|experiência|emprego|estágio|competência|образован|учёб|учеб|опыт|работ|стаж|навык|язык|освіт|навчан|досвід|робот|практик|навичк|мов|εκπαίδευσ|σπουδ|εμπειρ|εργασ|πρακτικ|δεξιότητ|γλώσσ|学歴|教育|職歴|経歴|職務|資格|スキル|語学|학력|교육|경력|자격|기술|어학|学历|學歷|工作经历|工作經歷|经历|經歷|技能|语言|語言|实习|實習"#
+        #"bildung|schul|studium|hochschul|universit|ausbildung|beruf|arbeit|erfahrung|tätigkeit|praktik|kenntnis|sprach|persönlich|lebenslauf|aufgabe|auszeichnung|education|school|studies|experience|employment|work|career|internship|skills|languages|personal|responsibilities|duties|award|formation|scolarit|études|expérience|emploi|stage|compétence|langue|tâches|récompense|formación|estudios|experiencia|empleo|práctica|habilidad|idioma|tareas|premios|istruzione|formazione|studi|esperienz|lavor|tirocin|competenz|lingu|mansioni|riconosciment|educação|formação|experiência|emprego|estágio|competência|tarefas|prêmios|образован|учёб|учеб|опыт|работ|стаж|навык|язык|обязанност|наград|освіт|навчан|досвід|робот|практик|навичк|мов|обов'язк|нагород|εκπαίδευσ|σπουδ|εμπειρ|εργασ|πρακτικ|δεξιότητ|γλώσσ|καθήκοντ|βραβε|学歴|教育|職歴|経歴|職務|資格|スキル|語学|受賞|학력|교육|경력|자격|기술|어학|업무|수상|学历|學歷|工作经历|工作經歷|经历|經歷|技能|语言|語言|实习|實習|职责|職責|奖项|獎項"#
 
     /// Headings of schooling. Not "Ausbildung": an apprenticeship is work.
     static let educationWords =
@@ -49,11 +52,15 @@ nonisolated extension DocumentFacts {
     }
 
     /// The section headings of `text`: short lines without digits, commas
-    /// or a final full stop, made of heading words.
+    /// or a final full stop, made of heading words. Not an item of a list
+    /// ("• Übernahme organisatorischer Aufgaben" is one of a section's
+    /// duties, and the duties after it are not under it).
     static func headings(in text: String) -> [Heading] {
         var result: [Heading] = []
         for (index, raw) in text.components(separatedBy: "\n").enumerated() {
-            let line = raw.trimmingCharacters(in: .whitespaces)
+            let item = raw.trimmingCharacters(in: .whitespaces)
+            guard let first = item.first, !"•◦▪‣".contains(first) else { continue }
+            let line = item
                 .trimmingCharacters(in: CharacterSet(charactersIn: ":•·*#–—-"))
                 .trimmingCharacters(in: .whitespaces)
             guard (3...60).contains(line.count), line.split(separator: " ").count <= 6,

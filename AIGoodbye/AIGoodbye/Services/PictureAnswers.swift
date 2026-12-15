@@ -66,7 +66,10 @@ nonisolated enum PictureAnswers {
             let quoted = question.contains("„") || question.contains("\"") || question.contains("«")
             let hasDigit = item.contains(where: \.isNumber)
             let capitalized = item.split(separator: " ").filter { $0.first?.isUppercase == true }.count >= 2
-            guard !item.isEmpty, item.count <= 60, named || quoted || hasDigit || capitalized else { return nil }
+            // One word written like a name: "AiGoodbye", "iPhone", "Igel-the-Lotti-Rocker".
+            let nameLike = !item.contains(" ") && item.count >= 3
+                && (item.dropFirst().contains(where: \.isUppercase) || item.contains("-"))
+            guard !item.isEmpty, item.count <= 60, named || quoted || hasDigit || capitalized || nameLike else { return nil }
             return item
         }
         return nil
@@ -76,10 +79,15 @@ nonisolated enum PictureAnswers {
     /// it in the picture.
     static func textPresenceAnswer(_ item: String, pictureText: String, language: AppLanguage) -> String {
         let s = SourcePhrases.for(language)
-        let quoted = Phrases.for(language).quote(item)
-        let found = (" " + fold(pictureText) + " ").contains(" " + fold(item) + " ")
-        return (found ? s.textFound : s.textNotFound).replacingOccurrences(of: "{item}", with: quoted)
-            + "\n\n" + Phrases.for(language).readByApp
+        let p = Phrases.for(language)
+        let quoted = p.quote(item)
+        guard let passage = occurrence(of: item, in: pictureText) else {
+            return s.textNotFound.replacingOccurrences(of: "{item}", with: quoted) + "\n\n" + p.readByApp
+        }
+        var answer = s.textFound.replacingOccurrences(of: "{item}", with: quoted)
+        // Read apart: say how it stands there ("Ai / goodbye").
+        if fold(passage) != fold(item) { answer += " (" + p.quote(passage) + ")" }
+        return answer + "\n\n" + p.readByApp
     }
 
     /// "Welche Informationen sind im Screenshot zu sehen (und welche
@@ -149,6 +157,43 @@ nonisolated enum PictureAnswers {
         return p.textIntro + "\n\n" + TurnContext.escapingMarkdown(body) + "\n\n*(" + p.symbolsNote + ")*\n\n" + p.readByApp
     }
 
+    /// Whether a question speaks of the picture ("im Screenshot", "das
+    /// Logo") or of the document ("im Dokument", "im PDF").
+    static func refersToPicture(_ question: String) -> Bool {
+        question.lowercased().range(of: #"\b(screenshots?|bild\w*|foto\w*|logo\w*|grafik|image|picture|photo|imagen|immagine|imagem|изображен\w*|картин\w*|фото|зображен\w*|εικόνα)\b|画像|スクリーンショット|이미지|스크린샷|图片|截图|圖片|截圖"#,
+                                    options: .regularExpression) != nil
+    }
+
+    static func refersToDocument(_ question: String) -> Bool {
+        question.lowercased().range(of: #"\b(dokument\w*|pdf|lebenslauf|datei|document\w*|file|cv|resume|documento|fichier|archivo|документ\w*|έγγραφο)\b|書類|문서|文档|文件"#,
+                                    options: .regularExpression) != nil
+    }
+
+    /// Where `item` stands in `text`: as written, or with its letters run
+    /// together over line breaks and hyphens ("Ai" and "goodbye" on two
+    /// lines of a logo for "AiGoodbye"). The passage as read, or nil.
+    static func occurrence(of item: String, in text: String) -> String? {
+        if (" " + fold(text) + " ").contains(" " + fold(item) + " ") { return item }
+        let target = fold(item).replacingOccurrences(of: " ", with: "")
+        guard target.count >= 6 else { return nil }
+        // Letters and digits of the text, each with where it came from.
+        var letters: [Character] = []
+        var positions: [String.Index] = []
+        for index in text.indices {
+            let folded = String(text[index]).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            for character in folded where character.isLetter || character.isNumber {
+                letters.append(character)
+                positions.append(index)
+            }
+        }
+        let haystack = String(letters)
+        guard let range = haystack.range(of: target) else { return nil }
+        let start = haystack.distance(from: haystack.startIndex, to: range.lowerBound)
+        let end = start + target.count - 1
+        let passage = String(text[positions[start]...positions[end]])
+        return passage.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " / ")
+    }
+
     // MARK: - A picture of this app
 
     /// Whether a question about a picture's subject is about an app
@@ -187,7 +232,9 @@ nonisolated enum PictureAnswers {
 
     private static let wherePatterns: [String] = [
         #"\bwoher (stammt|stammen|kommt|kommen|hast du|weißt du|nimmst du|hattest du|hat die app|hat das modell)\b"#,
-        #"\baus welche[rn] quelle"#, #"\bwelche quelle\b"#, #"\bwo hast du (das|diese[nsr]?|den|die) .*\b(her|gefunden)\b"#,
+        #"\baus welche[rn] quelle"#, #"\bwelche quelle\b"#, #"\bordne\b.*\b(quelle|herkunft)\w*\b.*\bzu\b"#,
+        #"\b(quelle|herkunft) (jeder|jedes|der|deiner|aller)\b"#, #"\b(assign|match)\b.*\bsource"#, #"\bwhich source\b"#,
+        #"\battribue\b.*\bsource"#, #"\basigna\b.*\bfuente"#, #"\bassegna\b.*\bfonte"#, #"\batribua\b.*\bfonte"#, #"\bwo hast du (das|diese[nsr]?|den|die) .*\b(her|gefunden)\b"#,
         #"\bwhere did you (get|find|take)\b"#, #"\bwhere (does|did) (this|that|it|the name|this information|that information) come from\b"#,
         #"\bwhat(['’]s| is) (your|the) source\b"#,
         #"\bd'où (vient|viennent|tiens-tu|sors-tu)\b"#, #"\bquelle est (ta|la) source\b"#,
@@ -216,7 +263,7 @@ nonisolated enum PictureAnswers {
                              language: AppLanguage) -> String? {
         func has(_ text: String?, _ name: String) -> Bool {
             guard let text, !fold(name).isEmpty else { return false }
-            return fold(text).contains(fold(name))
+            return occurrence(of: name, in: text) != nil || fold(text).contains(fold(name))
         }
         let names = namesAsked(in: question, previousAnswer: previousAnswer)
         guard !names.isEmpty else {
@@ -271,7 +318,7 @@ nonisolated enum PictureAnswers {
         let source = hasPicture ? s.wherePicture : (documentText != nil ? s.whereDocument : s.whereMessages)
         func has(_ text: String?, _ item: String) -> Bool {
             guard let text, !fold(item).isEmpty else { return false }
-            return (" " + fold(text) + " ").contains(" " + fold(item) + " ")
+            return occurrence(of: item, in: text) != nil
         }
         let earlierUser = userText.replacingOccurrences(of: question, with: "")
         var groups: [(label: String, items: [String])] = [

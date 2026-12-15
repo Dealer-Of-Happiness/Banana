@@ -2510,6 +2510,20 @@ class ChatViewModel: ObservableObject {
                 var documentFullText: String?
                 let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
                 let searchableIds = Array(Set((conversation?.attachedDocumentIds ?? []) + libraryIds))
+                // A question about the screenshot sent after the document:
+                // given the document's passages with "Ist AiGoodbye im
+                // Screenshot zu sehen?", the smallest model answered about
+                // the PDF as if there were no picture. The passages are
+                // left out for such a question; the app's own lookups still
+                // have the whole text.
+                let aboutLatestPicture: Bool = {
+                    let earlier = Array(messages.dropLast(request.persistUserMessage ? 1 : 0))
+                    guard request.documentId == nil,
+                          let picture = earlier.lastIndex(where: { $0.role == .user && $0.attachmentType == .image }),
+                          picture > (earlier.lastIndex(where: { $0.role == .user && $0.attachmentType == .document }) ?? -1)
+                    else { return false }
+                    return PictureAnswers.refersToPicture(request.prompt) && !PictureAnswers.refersToDocument(request.prompt)
+                }()
                 if request.image == nil, !searchableIds.isEmpty {
                     // Budgeted against the window the ROUTED backend has, in
                     // weighted characters (~3 per token). Apple Intelligence
@@ -2533,7 +2547,7 @@ class ChatViewModel: ObservableObject {
                         }
                         documentFullText = wholeTexts.joined(separator: "\n\n")
                     }
-                    if let retrieved = await DocumentIndex.shared.context(
+                    if !aboutLatestPicture, let retrieved = await DocumentIndex.shared.context(
                         for: request.prompt, documentIds: searchableIds,
                         libraryIds: Set(libraryIds), budget: budget
                     ) {
@@ -2744,12 +2758,18 @@ class ChatViewModel: ObservableObject {
                             documentTextAnswer = DocumentAnswers.answer(
                                 for: request.prompt, source: documentFullText,
                                 previousQuestions: Array(previousQuestions), previousAnswer: previousAnswer,
-                                language: language
+                                knownNames: NameHints.savedVocabulary(), language: language
                             )
                         }
                     }
                     // "Auf welchem Kontinent liegt Mallorca?": the smallest
                     // model said South America (see `Places`).
+                    // "Ist Igel-the-Lotti-Rocker ein Ort oder ein
+                    // Künstlername?" without a document (see `NameCheck`).
+                    if documentTextAnswer == nil, documentFullText == nil {
+                        documentTextAnswer = NameCheck.answer(for: request.prompt, source: nil,
+                                                              knownNames: NameHints.savedVocabulary(), language: language)
+                    }
                     if documentTextAnswer == nil {
                         documentTextAnswer = Places.answer(for: request.prompt, language: language,
                                                            knownNames: NameHints.savedVocabulary())

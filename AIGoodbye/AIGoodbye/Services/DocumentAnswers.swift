@@ -30,8 +30,10 @@ nonisolated enum DocumentAnswers {
     ///   - previousQuestions: the user's earlier messages, the latest first
     ///     ("Wie alt war ich da?" after a question with a year in it).
     ///   - previousAnswer: the answer just before.
+    ///   - knownNames: the user's word list, for "Ist X ein Ort oder mein
+    ///     Künstlername?" (see `NameCheck`).
     static func answer(for question: String, source: String, previousQuestions: [String] = [],
-                       previousAnswer: String? = nil, language: AppLanguage,
+                       previousAnswer: String? = nil, knownNames: [String] = [], language: AppLanguage,
                        today: Date = Date(), timeZone: TimeZone = .current) -> String? {
         let asked = withoutAttachmentLabel(question)
         if asksAge(asked) {
@@ -52,6 +54,19 @@ nonisolated enum DocumentAnswers {
             }
             return lead + phrases.birth.replacingOccurrences(of: "{birth}", with: longDate(birth.date, language: language, timeZone: timeZone))
                 + "\n\n" + phrases.fromDocument
+        }
+        // "Ist Igel-the-Lotti-Rocker ein Ort oder ein Künstlername?": the
+        // model called a name the document says is made up a real place.
+        if let named = NameCheck.answer(for: asked, source: source, knownNames: knownNames, language: language) {
+            return named
+        }
+        // "Was steht in diesem Dokument über AiGoodbye?": the model said
+        // nothing, though the document's last line names the app.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        if let about = DocumentLookup.aboutAnswer(for: asked, source: source, language: language,
+                                                  currentYear: calendar.component(.year, from: today)) {
+            return about
         }
         // Sections as a whole: lists, the first and the last job, their
         // total, the personal details given (see `DocumentSections`).

@@ -29,6 +29,8 @@ nonisolated extension DocumentAnswers {
         let future: String
         let under: String
         let fromDocument: String
+        /// "Was steht im Dokument über X?" when X is nowhere in it.
+        let nothingAbout: String
 
         func yearLabel(_ value: Int) -> String {
             year.replacingOccurrences(of: "{year}", with: String(value))
@@ -57,7 +59,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "The document has no entry for {year}.",
             future: "{year} is in the future.",
             under: "under “{heading}”",
-            fromDocument: "These details come straight from the document, not from the language model."),
+            fromDocument: "These details come straight from the document, not from the language model.",
+            nothingAbout: "The document says nothing about “{subject}”."),
         .german: Phrases(
             year: "{year}",
             birth: "Im Dokument steht als Geburtsdatum der {birth}.",
@@ -75,7 +78,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "Für {year} steht im Dokument kein Eintrag.",
             future: "{year} liegt in der Zukunft.",
             under: "unter „{heading}“",
-            fromDocument: "Diese Angaben stammen direkt aus dem Dokument, nicht vom Sprachmodell."),
+            fromDocument: "Diese Angaben stammen direkt aus dem Dokument, nicht vom Sprachmodell.",
+            nothingAbout: "Im Dokument steht zu „{subject}“ nichts."),
         .french: Phrases(
             year: "{year}",
             birth: "Le document indique comme date de naissance le {birth}.",
@@ -93,7 +97,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "Le document ne contient aucune entrée pour {year}.",
             future: "{year} est dans le futur.",
             under: "sous « {heading} »",
-            fromDocument: "Ces informations viennent directement du document, pas du modèle de langage."),
+            fromDocument: "Ces informations viennent directement du document, pas du modèle de langage.",
+            nothingAbout: "Le document ne dit rien sur « {subject} »."),
         .spanish: Phrases(
             year: "{year}",
             birth: "El documento indica como fecha de nacimiento el {birth}.",
@@ -111,7 +116,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "El documento no tiene ninguna entrada para {year}.",
             future: "{year} está en el futuro.",
             under: "en «{heading}»",
-            fromDocument: "Estos datos vienen directamente del documento, no del modelo de lenguaje."),
+            fromDocument: "Estos datos vienen directamente del documento, no del modelo de lenguaje.",
+            nothingAbout: "El documento no dice nada sobre «{subject}»."),
         .italian: Phrases(
             year: "{year}",
             birth: "Nel documento la data di nascita è il {birth}.",
@@ -129,7 +135,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "Il documento non ha voci per il {year}.",
             future: "Il {year} è nel futuro.",
             under: "sotto «{heading}»",
-            fromDocument: "Questi dati vengono direttamente dal documento, non dal modello linguistico."),
+            fromDocument: "Questi dati vengono direttamente dal documento, non dal modello linguistico.",
+            nothingAbout: "Il documento non dice nulla su «{subject}»."),
         .portuguese: Phrases(
             year: "{year}",
             birth: "O documento indica como data de nascimento {birth}.",
@@ -147,7 +154,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "O documento não tem nenhuma entrada para {year}.",
             future: "{year} está no futuro.",
             under: "em “{heading}”",
-            fromDocument: "Estes dados vêm diretamente do documento, não do modelo de linguagem."),
+            fromDocument: "Estes dados vêm diretamente do documento, não do modelo de linguagem.",
+            nothingAbout: "O documento não diz nada sobre “{subject}”."),
         .russian: Phrases(
             year: "{year}",
             birth: "В документе указана дата рождения: {birth}.",
@@ -165,7 +173,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "В документе нет записей за {year} год.",
             future: "{year} год ещё не наступил.",
             under: "в разделе «{heading}»",
-            fromDocument: "Эти сведения взяты прямо из документа, а не из языковой модели."),
+            fromDocument: "Эти сведения взяты прямо из документа, а не из языковой модели.",
+            nothingAbout: "В документе о «{subject}» ничего не сказано."),
         .ukrainian: Phrases(
             year: "{year}",
             birth: "У документі зазначено дату народження: {birth}.",
@@ -183,7 +192,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "У документі немає записів за {year} рік.",
             future: "{year} рік ще не настав.",
             under: "у розділі «{heading}»",
-            fromDocument: "Ці відомості взято прямо з документа, а не з мовної моделі."),
+            fromDocument: "Ці відомості взято прямо з документа, а не з мовної моделі.",
+            nothingAbout: "У документі про «{subject}» нічого не сказано."),
         .greek: Phrases(
             year: "{year}",
             birth: "Στο έγγραφο η ημερομηνία γέννησης είναι {birth}.",
@@ -201,7 +211,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "Το έγγραφο δεν έχει καμία καταχώριση για το {year}.",
             future: "Το {year} είναι στο μέλλον.",
             under: "στην ενότητα «{heading}»",
-            fromDocument: "Αυτά τα στοιχεία προέρχονται απευθείας από το έγγραφο, όχι από το γλωσσικό μοντέλο."),
+            fromDocument: "Αυτά τα στοιχεία προέρχονται απευθείας από το έγγραφο, όχι από το γλωσσικό μοντέλο.",
+            nothingAbout: "Το έγγραφο δεν αναφέρει τίποτα για «{subject}»."),
         .japanese: Phrases(
             year: "{year}年",
             birth: "文書には生年月日として{birth}と書かれています。",
@@ -219,7 +230,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "文書には{year}の記載がありません。",
             future: "{year}はまだ来ていません。",
             under: "「{heading}」の項目",
-            fromDocument: "これらの情報は言語モデルではなく、文書から直接取ったものです。"),
+            fromDocument: "これらの情報は言語モデルではなく、文書から直接取ったものです。",
+            nothingAbout: "文書には「{subject}」についての記載はありません。"),
         .korean: Phrases(
             year: "{year}년",
             birth: "문서에는 생년월일이 {birth}로 적혀 있습니다.",
@@ -237,7 +249,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "문서에는 {year} 항목이 없습니다.",
             future: "{year}은(는) 아직 오지 않았습니다.",
             under: "‘{heading}’ 항목",
-            fromDocument: "이 정보는 언어 모델이 아니라 문서에서 직접 가져온 것입니다."),
+            fromDocument: "이 정보는 언어 모델이 아니라 문서에서 직접 가져온 것입니다.",
+            nothingAbout: "문서에는 ‘{subject}’에 대한 내용이 없습니다."),
         .mandarin: Phrases(
             year: "{year}年",
             birth: "文档中写的出生日期是{birth}。",
@@ -255,7 +268,8 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "文档中没有{year}的记录。",
             future: "{year}还没有到来。",
             under: "列在“{heading}”下",
-            fromDocument: "这些信息直接来自文档，不是来自语言模型。"),
+            fromDocument: "这些信息直接来自文档，不是来自语言模型。",
+            nothingAbout: "文档中没有关于“{subject}”的内容。"),
         .cantonese: Phrases(
             year: "{year}年",
             birth: "文件入面寫嘅出生日期係{birth}。",
@@ -273,6 +287,7 @@ nonisolated extension DocumentAnswers {
             nothingForYear: "文件入面冇{year}嘅記錄。",
             future: "{year}仲未到。",
             under: "列喺「{heading}」下面",
-            fromDocument: "呢啲資料直接嚟自文件，唔係嚟自語言模型。"),
+            fromDocument: "呢啲資料直接嚟自文件，唔係嚟自語言模型。",
+            nothingAbout: "文件入面冇關於「{subject}」嘅內容。"),
     ]
 }

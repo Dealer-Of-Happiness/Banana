@@ -27,6 +27,16 @@ nonisolated extension DocumentCheck {
         let detailGiven: String
         /// A statement with the mark `DocumentFacts.marked` gives it.
         let marked: String
+        /// An explicit check of an answer with nothing the app can compare.
+        let nothingChecked: String
+        /// A check of the app's own answer from the document, or of its check.
+        let ownAnswer: String
+        let ownCheck: String
+        /// A name called real (or made up), with the document's line that
+        /// its names are made up.
+        let invented: String
+        /// A name said to stand under a heading it is not under.
+        let notUnder: String
 
         static func `for`(_ language: AppLanguage) -> SectionPhrases {
             DocumentCheck.sectionPhrases[language] ?? DocumentCheck.sectionPhrases[.english]!
@@ -46,7 +56,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "“{quote}”. The document does give: {entries}.",
             missingRight: "“{quote}”. The document indeed has nothing on it.",
             detailGiven: "“{quote}”. The document does give: {details}.",
-            marked: "“{quote}” ({mark})."),
+            marked: "“{quote}” ({mark}).",
+            nothingChecked: "In this answer the app found nothing it can compare with the document; what the language model writes beyond that is not in the document as such.",
+            ownAnswer: "The last answer was taken or worked out from the document by the app itself, not by the language model; it shows what the document says.",
+            ownCheck: "The last answer already was the app's comparison with the document.",
+            invented: "“{quote}”. The document says: “{line}”",
+            notUnder: "“{name}” is not under “{heading}” in the document, but under {headings}."),
         .german: SectionPhrases(
             introAll: "Ich habe die bisherigen Antworten mit dem Dokument verglichen:",
             answerLabel: "Antwort {number}:",
@@ -59,7 +74,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "„{quote}“. Im Dokument steht dazu: {entries}.",
             missingRight: "„{quote}“. Dazu steht im Dokument tatsächlich nichts.",
             detailGiven: "„{quote}“. Im Dokument steht eine Angabe zu: {details}.",
-            marked: "„{quote}“ ({mark})."),
+            marked: "„{quote}“ ({mark}).",
+            nothingChecked: "In dieser Antwort fand die App keine Angaben, die sie mit dem Dokument abgleichen kann; was das Sprachmodell darüber hinaus schreibt, steht so nicht im Dokument.",
+            ownAnswer: "Die letzte Antwort hat die App selbst aus dem Dokument genommen oder berechnet, nicht das Sprachmodell; sie gibt wieder, was im Dokument steht.",
+            ownCheck: "Die letzte Antwort war schon der Abgleich der App mit dem Dokument.",
+            invented: "„{quote}“. Im Dokument steht dazu: „{line}“",
+            notUnder: "„{name}“ steht im Dokument nicht unter „{heading}“, sondern unter {headings}."),
         .french: SectionPhrases(
             introAll: "J'ai comparé les réponses précédentes avec le document :",
             answerLabel: "Réponse {number} :",
@@ -72,7 +92,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "« {quote} ». Le document indique pourtant : {entries}.",
             missingRight: "« {quote} ». Le document ne dit effectivement rien à ce sujet.",
             detailGiven: "« {quote} ». Le document indique pourtant : {details}.",
-            marked: "« {quote} » ({mark})."),
+            marked: "« {quote} » ({mark}).",
+            nothingChecked: "Dans cette réponse, l'app n'a rien trouvé qu'elle puisse comparer avec le document ; ce que le modèle de langage écrit en plus ne figure pas tel quel dans le document.",
+            ownAnswer: "La dernière réponse a été tirée ou calculée du document par l'app elle-même, pas par le modèle de langage ; elle reprend ce que dit le document.",
+            ownCheck: "La dernière réponse était déjà la comparaison de l'app avec le document.",
+            invented: "« {quote} ». Le document indique : « {line} »",
+            notUnder: "« {name} » ne figure pas sous « {heading} » dans le document, mais sous {headings}."),
         .spanish: SectionPhrases(
             introAll: "He comparado las respuestas anteriores con el documento:",
             answerLabel: "Respuesta {number}:",
@@ -85,7 +110,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "«{quote}». El documento sí indica: {entries}.",
             missingRight: "«{quote}». El documento, en efecto, no dice nada al respecto.",
             detailGiven: "«{quote}». El documento sí indica: {details}.",
-            marked: "«{quote}» ({mark})."),
+            marked: "«{quote}» ({mark}).",
+            nothingChecked: "En esta respuesta, la app no encontró nada que pueda comparar con el documento; lo que el modelo de lenguaje escribe además no figura así en el documento.",
+            ownAnswer: "La última respuesta la tomó o calculó la propia app a partir del documento, no el modelo de lenguaje; recoge lo que dice el documento.",
+            ownCheck: "La última respuesta ya era la comparación de la app con el documento.",
+            invented: "«{quote}». El documento dice: «{line}»",
+            notUnder: "«{name}» no figura en «{heading}» en el documento, sino en {headings}."),
         .italian: SectionPhrases(
             introAll: "Ho confrontato le risposte precedenti con il documento:",
             answerLabel: "Risposta {number}:",
@@ -98,7 +128,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "«{quote}». Il documento invece riporta: {entries}.",
             missingRight: "«{quote}». In effetti il documento non dice nulla in proposito.",
             detailGiven: "«{quote}». Il documento invece riporta: {details}.",
-            marked: "«{quote}» ({mark})."),
+            marked: "«{quote}» ({mark}).",
+            nothingChecked: "In questa risposta l'app non ha trovato nulla da confrontare con il documento; ciò che il modello linguistico scrive in più non è scritto così nel documento.",
+            ownAnswer: "L'ultima risposta l'ha presa o calcolata dal documento l'app stessa, non il modello linguistico; riporta ciò che dice il documento.",
+            ownCheck: "L'ultima risposta era già il confronto dell'app con il documento.",
+            invented: "«{quote}». Il documento dice: «{line}»",
+            notUnder: "Nel documento «{name}» non è sotto «{heading}», ma sotto {headings}."),
         .portuguese: SectionPhrases(
             introAll: "Comparei as respostas anteriores com o documento:",
             answerLabel: "Resposta {number}:",
@@ -111,7 +146,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "“{quote}”. O documento indica, sim: {entries}.",
             missingRight: "“{quote}”. De fato, o documento não diz nada sobre isso.",
             detailGiven: "“{quote}”. O documento indica, sim: {details}.",
-            marked: "“{quote}” ({mark})."),
+            marked: "“{quote}” ({mark}).",
+            nothingChecked: "Nesta resposta, o app não encontrou nada que possa comparar com o documento; o que o modelo de linguagem escreve além disso não consta assim no documento.",
+            ownAnswer: "A última resposta foi tirada ou calculada do documento pelo próprio app, não pelo modelo de linguagem; ela reproduz o que diz o documento.",
+            ownCheck: "A última resposta já era a comparação do app com o documento.",
+            invented: "“{quote}”. O documento diz: “{line}”",
+            notUnder: "No documento, “{name}” não está em “{heading}”, mas em {headings}."),
         .russian: SectionPhrases(
             introAll: "Предыдущие ответы сверены с документом:",
             answerLabel: "Ответ {number}:",
@@ -124,7 +164,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "«{quote}». В документе это есть: {entries}.",
             missingRight: "«{quote}». В документе об этом действительно ничего нет.",
             detailGiven: "«{quote}». В документе это есть: {details}.",
-            marked: "«{quote}» ({mark})."),
+            marked: "«{quote}» ({mark}).",
+            nothingChecked: "В этом ответе приложение не нашло ничего, что можно сверить с документом; того, что языковая модель пишет сверх этого, в документе в таком виде нет.",
+            ownAnswer: "Последний ответ приложение само взяло или рассчитало по документу, а не языковая модель; он передаёт то, что сказано в документе.",
+            ownCheck: "Последний ответ уже был сверкой приложения с документом.",
+            invented: "«{quote}». В документе сказано: «{line}»",
+            notUnder: "В документе «{name}» не в разделе «{heading}», а в разделе {headings}."),
         .ukrainian: SectionPhrases(
             introAll: "Попередні відповіді звірено з документом:",
             answerLabel: "Відповідь {number}:",
@@ -137,7 +182,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "«{quote}». У документі це є: {entries}.",
             missingRight: "«{quote}». У документі про це справді нічого немає.",
             detailGiven: "«{quote}». У документі це є: {details}.",
-            marked: "«{quote}» ({mark})."),
+            marked: "«{quote}» ({mark}).",
+            nothingChecked: "У цій відповіді застосунок не знайшов нічого, що можна звірити з документом; того, що мовна модель пише понад це, у документі в такому вигляді немає.",
+            ownAnswer: "Останню відповідь застосунок сам узяв або обчислив за документом, а не мовна модель; вона передає те, що сказано в документі.",
+            ownCheck: "Остання відповідь уже була звіркою застосунку з документом.",
+            invented: "«{quote}». У документі сказано: «{line}»",
+            notUnder: "У документі «{name}» не в розділі «{heading}», а в розділі {headings}."),
         .greek: SectionPhrases(
             introAll: "Σύγκρινα τις προηγούμενες απαντήσεις με το έγγραφο:",
             answerLabel: "Απάντηση {number}:",
@@ -150,7 +200,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "«{quote}». Το έγγραφο όμως αναφέρει: {entries}.",
             missingRight: "«{quote}». Πράγματι, το έγγραφο δεν αναφέρει τίποτα σχετικά.",
             detailGiven: "«{quote}». Το έγγραφο όμως αναφέρει: {details}.",
-            marked: "«{quote}» ({mark})."),
+            marked: "«{quote}» ({mark}).",
+            nothingChecked: "Σε αυτή την απάντηση η εφαρμογή δεν βρήκε τίποτα που να μπορεί να συγκρίνει με το έγγραφο· όσα γράφει επιπλέον το γλωσσικό μοντέλο δεν υπάρχουν έτσι στο έγγραφο.",
+            ownAnswer: "Την τελευταία απάντηση την πήρε ή την υπολόγισε η ίδια η εφαρμογή από το έγγραφο, όχι το γλωσσικό μοντέλο· αποδίδει ό,τι λέει το έγγραφο.",
+            ownCheck: "Η τελευταία απάντηση ήταν ήδη η σύγκριση της εφαρμογής με το έγγραφο.",
+            invented: "«{quote}». Το έγγραφο λέει: «{line}»",
+            notUnder: "Στο έγγραφο το «{name}» δεν βρίσκεται στην ενότητα «{heading}», αλλά στην ενότητα {headings}."),
         .japanese: SectionPhrases(
             introAll: "これまでの回答を文書と照合しました：",
             answerLabel: "回答{number}：",
@@ -163,7 +218,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "「{quote}」。文書には記載があります：{entries}。",
             missingRight: "「{quote}」。文書には確かにその記載はありません。",
             detailGiven: "「{quote}」。文書には記載があります：{details}。",
-            marked: "「{quote}」（{mark}）。"),
+            marked: "「{quote}」（{mark}）。",
+            nothingChecked: "この回答には、アプリが文書と照合できる内容がありませんでした。言語モデルがそれ以外に書いていることは、そのままの形では文書にありません。",
+            ownAnswer: "前の回答は、言語モデルではなくアプリ自身が文書から取り出したか計算したもので、文書の内容をそのまま示しています。",
+            ownCheck: "前の回答は、すでにアプリによる文書との照合でした。",
+            invented: "「{quote}」。文書には次のように書かれています：「{line}」",
+            notUnder: "文書では「{name}」は「{heading}」の項目ではなく、{headings}の項目にあります。"),
         .korean: SectionPhrases(
             introAll: "이전 답변들을 문서와 대조했습니다:",
             answerLabel: "답변 {number}:",
@@ -176,7 +236,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "‘{quote}’. 문서에는 다음이 적혀 있습니다: {entries}.",
             missingRight: "‘{quote}’. 문서에는 실제로 그 내용이 없습니다.",
             detailGiven: "‘{quote}’. 문서에는 다음이 적혀 있습니다: {details}.",
-            marked: "‘{quote}’ ({mark})."),
+            marked: "‘{quote}’ ({mark}).",
+            nothingChecked: "이 답변에서 앱이 문서와 대조할 수 있는 내용을 찾지 못했습니다. 언어 모델이 그 밖에 쓴 내용은 문서에 그대로 있지 않습니다.",
+            ownAnswer: "이전 답변은 언어 모델이 아니라 앱이 문서에서 직접 가져오거나 계산한 것으로, 문서의 내용을 그대로 보여 줍니다.",
+            ownCheck: "이전 답변은 이미 앱이 문서와 대조한 결과였습니다.",
+            invented: "‘{quote}’. 문서에는 이렇게 적혀 있습니다: ‘{line}’",
+            notUnder: "문서에서 ‘{name}’은(는) ‘{heading}’ 항목이 아니라 {headings} 항목에 있습니다."),
         .mandarin: SectionPhrases(
             introAll: "我把之前的回答与文档核对了一遍：",
             answerLabel: "回答{number}：",
@@ -189,7 +254,12 @@ nonisolated extension DocumentCheck {
             missingWrong: "“{quote}”。文档中其实写有：{entries}。",
             missingRight: "“{quote}”。文档中确实没有这方面的内容。",
             detailGiven: "“{quote}”。文档中其实写有：{details}。",
-            marked: "“{quote}”（{mark}）。"),
+            marked: "“{quote}”（{mark}）。",
+            nothingChecked: "在这个回答中，应用没有找到可以与文档核对的内容；语言模型另外写的内容，文档中并没有这样写。",
+            ownAnswer: "上一个回答是应用自己从文档中取出或算出的，不是语言模型；它反映的是文档中的内容。",
+            ownCheck: "上一个回答已经是应用与文档的核对结果。",
+            invented: "“{quote}”。文档中写的是：“{line}”",
+            notUnder: "文档中“{name}”不在“{heading}”下，而在{headings}下。"),
         .cantonese: SectionPhrases(
             introAll: "我將之前嘅答案同文件核對咗一次：",
             answerLabel: "答案{number}：",
@@ -202,6 +272,11 @@ nonisolated extension DocumentCheck {
             missingWrong: "「{quote}」。文件入面其實有寫：{entries}。",
             missingRight: "「{quote}」。文件入面的確冇呢方面嘅內容。",
             detailGiven: "「{quote}」。文件入面其實有寫：{details}。",
-            marked: "「{quote}」（{mark}）。"),
+            marked: "「{quote}」（{mark}）。",
+            nothingChecked: "喺呢個答案入面，個app搵唔到可以同文件核對嘅內容；語言模型另外寫嘅嘢，文件入面冇咁寫。",
+            ownAnswer: "上一個答案係個app自己由文件攞出嚟或者計出嚟，唔係語言模型；佢反映嘅係文件入面嘅內容。",
+            ownCheck: "上一個答案已經係個app同文件核對嘅結果。",
+            invented: "「{quote}」。文件入面寫住：「{line}」",
+            notUnder: "文件入面「{name}」唔喺「{heading}」下面，而係喺{headings}下面。"),
     ]
 }

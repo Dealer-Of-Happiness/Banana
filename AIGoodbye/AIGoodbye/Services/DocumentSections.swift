@@ -51,14 +51,20 @@ nonisolated enum DocumentSections {
         let currentMonth = now.month ?? 1
         let entries = DocumentLookup.entries(in: source, currentYear: currentYear)
         guard !entries.isEmpty else { return nil }
-        let asks = category(in: lower)
+        // What the question leaves out is not what it asks for: "Nenne alle
+        // drei Restaurants aus meiner Berufserfahrung mit Ort und Zeitraum.
+        // Lass Schulen und Praktika weg." got the internship, because
+        // "Praktika" was the first section word in it.
+        let leftOut = exclusions(in: asked)
+        let kept = leftOut.kept.lowercased()
+        let asks = category(in: kept)
         // Counted and put in order: work unless the question says otherwise
         // ("Wo habe ich zuerst als Koch gearbeitet?" is not about schools).
-        let periodic = (asks ?? (matches(lower, workWords) ? .work : nil)).flatMap { $0.hasPeriods ? $0 : nil }
+        let periodic = (asks ?? (matches(kept, workWords) ? .work : nil)).flatMap { $0.hasPeriods ? $0 : nil }
         // An entry the question names itself ("die Harbor Point Middle
         // School") is `DocumentLookup`'s; a heading, or a line without a
         // period ("als Küchenchef", a title), is not.
-        let subject = DocumentLookup.subjects(in: asked, lines: source.components(separatedBy: "\n"))
+        let subject = DocumentLookup.subjects(in: leftOut.kept, lines: source.components(separatedBy: "\n"))
         let specific = subject.map { found in
             entries.indices.filter { !found.lines.isDisjoint(with: entries[$0].lines) && entries[$0].period != nil }
         } ?? []
@@ -79,13 +85,114 @@ nonisolated enum DocumentSections {
             if !narrowed.isEmpty { chosen = narrowed }
             return endsAnswer(chosen.map { entries[$0] }, ends: ends, phrases: phrases, language: language)
         }
+        // A section the question names ("aus dem Abschnitt „Berufserfahrung“",
+        // "aus meiner Berufserfahrung") is the one asked for, whatever its
+        // words suggest.
+        let named = namedSections(in: kept, entries: entries, leaving: leftOut.categories)
+        if !named.isEmpty, specific.isEmpty, matches(kept, listPattern) {
+            return sectionAnswer(named, entries: entries, phrases: phrases, language: language)
+        }
         // Duties even when the question names a job: with the title line
         // right after the last job, "als Küchenchef" names that job, and
         // the answer was the job and its title without the duties.
-        if let asks, specific.isEmpty || asks == .tasks, matches(lower, listPattern) {
+        if let asks, specific.isEmpty || asks == .tasks, matches(kept, listPattern) {
             return listAnswer(asks, entries: entries, subject: subject, phrases: phrases, language: language)
         }
         return nil
+    }
+
+    // MARK: - Sections left out, and sections named
+
+    /// The question without what it leaves out, and the kinds of section
+    /// left out: "Lass Schulen und Praktika weg.", "Praktikum und Schulen
+    /// dürfen nicht erscheinen.", "ohne Praktika", "außer den Schulen",
+    /// "except the internship", in the app's languages. What is left out
+    /// is blanked, so the words around it stay apart; a kind the rest of
+    /// the question asks for is not left out ("die Restaurants, ohne das
+    /// Restaurant aus dem Praktikum").
+    static func exclusions(in question: String) -> (kept: String, categories: Set<Category>) {
+        var kept = question
+        var removed: [String] = []
+        func blank(_ range: Range<String.Index>) {
+            removed.append(String(kept[range]))
+            kept.replaceSubrange(range, with: String(repeating: " ", count: kept[range].count))
+        }
+        var start = kept.startIndex
+        // Clause by clause: "Nenne die Restaurants, aber lass die Schulen weg."
+        while start < kept.endIndex {
+            let end = kept.range(of: #"[,;:.!?。！？；，\n]|\s(?:aber|jedoch|but|however|mais|pero|ma|mas|но|але|αλλά)\s"#,
+                                 options: .regularExpression, range: start..<kept.endIndex)
+            let clause = start..<(end?.lowerBound ?? kept.endIndex)
+            let lower = kept[clause].lowercased()
+            if !lower.isEmpty, lower.range(of: notOnlyWords, options: .regularExpression) == nil {
+                if lower.range(of: leaveOutClause, options: .regularExpression) != nil {
+                    blank(clause)
+                } else if let marker = kept.range(of: leaveOutBefore, options: [.regularExpression, .caseInsensitive], range: clause) {
+                    // The marker and the few words after it: "ohne Schulen" of
+                    // "ohne Schulen alle Restaurants".
+                    var upper = marker.upperBound
+                    var words = 0
+                    while words < 5, upper < clause.upperBound {
+                        guard let word = kept.range(of: #"\s*[^\s]+"#, options: [.regularExpression, .anchored],
+                                                    range: upper..<clause.upperBound) else { break }
+                        let text = kept[word].trimmingCharacters(in: .whitespaces).lowercased()
+                        if text.range(of: leaveOutStop, options: .regularExpression) != nil { break }
+                        upper = word.upperBound
+                        words += 1
+                    }
+                    blank(marker.lowerBound..<upper)
+                } else if let around = kept.range(of: leaveOutAround, options: .regularExpression, range: clause) {
+                    blank(around)
+                }
+            }
+            guard let end else { break }
+            start = end.upperBound
+        }
+        let asked = Set(Category.allCases.filter { matches(kept.lowercased(), questionWords(for: $0)) })
+        var left = Set<Category>()
+        for text in removed {
+            for category in Category.allCases where matches(text.lowercased(), questionWords(for: category)) {
+                left.insert(category)
+            }
+        }
+        return (kept, left.subtracting(asked))
+    }
+
+    /// The document's sections `lower` names by their headings, as heading
+    /// lines in the document's order; not the document's own title, and
+    /// not a section of a kind left out.
+    static func namedSections(in lower: String, entries: [DocumentLookup.Entry], leaving: Set<Category>) -> [Int] {
+        let kinds = headingCategories(in: entries)
+        var result: [Int] = []
+        for entry in entries {
+            guard let line = entry.headingLine, let title = entry.heading, !result.contains(line),
+                  title.count >= 4, !matches(title.lowercased(), documentTitle),
+                  kinds[line].map({ !leaving.contains($0) }) ?? true else { continue }
+            let pattern = #"(?<![\p{L}\p{N}])"# + NSRegularExpression.escapedPattern(for: title.lowercased()) + #"(?![\p{L}\p{N}])"#
+            if lower.range(of: pattern, options: .regularExpression) != nil { result.append(line) }
+        }
+        return result
+    }
+
+    /// The entries under the sections named, by heading line; where a
+    /// section has periods, only its dated entries.
+    private static func sectionAnswer(_ headingLines: [Int], entries: [DocumentLookup.Entry], phrases: Phrases,
+                                      language: AppLanguage) -> String? {
+        let kinds = headingCategories(in: entries)
+        var list: [DocumentLookup.Entry] = []
+        var titles: [String] = []
+        for line in headingLines {
+            var under = entries.filter { $0.headingLine == line }
+            if kinds[line]?.hasPeriods == true, under.contains(where: { $0.period != nil }) {
+                under = under.filter { $0.period != nil }
+            }
+            guard !under.isEmpty, let title = under.first?.heading else { continue }
+            titles.append(title)
+            list += under
+        }
+        guard !list.isEmpty else { return nil }
+        return phrases.list.replacingOccurrences(of: "{headings}", with: phrases.quoted(titles)) + "\n" + bullets(list)
+            + "\n\n" + DocumentAnswers.Phrases.for(language).fromDocument
     }
 
     // MARK: - Lists
@@ -410,8 +517,16 @@ nonisolated enum DocumentSections {
 
     /// Which details `source` gives: by a label ("Telefon:", a label above
     /// its value, a heading such as "Sprachkenntnisse"), the birth date by
-    /// itself, an e-mail address or an international phone number as written.
+    /// itself, an e-mail address or an international phone number as
+    /// written, and the name in the title line (see `titleName`).
     static func personalDetails(in source: String) -> Set<Detail> {
+        var found = labelledDetails(in: source)
+        if titleName(in: source) != nil { found.insert(.name) }
+        return found
+    }
+
+    /// The details `source` gives by a label or as written.
+    private static func labelledDetails(in source: String) -> Set<Detail> {
         var found = Set<Detail>()
         if !DocumentFacts.birthDates(in: source).isEmpty { found.insert(.birthDate) }
         for raw in source.components(separatedBy: "\n") {
@@ -445,9 +560,14 @@ nonisolated enum DocumentSections {
     /// short lists. A photo can be in a PDF without being in its text, so
     /// the second list says "the text".
     static func personalAnswer(source: String, language: AppLanguage) -> String {
-        let found = personalDetails(in: source)
+        let labelled = labelledDetails(in: source)
+        let titled = labelled.contains(.name) ? nil : titleName(in: source)
+        let found = titled == nil ? labelled : labelled.union([.name])
         let phrases = Phrases.for(language)
-        let given = Detail.allCases.filter(found.contains).map { phrases.details[$0.rawValue] }
+        let given = Detail.allCases.filter(found.contains).map { detail in
+            if detail == .name, let titled { return phrases.nameInTitle.replacingOccurrences(of: "{name}", with: titled) }
+            return phrases.details[detail.rawValue]
+        }
         let missing = Detail.allCases.filter { !found.contains($0) }.map { phrases.details[$0.rawValue] }
         let lines = [
             given.isEmpty ? phrases.noneGiven
@@ -457,6 +577,65 @@ nonisolated enum DocumentSections {
         ]
         return lines.joined(separator: "\n") + "\n\n" + DocumentAnswers.Phrases.for(language).fromDocument
     }
+
+    /// The name of the person a document is about, when its first lines,
+    /// before the first heading, start with one: two to four words with a
+    /// capital ("von", "van", "de", "zu" may stand between them), then
+    /// perhaps a dash and a role. A chef's CV starts with "Jonas von
+    /// Halden", a dash and "Sternekoch"; asked which personal details it
+    /// gives, the app said none and listed the name as missing, then found
+    /// it when asked directly.
+    static func titleName(in source: String) -> String? {
+        let lines = source.components(separatedBy: "\n")
+        let first = DocumentFacts.headings(in: source).first?.line ?? lines.count
+        var looked = 0
+        for raw in lines.prefix(first) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("[Page ") || line.hasPrefix("[Section: ") { continue }
+            if let name = personName(atStartOf: line) { return name }
+            looked += 1
+            if looked == 3 { break }
+        }
+        return nil
+    }
+
+    /// "Jonas von Halden" of that name, a dash and "Sternekoch"; nil for a
+    /// title such as "Curriculum Vitae" or "Restaurant Zum Igel".
+    static func personName(atStartOf line: String) -> String? {
+        let head = line.components(separatedBy: CharacterSet(charactersIn: ",|·•:(\u{2013}\u{2014}"))[0]
+            .components(separatedBy: " - ")[0]
+            .trimmingCharacters(in: .whitespaces)
+        let words = head.split(separator: " ").map(String.init)
+        guard (2...6).contains(words.count), let firstWord = words.first, let lastWord = words.last,
+              !nameParticles.contains(firstWord), !nameParticles.contains(lastWord) else { return nil }
+        var capitals = 0
+        for word in words where !nameParticles.contains(word) {
+            guard let letter = word.first, letter.isUppercase,
+                  word.allSatisfy({ $0.isLetter || "-'’.".contains($0) }),
+                  !titleWords.contains(word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")))
+            else { return nil }
+            capitals += 1
+        }
+        let lower = head.lowercased()
+        guard (2...4).contains(capitals), !matches(lower, documentTitle),
+              lower.range(of: DocumentFacts.sectionWords, options: .regularExpression) == nil else { return nil }
+        return head
+    }
+
+    /// Small words inside a name: "Jonas von Halden", "Anna de la Cruz".
+    private static let nameParticles: Set<String> = [
+        "von", "van", "de", "der", "den", "zu", "zum", "zur", "vom", "du", "da", "di", "del", "della", "dos", "das",
+        "la", "le", "ten", "ter", "y", "e", "bin", "al", "el", "af", "av",
+    ]
+
+    /// Capitalized words of a title that are no name.
+    private static let titleWords: Set<String> = [
+        "lebenslauf", "curriculum", "vitae", "bewerbung", "anschreiben", "zeugnis", "arbeitszeugnis", "restaurant",
+        "hotel", "café", "cafe", "firma", "dokument", "akte", "profil", "kurzprofil", "resume", "résumé", "cv",
+        "testdokument", "seite", "page", "herr", "frau", "dr", "prof", "mr", "mrs", "ms", "fiktive", "fiktives",
+        "fiktiver", "persönliche", "daten", "angaben", "personal", "details", "information", "kontakt", "contact",
+        "gmbh", "ag", "kg", "inc", "ltd", "llc", "verlag", "universität", "university", "schule", "school",
+    ]
 
     // MARK: - Lengths in words
 
@@ -527,6 +706,31 @@ nonisolated enum DocumentSections {
     /// Restaurants ...", "List all ...", "Which schools ...".
     static let listPattern =
         #"\b(liste\w*|auflisten|aufzählen|zähle|zähl|nenne\w*|nenn|gib|zeige?|übersicht|alle|sämtliche|welche[nrms]?|was für|list|name|show|give|enumerate|overview|all|every|which|what|énumère\w*|cite\w*|quel(le)?s|tou(te)?s|indique\w*|enumera\w*|lista|indica|cuáles|cuales|qué|todos|todas|elenca|quali|tutti|tutte|quais|перечисл\w*|назови\w*|какие|каких|все|всех|перелічи\w*|назви\w*|які|яких|усі|всі|απαρίθμησε|ποια|ποιες|ποιοι|ποιους|όλα|όλες|όλους)\b|一覧|挙げ|教えて|どの|すべて|全部|나열|모든|어떤|어느|알려|列出|列举|列舉|哪些|哪个|哪個|所有|邊啲|邊間|有咩"#
+
+    /// A clause that as a whole leaves something out: "Lass Schulen und
+    /// Praktika weg", "Praktikum und Schulen dürfen nicht erscheinen",
+    /// "leave out the schools", "the internship must not appear".
+    static let leaveOutClause =
+        #"\blass\w*\b.*\bweg\b|\bweg ?(?:lassen|gelassen)\b|\b(?:dürfen|darf|sollen|soll|sollten|sollte|müssen|muss)\b.*\b(?:nicht|nie)\b|\bnicht\s+(?:mit\s+)?(?:aufführen|nennen|auflisten|erwähnen|berücksichtigen|einbeziehen|mitzählen|anzeigen|erscheinen)\b|\b(?:schließ|schliess)\w*\b.*\baus\b|\bausschließen\b|\bausgeschlossen\b|\bleave\b.*\bout\b|\b(?:must|should|may|shall)\s*(?:not|n't)\b|\bnot\s+(?:be\s+)?(?:included|listed|shown|mentioned)\b|\b(?:laisse|laissez)\b.*\b(?:de côté|tomber)\b|\bne\b.*\bpas\b|\bn'(?:apparaiss|apparaît|figur)\w*|\bno\s+(?:aparezcan|deben|debe)\b|\bnon\s+(?:devono|deve|vanno)\b|\bnão\s+(?:devem|deve)\b|\bне\s+(?:должн\w*|надо|нужно|повинн\w*|треба|потрібно)|\bδεν\s+πρέπει\b"#
+
+    /// A word that leaves out what follows it: "ohne Praktika", "außer den
+    /// Schulen", "except the internship", "exclude the schools".
+    static let leaveOutBefore =
+        #"\b(?:ohne|außer|ausser|ausgenommen|abgesehen von|exklusive|nicht|keine|keinen|except|excluding|exclude|without|other than|apart from|not|omit|skip|ignore|(?:do not|don't|dont)\s+(?:include|list|mention|show|name|add|count)|sauf|sans|excepté|hormis|à part|à l'exception des?|exclus|exclue|exclure|omets|omettez|ignorez|n'inclus pas|n'incluez pas|excepto|salvo|sin|menos|aparte de|a excepción de|excluye|excluya|omite|omita|deja fuera|deje fuera|no\s+(?:incluyas|incluya|menciones|mencione|pongas|ponga|listes|enumeres)|tranne|eccetto|senza|ad eccezione di|escludi|escluda|ometti|ometta|lascia fuori|tralascia|non\s+(?:includere|elencare|mettere|citare|menzionare|includa)|exceto|sem|com exceção de|à exceção de|exclua|excluir|deixe de fora|não\s+(?:inclua|incluir|liste|listar|coloque|cite|mencione)|кроме|без|за исключением|исключая|исключи\w*|пропусти\w*|убери\w*|не\s+(?:включай\w*|называй\w*|указывай\w*|перечисляй\w*|упоминай\w*|називай\w*|вказуй\w*|перелічуй\w*|згадуй\w*)|крім|окрім|за винятком|виключи\w*|прибери\w*|εκτός από|εκτός|χωρίς|όχι|εξαίρεσε|εξαιρέστε|παράλειψε|παραλείψτε|μην\s+\S+)\b"#
+
+    /// Where what is left out ends: the request goes on ("ohne Schulen
+    /// alle Restaurants").
+    static let leaveOutStop =
+        #"^(?:alle|all|every|nenne\w*|nenn|liste\w*|list|name|show|zeige?|mit|with|avec|con|com|jeweils|each|bitte|please)$"#
+
+    /// Chinese, Japanese and Korean, which leave out what is beside the
+    /// word: "学校以外", "학교 말고", "除了学校以外".
+    static let leaveOutAround =
+        #"[^、。，,\s]{1,15}(?:以外|を除いて|を除く|を除き|は除外|は除いて|は含めない|は含めず|は不要|は抜き|抜きで)|(?:[^,.\s]{1,15}\s+){0,2}[^,.\s]{1,15}\s*(?:말고|빼고|제외하고|제외|없이)|(?:除了|除咗)[^，。,、？?！!]{1,12}?(?:以外|之外|外)|(?:不包括|不包含|排除|去掉|唔包括|唔計)[^，。,、？?！!的]{1,10}|[^，。,、？?！!]{1,10}除外"#
+
+    /// "nicht nur": more, not less.
+    static let notOnlyWords =
+        #"nicht nur|not only|non seulement|no solo|no sólo|non solo|não só|não apenas|не только|не лише|не тільки|όχι μόνο"#
 
     static let firstPattern =
         #"\b(zuerst|als erste[snr]?|erste[nrsm]?|anfangs|zu beginn|first|earliest|premi(er|ère|ers|ères)|primer[oa]?|primeir[oa]|prim[oa]|перв\w*|сначала|перш\w*|спочатку|πρώτ\w*)\b|最初|初めて|처음|첫|最早|第一|最先"#

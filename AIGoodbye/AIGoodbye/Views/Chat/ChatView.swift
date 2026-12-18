@@ -2633,14 +2633,18 @@ class ChatViewModel: ObservableObject {
                 var pictureText: String?
                 if documentTextAnswer == nil, let picture = pictureInChat,
                    PictureAnswers.asksForPictureText(prompt) || PictureAnswers.askedText(in: prompt) != nil
-                    || PictureAnswers.asksWhatIsShown(prompt) || PictureAnswers.asksWhereFrom(prompt) || asksAboutThisApp {
+                    || PictureAnswers.asksWhatIsShown(prompt) || PictureAnswers.asksWhereFrom(prompt) || asksAboutThisApp
+                    || PictureAnswers.asksForLogoName(prompt) {
                     let read = await TextRecognizer.text(
                         in: picture, languages: TextRecognizer.languages(for: appState.settings.appLanguage)
                     )
                     pictureText = NameHints.mendAll(read, using: NameHints.savedVocabulary())
                 }
                 if documentTextAnswer == nil, let pictureText {
-                    if let item = PictureAnswers.askedText(in: prompt) {
+                    if PictureAnswers.asksForLogoName(prompt) {
+                        documentTextAnswer = PictureAnswers.logoAnswer(pictureText, knownNames: NameHints.savedVocabulary(),
+                                                                       language: replyLanguageNow)
+                    } else if let item = PictureAnswers.askedText(in: prompt) {
                         // "Steht der Name ... im Screenshot?": the model said
                         // "Nein." rightly once, but the app can look.
                         documentTextAnswer = PictureAnswers.textPresenceAnswer(item, pictureText: pictureText,
@@ -2660,13 +2664,20 @@ class ChatViewModel: ObservableObject {
                 if documentTextAnswer == nil, PictureAnswers.asksWhereFrom(prompt),
                    let previous = earlierMessages.last(where: { $0.role == .assistant })?.content {
                     let answers = earlierMessages.filter { $0.role == .assistant }.map(\.content)
-                    documentTextAnswer = PictureAnswers.sourceAnswer(
+                    let userText = (earlierMessages.filter { $0.role == .user }.map(\.content) + [prompt]).joined(separator: "\n")
+                    if PictureAnswers.asksForEachStatement(prompt) {
+                        documentTextAnswer = PictureAnswers.statementsAnswer(
+                            previousAnswer: previous, question: prompt, userText: userText, documentText: documentFullText,
+                            pictureText: pictureInChat == nil ? nil : (pictureText ?? ""), language: replyLanguageNow
+                        )
+                    }
+                    if documentTextAnswer == nil { documentTextAnswer = PictureAnswers.sourceAnswer(
                         for: prompt, previousAnswer: previous,
                         userText: (earlierMessages.filter { $0.role == .user }.map(\.content) + [prompt]).joined(separator: "\n"),
                         chatText: answers.dropLast().joined(separator: "\n"),
                         documentText: documentFullText, pictureText: pictureInChat == nil ? nil : (pictureText ?? ""),
                         hasPicture: pictureInChat != nil, language: replyLanguageNow
-                    )
+                    ) }
                 }
                 // Where the developer is from, his age, greetings for him
                 // (see `DeveloperAnswers`).
@@ -2767,8 +2778,11 @@ class ChatViewModel: ObservableObject {
                     // "Ist Igel-the-Lotti-Rocker ein Ort oder ein
                     // Künstlername?" without a document (see `NameCheck`).
                     if documentTextAnswer == nil, documentFullText == nil {
+                        let lastQuestion = messages.dropLast(request.persistUserMessage ? 1 : 0)
+                            .last(where: { $0.role == .user })?.content
                         documentTextAnswer = NameCheck.answer(for: request.prompt, source: nil,
-                                                              knownNames: NameHints.savedVocabulary(), language: language)
+                                                              knownNames: NameHints.savedVocabulary(), language: language,
+                                                              previousQuestions: lastQuestion.map { [$0] } ?? [])
                     }
                     if documentTextAnswer == nil {
                         documentTextAnswer = Places.answer(for: request.prompt, language: language,
@@ -2992,6 +3006,9 @@ class ChatViewModel: ObservableObject {
                         // A known place on the wrong continent is marked
                         // where it stands (see `Places`).
                         finalText = Places.marked(finalText, language: replyLanguage)
+                        // Never the app's "not from the language model" line
+                        // under the model's own answer (see `AppClaims`).
+                        finalText = AppClaims.removed(from: finalText)
                         // A longer program from one of the smallest models:
                         // say under it that it needs checking.
                         if routedModel.prefersCompactPrompt, !stoppedLooping,

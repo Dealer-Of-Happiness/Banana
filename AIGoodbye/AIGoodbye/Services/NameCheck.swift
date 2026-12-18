@@ -16,6 +16,17 @@
 //  quotes the document's own line about its names being made up, and
 //  calls nothing real that it cannot see.
 //
+//  Told "Igel-the-Lotti-Rocker ist mein Künstlername. Prüfe, was deine
+//  Wortliste, dein Ortsverzeichnis und das Dokument dazu enthalten. Ist es
+//  dadurch nachweislich ein realer Ort?", the app answered about the name
+//  „es dadurch nachweislich“ and said it could not know whether that was
+//  the user's stage name unless the user said so, which the user just
+//  had. A subject that only points back ("es", "das", "it", with words
+//  such as "dadurch" or "therefore" after it) is now the name the message
+//  names, else the one the message before asked about; what the user says
+//  a name is, is repeated as theirs; and asked whether it is provably a
+//  real place, the answer says no first.
+//
 
 import Foundation
 
@@ -33,12 +44,17 @@ nonisolated enum NameCheck {
     /// - Parameters:
     ///   - source: the chat's documents, nil or empty without one.
     ///   - knownNames: the user's word list.
+    ///   - previousQuestions: the user's earlier messages, the latest
+    ///     first: "Ist es ein realer Ort?" is about the name asked about
+    ///     just before.
     static func answer(for question: String, source: String?, knownNames: [String],
-                       language: AppLanguage) -> String? {
+                       language: AppLanguage, previousQuestions: [String] = []) -> String? {
         let asked = DocumentAnswers.withoutAttachmentLabel(question).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (4...300).contains(asked.count), let found = askedName(in: asked) else { return nil }
-        let name = found.name
         let document = source.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        guard (4...300).contains(asked.count),
+              let found = self.question(in: asked, previousQuestions: previousQuestions, source: document,
+                                        knownNames: knownNames) else { return nil }
+        let name = found.name
         let place = self.place(named: name)
         let typed = Places.folded(name)
         let listed = knownNames.contains { Places.folded($0.trimmingCharacters(in: .whitespacesAndNewlines)) == typed }
@@ -81,59 +97,273 @@ nonisolated enum NameCheck {
                 facts.append(fill(phrases.invented, ["line": invented]))
             }
         }
+        // "Igel-the-Lotti-Rocker ist mein Künstlername. ... Ist es dadurch
+        // nachweislich ein realer Ort?": what the user said comes first, as
+        // theirs, then a plain no; not "kann die App nicht wissen, solange
+        // du es nicht sagst" right after they said it.
+        let verdict = place == nil && found.asksRealPlace && (found.stated != nil || found.asksProof)
+        let verdicts = Verdict.for(language)
+        var opening: [String] = []
+        if let stated = found.stated {
+            opening.append(fill(stated == .stageName ? verdicts.statedStageName : verdicts.statedName, ["name": name]))
+        }
+        if verdict { opening.append(fill(document == nil ? verdicts.notRealApp : verdicts.notRealDocument, ["name": name])) }
         var closing: [String] = []
-        if !listed, place == nil || found.asksOwnName { closing.append(fill(phrases.stageUnknown, ["name": name])) }
-        if place == nil { closing.append(fill(document == nil ? phrases.notRealApp : phrases.notRealDocument, ["name": name])) }
-        var text = fill(phrases.lead, ["name": name]) + "\n" + facts.map { "• " + $0 }.joined(separator: "\n")
+        if !listed, found.stated == nil, place == nil || found.asksOwnName {
+            closing.append(fill(phrases.stageUnknown, ["name": name]))
+        }
+        if place == nil, !verdict {
+            closing.append(fill(document == nil ? phrases.notRealApp : phrases.notRealDocument, ["name": name]))
+        }
+        var text = opening.isEmpty ? "" : opening.joined(separator: "\n") + "\n\n"
+        text += fill(phrases.lead, ["name": name]) + "\n" + facts.map { "• " + $0 }.joined(separator: "\n")
         if !closing.isEmpty { text += "\n\n" + closing.joined(separator: " ") }
         return text + "\n\n" + (document == nil ? phrases.footerApp : phrases.footerDocument)
     }
 
     // MARK: - The question
 
+    /// What one message asks about a name.
+    struct Question: Equatable {
+        /// The name, as written.
+        let name: String
+        /// About the user's own name: "mein Künstlername", "my stage name".
+        let asksOwnName: Bool
+        /// What the user says the name is, in this message or the one
+        /// before: "Igel-the-Lotti-Rocker ist mein Künstlername."
+        let stated: Stated?
+        /// "Ist X ein realer Ort?"; not "Ist X mein Künstlername oder ein
+        /// realer Ort?", which asks which of two.
+        let asksRealPlace: Bool
+        /// "nachweislich", "provably": proof is asked for.
+        let asksProof: Bool
+    }
+
+    /// What the user says a name of theirs is.
+    enum Stated: Equatable { case stageName, name }
+
     /// The name a question asks about, as written, and whether it asks
     /// about the user's own name ("mein Künstlername", "my stage name").
     /// Every other sentence of the message has to be no question of its
     /// own ("Begründe deine Antwort anhand der verfügbaren Informationen.").
     static func askedName(in text: String) -> (name: String, asksOwnName: Bool)? {
-        guard let regex = try? NSRegularExpression(pattern: #"[^.!?;\x{037E}。！？；\n]+[.!?;\x{037E}。！？；]*"#) else { return nil }
-        let ns = text as NSString
+        question(in: text).map { ($0.name, $0.asksOwnName) }
+    }
+
+    /// What `text` asks about a name (see `askedName`). A subject that
+    /// only points back ("Ist es dadurch nachweislich ein realer Ort?") is
+    /// the name the message names ("Igel-the-Lotti-Rocker ist mein
+    /// Künstlername."), else the one of the message before; without one,
+    /// nil. Taken for a name, "es dadurch nachweislich" was answered about.
+    static func question(in text: String, previousQuestions: [String] = [], source: String? = nil,
+                         knownNames: [String] = []) -> Question? {
         var result: String?
-        for match in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
-            let sentence = ns.substring(with: match.range).trimmingCharacters(in: .whitespaces)
+        var asking = ""
+        for sentence in sentences(in: text) {
             let bare = sentence.trimmingCharacters(in: CharacterSet(charactersIn: ".!?;\u{037E}。！？；¿¡ "))
             guard !bare.isEmpty else { continue }
-            if result == nil, let name = name(in: bare) {
-                result = name
+            if result == nil, let subject = subject(in: bare) {
+                switch subject {
+                case .name(let name):
+                    result = name
+                case .pointer:
+                    guard let meant = mentionedName(in: text, source: source, knownNames: knownNames)
+                            ?? previousName(in: previousQuestions, source: source, knownNames: knownNames)
+                    else { return nil }
+                    result = meant
+                }
+                asking = bare.lowercased()
             } else if let last = sentence.last, "?？;\u{037E}".contains(last) {
                 // Another question: more is asked than the app knows.
                 return nil
             }
         }
         guard let result else { return nil }
-        return (result, text.lowercased().range(of: ownNameWords, options: .regularExpression) != nil)
+        let typed = Places.folded(result)
+        var stated: Stated?
+        for message in [text] + previousQuestions.prefix(1) {
+            if let said = statedName(in: DocumentAnswers.withoutAttachmentLabel(message)), Places.folded(said.name) == typed {
+                stated = said.kind
+                break
+            }
+        }
+        return Question(name: result,
+                        asksOwnName: text.lowercased().range(of: ownNameWords, options: .regularExpression) != nil,
+                        stated: stated,
+                        asksRealPlace: matches(asking, realPlaceWords) && !matches(asking, eitherWords),
+                        asksProof: matches(asking, proofWords))
     }
 
+    /// The sentences of `text`, each with the marks that close it.
+    static func sentences(in text: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: #"[^.!?;\x{037E}。！？；\n]+[.!?;\x{037E}。！？；]*"#) else { return [] }
+        let ns = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+            .map { ns.substring(with: $0.range).trimmingCharacters(in: .whitespaces) }
+    }
+
+    private enum Subject { case name(String), pointer }
+
     /// X of one sentence that asks whether X is a place, a name, a person
-    /// or real; cleaned of quotes and articles.
-    private static func name(in sentence: String) -> String? {
+    /// or real; cleaned of quotes and articles. `.pointer` when X only
+    /// points back: "das", "es dadurch nachweislich", "it therefore".
+    private static func subject(in sentence: String) -> Subject? {
         let ns = sentence as NSString
+        var pointer = false
         for pattern in questionPatterns {
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
                   let match = regex.firstMatch(in: sentence, range: NSRange(location: 0, length: ns.length)) else { continue }
             let range = match.range(withName: "x")
             guard range.location != NSNotFound else { continue }
-            var name = ns.substring(with: range)
-            let quotes = CharacterSet(charactersIn: "\"„“”‚‘’'«»「」『』‹› ")
-            name = name.trimmingCharacters(in: quotes)
-            name = name.replacingOccurrences(of: leadingWords, with: "", options: [.regularExpression, .caseInsensitive])
-            name = name.trimmingCharacters(in: quotes)
-            let words = name.split(separator: " ")
-            guard (2...60).contains(name.count), (1...6).contains(words.count), name.contains(where: \.isLetter),
-                  name.lowercased().range(of: pronouns, options: .regularExpression) == nil else { continue }
-            return name
+            let raw = ns.substring(with: range).trimmingCharacters(in: quoteMarks)
+            // Before the articles go: "das dadurch" would be left as "dadurch".
+            if pointsBack(raw) {
+                pointer = true
+                continue
+            }
+            let name = cleaned(raw)
+            guard isName(name) else {
+                if pointsBack(name) { pointer = true }
+                continue
+            }
+            return .name(name)
+        }
+        return pointer ? .pointer : nil
+    }
+
+    /// A name as questions give one: two to sixty characters, one to six
+    /// words, letters, and no word that only points back.
+    static func isName(_ name: String) -> Bool {
+        (2...60).contains(name.count) && (1...6).contains(name.split(separator: " ").count)
+            && name.contains(where: \.isLetter) && !pointsBack(name)
+    }
+
+    /// `isName`, and written as names are: with a capital letter, or in a
+    /// script without capitals. "es dadurch nachweislich" is not.
+    static func looksLikeName(_ name: String) -> Bool {
+        guard isName(name) else { return false }
+        let cased = name.filter { $0.isUppercase || $0.isLowercase }
+        return cased.isEmpty || cased.contains(where: \.isUppercase)
+    }
+
+    /// "es", "das", "it", "это" and the like, alone or followed only by
+    /// words that say how or where ("es dadurch nachweislich", "it
+    /// therefore", "es laut Dokument"); "これ", "这个地方".
+    static func pointsBack(_ phrase: String) -> Bool {
+        let words = phrase.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let first = words.first else { return false }
+        if first.lowercased().range(of: pronouns, options: .regularExpression) != nil {
+            return words.dropFirst().allSatisfy { word in
+                word.first?.isUppercase != true || word.lowercased().range(of: lookWords, options: .regularExpression) != nil
+            }
+        }
+        return words.count == 1 && phrase.range(of: pointerPrefixes, options: .regularExpression) != nil
+    }
+
+    /// The text without the quotes around it and the article before it.
+    private static func cleaned(_ raw: String) -> String {
+        var name = raw.trimmingCharacters(in: quoteMarks)
+        name = name.replacingOccurrences(of: leadingWords, with: "", options: [.regularExpression, .caseInsensitive])
+        return name.trimmingCharacters(in: quoteMarks)
+    }
+
+    private static let quoteMarks = CharacterSet(charactersIn: "\"„“”‚‘’'«»「」『』‹› ")
+
+    // MARK: - Names the message gives
+
+    /// The name the user says is theirs, and what it is: "Igel-the-Lotti-
+    /// Rocker ist mein Künstlername.", "My stage name is ...", "Ich heiße ...".
+    static func statedName(in text: String) -> (name: String, kind: Stated)? {
+        for sentence in sentences(in: text) {
+            // "Was ist mein Künstlername?" says nothing.
+            if let last = sentence.last, "?？".contains(last) { continue }
+            let bare = sentence.trimmingCharacters(in: CharacterSet(charactersIn: ".!?;\u{037E}。！？；¿¡ "))
+            let ns = bare as NSString
+            for pattern in statedPatterns {
+                guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+                      let match = regex.firstMatch(in: bare, range: NSRange(location: 0, length: ns.length)) else { continue }
+                let named = match.range(withName: "x")
+                let kind = match.range(withName: "k")
+                guard named.location != NSNotFound else { continue }
+                let name = cleaned(ns.substring(with: named))
+                guard isName(name), !matches(name, questionWords) else { continue }
+                let said = kind.location == NSNotFound ? "" : ns.substring(with: kind).lowercased()
+                return (name, matches(said, stageWords) ? .stageName : .name)
+            }
         }
         return nil
+    }
+
+    /// The name a message names besides its question, for a question that
+    /// only points back: the one the user says is theirs, one in quotes,
+    /// a hyphenated one such as "Igel-the-Lotti-Rocker", or two to five
+    /// capitalized words ("Jonas von Halden") the document or the word
+    /// list has. German capitalizes every noun, so a capital alone is no name.
+    static func mentionedName(in text: String, source: String?, knownNames: [String]) -> String? {
+        if let stated = statedName(in: text) { return stated.name }
+        if let quoted = quotedPassages(in: text).first(where: looksLikeName) { return quoted }
+        let lines = source.map { $0.components(separatedBy: "\n").map { " " + DocumentFacts.normalizedForMatch($0) + " " } } ?? []
+        func known(_ name: String) -> Bool {
+            let typed = Places.folded(name)
+            if knownNames.contains(where: { Places.folded($0.trimmingCharacters(in: .whitespacesAndNewlines)) == typed }) {
+                return true
+            }
+            let wanted = " " + DocumentFacts.normalizedForMatch(name) + " "
+            return wanted.count > 3 && lines.contains { $0.contains(wanted) }
+        }
+        let tokens = DocumentFacts.wordTokens(in: text)
+        for token in tokens where token.original.contains("-") && token.original.contains(where: \.isUppercase) {
+            let typed = Places.folded(token.original)
+            if Places.stageNameRange(in: typed) == 0..<typed.count || known(token.original) { return token.original }
+        }
+        func capitalized(_ index: Int) -> Bool { tokens[index].original.first?.isUppercase == true }
+        var index = 0
+        while index < tokens.count {
+            guard capitalized(index) else {
+                index += 1
+                continue
+            }
+            // A run of words with nothing but spaces between them.
+            var end = index
+            while end + 1 < tokens.count, end - index < 4,
+                  text[tokens[end].range.upperBound..<tokens[end + 1].range.lowerBound].allSatisfy(\.isWhitespace),
+                  capitalized(end + 1) || particles.contains(tokens[end + 1].original) {
+                end += 1
+            }
+            for length in stride(from: end - index + 1, through: 2, by: -1) {
+                for start in index...(end - length + 1) where capitalized(start) && capitalized(start + length - 1) {
+                    let phrase = String(text[tokens[start].range.lowerBound..<tokens[start + length - 1].range.upperBound])
+                    if known(phrase) { return phrase }
+                }
+            }
+            index = end + 1
+        }
+        return nil
+    }
+
+    /// The name the message before asked about, or named.
+    private static func previousName(in previousQuestions: [String], source: String?, knownNames: [String]) -> String? {
+        guard let previous = previousQuestions.first.map({ DocumentAnswers.withoutAttachmentLabel($0) }) else { return nil }
+        return question(in: previous, source: source, knownNames: knownNames)?.name
+            ?? mentionedName(in: previous, source: source, knownNames: knownNames)
+    }
+
+    /// What `text` has in quotes: „…“, “…”, «…», 「…」, ‘…’, "…".
+    static func quotedPassages(in text: String) -> [String] {
+        let pattern = #"„([^“”„\n]+)[“”]|“([^”“\n]+)”|«\s?([^»\n]+?)\s?»|「([^」\n]+)」|『([^』\n]+)』|‘([^’\n]+)’|"([^"\n]+)""#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let ns = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
+            for group in 1..<match.numberOfRanges where match.range(at: group).location != NSNotFound {
+                let passage = ns.substring(with: match.range(at: group)).trimmingCharacters(in: .whitespaces)
+                return passage.isEmpty ? nil : passage
+            }
+            return nil
+        }
+    }
+
+    private static func matches(_ text: String, _ pattern: String) -> Bool {
+        text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     // MARK: - What the app knows
@@ -279,7 +509,98 @@ nonisolated enum NameCheck {
 
     /// A name that only points back: "Ist das ein Ort?".
     private static let pronouns =
-        #"^(?:es|das|dies|er|sie|this|that|it|he|she|ce|cela|ça|eso|esto|ello|questo|ciò|isso|isto|это|оно|он|она|це|воно|він|вона|αυτό|αυτός|αυτή|これ|それ|이것|그것|这|這|那|呢個)$"#
+        #"^(?:es|das|dies|dieses|diese|dieser|der|die|den|dem|er|sie|this|that|it|he|she|ce|cela|ça|eso|esto|ello|questo|ciò|esso|isso|isto|это|оно|он|она|це|воно|він|вона|αυτό|αυτός|αυτή|これ|それ|이것|그것|这|這|那|呢個)$"#
+
+    /// Words after one that points back that say where to look: "es laut
+    /// Dokument".
+    private static let lookWords =
+        #"^(?:dokument\w*|lebenslauf\w*|liste\w*|wortliste\w*|ortsliste\w*|ortsverzeichnis\w*|verzeichnis\w*|text\w*|pdf|cv|app|document\w*|list\w*|resume|résumé)$"#
+
+    /// One that points back, written without spaces: "この店", "这个地方".
+    private static let pointerPrefixes =
+        #"^(?:これ|それ|あれ|この|その|あの|이것|그것|저것|이거|그거|这个|這個|那个|那個|呢個|嗰個)"#
+
+    /// "ein realer Ort", "a real place": whether the name is a real place.
+    private static let realPlaceWords =
+        #"\b(?:reale[rsnm]?|echte[rsnm]?|wirkliche[rsnm]?|tatsächliche[rsnm]?|existierende[rsnm]?)\s+(?:ort|stadt|dorf|gemeinde)\b|\b(?:real|actual|existing|genuine)\s+(?:place|town|city|village|location)\b|\blieu\s+r[ée]el|\b(?:vrai|véritable)\s+lieu\b|\blugar\s+(?:real|verdadero|verdadeiro)\b|\bluogo\s+(?:reale|vero)\b|(?:реальн|настоящ)\w*\s+(?:место|местом|город\w*)|(?:реальн|справжн)\w*\s+(?:місце\w*|міст\w*)|πραγματικ\w*\s+(?:τόπος|μέρος|πόλη|τοποθεσία)|実在する(?:場所|町|都市|地名)|実在の(?:場所|町)|실제\s*(?:장소|도시|지명)|真实的?地方|真實的?地方|真實嘅地方|真嘅地方"#
+
+    /// "oder ein Künstlername", "or a stage name": one of two asked, not
+    /// a yes or no. "oder nicht" is still a yes or no.
+    private static let eitherWords =
+        #"(?<=\s)(?:oder|or|ou|oppure|или|чи|або|ή)\s+(?!nicht\b|not\b|non\b|pas\b|não\b|нет\b|ні\b|όχι\b)|\bo\s+(?:un|una|uno|el|la|il|mi|tu)\b"#
+
+    /// Proof asked for: "nachweislich", "provably", "beweisbar".
+    private static let proofWords =
+        #"nachweislich|beweisbar|belegbar|\bbelegt\b|bewiesen|erwiesen\w*|eindeutig|provabl|\bproven\b|\bprove\b|evidence|demonstrabl|verifiabl|prouv|démontr|demostrab|comprobab|dimostrabil|\bprovat|comprovad|доказ|достоверн|доведен|достовірн|αποδεδειγμέν|αποδεικν|証明|立証|증명|입증|证明|證明|证实|證實"#
+
+    /// A stage name, in what the user says a name is: "Künstlername",
+    /// "stage name", "ich trete als ... auf".
+    private static let stageWords =
+        #"künstler|bühnen|pseudonym|trete|stage|artist|pen name|perform|nom d'artiste|nom de scène|artístic|seudónimo|pseudónimo|nome d'arte|pseudônimo|псевдоним|сценическ|псевдонім|сценічн|καλλιτεχνικ|ψευδώνυμ|芸名|ペンネーム|예명|활동명|필명|艺名|藝名|笔名|筆名"#
+
+    /// A question word where a name would be: "Wie ist mein Name".
+    private static let questionWords =
+        #"^(?:was|wer|wie|welche\w*|what|who|which|how|quel\w*|qui|que|qué|quién|cuál\w*|chi|cosa|quale|qual|quem|o que|что|кто|как\w*|що|хто|як\w*|τι|ποι\w*|πώς)$|何|誰|谁|什么|什麼|乜|뭐|무엇|누구"#
+
+    /// Small words inside a name: "Jonas von Halden".
+    private static let particles: Set<String> = [
+        "von", "van", "de", "der", "den", "zu", "zum", "zur", "vom", "du", "da", "di", "del", "della", "dos", "la", "le",
+        "ten", "ter", "y", "e", "bin", "al", "el",
+    ]
+
+    /// What the user says a name of theirs is, with the name as "x" and
+    /// what it is as "k": "Igel-the-Lotti-Rocker ist mein Künstlername",
+    /// "my stage name is ...", "ich heiße ...".
+    static let statedPatterns: [String] = [
+        // German
+        #"^(?<x>.+?)\s+ist\s+(?:(?:eigentlich|nur|doch|übrigens|wirklich)\s+)*(?:mein|meine)\s+(?<k>künstlername|künstlerinnenname|bühnenname|pseudonym|spitzname|name|vorname|nachname|rufname)$"#,
+        #"^(?:mein|meine)\s+(?<k>künstlername|künstlerinnenname|bühnenname|pseudonym|spitzname|name|vorname|rufname)\s+(?:ist|lautet)\s+(?<x>.+)$"#,
+        #"^ich\s+(?<k>heiße|heisse|nenne mich)\s+(?<x>.+)$"#,
+        #"^ich\s+(?<k>trete)\s+(?:auf\s+)?als\s+(?<x>.+?)(?:\s+auf)?$"#,
+        // English
+        #"^(?<x>.+?)\s+is\s+(?:(?:just|actually|really|simply)\s+)*my\s+(?<k>stage name|artist name|pen name|pseudonym|nickname|name|first name|last name|surname)$"#,
+        #"^my\s+(?<k>stage name|artist name|pen name|pseudonym|nickname|name)\s+is\s+(?<x>.+)$"#,
+        #"^i(?:'m|’m|\s+am)\s+(?<k>called|known as)\s+(?<x>.+)$"#,
+        #"^i\s+(?<k>go by|perform as)\s+(?<x>.+)$"#,
+        // French
+        #"^(?<x>.+?)\s+(?:est|c'est)\s+mon\s+(?<k>nom d'artiste|nom de scène|pseudonyme|surnom|nom|prénom)$"#,
+        #"^mon\s+(?<k>nom d'artiste|nom de scène|pseudonyme|surnom|nom)\s+est\s+(?<x>.+)$"#,
+        #"^je\s+(?<k>m'appelle)\s+(?<x>.+)$"#,
+        // Spanish
+        #"^(?<x>.+?)\s+es\s+mi\s+(?<k>nombre artístico|seudónimo|pseudónimo|apodo|nombre)$"#,
+        #"^mi\s+(?<k>nombre artístico|seudónimo|pseudónimo|apodo|nombre)\s+es\s+(?<x>.+)$"#,
+        #"^(?<k>me llamo)\s+(?<x>.+)$"#,
+        // Italian
+        #"^(?<x>.+?)\s+(?:è|e')\s+il\s+mio\s+(?<k>nome d'arte|pseudonimo|soprannome|nome)$"#,
+        #"^il\s+mio\s+(?<k>nome d'arte|pseudonimo|soprannome|nome)\s+(?:è|e')\s+(?<x>.+)$"#,
+        #"^(?<k>mi chiamo)\s+(?<x>.+)$"#,
+        // Portuguese
+        #"^(?<x>.+?)\s+é\s+(?:o\s+)?meu\s+(?<k>nome artístico|pseudônimo|pseudónimo|apelido|nome)$"#,
+        #"^(?:o\s+)?meu\s+(?<k>nome artístico|pseudônimo|pseudónimo|apelido|nome)\s+é\s+(?<x>.+)$"#,
+        #"^(?:eu\s+)?(?<k>me chamo|chamo-me)\s+(?<x>.+)$"#,
+        // Russian
+        #"^(?<x>.+?)(?:\s*[-:\x{2014}\x{2013}]\s*|\s+это\s+|\s+)(?:мой|моё|мое|моя)\s+(?<k>творческий псевдоним|псевдоним|сценическое имя|имя|прозвище)$"#,
+        #"^(?:мой|моё|мое|моя)\s+(?<k>творческий псевдоним|псевдоним|сценическое имя|имя)(?:\s*[-:\x{2014}\x{2013}]\s*|\s+это\s+|\s+)(?<x>.+)$"#,
+        #"^(?<k>меня зовут)\s+(?<x>.+)$"#,
+        // Ukrainian
+        #"^(?<x>.+?)(?:\s*[-:\x{2014}\x{2013}]\s*|\s+це\s+|\s+)(?:мій|моє|моя)\s+(?<k>творчий псевдонім|псевдонім|сценічне ім'я|сценічне імʼя|ім'я|імʼя|прізвисько)$"#,
+        #"^(?:мій|моє|моя)\s+(?<k>творчий псевдонім|псевдонім|сценічне ім'я|ім'я|імʼя)(?:\s*[-:\x{2014}\x{2013}]\s*|\s+це\s+|\s+)(?<x>.+)$"#,
+        #"^(?<k>мене звати)\s+(?<x>.+)$"#,
+        // Greek
+        #"^(?:το\s+|η\s+|ο\s+)?(?<x>.+?)\s+είναι\s+(?:το\s+)?(?<k>καλλιτεχνικό μου όνομα|ψευδώνυμό μου|όνομά μου|παρατσούκλι μου)$"#,
+        #"^(?:το\s+)?(?<k>καλλιτεχνικό μου όνομα|ψευδώνυμό μου|όνομά μου)\s+είναι\s+(?:το\s+|η\s+|ο\s+)?(?<x>.+)$"#,
+        #"^(?<k>με λένε)\s+(?<x>.+)$"#,
+        // Japanese
+        #"^(?<x>.+?)(?:は|が)(?:私|わたし|僕|ぼく|俺)の(?<k>芸名|ペンネーム|名前|あだ名|ニックネーム)(?:です|だ)?$"#,
+        #"^(?:私|わたし|僕|ぼく|俺)の(?<k>芸名|ペンネーム|名前)は(?<x>.+?)(?:です|だ)?$"#,
+        // Korean
+        #"^(?<x>.+?)(?:은|는|이|가)?\s*(?:제|내|저의|나의)\s*(?<k>예명|활동명|필명|이름|닉네임)(?:입니다|이에요|예요|이야|야)?$"#,
+        #"^(?:제|내|저의|나의)\s*(?<k>예명|활동명|필명|이름)(?:은|는)\s*(?<x>.+?)(?:입니다|이에요|예요|이야|야)?$"#,
+        // Mandarin, Cantonese
+        #"^(?<x>.+?)(?:是|係)我(?:的|嘅)(?<k>艺名|藝名|笔名|筆名|名字|昵称|暱稱|名)$"#,
+        #"^我(?:的|嘅)(?<k>艺名|藝名|笔名|筆名|名字|名)(?:是|係)(?<x>.+)$"#,
+        #"^我(?<k>叫)(?<x>.+)$"#,
+    ]
 
     /// The user's own name asked about: "mein Künstlername", "my stage name".
     static let ownNameWords =

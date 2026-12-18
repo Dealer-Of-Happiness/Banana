@@ -42,6 +42,9 @@ nonisolated enum DocumentCheck {
     struct Finding: Equatable {
         let right: Bool
         let text: String
+        /// Neither right nor wrong, only what the document has: "„Hamburg“
+        /// steht nicht im Dokument." of an answer that said so itself.
+        var neutral = false
     }
 
     /// How many statements one check lists.
@@ -67,8 +70,11 @@ nonisolated enum DocumentCheck {
             }
             .filter { !$0.isEmpty }
         let asks = sentences.filter { $0.range(of: verifyPattern, options: .regularExpression) != nil }
+        // "Belege deine Prüfung mit Textstellen." goes with a check, and
+        // asks for none alone.
         return !asks.isEmpty && sentences.allSatisfy {
             asks.contains($0) || $0.range(of: thanksPattern, options: .regularExpression) != nil
+                || $0.range(of: supportPattern, options: .regularExpression) != nil
         }
     }
 
@@ -86,8 +92,14 @@ nonisolated enum DocumentCheck {
     /// found its answer "vollständig und korrekt". A request that says to
     /// check, names the document or asks for mistakes always gets the
     /// app's answer: what it could compare, or that it found nothing it can
-    /// compare. The app's own answers from the document are said to be
-    /// that, not checked again.
+    /// compare.
+    ///
+    /// The app's own answers are said to be that, and then held against
+    /// the document passage by passage (see `OwnAnswerCheck`): after the
+    /// app had answered about „es dadurch nachweislich“, words of the
+    /// question taken for a name, "Prüfe deine vorherige Antwort
+    /// ausschließlich anhand des Originaldokuments." went to the model,
+    /// which put the name in the title line under „Schulbildung“.
     ///
     /// - Parameter factCheck: a general-knowledge check of one sentence of
     ///   the answer, nil when it has nothing to object to; what it returns
@@ -101,7 +113,13 @@ nonisolated enum DocumentCheck {
         let more = SectionPhrases.for(language)
         // A check of the app's own check would only quote it back.
         if isOwnCheck(previousAnswer) { return explicit ? more.ownCheck + "\n\n" + phrases.footer : nil }
-        if isOwnAnswer(previousAnswer) { return more.ownAnswer + "\n\n" + phrases.footer }
+        if isOwnAnswer(previousAnswer) {
+            let own = ownFindings(in: previousAnswer, source: source, language: language, today: today, timeZone: timeZone)
+            guard !own.isEmpty else { return more.ownAnswer + "\n\n" + phrases.footer }
+            let lines = [OwnPhrases.for(language).ownAnswerChecked]
+                + capped(own, to: maximumFindings).map { bullet($0, phrases: phrases) }
+            return lines.joined(separator: "\n") + "\n\n" + phrases.footer
+        }
         let checker = Checker(source: source, language: language, today: today, timeZone: timeZone)
         let result = findings(in: previousAnswer, checker: checker, factCheck: factCheck)
         guard !result.findings.isEmpty else { return explicit ? more.nothingChecked + "\n\n" + phrases.footer : nil }
@@ -132,6 +150,11 @@ nonisolated enum DocumentCheck {
             if isOwnCheck(earlier) { continue }
             if isOwnAnswer(earlier) {
                 own.append(index + 1)
+                // Only what is wrong in it: an answer about „es dadurch
+                // nachweislich“, words of a question taken for a name.
+                let wrong = ownFindings(in: earlier, source: source, language: language, today: today, timeZone: timeZone)
+                    .filter { !$0.right && !$0.neutral }
+                if !wrong.isEmpty { blocks.append((index + 1, wrong)) }
                 continue
             }
             let result = findings(in: earlier, checker: checker, factCheck: factCheck)
@@ -200,7 +223,17 @@ nonisolated enum DocumentCheck {
     }
 
     private static func bullet(_ finding: Finding, phrases: Phrases) -> String {
-        "• " + (finding.right ? phrases.right : phrases.wrong) + finding.text
+        "• " + (finding.neutral ? "" : finding.right ? phrases.right : phrases.wrong) + finding.text
+    }
+
+    /// The app's own answer held against the document (see `OwnAnswerCheck`).
+    private static func ownFindings(in answer: String, source: String, language: AppLanguage, today: Date,
+                                    timeZone: TimeZone) -> [Finding] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let currentYear = calendar.component(.year, from: today)
+        return OwnAnswerCheck(facts: facts(in: source, currentYear: currentYear), language: language,
+                              currentYear: currentYear).findings(in: answer)
     }
 
     /// At most `limit`, in the answer's order; what is wrong comes first
@@ -276,6 +309,9 @@ nonisolated enum DocumentCheck {
         let headingTitles: [String]
         /// The document's own line that its names are made up.
         let inventedLine: String?
+        let own: OwnPhrases
+        /// The person's name in the title line (see `DocumentSections.titleName`).
+        let titleName: String?
 
         init(source: String, language: AppLanguage, today: Date, timeZone: TimeZone) {
             var calendar = Calendar(identifier: .gregorian)
@@ -306,6 +342,8 @@ nonisolated enum DocumentCheck {
             headingLines = Set(headings.map(\.line))
             headingTitles = headings.map(\.title).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
             inventedLine = NameCheck.inventedLine(in: facts)
+            own = OwnPhrases.for(language)
+            titleName = DocumentSections.titleName(in: facts)
         }
 
         typealias Claim = (right: Bool, text: String)
@@ -596,14 +634,19 @@ nonisolated enum DocumentCheck {
                   DocumentCheck.matches(lower, DocumentCheck.missingPattern) else { return nil }
             let quote = DocumentCheck.quote(sentence)
             let email = DocumentCheck.matches(lower, DocumentSections.Detail.email.pattern)
-            let asked = DocumentSections.Detail.allCases.filter {
+            var asked = DocumentSections.Detail.allCases.filter {
                 DocumentCheck.matches(lower, $0.pattern) && !($0 == .address && email)
             }
+            // "Das Dokument enthält keine Angaben zu deinem Namen": "Namen"
+            // is no label word, and the name is in the title line.
+            if !asked.contains(.name), DocumentCheck.matches(lower, DocumentCheck.ownNamePattern) { asked.insert(.name, at: 0) }
             if !asked.isEmpty {
                 let given = asked.filter(details.contains)
                 guard given.isEmpty else {
                     let names = given.map { sectionPhrases.details[$0.rawValue] }.joined(separator: sectionPhrases.separator)
-                    return (false, fill(more.detailGiven, ["quote": quote, "details": names]))
+                    var text = fill(more.detailGiven, ["quote": quote, "details": names])
+                    if given.contains(.name), let titleName { text += " " + fill(own.nameInTitle, ["name": titleName]) }
+                    return (false, text)
                 }
                 return (true, fill(more.missingRight, ["quote": quote]))
             }
@@ -809,9 +852,14 @@ nonisolated enum DocumentCheck {
             for entry in entries where !name.lines.isDisjoint(with: entry.lines) {
                 if let heading = entry.heading, !under.contains(heading) { under.append(heading) }
             }
-            guard !under.isEmpty else { return [] }
             var phrase = name.phrase
             if let start = phrase.firstIndex(where: \.isUppercase) { phrase = String(phrase[start...]) }
+            guard !under.isEmpty else {
+                // "Im Abschnitt „Schulbildung“ steht nur „Jonas von Halden“":
+                // the name is the title line, before the first heading.
+                guard let first = headingLines.min(), name.lines.contains(where: { $0 < first }) else { return [] }
+                return named.map { (false, fill(own.titleNotUnder, ["name": phrase, "heading": $0])) }
+            }
             return named.filter { !under.contains($0) }.map { heading in
                 (false, fill(more.notUnder, ["name": phrase, "heading": heading,
                                              "headings": sectionPhrases.quoted(under)]))
@@ -1402,6 +1450,12 @@ nonisolated enum DocumentCheck {
     static let notRealPattern =
         #"\bkein(?:e[rsnm]?)?\s+(?:reale[rsnm]?|echte[rsnm]?|tatsächliche[rsnm]?|wirkliche[rsnm]?|existierende[rsnm]?)\b|\bnicht\s+(?:real|echt|existent|wirklich existier\w*|tatsächlich existier\w*)\b|\bexistiert\s+(?:\w+\s+)?nicht\b|\bgibt es\s+(?:\w+\s+)?nicht\b|(?<!nicht )(?<!nicht frei )\b(?:frei erfunden|erfunden\w*|fiktiv\w*|ausgedacht\w*)\b|\bnot\s+(?:a\s+|an\s+)?(?:real|actual|existing|genuine)\b|\bisn't\s+(?:a\s+)?real\b|\b(?:doesn't|does not|don't|do not)\s+(?:really\s+|actually\s+)?exist\b|(?<!not )\b(?:fictional|fictitious|invented|made[- ]up|imaginary)\b|\bn'existe\s+pas\b|\bpas\s+(?:un\s+|une\s+)?(?:lieu\s+)?(?:réel|réelle|vrai|vraie|véritable)\b|\b(?:fictif|fictive|fictifs|fictives|inventée?s?|imaginaire)\b|\bno\s+existe\b|\bno\s+es\s+(?:un\s+lugar\s+)?real\b|\b(?:ficticio|ficticia|inventad[oa]s?|imaginari[oa])\b|\bnon\s+esist\w*|\bnon\s+è\s+(?:un\s+luogo\s+)?reale\b|\b(?:fittizi[oa]|inventat[oa]|immaginari[oa])\b|\bnão\s+existe\b|\bnão\s+é\s+(?:um\s+lugar\s+)?real\b|\b(?:fictíci[oa]|imaginári[oa])\b|не\s+существу\w*|не\s+реальн\w*|вымышлен\w*|выдуман\w*|не\s+існу\w*|вигадан\w*|фіктивн\w*|δεν\s+υπάρχει|φανταστικ\w*|επινοημέν\w*|πλασματικ\w*|実在しない|存在しない|架空|フィクション|존재하지 않|실존하지 않|가상|허구|不存在|虚构|虛構|杜撰"#
 
+    /// The person's name in a sentence that calls it missing, where the
+    /// labels of `DocumentSections.Detail` do not see it: "keine Angaben zu
+    /// deinem Namen", "о вашем имени".
+    static let ownNamePattern =
+        #"\b(?:dein|deinem|deinen|deines|mein|meinem|meinen|meines|sein|seinem|seinen|seines|ihr|ihrem|ihren|ihres)\s+(?:vor|nach|familien|künstler)?namens?\b|\bимени\b|\bімені\b|\bονόματ(?:ος|ός)\b"#
+
     /// A sentence that only points to what the answer is about: "der Name",
     /// "er", "it".
     static let referencePattern =
@@ -1412,9 +1466,11 @@ nonisolated enum DocumentCheck {
         #"prüf|kontroll|check|verif|vérifi|contrôl|revis|comprueb|controll|confer|провер|перевір|έλεγξ|ελέγξ|επαλήθευ|確認|チェック|検証|확인|검토|검증|检查|核对|核實|核实|檢查|核對|dokument|lebenslauf|\bcv\b|\bpdf\b|document|resume|résumé|currículum|curriculum|currículo|документ|резюме|έγγραφο|βιογραφικό|文書|書類|履歴書|문서|이력서|文档|文件|文檔|简历|簡歷|fehler|\berrors?\b|mistakes?|erreurs?|errores|errori|erros|ошибк|помилк|λάθ|間違|誤り|틀린|오류|错误|錯誤|vollständig|\bcomplete\b|\bcomplet[aoe]?\b"#
 
     /// An earlier answer, not only the last: "bisherigen Antworten",
-    /// "your previous answers".
+    /// "your previous answers". Not "deine vorherige Antwort", one answer:
+    /// "Prüfe deine vorherige Antwort ausschließlich anhand des
+    /// Originaldokuments." asks about the last one alone.
     private static let allAnswersPattern =
-        #"bisherig|vorherig|früher|irgendwo|irgendwelche fehler|any mistakes|anything wrong|alle (deine |ihre )?antworten|deine(r|n)? antworten|ihre(r|n)? antworten|previous answers|earlier answers|your answers|all (of )?your answers|tes réponses|vos réponses|réponses précédentes|tus respuestas|sus respuestas|respuestas anteriores|tue risposte|risposte precedenti|suas respostas|tuas respostas|respostas anteriores|твоих|ваших|твои ответы|ваши ответы|предыдущ|твоїх|твої відповіді|ваші відповіді|попередн|απαντήσεις σου|προηγούμεν|これまでの|今までの|前の回答|지금까지|이전 답변|앞선 답변|之前的|以前的|前面的|頭先|之前嘅"#
+        #"(?:bisherig|vorherig|früher)\w*+(?!\s+antwort\b)|irgendwo|irgendwelche fehler|any mistakes|anything wrong|alle (deine |ihre )?antworten|deine(r|n)? antworten|ihre(r|n)? antworten|previous answers|earlier answers|your answers|all (of )?your answers|tes réponses|vos réponses|réponses précédentes|tus respuestas|sus respuestas|respuestas anteriores|tue risposte|risposte precedenti|suas respostas|tuas respostas|respostas anteriores|твоих|ваших|твои ответы|ваши ответы|предыдущ\w*+(?!\s+ответ\b)|твоїх|твої відповіді|ваші відповіді|попередн\w*+(?!\s+відповідь\b)|απαντήσεις σου|προηγούμεν\w*+(?!\s+απάντησ[ηή]\b)|これまでの|今までの|前の回答|지금까지|이전 답변|앞선 답변|之前的|以前的|前面的|頭先|之前嘅"#
 
     /// The years (and months) a sentence gives as a length: "10 Jahre",
     /// "3 Jahre und 4 Monate", "12 years"; in months.
@@ -1450,8 +1506,36 @@ nonisolated enum DocumentCheck {
     private static let thanksPattern =
         #"^(?:danke(?: dir| schön| sehr)?|vielen dank|thanks|thank you|merci(?: beaucoup)?|gracias|grazie|obrigad[oa]|спасибо|дякую|ευχαριστώ|ありがとう(?:ございます)?|감사합니다|고마워|谢谢|謝謝|多謝|ok|okay|gut|hm+|bitte|please)$"#
 
+    /// "Und", "also", "and" before what a sentence asks.
+    private static let leadPattern =
+        #"(?:(?:und|aber|also|ok|okay|gut|na|nun|hm+|and|but|so|well|et|mais|alors|donc|y|pero|entonces|bueno|e|ma|allora|quindi|mas|então|и|а|но|так|ну|і|але|то|και|αλλά|λοιπόν)\s+)*"#
+
+    /// A sentence that asks for evidence of a check, not for a check:
+    /// "Belege deine Prüfung mit Textstellen.", "Support your check with
+    /// quotes from the text.".
+    private static let supportPattern: String = {
+        let supports = [
+            #"(?:belege|beleg|begründe|begründ|untermauere|untermauer|stütze|zitiere|zitier)(?: \S+){0,4}? (?:mit |durch |anhand )?(?:textstellen|zitaten|zitate|belegen|stellen|passagen|quellen|originalstellen)\b.*"#,
+            #"(?:belege|begründe|untermauere|zitiere)(?: bitte)? (?:deine|die|jede|ihre) (?:prüfung|antwort|aussage|aussagen|bewertung|einschätzung|angaben)\b.*"#,
+            #"(?:nenne|gib|zeige|zitiere)(?: \S+){0,3}? (?:die )?(?:textstellen|zitate|belege|originalstellen)\b.*"#,
+            #"(?:support|back up|justify|substantiate|prove|cite|quote|give|show)(?: \S+){0,4}? (?:with |using |by )?(?:quotes|quotations|passages|text passages|excerpts|evidence|citations|references|lines)\b.*"#,
+            #"(?:support|back up|justify|substantiate)(?: \S+){0,3}? (?:check|answer|assessment|verdict|review|statements|claims)\b.*"#,
+            #"(?:justifie|justifiez|appuie|appuyez|étaye|étayez|cite|citez|prouve|prouvez)(?: \S+){0,4}? (?:avec |par |à l'aide de )?(?:des |les )?(?:citations|passages|extraits|preuves|références)\b.*"#,
+            #"(?:justifica|justifique|respalda|respalde|fundamenta|fundamente|cita|cite|demuestra|demuestre)(?: \S+){0,4}? (?:con |mediante )?(?:citas|pasajes|fragmentos|extractos|pruebas|referencias)\b.*"#,
+            #"(?:giustifica|giustifichi|motiva|motivi|supporta|cita|citi|dimostra)(?: \S+){0,4}? (?:con |tramite )?(?:citazioni|passaggi|estratti|prove|riferimenti)\b.*"#,
+            #"(?:justifique|justifica|fundamente|fundamenta|comprove|comprova|cite|cita)(?: \S+){0,4}? (?:com |através de )?(?:citações|trechos|passagens|excertos|provas|referências)\b.*"#,
+            #"(?:обоснуй|обоснуйте|подтверди|подтвердите|процитируй|процитируйте|приведи|приведите)(?: \S+){0,4}? (?:цитат\w*|фрагмент\w*|отрывк\w*|доказательств\w*|ссылк\w*|проверк\w*|ответ\w*)\b.*"#,
+            #"(?:обґрунтуй|обґрунтуйте|підтверди|підтвердіть|процитуй|процитуйте|наведи|наведіть)(?: \S+){0,4}? (?:цитат\w*|фрагмент\w*|уривк\w*|доказ\w*|посилан\w*|перевірк\w*|відповід\w*)\b.*"#,
+            #"(?:τεκμηρίωσε|τεκμηριώστε|αιτιολόγησε|αιτιολογήστε|παράθεσε|παραθέστε|στήριξε|στηρίξτε)(?: \S+){0,4}? (?:αποσπάσματα|παραθέματα|στοιχεία|αναφορές|έλεγχο|απάντηση)\w*\b.*"#,
+            #".*(?:根拠|引用|該当箇所|本文|原文).*(?:示し|示す|挙げ|添え|引用し|付け).*"#,
+            #".*(?:근거|인용|해당 부분|원문).*(?:제시|들어|달아|붙여|인용).*"#,
+            #".*(?:引用|给出|給出|附上|列出|提供|俾).*(?:原文|依据|依據|证据|證據|出处|出處|根據).*"#,
+        ]
+        return "^" + leadPattern + "(?:" + supports.joined(separator: "|") + ")$"
+    }()
+
     private static let verifyPattern: String = {
-        let lead = #"(?:(?:und|aber|also|ok|okay|gut|na|nun|hm+|and|but|so|well|et|mais|alors|donc|y|pero|entonces|bueno|e|ma|allora|quindi|mas|então|и|а|но|так|ну|і|але|то|και|αλλά|λοιπόν)\s+)*"#
+        let lead = leadPattern
         let trail = #"(?:\s+(?:bitte|nochmal|noch einmal|mal|denn|eigentlich|wirklich|so|alle|alles|auch|genau|jetzt|please|again|really|exactly|now|s'il te plaît|s'il vous plaît|stp|svp|por favor|per favore|пожалуйста|будь ласка|παρακαλώ))*"#
         let asks = [
             // German
@@ -1460,7 +1544,7 @@ nonisolated enum DocumentCheck {
             #"(?:das|alles|dies)(?:\s+(?:so|auch))?\s+(?:richtig|korrekt|wahr|stimmig)"#,
             // "Prüfe ausschließlich deine letzte Antwort anhand des
             // Originaldokuments."
-            #"(?:überprüfe|überprüf|prüfe|prüf|kontrolliere|kontrollier|checke|check|verifiziere|vergleiche|vergleich|überdenke|überprüfen sie|prüfen sie|kontrollieren sie)(?:\s+(?:bitte|nochmal|noch einmal|mal|nochmals|ausschließlich|ausschliesslich|nur|lediglich|genau|sorgfältig|gründlich|kritisch|einzeln))*(?:\s+(?:das|dies|es|alles|sie|deine|die|diese|deine letzte|die letzte|ihre|ihre letzte|deine vorherige|die vorherige))?(?:\s+(?:antwort|angaben|aussagen|daten|fakten|zahlen|infos|informationen|zusammenfassung|details|berechnung))?(?:\s+(?:bitte|nochmal|noch einmal|mal|nochmals|einzeln|genau|sorgfältig|gründlich|kritisch))*(?:\s+(?:anhand|mit|gegen|am|im|laut|mithilfe|nach)\s+(?:(?:des|dem|den|meinem|meines|meiner|der)\s+)?(?:(?:original|ursprünglichen|hochgeladenen|angehängten)\s*)?(?:dokuments?|lebenslaufs?|cv|textes|text|pdf|datei|quelle|vorlage|originals?))?"#,
+            #"(?:überprüfe|überprüf|prüfe|prüf|kontrolliere|kontrollier|checke|check|verifiziere|vergleiche|vergleich|überdenke|überprüfen sie|prüfen sie|kontrollieren sie)(?:\s+(?:bitte|nochmal|noch einmal|mal|nochmals|ausschließlich|ausschliesslich|nur|lediglich|genau|sorgfältig|gründlich|kritisch|einzeln))*(?:\s+(?:das|dies|es|alles|sie|deine|die|diese|deine letzte|die letzte|ihre|ihre letzte|deine vorherige|die vorherige))?(?:\s+(?:antwort|angaben|aussagen|daten|fakten|zahlen|infos|informationen|zusammenfassung|details|berechnung))?(?:\s+(?:bitte|nochmal|noch einmal|mal|nochmals|einzeln|genau|sorgfältig|gründlich|kritisch|ausschließlich|ausschliesslich|nur|lediglich))*(?:\s+(?:anhand|mit|gegen|am|im|laut|mithilfe|nach)\s+(?:(?:des|dem|den|meinem|meines|meiner|der)\s+)?(?:(?:original|ursprünglichen|hochgeladenen|angehängten)\s*)?(?:dokuments?|lebenslaufs?|cv|textes|text|pdf|datei|quelle|vorlage|originals?))?"#,
             // "Nenne konkrete Fehler.", "Nenne falsche Angaben, Fehler und
             // die jeweilige Antwortnummer."
             #"(?:nenne|nenn|liste|zeige|zeig|markiere|benenne|finde)(?:\s+(?:mir|bitte|alle|die|mögliche|möglichen|konkrete|konkreten|eventuelle|eventuellen|etwaige|etwaigen|einzelne|jeweils))*\s+(?:fehler|falsche angaben|falschen angaben|unstimmigkeiten|widersprüche|abweichungen)(?:\s+(?:und|sowie|mit|samt|der|die|den|jeweilige|jeweiligen|antwortnummer|antwortnummern|nummer|nummern|antwort|fehler|falsche|angaben|konkrete|dazu|auf))*"#,
@@ -1469,7 +1553,7 @@ nonisolated enum DocumentCheck {
             #"(?:richtig|korrekt|wirklich|echt|sicher)"#,
             // English
             #"(?:are|were|is|was)(?:\s+(?:these|those|the|all|all the|all of the|all these|all those|your|this|that|it|they|everything|all of (?:this|that|these)))?(?:\s+(?:last|previous))?(?:\s+(?:details|facts|statements|answers?|figures|numbers|dates|data|claims|points|info|information|summary|response|calculations?))?(?:\s+(?:all|really|actually|entirely|completely|100%))*(?:\s+(?:complete|correct|accurate|right)\s+and)?\s+(?:correct|right|accurate|true|valid|ok|okay|complete)"#,
-            #"(?:please\s+)?(?:check|verify|double[- ]?check|recheck|re-check|review|fact[- ]?check|cross[- ]?check|validate)(?:\s+(?:again|please|only|just|carefully))*(?:\s+(?:your|the|this|that|these|those|it|them|all|everything))?(?:\s+(?:last|previous))?(?:\s+(?:answer|response|details|facts|statements|summary|information|info|data|claims|output|dates|numbers|figures|calculations?))?(?:\s+(?:again|please|carefully|one by one|individually))*(?:\s+(?:against|with|using|in)\s+(?:the|my)\s+(?:original\s+|uploaded\s+|attached\s+)?(?:document|cv|resume|résumé|file|pdf|text|source))?"#,
+            #"(?:please\s+)?(?:check|verify|double[- ]?check|recheck|re-check|review|fact[- ]?check|cross[- ]?check|validate)(?:\s+(?:again|please|only|just|carefully))*(?:\s+(?:your|the|this|that|these|those|it|them|all|everything))?(?:\s+(?:last|previous))?(?:\s+(?:answer|response|details|facts|statements|summary|information|info|data|claims|output|dates|numbers|figures|calculations?))?(?:\s+(?:again|please|carefully|one by one|individually|only|just|exclusively|solely))*(?:\s+(?:against|with|using|in)\s+(?:the|my)\s+(?:original\s+|uploaded\s+|attached\s+)?(?:document|cv|resume|résumé|file|pdf|text|source))?"#,
             // "Name specific errors.", "Name wrong statements, errors and
             // the answer number for each."
             #"(?:name|list|point out|show|identify|mark|give)(?:\s+(?:me|any|all|the|specific|concrete|possible|individual))*\s+(?:errors?|mistakes?|wrong statements?|incorrect (?:statements?|details|claims)|false (?:statements?|details|claims)|inaccuracies|discrepancies)(?:\s+(?:and|the|answer|number|numbers|for|each|of|errors?|mistakes?|wrong|statements?|with|their|respective|its|one|you|made|found))*"#,
@@ -1559,6 +1643,22 @@ nonisolated enum DocumentCheck {
             #"(?:구체적으로\s*)?(?:틀린 (?:점|부분|내용)|오류|잘못된 (?:점|부분|내용))(?:을|를)?\s*(?:구체적으로\s*)?(?:알려|말해|지적해|나열해)\s*(?:줘|주세요|줄래요?)?"#,
             #"(?:请)?(?:具体)?(?:指出|列出|说出)(?:具体的)?(?:错误|错处|不正确的地方)"#,
             #"(?:請|幫我)?(?:具體)?(?:指出|列出|講出)(?:具體嘅)?(?:錯誤|錯處|唔啱嘅地方)"#,
+            // "Welche Aussagen stimmen und welche widersprechen dem
+            // Dokument?" after "Prüfe deine vorherige Antwort ..." was not
+            // taken for a check, and the model answered it.
+            #"welche (?:deiner |ihrer |der |dieser |davon |von deinen )?(?:aussagen|angaben|behauptungen|teile|punkte|details|informationen|sätze)(?: davon| darin| deiner antwort| der antwort| aus deiner antwort)? (?:stimmen|stimmt|sind (?:richtig|korrekt|falsch|zutreffend|belegt)|treffen zu|widersprechen|weichen ab)\b.*"#,
+            #"which (?:of (?:your |the |these |its )?)?(?:statements|claims|details|points|parts|facts|sentences)(?: of (?:it|your answer|the answer|that answer))? (?:are (?:correct|right|true|accurate|wrong|false|incorrect|supported)|is (?:correct|right|wrong)|contradict|match|agree)\b.*"#,
+            #"(?:quelles|lesquelles) (?:de tes |de vos |des )?(?:affirmations|informations|déclarations|indications|parties)(?: \S+){0,3}? (?:sont (?:correctes|justes|exactes|vraies|fausses|inexactes)|contredisent|correspondent)\b.*"#,
+            #"(?:qué|cuáles|cuales) (?:de (?:tus |sus |las ))?(?:afirmaciones|datos|partes|informaciones|declaraciones)(?: \S+){0,3}? (?:son (?:correct\w*|ciert\w*|fals\w*|incorrect\w*|exact\w*)|contradicen|coinciden)\b.*"#,
+            #"quali (?:delle tue |delle sue |delle )?(?:affermazioni|informazioni|parti|indicazioni)(?: \S+){0,3}? (?:sono (?:corrette|giuste|esatte|vere|sbagliate|errate|false)|contraddicono|corrispondono)\b.*"#,
+            #"quais (?:das suas |das tuas |das )?(?:afirmações|informações|partes|declarações)(?: \S+){0,3}? (?:estão (?:corretas|certas|erradas)|são (?:corretas|verdadeiras|falsas)|contradizem|correspondem)\b.*"#,
+            #"какие (?:из )?(?:утверждени\w*|сведени\w*|данн\w*|част\w*)(?: \S+){0,3}? (?:верн\w*|правильн\w*|неверн\w*|ошибочн\w*|противореч\w*|соответству\w*)\b.*"#,
+            #"які (?:з )?(?:тверджен\w*|відомост\w*|дан\w*|частин\w*)(?: \S+){0,3}? (?:правильн\w*|вірн\w*|невірн\w*|хибн\w*|суперечать|відповідають)\b.*"#,
+            #"ποιες (?:από τις )?(?:δηλώσεις|πληροφορίες|προτάσεις|αναφορές)(?: \S+){0,3}? (?:είναι (?:σωστές|λάθος|ακριβείς|λανθασμένες)|έρχονται σε αντίθεση|αντιφάσκουν|συμφωνούν)\b.*"#,
+            #"(?:どの(?:記述|内容|部分|説明|主張)|どれ)(?:が|は).*(?:正し|間違|誤り|矛盾|合って).*"#,
+            #"(?:어떤|어느)\s*(?:내용|진술|부분|주장|설명|정보).*(?:맞|틀|모순|어긋|일치).*"#,
+            #"哪些(?:说法|說法|内容|內容|陈述|陳述|信息|資訊|部分).*(?:正确|正確|对|對|错误|錯誤|矛盾|不符|一致).*"#,
+            #"邊啲(?:講法|內容|資料|部分).*(?:啱|錯|矛盾|唔符|一致).*"#,
             // Every earlier answer: "Welche deiner bisherigen Antworten
             // waren möglicherweise falsch oder nicht vollständig durch das
             // Dokument belegt?" was not taken for a check, and the model

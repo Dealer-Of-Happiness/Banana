@@ -297,10 +297,11 @@ struct Report3614Tests {
         #expect(check("Gern helfe ich dir weiter, frag einfach.") == nothing)
         // "Stimmt das?" alone still leaves it to the model.
         #expect(check("Gern helfe ich dir weiter, frag einfach.", "Stimmt das?") == nil)
-        // The app's own answers are said to be its own, not corrected.
+        // The app's own answers are said to be its own, then held against
+        // the document passage by passage (see `Report3615Tests`).
         let own = answer("Ist Igel-the-Lotti-Rocker ein Ort oder ein Künstlername?") ?? ""
-        #expect(check(own) == "Die letzte Antwort hat die App selbst aus dem Dokument genommen oder berechnet, nicht das Sprachmodell; sie gibt wieder, was im Dokument steht."
-                + "\n\nDiesen Abgleich hat die App selbst gemacht, nicht das Sprachmodell.")
+        #expect(check(own)?.hasPrefix("Die letzte Antwort hat die App selbst gegeben, nicht das Sprachmodell. Ich habe ihre Angaben mit dem Dokument verglichen:\n• Stimmt: „Igel-the-Lotti-Rocker“ steht so im Dokument") == true)
+        #expect(check(own)?.contains("Stimmt nicht") == false)
         let list = answer("Nenne alle drei Restaurants aus meiner Berufserfahrung mit Ort und Zeitraum. Lass Schulen und Praktika weg.") ?? ""
         let all = DocumentCheck.answer(for: checkAll, previousAnswers: [own, list, realPlace], source: cv, language: .german,
                                        today: today, timeZone: berlin)

@@ -376,7 +376,7 @@ nonisolated enum PictureAnswers {
                 if words.count >= 2, words.allSatisfy({ genericWords.contains(fold(String($0))) || $0.count <= 3 }) { continue }
                 // "App-Namen", "App-Datei": a word of the answer's own, not a name.
                 let parts = item.split(whereSeparator: { $0 == " " || $0 == "-" }).map { fold(String($0)) }
-                if !item.contains(where: \.isNumber), parts.contains(where: { genericWords.contains($0) }) { continue }
+                if !item.contains(where: \.isNumber), let first = parts.first, genericWords.contains(first) { continue }
                 guard item.count >= 2, !items.contains(where: { fold($0).contains(fold(item)) }) else { continue }
                 items.removeAll { fold(item).contains(fold($0)) }
                 items.append(item)

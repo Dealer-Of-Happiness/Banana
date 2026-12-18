@@ -57,7 +57,10 @@ nonisolated enum DocumentAnswers {
         }
         // "Ist Igel-the-Lotti-Rocker ein Ort oder ein Künstlername?": the
         // model called a name the document says is made up a real place.
-        if let named = NameCheck.answer(for: asked, source: source, knownNames: knownNames, language: language) {
+        // "Ist es nachweislich ein realer Ort?" can mean the name the
+        // message before asked about.
+        if let named = NameCheck.answer(for: asked, source: source, knownNames: knownNames, language: language,
+                                        previousQuestions: previousQuestions) {
             return named
         }
         // "Was steht in diesem Dokument über AiGoodbye?": the model said

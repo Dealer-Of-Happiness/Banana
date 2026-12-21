@@ -68,48 +68,83 @@ nonisolated extension PictureAnswers {
                                     options: .regularExpression) != nil
     }
 
-    /// The answer before, statement by statement (lines, or sentences of a
-    /// paragraph), each with where its names and numbers are written.
-    /// Statements with nothing the app can look up are the model's.
-    static func statementsAnswer(previousAnswer: String, question: String, userText: String,
+    /// Whether the question asks about all earlier answers ("deiner
+    /// bisherigen Antworten"), not just the last.
+    static func asksAboutAllAnswers(_ question: String) -> Bool {
+        question.lowercased().range(of: #"\b(bisherigen|bisher|allen?|früheren|vorherigen) antworten\b|\b(all|previous|earlier) (of your )?answers\b|\btoutes tes réponses|\btodas tus respuestas|\btutte le tue risposte|\btodas as suas respostas|\bвсех (твоих )?ответ|\bвсіх (твоїх )?відповід|\bόλες τις απαντήσεις|これまでの回答|이전 답변들|之前的所有回答|之前所有嘅回答"#,
+                                    options: .regularExpression) != nil
+    }
+
+    /// The answers, statement by statement (lines, or sentences of a
+    /// paragraph), each with one source and what it rests on: a name or
+    /// number of it read in the screenshot, written in the document or in
+    /// the user's messages; the app's place list or word list; or none of
+    /// these, the language model. Asked about "deiner bisherigen
+    /// Antworten", the app used to sort only the last one and cut its one
+    /// statement off inside a quote.
+    static func statementsAnswer(answers: [String], question: String, userText: String,
                                  documentText: String?, pictureText: String?, language: AppLanguage) -> String {
         let p = Phrases.for(language)
         let s = StatementPhrases.for(language)
         let earlierUser = userText.replacingOccurrences(of: question, with: "")
-        let ownAnswer = previousAnswer.components(separatedBy: "\n").contains { AppClaims.claimsTheApp($0) }
-        var statements: [String] = []
-        for line in previousAnswer.components(separatedBy: "\n") {
+        var lines: [String] = []
+        for (index, answer) in answers.enumerated() {
+            let ownAnswer = answer.components(separatedBy: "\n").contains { AppClaims.claimsTheApp($0) }
+            for statement in statements(in: answer).prefix(8) {
+                let items = checkableItems(in: statement)
+                let label: String
+                if let item = items.first(where: { item in pictureText.map { occurrence(of: item, in: $0) != nil } ?? false }) {
+                    label = s.screenshot + " (" + s.basisPicture.replacingOccurrences(of: "{item}", with: p.quote(item)) + ")"
+                } else if let item = items.first(where: { item in documentText.map { occurrence(of: item, in: $0) != nil } ?? false }) {
+                    label = s.document + " (" + s.basisDocument.replacingOccurrences(of: "{item}", with: p.quote(item)) + ")"
+                } else if let item = items.first(where: { occurrence(of: $0, in: earlierUser) != nil }) {
+                    label = s.messages + " (" + s.basisMessages.replacingOccurrences(of: "{item}", with: p.quote(item)) + ")"
+                } else if ownAnswer, statement.lowercased().range(of: #"ortsliste|ortsverzeichnis|wortliste|place list|word list|liste de lieux|liste de mots|lista de lugares|lista de palabras|elenco di luoghi|elenco di parole|lista de lugares|lista de palavras|список мест|список слов|список місць|список слів|λίστα τόπων|λίστα λέξεων|地名リスト|単語リスト|장소 목록|단어 목록|地点列表|词汇表|地點列表|詞彙表"#, options: .regularExpression) != nil {
+                    label = s.appLists
+                } else if ownAnswer {
+                    label = s.app
+                } else {
+                    label = s.model + " (" + s.basisNone + ")"
+                }
+                let prefix = answers.count > 1 ? s.answerLabel.replacingOccurrences(of: "{n}", with: String(index + 1)) + ": " : ""
+                lines.append("• " + prefix + p.quote(shortened(statement)) + " → " + label)
+            }
+        }
+        guard !lines.isEmpty else {
+            return SourcePhrases.for(language).nothingToCheck
+                .replacingOccurrences(of: "{where}", with: SourcePhrases.for(language).wherePicture) + "\n\n" + p.fromApp
+        }
+        return s.intro + "\n" + lines.prefix(24).joined(separator: "\n") + "\n\n" + s.modelNote + "\n\n" + p.fromApp
+    }
+
+    /// The statements of an answer: its lines, a long line in sentences;
+    /// without the app's own closing lines and lines that only lead into
+    /// a list.
+    static func statements(in answer: String) -> [String] {
+        var result: [String] = []
+        for line in answer.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "•-*·"))
                 .trimmingCharacters(in: .whitespaces)
-            guard trimmed.count >= 3, !AppClaims.claimsTheApp(trimmed) else { continue }
-            // A paragraph in sentences, a list item as it is.
+            guard trimmed.count >= 3, !AppClaims.claimsTheApp(trimmed), !trimmed.hasSuffix(":"), !trimmed.hasSuffix("：") else { continue }
             let parts = trimmed.count > 160
                 ? trimmed.components(separatedBy: ". ").map { $0.hasSuffix(".") ? $0 : $0 + "." }
                 : [trimmed]
-            statements += parts.filter { $0.count >= 3 }
+            result += parts.filter { $0.count >= 3 }
         }
-        var lines: [String] = []
-        for statement in statements.prefix(10) {
-            let shown = statement.count > 90 ? String(statement.prefix(88)) + "…" : statement
-            let items = checkableItems(in: statement)
-            let label: String
-            if ownAnswer {
-                label = s.app
-            } else if items.contains(where: { item in pictureText.map { occurrence(of: item, in: $0) != nil } ?? false }) {
-                label = s.screenshot
-            } else if items.contains(where: { item in documentText.map { occurrence(of: item, in: $0) != nil } ?? false }) {
-                label = s.document
-            } else if items.contains(where: { occurrence(of: $0, in: earlierUser) != nil }) {
-                label = s.messages
-            } else {
-                label = s.model
-            }
-            lines.append("• " + p.quote(shown) + ": " + label)
-        }
-        guard !lines.isEmpty else { return SourcePhrases.for(language).nothingToCheck
-            .replacingOccurrences(of: "{where}", with: SourcePhrases.for(language).wherePicture) + "\n\n" + p.fromApp }
-        return s.intro + "\n" + lines.joined(separator: "\n") + "\n\n" + (ownAnswer ? s.appNote : s.modelNote) + "\n\n" + p.fromApp
+        return result
+    }
+
+    /// At most 140 characters, cut between words, a quote left open closed.
+    private static func shortened(_ statement: String) -> String {
+        guard statement.count > 140 else { return statement }
+        var cut = String(statement.prefix(140))
+        if let space = cut.lastIndex(of: " ") { cut = String(cut[..<space]) }
+        cut += " …"
+        let opening = cut.filter { "„“«「".contains($0) }.count
+        let closing = cut.filter { "“”»」".contains($0) }.count
+        if cut.contains("„"), opening > closing { cut += "“" }
+        return cut
     }
 
     struct LogoPhrases: Sendable {
@@ -131,6 +166,12 @@ nonisolated extension PictureAnswers {
         let app: String
         let modelNote: String
         let appNote: String
+        let answerLabel: String
+        let appLists: String
+        let basisPicture: String
+        let basisDocument: String
+        let basisMessages: String
+        let basisNone: String
 
         static func `for`(_ language: AppLanguage) -> StatementPhrases {
             PictureAnswers.statementPhrases[language] ?? PictureAnswers.statementPhrases[.english]!

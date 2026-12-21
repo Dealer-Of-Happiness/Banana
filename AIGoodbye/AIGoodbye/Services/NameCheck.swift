@@ -178,7 +178,12 @@ nonisolated enum NameCheck {
                 return nil
             }
         }
-        guard let result else { return nil }
+        guard var result else { return nil }
+        // "X ist mein Künstlername. ... Ist X wirklich ...?": the name as stated.
+        if let said = statedName(in: DocumentAnswers.withoutAttachmentLabel(text)),
+           Places.folded(result).starts(with: Places.folded(said.name)) {
+            result = said.name
+        }
         let typed = Places.folded(result)
         var stated: Stated?
         for message in [text] + previousQuestions.prefix(1) {
@@ -261,10 +266,18 @@ nonisolated enum NameCheck {
     }
 
     /// The text without the quotes around it and the article before it.
+    ///
+    /// Words in small letters at either end go too: "Ist Frosch-the-Titti-
+    /// Twister nachweislich ein realer Ort?" was checked as the name
+    /// „... nachweislich“. Names end on a capital ("Frankfurt am Main").
     private static func cleaned(_ raw: String) -> String {
         var name = raw.trimmingCharacters(in: quoteMarks)
         name = name.replacingOccurrences(of: leadingWords, with: "", options: [.regularExpression, .caseInsensitive])
-        return name.trimmingCharacters(in: quoteMarks)
+        var words = name.trimmingCharacters(in: quoteMarks).split(separator: " ").map(String.init)
+        while words.count > 1, let last = words.last, last.first?.isLowercase == true { words.removeLast() }
+        while words.count > 1, let first = words.first, first.first?.isLowercase == true,
+              words.dropFirst().first?.first?.isUppercase == true { words.removeFirst() }
+        return words.joined(separator: " ").trimmingCharacters(in: quoteMarks)
     }
 
     private static let quoteMarks = CharacterSet(charactersIn: "\"„“”‚‘’'«»「」『』‹› ")

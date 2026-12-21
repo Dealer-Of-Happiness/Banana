@@ -57,6 +57,10 @@ nonisolated extension DocumentCheck {
                 seen.insert(DocumentFacts.normalizedForMatch(subject))
                 if locate(subject) != nil {
                     add(passage(subject, heading: nil))
+                } else if let shorter = nameWithin(subject) {
+                    // „Igel-the-Lotti-Rocker nachweislich“: the name and a
+                    // word of the question taken with it.
+                    add(Finding(right: false, text: fill(own.nameWithExtra, ["quote": subject, "name": shorter])))
                 } else if NameCheck.looksLikeName(subject) {
                     add(Finding(right: false, text: fill(own.quotedMissing, ["quote": subject]), neutral: true))
                 } else {
@@ -85,6 +89,18 @@ nonisolated extension DocumentCheck {
                 }
             }
             return result
+        }
+
+        /// The longest front part of `text`, shorter by whole words, that the
+        /// document has.
+        func nameWithin(_ text: String) -> String? {
+            var words = text.split(separator: " ").map(String.init)
+            while words.count > 1 {
+                words.removeLast()
+                let candidate = words.joined(separator: " ")
+                if locate(candidate) != nil { return candidate }
+            }
+            return nil
         }
 
         /// A quoted passage: where the document has it, or that it does not.

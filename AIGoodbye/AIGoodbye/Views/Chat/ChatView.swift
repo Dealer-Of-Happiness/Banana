@@ -2667,7 +2667,8 @@ class ChatViewModel: ObservableObject {
                     let userText = (earlierMessages.filter { $0.role == .user }.map(\.content) + [prompt]).joined(separator: "\n")
                     if PictureAnswers.asksForEachStatement(prompt) {
                         documentTextAnswer = PictureAnswers.statementsAnswer(
-                            previousAnswer: previous, question: prompt, userText: userText, documentText: documentFullText,
+                            answers: PictureAnswers.asksAboutAllAnswers(prompt) ? answers : [previous],
+                            question: prompt, userText: userText, documentText: documentFullText,
                             pictureText: pictureInChat == nil ? nil : (pictureText ?? ""), language: replyLanguageNow
                         )
                     }

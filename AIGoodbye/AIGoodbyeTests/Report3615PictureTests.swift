@@ -45,13 +45,13 @@ struct Report3615PictureTests {
         • Version: 3.6.15
         • Künstlername: Igel-the-Lotti-Rocker
         """
-        let answer = PictureAnswers.statementsAnswer(previousAnswer: previous, question: question,
+        let answer = PictureAnswers.statementsAnswer(answers: [previous], question: question,
                                                      userText: "Igel-the-Lotti-Rocker ist mein Künstlername.\n" + question,
                                                      documentText: "Fiktives Testdokument für AiGoodbye", pictureText: page,
                                                      language: .german)
-        #expect(answer.contains("• „Das Dokument enthält keine Logos.“: Sprachmodell"))
-        #expect(answer.contains("• „Version: 3.6.15“: Screenshot"))
-        #expect(answer.contains("• „Künstlername: Igel-the-Lotti-Rocker“: deine Nachrichten"))
+        #expect(answer.contains("• „Das Dokument enthält keine Logos.“ → Sprachmodell (nichts davon steht im Screenshot, in deinen Nachrichten oder im Dokument)"))
+        #expect(answer.contains("• „Version: 3.6.15“ → Screenshot („3.6.15“ steht im erkannten Text des Screenshots)"))
+        #expect(answer.contains("• „Künstlername: Igel-the-Lotti-Rocker“ → deine Nachrichten („Igel-the-Lotti-Rocker“ steht in deinen Nachrichten)"))
         #expect(answer.hasSuffix("Diese Antwort gibt dir die App selbst, nicht das Sprachmodell."))
     }
 

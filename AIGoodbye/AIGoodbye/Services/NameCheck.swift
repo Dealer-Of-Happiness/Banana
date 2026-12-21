@@ -267,8 +267,8 @@ nonisolated enum NameCheck {
 
     /// The text without the quotes around it and the article before it.
     ///
-    /// Words in small letters at either end go too: "Ist Frosch-the-Titti-
-    /// Twister nachweislich ein realer Ort?" was checked as the name
+    /// Words in small letters at either end go too: "Ist Igel-the-Lotti-
+    /// Rocker nachweislich ein realer Ort?" was checked as the name
     /// „... nachweislich“. Names end on a capital ("Frankfurt am Main").
     private static func cleaned(_ raw: String) -> String {
         var name = raw.trimmingCharacters(in: quoteMarks)

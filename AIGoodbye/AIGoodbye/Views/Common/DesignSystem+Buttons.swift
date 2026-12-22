@@ -136,8 +136,15 @@ struct DSIconButtonStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         let kind: Kind
         @Environment(\.isEnabled) private var isEnabled
-        /// The disc grows with the text size, as the symbol does.
-        @ScaledMetric(relativeTo: .body) private var disc: CGFloat = 34
+        @ScaledMetric(relativeTo: .body) private var scaledDisc: CGFloat = 34
+
+        /// The disc grows with the text size, but only by a third. At the
+        /// largest sizes the composer's two round buttons, growing with
+        /// the text, left the field room for "Messa..." (seen in the
+        /// audit's `axxxl-chat-01-text-top.png`).
+        private var disc: CGFloat {
+            min(scaledDisc, 46)
+        }
 
         private var symbolColor: Color {
             guard isEnabled else { return DS.Palette.textSecondary }
@@ -159,7 +166,8 @@ struct DSIconButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.body.weight(DS.Symbol.tile))
+                // Half the disc, so symbol and disc keep their proportion.
+                .font(.system(size: disc * 0.5, weight: DS.Symbol.tile))
                 .foregroundStyle(symbolColor)
                 .frame(width: disc, height: disc)
                 .background(discColor, in: Circle())

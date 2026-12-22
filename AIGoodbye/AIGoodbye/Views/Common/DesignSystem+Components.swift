@@ -436,7 +436,9 @@ struct DSEmptyState: View {
     var body: some View {
         VStack(spacing: DS.Space.m) {
             Image(systemName: systemImage)
-                .font(.system(size: symbolSize, weight: DS.Symbol.hero))
+                // Half as large again at most: at the largest text sizes
+                // the room belongs to the words.
+                .font(.system(size: min(symbolSize, DS.Size.hero * 1.5), weight: DS.Symbol.hero))
                 .foregroundStyle(DS.Palette.brandGradient)
                 .accessibilityHidden(true)
                 .padding(.bottom, DS.Space.xs)
@@ -583,12 +585,17 @@ struct DSSheetHeader: View {
         self.message = message
     }
 
+    /// Half as large again at most, like the empty state's symbol.
+    private var disc: CGFloat {
+        min(symbolSize, DS.Size.hero * 1.5)
+    }
+
     var body: some View {
         VStack(spacing: DS.Space.m) {
             Image(systemName: systemImage)
-                .font(.system(size: symbolSize * 0.5, weight: DS.Symbol.tile))
+                .font(.system(size: disc * 0.5, weight: DS.Symbol.tile))
                 .foregroundStyle(DS.Palette.accent)
-                .frame(width: symbolSize, height: symbolSize)
+                .frame(width: disc, height: disc)
                 .background(DS.Palette.accentSoft, in: Circle())
                 .accessibilityHidden(true)
             title
@@ -697,6 +704,11 @@ struct DSWordmark: View {
         Text(verbatim: "AiGoodbye")
             .font(role.font)
             .fontDesign(.rounded)
+            // A name is one word on one line. At the largest text sizes
+            // the side menu's header broke it into "Ai-", "Good-", "bye";
+            // it shrinks to fit instead.
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
             .foregroundStyle(DS.Palette.brandGradient)
             .accessibilityAddTraits(.isHeader)
     }

@@ -8,7 +8,8 @@ Read in this order: sections 1 to 4 here (ten minutes), your package in section 
 
 1. Merge `feat/design-system` into `release/3.0`. It adds files and changes one screen (`KnowledgeLibraryView.swift`); nothing else looks different yet.
 2. Set the app's tint, so that everything SwiftUI tints by itself (navigation links, pickers, text buttons, the cursor) is the app's colour from the first day and the four do not each do it: in `App/AIGoodbyeApp.swift` add `.tint(DS.Palette.accent)` to the root view inside `LanguageAwareRoot`, and set `Assets.xcassets/AccentColor.colorset` to light `#5B43E6`, dark `#B8ACFF` (the widgets and the share extension read the asset, not the modifier).
-3. Merge `l10n-pending/feat-design-system.json` with the other pending translations.
+   The accent is the icon's violet. That is a change of the app's colour and the owner should see it once on a device before the four build on it (`ds-gallery-light.png`, `ds-gallery-dark.png`, `reference-library-light.png` show it). If the answer is "stay blue", change the hex values of `accent`, `accentFill` and `accentSoft` in `DesignSystem+Palette.swift` to a blue that keeps `DesignSystemContrastTests` green; nothing else depends on the hue.
+3. Merge `l10n-pending/*.json` (this branch adds `feat-design-system.json`) into the string catalog. Until that is done the screens of the last two waves are half English in every language (`de-first-03-setup.png`, `ja-first-01-terms.png`: German and Japanese titles over English text), and nobody can judge a localized layout.
 4. Run `docs-internal/tools/design-tour.sh <simulator> light --fresh --out /tmp/aig/design/base` once, so the four have a "before" that already has the tint.
 
 ## 2. The design system in one page
@@ -184,7 +185,7 @@ No file is in two packages. If your item needs a line changed in a file that is 
 
 **Files:** `Views/Chat/ChatView.swift`, `MessageBubble.swift`, `MarkdownText.swift`, `ChatMemoryViews.swift`, `QuickActionButton.swift`, `SelectableTextSheet.swift`, `DocumentPickerView.swift`, `DocumentScannerView.swift`, `ReviewPrompter.swift`, the composer and message files `feat/chat-ui` adds (`ComposerAttachmentStrip.swift` and whatever else it brings into `Views/Chat/`), `Views/Projects/ProjectChatChip.swift`. `ChatViewModel*.swift` only where a view change needs it.
 
-**Items:** A-01 to A-24, no further items.
+**Items:** A-01 to A-24, A-25 to A-27 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
 
 **Order:** A-05 and A-11 first (one hour, and every picture of the chat improves); then the composer A-01 to A-04 and A-06 as one piece of work; then messages A-07 to A-10, A-16, A-17; then toolbar and menus A-13 to A-15, A-24; then A-12; the rest.
 
@@ -196,7 +197,7 @@ No file is in two packages. If your item needs a line changed in a file that is 
 
 **Files:** `Views/Menu/SideMenuView.swift`, `ChatSearchView.swift`, `Views/Projects/*` except `ProjectChatChip.swift` (A) and `MemoryFactViews.swift` (C), `Views/Onboarding/SetupView.swift`, `TermsView.swift`, `LegalText.swift`, `Views/Common/TextEntrySheet.swift`, `App/MainView.swift`, and in `App/AIGoodbyeApp.swift` the lock screen only.
 
-**Items:** B-01 to B-24, no further items.
+**Items:** B-01 to B-24, B-25 to B-26 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
 
 **Order:** the side menu B-01 to B-08 as one piece (it is the layout of section 7 of the audit); then B-12 and B-11, B-13, B-14; then search B-17; then first run B-19 to B-23; the rest.
 
@@ -208,7 +209,7 @@ No file is in two packages. If your item needs a line changed in a file that is 
 
 **Files:** `Views/Settings/SettingsView.swift`, `MemoryView.swift`, `PersonasView.swift`, `ModelsSettingsView.swift`, `AddCustomModelView.swift`, `PrivacyCenterView.swift`, `YourDataView.swift`, `KnowledgeLibraryView.swift` (already converted; yours to maintain), `Views/Projects/MemoryFactViews.swift`, `Views/Common/FeedbackMail.swift`. New files for the new sub-screens (`VoiceAndSoundView.swift`, `AdvancedSettingsView.swift`, `SiriShortcutsView.swift`) go in `Views/Settings/`.
 
-**Items:** C-01 to C-19, no further items. C-20 is the finished reference.
+**Items:** C-01 to C-19, C-21 to C-23 (found in the dark, largest-text, German, Japanese and iPad runs, or in code). C-20 is the finished reference.
 
 **Order:** C-01 with C-02 to C-09 as one piece (the regrouping, section 7 of the audit); then C-12, C-10, C-11; then C-15, C-16; then C-17, C-18; C-13 when `ModelRow` has arrived; the rest.
 
@@ -220,7 +221,7 @@ No file is in two packages. If your item needs a line changed in a file that is 
 
 **Files:** `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraView.swift`, `SceneDescriptionView.swift`, `PhotoCaptureView.swift`, `ModelSelectionView.swift`, `ModelDownloadConsentSheet.swift`, `Views/Recorder/RecorderView.swift`, `RecordingsView.swift`, `RecordingsAskView.swift`, `VocabularyView.swift`, and the new `Views/Common/ModelRow.swift`.
 
-**Items:** D-01 to D-23, no further items.
+**Items:** D-01 to D-23, D-24 to D-25 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
 
 **Order:** D-20's `ModelRow` first, in its own commit, and tell B and C; then models D-19, D-21 to D-23; then voice D-01 to D-05; then recorder and recordings D-09 to D-16; then translate D-06 to D-08; camera D-17, D-18.
 
@@ -251,12 +252,20 @@ docs-internal/tools/design-tour.sh $SIM de    --lang de --only test06Settings --
 TEST_RUNNER_AIG_DESIGN_SNAPSHOTS=1 TEST_RUNNER_AIG_TOUR_DIR=/tmp/aig/design/after \
   xcodebuild test-without-building ... -only-testing:AIGoodbyeTests/DesignSystemSnapshotTests
 
+# fourteen main screens without the UI test runner (launch arguments and `simctl io`),
+# three minutes per look; for a quick check, and for when the Mac is too busy for XCUITest
+docs-internal/tools/design-quickshots.sh $SIM dark --dark --out /tmp/aig/design/after
+docs-internal/tools/design-quickshots.sh $SIM axxxl --size UICTContentSizeCategoryAccessibilityXXXL --out /tmp/aig/design/after
+docs-internal/tools/design-quickshots.sh $IPAD ipad --app $DD/Build/Products/Debug-iphonesimulator/AIGoodbye.app
+
 # side by side, four to a sheet, for looking at many pictures quickly
 python3 docs-internal/tools/montage.py /tmp/sheet.jpg 400 /tmp/aig/design/before/light-chat-0*.png
 # landscape captures come out portrait-shaped; turn them
 python3 docs-internal/tools/rotate.py '/tmp/aig/design/after/*-landscape-*.png'
 ```
 
-The tour's tests are one per area (`test01FirstRun`, `test02EmptyStates`, `test03Chat`, `test04Composer`, `test05MenuAndProjects`, `test06Settings`, `test07Features`, `test08Landscape`). When you move or rename something the tour taps (the list is at the top of each test), update the tour in the same commit: it is how the next person checks your work. Add a stop for every new screen you create.
+The tour's tests are one per area (`test01FirstRun`, `test02EmptyStates`, `test03Chat`, `test04Composer`, `test05MenuAndProjects`, `test06Settings`, `test07Features`, `test08Landscape`), plus `test09Essentials`, about thirty main screens in one test for a run in another look. When you move or rename something the tour taps (the list is at the top of each test), update the tour in the same commit: it is how the next person checks your work. Add a stop for every new screen you create.
+
+Two things learned while making the "before" set, so you do not learn them again. On a Mac that is busy with other builds the UI test runner waits a minute for the app to become idle at every step and then stalls; run the tour when the machine is quiet, one simulator at a time. And a Simulator that has been interrupted in the middle of a test can stop launching apps while still saying "Booted": `xcrun simctl shutdown`, `boot`, `bootstatus -b`, wait half a minute, then go on.
 
 What the tour cannot show, check by hand on a device before you report done: Liquid Glass over real content while scrolling, the camera screens, haptics, a real model's streaming speed, VoiceOver.

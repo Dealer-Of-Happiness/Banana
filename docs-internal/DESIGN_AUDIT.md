@@ -4,11 +4,15 @@ Branch `feat/design-system`, on top of `release/3.0` at `1ba516d`. Written for t
 
 ## How this was done
 
-- The app was built from `release/3.0` and photographed on the iPhone 17 simulator (iOS 27.0) by a new UI test tour, `AIGoodbyeUITests/AIGoodbyeDesignTour.swift`: first run, empty states, chat, composer, side menu, projects, search, Settings and its screens, voice, translate, recorder, recordings, camera screens, model picker, landscape. Runs: light (complete), dark, the largest Dynamic Type size (AX5), German, Japanese, and iPad Pro 13-inch.
-- Pictures are in `/tmp/aig/design/before/`, named `<run>-<area>-<nn>-<what>.png` (`light-chat-02-text-end.png`, `dark-settings-01.png`, `axxxl-menu-01.png`, `de-...`, `ja-...`, `ipad-...`). Re-run the tour after your changes into `/tmp/aig/design/after/` and compare: `docs-internal/tools/design-tour.sh <simulator> light --out /tmp/aig/design/after`.
-- What the Simulator cannot produce (an answer with a table, the component gallery) is drawn by `AIGoodbyeTests/DesignSystemSnapshotTests.swift` into the same folder (`chat-markdown-table-light.png`, `ds-gallery-light.png`, `reference-library-light.png`).
-- Every image was looked at. Colours were measured (WCAG 2.1 relative luminance), not judged by eye; the measurements are repeated as tests in `DesignSystemContrastTests`.
-- Not photographed, judged from code only: the summary marker in a long chat (`SummaryMarker`), the storage-error banner, the app lock screen, a recording with audio (the player), the Live Camera and Describe Surroundings screens with a camera (the Simulator has none), a picture answer (no vision model in the Simulator). Items from code only say so.
+- The app was built from `release/3.0` and photographed on the iPhone 17 simulator (iOS 27.0).
+- **Light mode, complete:** about 120 pictures by a new UI test tour, `AIGoodbyeUITests/AIGoodbyeDesignTour.swift`: first run, empty states, chat, composer, side menu, projects, search, Settings and its screens, voice, translate, recorder, recordings, camera screens, model picker, phone landscape.
+- **Dark mode, the largest Dynamic Type size (AX5), German:** fourteen screens each, by `docs-internal/tools/design-quickshots.sh`, which opens a screen by launch arguments and photographs it without a UI test: first run, setup, four chats, the empty chat, the side menu, the model picker, voice, a recording, translate, the recorder, Describe Surroundings. **Japanese:** four (first run, setup, two chats).
+- **Not photographed in dark, AX5, German or Japanese:** everything that needs a tap to reach: Settings and its screens, search, a project, menus, composer states. The Mac was shared with five other builds while this was made, and under that load the UI test runner stalled and the Simulator stopped launching apps; the full tour ran once, in light, before that. The tour and the commands are ready (guide, section 7), and the first task of each package is to run its area in those looks. Items that rest on code instead of a picture say "from code".
+- **iPad:** see section 4, B-27.
+- Pictures are in `/tmp/aig/design/before/`, named `<run>-<area>-<nn>-<what>.png` (`light-chat-02-text-end.png`, `dark-menu-01.png`, `axxxl-models-01-picker.png`, `de-...`, `ja-...`). Re-run after your changes into `/tmp/aig/design/after/` and compare.
+- What the Simulator cannot produce (an answer with a table, the component gallery, the converted reference screen with documents) is drawn by `AIGoodbyeTests/DesignSystemSnapshotTests.swift` into the same folder (`chat-markdown-table-light.png`, `ds-gallery-light.png`, `reference-library-light.png`).
+- Every picture was looked at. Colours were measured (WCAG 2.1 relative luminance), not judged by eye; the measurements are repeated as tests in `DesignSystemContrastTests`.
+- Never on screen in the Simulator, judged from code: the summary marker of a long chat (`SummaryMarker`), the storage-error banner, the app lock screen, a recording with audio (the player), Live Camera and Describe Surroundings with a camera, a picture answer (no vision model).
 
 ## How to read an item
 
@@ -57,12 +61,12 @@ The fix is not a redesign. It is one accent taken from the icon, one type scale 
 Each of these is in every package. Apply it in your own files; the checklist in `DESIGN_GUIDE.md` repeats them.
 
 **X-01 (High) · Three blues, none of them the app's.** `light-first-01-terms.png` (icon tiles in system blue, button in periwinkle, link in a third blue), `light-first-10-download-consent.png`, `light-empty-02-menu.png`. `Color.blue` and `.foregroundStyle(.blue)` are written out about 60 times across `Views/`; `Assets.xcassets/AccentColor` is `#617AFC`; `ReadableTint.swift` adds `tintedBlue`.
-**Fix:** the integrator sets the root tint once (`.tint(DS.Palette.accent)` in `AIGoodbyeApp`, and the `AccentColor` asset to the same values: light `#5B43E6`, dark `#B8ACFF`). In your files replace every `.blue`, `Color.blue`, `Color.accentColor`, `Color.tintedBlue` by the token that says what it is for: `DS.Palette.accent` (text, symbols, selection), `DS.Palette.accentFill` with `DS.Palette.onFill` (solid backgrounds under white text), `DS.Palette.accentSoft` (tinted backgrounds). `Color.blue.opacity(0.1...0.3)` becomes `DS.Palette.accentSoft`. After your package no file of yours contains `.blue`.
+**Fix:** the integrator sets the root tint once (`.tint(DS.Palette.accent)` in `AIGoodbyeApp`, and the `AccentColor` asset to the same values: light `#5B43E6`, dark `#B8ACFF`). In your files replace every `.blue`, `Color.blue`, `Color.accentColor`, `Color.tintedBlue` by the token that says what it is for: `DS.Palette.accent` (text, symbols, selection), `DS.Palette.accentFill` with `DS.Palette.onFill` (solid backgrounds under white text), `DS.Palette.accentSoft` (tinted backgrounds). `Color.blue.opacity(0.1...0.3)` becomes `DS.Palette.accentSoft`. After your package no file of yours contains `.blue`. (The hue itself is the owner's call: the palette proposes the icon's violet. Should the owner keep blue, only the hex values of `accent`, `accentFill` and `accentSoft` in `DesignSystem+Palette.swift` change, to a blue that passes the same tests, for example light `#2452D6`, dark `#9DB8FF`; no screen changes.)
 
 **X-02 (High) · The interface carries nothing of the icon.** All screens.
 **Fix:** `DS.Palette.brandGradient` and `DSWordmark` in exactly these places, and nowhere else: the side menu's header (B-01), the hero symbol of the empty chat and of every `DSEmptyState` (already built in), the voice ring (D-01), the first-run header (B-19). Do not put the gradient on buttons, body text or icons in rows; a signature works because it is rare.
 
-**X-03 (Critical) · Text colours that fail contrast.** Measured on white, in light mode: system secondary label 3.4:1 (165 uses, most of them on captions; on `systemGray6` it is 3.0:1); `.tertiary` used for message timestamps and chevrons, about 2.2:1; white on `Color.blue` 4.0:1 (the user's bubble, every send button); white on the periwinkle accent 3.7:1 (every prominent button: `light-first-01-terms.png`, `light-first-10-download-consent.png`); `.orange` warning symbols 2.2:1; `.green` 2.2:1; `.yellow` folder symbols 1.5:1 (`light-menu-01.png`); `.red` text 3.6:1. Inside a tinted `Button`, `.foregroundStyle(.secondary)` resolves to a pale tint: the chat snippets in a project (`light-project-02.png`) and "Not now" under a memory suggestion (`light-chat-11-memory-suggestion.png`) are under 2:1.
+**X-03 (Critical) · Text colours that fail contrast.** Measured on white, in light mode: system secondary label 3.4:1 (165 uses, most of them on captions; on `systemGray6` it is 3.0:1); `.tertiary` used for message timestamps and chevrons, about 2.2:1; white on `Color.blue` 4.0:1 (the user's bubble, every send button); white on the periwinkle accent 3.7:1 (every prominent button: `light-first-01-terms.png`, `light-first-10-download-consent.png`); `.orange` warning symbols 2.2:1; `.green` 2.2:1; `.yellow` folder symbols 1.5:1 (`light-menu-01.png`); `.red` text 3.6:1. In dark mode: white on the accent's dark value (`#7A94FF`) 2.8:1 (`dark-first-01-terms.png`, visibly washed out), white on the dark system blue 3.7:1 (`dark-chat-01-text-top.png`). Inside a tinted `Button`, `.foregroundStyle(.secondary)` resolves to a pale tint: the chat snippets in a project (`light-project-02.png`) and "Not now" under a memory suggestion (`light-chat-11-memory-suggestion.png`) are under 2:1.
 **Fix:** text that has to be read uses `DS.Palette.textPrimary` or `DS.Palette.textSecondary` (5.9:1 on white, checked on every surface in both appearances), set explicitly so a button's tint cannot repaint it. `.tertiary` and `DS.Palette.textPlaceholder` only for chevrons, placeholders and disabled controls. Status colours from the palette: `danger`, `warning`, `success`, `project`. The quickest way is `.dsText(.detail)` and friends, which set font and colour together.
 
 **X-04 (High) · Sentences in caption type.** `light-settings-07-model-picker.png` (six lines of caption per model), `light-search-02-results.png` (the result's text in caption), `light-chat-11-memory-suggestion.png`, the download chip, footers. `.caption` is 12 pt and `.caption2` 11 pt at the default size.
@@ -114,7 +118,7 @@ Files: `Views/Chat/ChatView.swift`, `MessageBubble.swift`, `MarkdownText.swift`,
 **A-04 (Medium) · A waiting attachment is a grey band with a blue-framed tile.** `light-composer-07-document.png`. `ChatView.attachmentPreview` and `documentPreview`: a `systemGray6` band across the screen, a 60 pt tile with a 2 pt blue stroke, two lines of text, a grey `xmark.circle.fill`. It covers the rows of the empty chat behind it.
 **Fix:** attachments live inside the composer panel, above the field: a horizontal row of cards of `DS.Radius.control`, each a 44 pt thumbnail or `DSIconTile(documentSymbol(for:))`, the name in `.detail` on one line, and a `.dsIcon` remove button with its existing label. No stroke, no band. `feat/chat-ui` is adding several attachments per message (`ComposerAttachmentStrip.swift`); build this as that strip's look instead of a second one.
 
-**A-05 (High) · A blue slab under the top bar.** `light-chat-02-text-end.png`, `light-composer-02-typed.png` to `-06`, every scrolled chat. The user's bubble, scrolled under the glass navigation bar, shows through as a bright blurred rectangle behind the title and the toolbar buttons. `.scrollEdgeEffectStyle(.hard, for: .top)` in `messagesScrollView` was added so that nothing readable sits under the title; on iOS 27 it dims but does not hide a saturated bubble. It is the most visible defect in the app.
+**A-05 (High) · A blue slab under the top bar.** `light-chat-02-text-end.png`, `dark-chat-02-text-end.png`, `light-composer-02-typed.png` to `-06`, every scrolled chat. The user's bubble, scrolled under the glass navigation bar, shows through as a bright blurred rectangle behind the title and the toolbar buttons. `.scrollEdgeEffectStyle(.hard, for: .top)` in `messagesScrollView` was added so that nothing readable sits under the title; on iOS 27 it dims but does not hide a saturated bubble, and at the largest text size the answer's words are still legible behind the title and the clock (`axxxl-chat-02-text-end.png`), which is the very thing it was added against. It is the most visible defect in the app.
 **Fix:** keep the intent, change the means. First try `.toolbarBackgroundVisibility(.visible, for: .navigationBar)` with `.toolbarBackground(DS.Palette.background, for: .navigationBar)` on the chat and drop the hard edge style; if the bar then looks heavier than the system's, go back to the default soft edge and check the original complaint (text readable through the bar at large type on a small phone) with the AX5 run. Either way the result is judged on `light-chat-02-text-end.png` and `axxxl-chat-02-text-end.png`: no coloured shape behind the title. The same modifier is on `emptyStateView` (`light-empty-01-chat-2.png`, the hero glyph as a purple smudge behind the title).
 
 **A-06 (Medium) · Five different status strips above the composer.** `light-first-09-chat-needs-setup.png` (pale blue bar, caption text), `light-chat-16-download-chip.png`, `light-chat-17-download-paused.png`. `ChatView.engineStatusChip`, `pausedDownloadChip`, the "Reading the text..." row, the Wi-Fi and stalled lines: each a full-width band in its own colour with caption text.
@@ -176,6 +180,19 @@ Files: `Views/Chat/ChatView.swift`, `MessageBubble.swift`, `MarkdownText.swift`,
 **Fix:** `.meta` role, `DS.Palette.separator` for the lines; no other change.
 
 **A-24 (Medium) · The tools menu.** `light-composer-04-tools-menu.png`. See section 7 for the grouping; in code, three `Section`s with titles, "Document" renamed "Choose File", Voice Conversation added, the lookup toggle from A-03.
+
+### From the dark, largest-text, German and Japanese runs
+
+**A-25 (High) · At the largest text size a message is two words wide.** `axxxl-chat-01-text-top.png`, `axxxl-chat-03-document.png`. `MessageBubble` keeps 60 pt free beside every bubble at every size; at AX5 the user's "Plan me a cozy Sunday morning" is six lines of one or two words.
+**Fix:** when `dynamicTypeSize.isAccessibilitySize`, no gutter: bubbles take the full width, and the user's keeps its colour and trailing alignment so the turns stay apart. (After A-07 only the user's message has a bubble at all.)
+
+**A-26 (High) · At the largest text size the bottom third of the chat is chrome.** `axxxl-chat-01-text-top.png`, `axxxl-empty-01-chat.png`. The setup chip is three lines of AX5 text; under it the plus and voice buttons have grown with the text and leave the field room for "Messa...".
+**Fix:** the composer's buttons are `.dsIcon` (they stop growing at 46 pt); at accessibility sizes the field is on its own line above a row with the tools button at the leading and Send or voice at the trailing edge; the status slot's banner (A-06) is limited to two lines there, with its whole area as the button.
+
+**A-27 (Medium) · In Dark Mode the status strips have no edge.** `dark-chat-01-text-top.png`: the setup chip is a navy band on black, as wide as the screen, that reads as part of the composer.
+**Fix:** falls out of A-06 (`DSBanner` in a card with margins and the palette's dark tint); check it in `dark-chat-01-text-top.png` afterwards.
+
+German (`de-chat-*.png`) and Japanese (`ja-chat-*.png`): the transcript itself holds. Long German titles truncate in the navigation bar as English ones do; that is the system's behaviour and fine.
 ---
 
 ## 4. Side menu, projects, search, onboarding and terms (package B)
@@ -196,7 +213,7 @@ Files: `Views/Menu/SideMenuView.swift`, `Views/Menu/ChatSearchView.swift`, `View
 **B-04 (Medium) · Search is a 44 pt square with a magnifying glass.** `light-menu-01.png`. Nobody finds a search they cannot read.
 **Fix:** a field-shaped button under the wordmark: magnifying glass and "Search chats" in `DS.Palette.textSecondary` on `DS.Palette.surface`, `DS.Radius.control`, 44 pt tall, opening `ChatSearchView` as now (Command-F stays on it).
 
-**B-05 (High) · The footer is two more visual languages.** `light-menu-01.png`. `feedbackButton` is a blue text row; `settingsButton` is a hand-made "glass" card: `ultraThinMaterial`, a white gradient stroke, a shadow and a gradient gear. It is the app imitating the system next to the real thing.
+**B-05 (High) · The footer is two more visual languages.** `light-menu-01.png`. `feedbackButton` is a blue text row; `settingsButton` is a hand-made "glass" card: `ultraThinMaterial`, a white gradient stroke, a shadow and a gradient gear. It is the app imitating the system next to the real thing; in Dark Mode the white stroke turns it into an outlined button (`dark-menu-01.png`).
 **Fix:** one footer row above the safe area, 56 pt, a hairline above: `Button` "Recordings" (symbol `waveform`, label, count as `DSBadge`) at the leading edge and `Button` "Settings" (`gearshape`, label) at the trailing edge, both `.buttonStyle(.dsRow)` with `.body` text in the primary colour. Send Feedback leaves the menu: it is in Settings (C-03) and is offered where things go wrong (an error banner's secondary action).
 
 **B-06 (Medium) · Project rows speak a different language than chat rows.** `light-menu-01.png`. `FolderRow`: the name in accent text, a yellow folder (1.5:1 on white), a solid blue count pill, a tertiary chevron.
@@ -244,7 +261,7 @@ Files: `Views/Menu/SideMenuView.swift`, `Views/Menu/ChatSearchView.swift`, `View
 
 ### First run
 
-**B-19 (High) · The first screen is a logo in a black box and a wall of cards.** `light-first-01-terms.png`, `light-first-02-terms-end.png`. `TermsView`: the logo image is a black square with square corners on a white page; five cards of small print (two screens) stand between a new user and the app; the icon tiles are system blue, the button periwinkle, "Read more" a third blue.
+**B-19 (High) · The first screen is a logo in a black box and a wall of cards.** `light-first-01-terms.png`, `light-first-02-terms-end.png`. `TermsView`: the logo image is a black square with square corners on a white page; five cards of small print (two screens) stand between a new user and the app; the icon tiles are system blue, the button periwinkle, "Read more" a third blue. In Dark Mode (`dark-first-01-terms.png`) the logo sits on black as it was drawn to, which shows where this screen wants to go.
 **Fix:** this is one of the four brand places. Header: the logo clipped to `DS.shape(22)` at 88 pt with `.dsElevation(.raised)` (or, better, on a full-bleed near-black header band with `DSWordmark(.display)` under it, which is the icon come to life), the tagline in `.detail`. Then three promises instead of five cards, each a row with `DSIconTile(..., size: DS.Size.featureTile)`, a `.sectionTitle` and one line of `.detail`: "Runs on this device", "Works offline after one download", "Answers can be wrong: check what matters". "Free to Use" and the Apple Intelligence card move behind "Read more" (`AboutView`). Bottom: the legal line in `.support`, then `Button("Agree and Continue")` as `.dsPrimary`.
 
 **B-20 (Critical) · White on periwinkle.** `light-first-01-terms.png`, and every `.borderedProminent` button: 3.7:1.
@@ -261,6 +278,14 @@ Files: `Views/Menu/SideMenuView.swift`, `Views/Menu/ChatSearchView.swift`, `View
 
 **B-24 (Low, from code) · The lock screen.** `AIGoodbyeApp.LockScreen`: a 44 pt fixed-size blue lock, a `.borderedProminent` Unlock.
 **Fix:** `DSEmptyState(systemImage: "lock.fill", title: "Your chats are locked", message: lock.lastError, actionTitle: "Unlock") { ... }` on `DS.Palette.background`.
+
+### From the dark, largest-text, German, Japanese and iPad runs
+
+**B-25 (High) · At the largest text size the agreement covers the first screen.** `axxxl-first-01-terms.png`. `TermsView` pins the legal line and the button with `.safeAreaInset(edge: .bottom)`; at AX5 they are four lines and two lines and take the lower half, leaving the logo, the name and two lines of the tagline above.
+**Fix:** when `dynamicTypeSize.isAccessibilitySize`, the legal line and the button are the last things in the scrolling content; nothing is pinned. At other sizes only the button is pinned and the legal line scrolls with the content, directly above where the button sits.
+
+**B-26 (Medium) · The app's name breaks into syllables.** `axxxl-menu-01.png`: the side menu's header reads "Ai- / Good- / bye" at AX5.
+**Fix:** `DSWordmark` (B-01) is one line and shrinks to fit. Check `axxxl-menu-01.png` after.
 ---
 
 ## 5. Settings and its screens (package C)
@@ -329,6 +354,28 @@ Files: `Views/Settings/*` (`SettingsView.swift`, `MemoryView.swift`, `PersonasVi
 **Fix:** `Button(role: .destructive) { ... } label: { DSSettingsRow(title, systemImage: "trash", tint: .danger) }`, as in `KnowledgeLibraryView`.
 
 **C-20 (reference) · Knowledge Library.** `reference-library-before.png` against `reference-library-light.png`, `-dark.png`, `-axxxl.png`, `-ipad.png`, `reference-library-empty-light.png`. Converted in this wave as the example: `DSEmptyState` with the one action when empty; `DSSettingsRow` for the add row, the documents (in a `Toggle`) and the destructive row; `DSLoadingRow` while reading; `DSBanner(.info, ...)` when three documents are on and the other switches are disabled. No literal number, font or colour in the file.
+
+### Not seen in dark, at the largest text size, in German or Japanese
+
+Settings and its screens were photographed in light mode only (see "How this was done"): the short runs in other appearances reach only screens that open by launch argument, and Settings needs a tap. Before you start, run the tour for your area in those four looks and read the pictures against the checklist of the guide; that is your first task, and what you find there is yours to fix:
+
+```
+docs-internal/tools/design-tour.sh $SIM dark  --dark --only test06Settings
+docs-internal/tools/design-tour.sh $SIM axxxl --size UICTContentSizeCategoryAccessibilityXXXL --only test06Settings
+docs-internal/tools/design-tour.sh $SIM de --lang de --only test06Settings
+docs-internal/tools/design-tour.sh $SIM ja --lang ja --only test06Settings
+```
+
+What can be said from the code and from the one screen that was converted:
+
+**C-21 (High, from code) · Switch rows at the largest text size.** Every `Toggle` in Settings, Memory, Your Data and the Privacy Center keeps the switch beside its label. In the converted Knowledge Library that left a file name one syllable per line at AX5 (`reference-library-axxxl.png` shows it fixed).
+**Fix:** `.toggleStyle(.dsAdaptive)` on every `Toggle` whose label is more than two words; at accessibility sizes the switch moves under the label.
+
+**C-22 (Medium, from code) · Value rows at the largest text size.** Rows built as `HStack { Label; Spacer; Text(value) }` (`PersonalizationSection`, storage rows in `YourDataView`) squeeze title and value onto one line.
+**Fix:** `DSSettingsRow(value:)`, which puts the value under the title at accessibility sizes.
+
+**C-23 (Medium, from code) · Sliders with words at their ends.** `BehaviorSection` and `SpeechSection` set "4K", "32K", "Slower", "Faster" in `.caption2` beside the slider; at AX5 the words take the slider's width.
+**Fix:** at accessibility sizes the two end labels go on a line under the slider (leading and trailing), in `.support`.
 ---
 
 ## 6. Voice, translate, recorder, camera and models (package D)
@@ -337,7 +384,7 @@ Files: `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraV
 
 ### Voice conversation
 
-**D-01 (High) · The one screen that should be the icon come to life is grey and green discs.** `light-voice-01-idle.png`, `light-voice-02-answer.png`. `VoiceModeView`: two concentric flat circles, grey when idle, green when speaking (`indicatorColor`), on a pale blue gradient that no other screen has.
+**D-01 (High) · The one screen that should be the icon come to life is grey and green discs.** `light-voice-01-idle.png`, `light-voice-02-answer.png`. `VoiceModeView.statusIndicator`: two concentric flat circles in a system colour per state (`indicatorColor`: grey idle, blue listening, purple thinking, green speaking), on a pale blue gradient that no other screen has. In Dark Mode (`dark-voice-02-answer.png`) it is a dull green disc on near black.
 **Fix:** this is a brand place (X-02). The ring: a circle stroked with `DS.Palette.brandGradient` (as an `AngularGradient` of the same three stops), 10 pt line, a soft glow of the same gradient behind it (`blur(radius: 24)`, 0.5 opacity), on `DS.Palette.background` (near black in Dark Mode, where it looks like the icon). States by motion and symbol, not by hue: idle still; listening the ring breathes with the input level; thinking it rotates slowly; speaking it pulses with the output. All through `.dsRepeatingAnimation`, so with Reduce Motion the ring is still and the state is the caption and the symbol. Remove the blue background gradient.
 
 **D-02 (High) · Idle looks like "microphone off".** `light-voice-01-idle.png`: `mic.slash.fill` in grey. A first-time user reads it as "no permission".
@@ -368,7 +415,7 @@ Files: `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraV
 **D-09 (Low) · The timer is a fixed-size font.** `RecorderView` line 246: `.system(size: 46, weight: .light, design: .rounded)`; it does not scale.
 **Fix:** `.largeTitle` with `.fontDesign(.rounded)`, `.monospacedDigit()`, capped with `.dynamicTypeSize(...DynamicTypeSize.accessibility2)` so it never pushes the controls off screen. The level meter's bars in `DS.Palette.recording` when live, `DS.Palette.separator` otherwise.
 
-**D-10 (High) · "Start recording" has two looks, and neither is the primary one.** `light-recorder-01-ready.png` (soft red tint, dark red text), `light-empty-04-recordings.png` (solid red, white text, radius 14). While recording, Pause is a white card and "Stop and save" a blue tint (`light-recorder-02-recording.png`).
+**D-10 (High) · "Start recording" has two looks, and neither is the primary one.** `light-recorder-01-ready.png` (soft red tint, dark red text), `light-empty-04-recordings.png` (solid red, white text, radius 14). While recording, Pause is a white card and "Stop and save" a blue tint (`light-recorder-02-recording.png`). In Dark Mode the tinted Start button is the dimmest thing on the screen (`dark-recorder-01-ready.png`).
 **Fix:** Start Recording is `.dsDestructive` in both places (solid `DS.Palette.recording`, white, with the `record.circle` symbol): red here means "recording", which is the convention. While recording: "Stop and Save" as `.dsPrimary`, Pause as `.dsSecondary`, side by side, Stop wider.
 
 **D-11 (Low) · "Keep the audio" hangs under the main button.** `light-recorder-01-ready.png`.
@@ -413,6 +460,16 @@ Files: `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraV
 
 **D-23 (Medium) · Download progress inside a row is a fourth progress design.** `ModelDownloadControl`.
 **Fix:** `DSProgressRow` with a `.dsIcon(.soft)` pause button; the Wi-Fi and stalled notes as its detail in `DS.Palette.warning`.
+
+### From the dark, largest-text, German and Japanese runs
+
+**D-24 (Critical) · At the largest text size a model's name is broken into letters.** `axxxl-models-01-picker.png`. `ModelChoiceRow` keeps its checkmark column at the left and two marks at the right at every size; at AX5 the text column is about 120 pt wide, "Apple Intelligence" becomes "Apple / Intel- / ligenc / e", and the first card is mostly empty space above it.
+**Fix:** `ModelRow` (D-20) stacks at accessibility sizes: name on its own full-width line, then the verdict, then the facts, then the selection mark or the Download button on a line of its own. No fixed-width columns.
+
+**D-25 (Medium) · At the largest text size the recorder's controls cover its explanation.** `axxxl-recorder-01-ready.png`. The bottom panel (Start recording, Keep the audio and its two lines) takes the lower half; the text above ends under it, cut mid-line, and the timer does not scale at all (D-09).
+**Fix:** the content above the controls is a `ScrollView` with the controls attached by `.safeAreaInset(edge: .bottom)`; at accessibility sizes "Keep the Audio" loses its explanation line there (it stays as the accessibility hint).
+
+Voice and Translate hold up well at AX5 (`axxxl-voice-02-answer.png`, `axxxl-translate-01.png`): the ring shrinks, the transcript takes the room, the language names fit. Keep that behaviour when restyling (D-01, D-07).
 ---
 
 ## 7. Structure: where things should live
@@ -536,10 +593,10 @@ Every item, for ticking off. Severity as defined at the top.
 | Package | Items | Critical | High | Medium | Low |
 |---|---|---|---|---|---|
 | Across the app (every package) | 13 | 1 | 5 | 6 | 1 |
-| A · Chat, composer, messages | 24 | 3 | 6 | 10 | 5 |
-| B · Side menu, projects, search, first run | 24 | 2 | 6 | 9 | 7 |
-| C · Settings | 20 | 0 | 2 | 13 | 4 |
-| D · Voice, translate, recorder, camera, models | 23 | 0 | 6 | 9 | 8 |
+| A · Chat, composer, messages | 27 | 3 | 8 | 11 | 5 |
+| B · Side menu, projects, search, first run | 26 | 2 | 7 | 10 | 7 |
+| C · Settings | 23 | 0 | 3 | 15 | 4 |
+| D · Voice, translate, recorder, camera, models | 25 | 1 | 6 | 10 | 8 |
 
 ### Across the app (every package)
 
@@ -587,6 +644,9 @@ Every item, for ticking off. Severity as defined at the top.
 | A-22 | Low | The project chip is a third chip design |
 | A-23 | Low | The summary marker |
 | A-24 | Medium | The tools menu |
+| A-25 | High | At the largest text size a message is two words wide |
+| A-26 | High | At the largest text size the bottom third of the chat is chrome |
+| A-27 | Medium | In Dark Mode the status strips have no edge |
 
 ### B · Side menu, projects, search, first run
 
@@ -616,6 +676,8 @@ Every item, for ticking off. Severity as defined at the top.
 | B-22 | High | Setup, step 2: the download is the palest thing on the screen |
 | B-23 | Medium | Setup's model list is a third list design |
 | B-24 | Low | The lock screen |
+| B-25 | High | At the largest text size the agreement covers the first screen |
+| B-26 | Medium | The app's name breaks into syllables |
 
 ### C · Settings
 
@@ -641,6 +703,9 @@ Every item, for ticking off. Severity as defined at the top.
 | C-18 | Medium | About: links you cannot hit, paragraphs you will not read |
 | C-19 | Medium | Destructive rows are system red on white |
 | C-20 | reference | Knowledge Library |
+| C-21 | High | Switch rows at the largest text size |
+| C-22 | Medium | Value rows at the largest text size |
+| C-23 | Medium | Sliders with words at their ends |
 
 ### D · Voice, translate, recorder, camera, models
 
@@ -669,3 +734,5 @@ Every item, for ticking off. Severity as defined at the top.
 | D-21 | Low | "Recommended" is an outlined caption 2 capsule |
 | D-22 | Medium | The download question is asked over whatever is behind it |
 | D-23 | Medium | Download progress inside a row is a fourth progress design |
+| D-24 | Critical | At the largest text size a model's name is broken into letters |
+| D-25 | Medium | At the largest text size the recorder's controls cover its explanation |

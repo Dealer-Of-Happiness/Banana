@@ -72,7 +72,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 無法在此引擎上執行。"
+            "value": "%@ 冇辦法喺呢個引擎上執行。"
           }
         },
         "zh-Hans": {
@@ -551,7 +551,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@，由你從 Hugging Face 加入。社群模型未經我們測試：品質、速度和語言支援各不相同，有些甚至無法載入。"
+            "value": "%@，由你喺 Hugging Face 加入。社群模型未經我哋測試：品質、速度同語言支援各唔相同，有啲甚至冇辦法載入。"
           }
         },
         "zh-Hans": {
@@ -1405,7 +1405,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 的限制"
+            "value": "AI 嘅限制"
           }
         },
         "zh-Hans": {
@@ -1557,7 +1557,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 的回答可能不準確或不完整，重要資訊請務必核實。AiGoodbye 不能代替專業的醫療、法律或財務意見。"
+            "value": "AI 嘅回答可能唔準確或者唔完整，重要資訊請務必核實。AiGoodbye 唔可以代替專業嘅醫療、法律或者財務意見。"
           }
         },
         "zh-Hans": {
@@ -4328,7 +4328,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 需要麥克風權限才能錄音。你可以在「設定」中開啟。"
+            "value": "AiGoodbye 需要麥克風權限先可以錄音。你可以喺「設定」入面開啟。"
           }
         },
         "zh-Hans": {
@@ -4632,7 +4632,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此對話中的所有訊息都會被刪除。此操作無法復原。"
+            "value": "呢個對話入面嘅所有訊息都會被刪除。呢個操作冇辦法復原。"
           }
         },
         "zh-Hans": {
@@ -5477,7 +5477,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence 拒絕了此請求。請嘗試換個說法，或在設定中改用已下載的模型。"
+            "value": "Apple Intelligence 拒絕咗呢個請求。請嘗試換個講法，或者喺設定入面改用已下載嘅模型。"
           }
         },
         "zh-Hans": {
@@ -5629,7 +5629,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence 負責文字。下載模型後還能理解圖像，並支援 App 的所有語言。"
+            "value": "Apple Intelligence 負責文字。下載模型後仲可以理解圖像，並支援 App 嘅所有語言。"
           }
         },
         "zh-Hans": {
@@ -6085,7 +6085,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence 仍在此裝置上準備中。請幾分鐘後再試。"
+            "value": "Apple Intelligence 仍喺呢部裝置上準備中。請幾分鐘後再試。"
           }
         },
         "zh-Hans": {
@@ -6161,7 +6161,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence 已關閉。請在設定中開啟，以使用內置模型。"
+            "value": "Apple Intelligence 已關閉。請喺設定入面開啟，以使用內置模型。"
           }
         },
         "zh-Hans": {
@@ -6237,7 +6237,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence 尚未就緒。請在設定中選擇已下載的模型。"
+            "value": "Apple Intelligence 尚未就緒。請喺設定入面選擇已下載嘅模型。"
           }
         },
         "zh-Hans": {
@@ -6389,7 +6389,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 的裝置端模型，內置於 iOS。無需下載即可即時使用，日常問題都處理得很好。圖像分析會使用已下載的視覺模型。"
+            "value": "Apple 嘅裝置端模型，內置於 iOS。唔使下載就可以即時使用，日常問題都處理得好好。圖像分析會使用已下載嘅視覺模型。"
           }
         },
         "zh-Hans": {
@@ -7149,7 +7149,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "向裝置本機的私密 AI 提問。答案完全在你的裝置上產生。"
+            "value": "向裝置本機嘅私密 AI 提問。答案完全喺你嘅裝置上產生。"
           }
         },
         "zh-Hans": {
@@ -7453,7 +7453,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "附加的圖像"
+            "value": "附加嘅圖像"
           }
         },
         "zh-Hans": {
@@ -9277,7 +9277,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在檢查你要加入的模型"
+            "value": "正在檢查你要加入嘅模型"
           }
         },
         "zh-Hans": {
@@ -9581,7 +9581,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇 AiGoodbye 的思考方式"
+            "value": "選擇 AiGoodbye 嘅思考方式"
           }
         },
         "zh-Hans": {
@@ -10645,7 +10645,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "社群模型未經我們測試：品質、速度和語言支援各不相同，有些甚至無法載入。你可以隨時移除它。一次性下載來自 Hugging Face；之後該模型和其他模型一樣完全離線運行。"
+            "value": "社群模型未經我哋測試：品質、速度同語言支援各唔相同，有啲甚至冇辦法載入。你可以隨時移除佢。一次性下載來自 Hugging Face；之後嗰個模型同其他模型一樣完全離線運行。"
           }
         },
         "zh-Hans": {
@@ -10803,7 +10803,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "聯絡我們"
+            "value": "聯絡我哋"
           }
         },
         "zh-Hans": {
@@ -14311,7 +14311,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "描述相機目前對準的內容"
+            "value": "描述相機目前對準嘅內容"
           }
         },
         "zh-Hans": {
@@ -14387,7 +14387,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "描述周遭環境需要視覺模型 %@。請先在聊天畫面下載。"
+            "value": "描述周遭環境需要視覺模型 %@。請先喺聊天畫面下載。"
           }
         },
         "zh-Hans": {
@@ -16521,7 +16521,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "可下載的模型"
+            "value": "可下載嘅模型"
           }
         },
         "zh-Hans": {
@@ -17813,7 +17813,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "每個回答都由執行在你自己裝置上的模型產生。App 只會在下載你要求的模型、或檢查你想加入的模型時使用網路。你的訊息、檔案和錄音永遠不會被傳送到任何地方。"
+            "value": "每個回答都由執行喺你自己裝置上嘅模型產生。App 只會喺下載你要求嘅模型、或者檢查你想加入嘅模型時使用網路。你嘅訊息、檔案同錄音永遠唔會被傳送到任何地方。"
           }
         },
         "zh-Hans": {
@@ -17965,7 +17965,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "所有文字記錄、摘要和音訊檔案都將被永久刪除。"
+            "value": "所有文字記錄、摘要同音訊檔案都將被永久刪除。"
           }
         },
         "zh-Hans": {
@@ -19485,7 +19485,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "要準確辨識的詞"
+            "value": "要準確辨識嘅詞"
           }
         },
         "zh-Hans": {
@@ -23765,7 +23765,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "由 iOS 管理 - 不佔用應用程式儲存空間"
+            "value": "由 iOS 管理 - 唔佔用應用程式儲存空間"
           }
         },
         "zh-Hans": {
@@ -24525,7 +24525,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型只需下載一次，之後就可以完全離線使用。你可以隨時在設定中刪除。"
+            "value": "模型只需下載一次，之後就可以完全離線使用。你可以隨時喺設定入面刪除。"
           }
         },
         "zh-Hans": {
@@ -24753,7 +24753,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要準確辨識的名稱和詞語"
+            "value": "需要準確辨識嘅名稱同詞語"
           }
         },
         "zh-Hans": {
@@ -25589,7 +25589,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有互聯網連線。下載模型只需連線一次，之後聊天完全離線進行。"
+            "value": "冇互聯網連線。下載模型只需連線一次，之後聊天完全離線進行。"
           }
         },
         "zh-Hans": {
@@ -25817,7 +25817,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Hugging Face 上找不到該名稱的模型。請檢查拼寫；私有模型和受限模型無法使用。"
+            "value": "喺 Hugging Face 上搵唔到嗰個名稱嘅模型。請檢查拼寫；私有模型同受限模型冇辦法使用。"
           }
         },
         "zh-Hans": {
@@ -25969,7 +25969,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 %@ 中找不到可讀取的文字。"
+            "value": "喺 %@ 入面搵唔到可讀取嘅文字。"
           }
         },
         "zh-Hans": {
@@ -26045,7 +26045,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在此掃描中未找到可辨識的文字。請在光線更充足的環境中重試，或將相機拿穩。"
+            "value": "喺呢次掃描入面未搵到可辨識嘅文字。請喺光線更充足嘅環境入面重試，或者將相機拎穩。"
           }
         },
         "zh-Hans": {
@@ -26425,7 +26425,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "畫面中沒有文字。"
+            "value": "畫面入面冇文字。"
           }
         },
         "zh-Hans": {
@@ -26805,7 +26805,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時不要"
+            "value": "暫時唔好"
           }
         },
         "zh-Hans": {
@@ -27033,7 +27033,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時不要"
+            "value": "暫時唔好"
           }
         },
         "zh-Hans": {
@@ -27185,7 +27185,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時沒有可描述的內容。"
+            "value": "暫時冇可描述嘅內容。"
           }
         },
         "zh-Hans": {
@@ -27793,7 +27793,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在支援的裝置上，應用程式亦可使用 Apple 內置的裝置端模型。它完全無需下載，即開即用。同應用程式其他功能一樣，完全離線運作。"
+            "value": "喺支援嘅裝置上，應用程式亦可使用 Apple 內置嘅裝置端模型。佢完全唔使下載，即開即用。同應用程式其他功能一樣，完全離線運作。"
           }
         },
         "zh-Hans": {
@@ -29629,7 +29629,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你附加的照片和文件"
+            "value": "你附加嘅照片同文件"
           }
         },
         "zh-Hans": {
@@ -29705,7 +29705,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "照片、文件、掃描、即時相機、描述環境、翻譯和錄音"
+            "value": "照片、文件、掃描、即時相機、描述環境、翻譯同錄音"
           }
         },
         "zh-Hans": {
@@ -30851,7 +30851,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在裝置本機執行的私密 AI。可離線使用，無訂閱，你的對話永遠不會離開裝置。"
+            "value": "喺裝置本機執行嘅私密 AI。可離線使用，冇訂閱，你嘅對話永遠唔會離開裝置。"
           }
         },
         "zh-Hans": {
@@ -31079,7 +31079,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "有問題或想法？歡迎瀏覽 aigoodbye.ai，或電郵至 marketing@dealerofhappiness.com。我們好想聽到你的意見。"
+            "value": "有問題或者想法？歡迎瀏覽 aigoodbye.ai，或者電郵至 marketing@dealerofhappiness.com。我哋好想聽到你嘅意見。"
           }
         },
         "zh-Hans": {
@@ -31231,7 +31231,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen2-VL 2B（4-bit）。之前的預設模型。目前仍然好用；同樣大小之下，Qwen3 Vision 2B 的回答更好。"
+            "value": "Qwen2-VL 2B（4-bit）。之前嘅預設模型。目前仍然好用；同樣大小之下，Qwen3 Vision 2B 嘅回答更好。"
           }
         },
         "zh-Hans": {
@@ -31845,7 +31845,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在此裝置上辨識文字…"
+            "value": "正在呢部裝置上辨識文字…"
           }
         },
         "zh-Hans": {
@@ -32301,7 +32301,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "錄製會議、講座或預約。文字記錄、摘要和待辦事項全部在此裝置上產生，不會上傳任何內容。"
+            "value": "錄製會議、講座或者預約。文字記錄、摘要同待辦事項全部喺呢部裝置上產生，唔會上傳任何內容。"
           }
         },
         "zh-Hans": {
@@ -32833,7 +32833,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "錄音保留在此裝置上，並且不包含在備份中。"
+            "value": "錄音保留喺呢部裝置上，並且唔包含喺備份入面。"
           }
         },
         "zh-Hans": {
@@ -33593,7 +33593,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除附加的文件"
+            "value": "移除附加嘅文件"
           }
         },
         "zh-Hans": {
@@ -33669,7 +33669,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除附加的圖像"
+            "value": "移除附加嘅圖像"
           }
         },
         "zh-Hans": {
@@ -34657,7 +34657,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的裝置上執行來自 Hugging Face 的任意 MLX 模型。社群模型未經我們測試，滑動移除時也會一併刪除已下載的檔案。"
+            "value": "喺你嘅裝置上執行來自 Hugging Face 嘅任意 MLX 模型。社群模型未經我哋測試，滑動移除時都會一併刪除已下載嘅檔案。"
           }
         },
         "zh-Hans": {
@@ -34961,7 +34961,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已儲存至「錄音」。可在選單中找到。"
+            "value": "已儲存至「錄音」。可喺選單入面搵到。"
           }
         },
         "zh-Hans": {
@@ -39141,7 +39141,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在裝置上私密地為任意文字產生摘要。非常適合放在捷徑的「從輸入取得文字」之後。"
+            "value": "喺裝置上私密地為任意文字產生摘要。好適合放喺捷徑嘅「從輸入取得文字」之後。"
           }
         },
         "zh-Hans": {
@@ -39451,7 +39451,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在此裝置上產生摘要…"
+            "value": "正在呢部裝置上產生摘要…"
           }
         },
         "zh-Hans": {
@@ -40603,7 +40603,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "回答耗時過長。請換一個更簡短的問題，或在 App 中提問。"
+            "value": "回答耗時過長。請換一個更簡短嘅問題，或者喺 App 入面提問。"
           }
         },
         "zh-Hans": {
@@ -40755,7 +40755,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 模型尚未就緒。請在設定中下載或選擇模型。"
+            "value": "AI 模型尚未就緒。請喺設定入面下載或者選擇模型。"
           }
         },
         "zh-Hans": {
@@ -40831,7 +40831,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 在本裝置上執行。你輸入的任何內容都不會被上傳。"
+            "value": "AI 喺本裝置上執行。你輸入嘅任何內容都唔會被上傳。"
           }
         },
         "zh-Hans": {
@@ -41065,7 +41065,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "音訊未能保存到最後（裝置可能空間不足），但文字記錄是完整的。"
+            "value": "音訊未能保存到最後（裝置可能空間唔夠），但文字記錄係完整嘅。"
           }
         },
         "zh-Hans": {
@@ -41141,7 +41141,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "音訊未能保存到最後。裝置可能空間不足。"
+            "value": "音訊未能保存到最後。裝置可能空間唔夠。"
           }
         },
         "zh-Hans": {
@@ -41521,7 +41521,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此錄音的音訊已遺失。"
+            "value": "呢段錄音嘅音訊已遺失。"
           }
         },
         "zh-Hans": {
@@ -41673,7 +41673,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "相機沒有傳回畫面。請關閉此畫面後重新開啟。"
+            "value": "相機冇傳回畫面。請關閉呢個畫面後重新開啟。"
           }
         },
         "zh-Hans": {
@@ -42673,7 +42673,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前無法產生摘要。錄音和文字記錄均已保存。"
+            "value": "目前冇辦法產生摘要。錄音同文字記錄都已經保存。"
           }
         },
         "zh-Hans": {
@@ -42749,7 +42749,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前無法產生摘要。錄音和文字記錄已保存，你可以稍後再產生摘要。"
+            "value": "目前冇辦法產生摘要。錄音同文字記錄已保存，你可以稍後再產生摘要。"
           }
         },
         "zh-Hans": {
@@ -42901,7 +42901,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "可用空間不足，無法錄音。請釋放一些空間後重試。"
+            "value": "可用空間唔夠，冇辦法錄音。請釋放一啲空間後重試。"
           }
         },
         "zh-Hans": {
@@ -43053,7 +43053,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此對話對 Apple Intelligence 來說太長。請開始新聊天，或改用已下載的模型。"
+            "value": "呢個對話對 Apple Intelligence 嚟講太長。請開始新聊天，或者改用已下載嘅模型。"
           }
         },
         "zh-Hans": {
@@ -43129,7 +43129,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此對話將被永久刪除。"
+            "value": "呢個對話將被永久刪除。"
           }
         },
         "zh-Hans": {
@@ -43205,7 +43205,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此裝置沒有 Apple Intelligence，因此 AiGoodbye 需要先下載一個模型才能回答。只需一次。"
+            "value": "呢部裝置冇 Apple Intelligence，因此 AiGoodbye 需要先下載一個模型先可以回答。只需一次。"
           }
         },
         "zh-Hans": {
@@ -43433,7 +43433,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此裝置不支援 Apple Intelligence。"
+            "value": "呢部裝置唔支援 Apple Intelligence。"
           }
         },
         "zh-Hans": {
@@ -44819,7 +44819,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此儲存庫不是 MLX 模型。請尋找已轉換為 MLX 的版本，mlx-community 組織發布了數千個。"
+            "value": "呢個儲存庫唔係 MLX 模型。請搵已轉換為 MLX 嘅版本，mlx-community 組織發布咗數千個。"
           }
         },
         "zh-Hans": {
@@ -45047,7 +45047,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "想在此裝置上私密聊天，需要下載一次 %1$@（%2$@）。之後一切都可以離線使用。"
+            "value": "想喺呢部裝置上私密聊天，需要下載一次 %1$@（%2$@）。之後一切都可以離線使用。"
           }
         },
         "zh-Hans": {
@@ -45427,7 +45427,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在此裝置上轉寫"
+            "value": "正在呢部裝置上轉寫"
           }
         },
         "zh-Hans": {
@@ -45579,7 +45579,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字記錄、摘要和待辦事項"
+            "value": "文字記錄、摘要同待辦事項"
           }
         },
         "zh-Hans": {
@@ -48035,7 +48035,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "想分析照片和文件嗎？"
+            "value": "想分析照片同文件嗎？"
           }
         },
         "zh-Hans": {
@@ -48795,7 +48795,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "會與你的訊息一同分析"
+            "value": "會同你嘅訊息一齊分析"
           }
         },
         "zh-Hans": {
@@ -49403,7 +49403,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以隨時在設定中刪除"
+            "value": "可以隨時喺設定入面刪除"
           }
         },
         "zh-Hans": {
@@ -49479,7 +49479,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "最多可保留 %lld 個已加入的模型。請先移除一個。"
+            "value": "最多可保留 %lld 個已加入嘅模型。請先移除一個。"
           }
         },
         "zh-Hans": {
@@ -49631,7 +49631,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你目前未連線 Wi-Fi。這是一個大檔案下載，除非你在「設定」中關閉該選項，否則會等到連上 Wi-Fi 再下載。"
+            "value": "你目前未連線 Wi-Fi。呢個係一個大檔案下載，除非你喺「設定」入面關閉嗰個選項，否則會等到連上 Wi-Fi 再下載。"
           }
         },
         "zh-Hans": {
@@ -49859,7 +49859,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的對話：100% 在裝置本機"
+            "value": "你嘅對話：100% 喺裝置本機"
           }
         },
         "zh-Hans": {
@@ -49935,7 +49935,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的模型"
+            "value": "你嘅模型"
           }
         },
         "zh-Hans": {
@@ -50315,7 +50315,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的訊息"
+            "value": "你嘅訊息"
           }
         },
         "zh-Hans": {
@@ -50467,7 +50467,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法開啟你的錄音。沒有任何內容被刪除，請重新開啟 App，如果仍然如此，請與我們聯絡。"
+            "value": "冇辦法開啟你嘅錄音。冇任何內容被刪除，請重新開啟 App，如果仍然如此，請同我哋聯絡。"
           }
         },
         "zh-Hans": {
@@ -50543,7 +50543,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法保存你的錄音。裝置可能空間不足。"
+            "value": "冇辦法保存你嘅錄音。裝置可能空間唔夠。"
           }
         },
         "zh-Hans": {
@@ -50859,7 +50859,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google 的 Gemma 4 - 高效率、支援多種語言"
+            "value": "Google 嘅 Gemma 4 - 高效率、支援多種語言"
           }
         },
         "zh-Hans": {
@@ -50935,7 +50935,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google 的 Gemma 4 E2B（4-bit）。設計高效，多語言聊天和圖像理解都很出色。需要配備 8 GB 或以上 RAM 的裝置。Gemma 根據《Gemma 使用條款》（ai.google.dev/gemma/terms）提供，並受其約束。"
+            "value": "Google 嘅 Gemma 4 E2B（4-bit）。設計高效，多語言聊天同圖像理解都好出色。需要配備 8 GB 或者以上 RAM 嘅裝置。Gemma 根據《Gemma 使用條款》（ai.google.dev/gemma/terms）提供，並受其約束。"
           }
         },
         "zh-Hans": {
@@ -51087,7 +51087,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "久經考驗的視覺模型 - 支援 30 多種語言"
+            "value": "久經考驗嘅視覺模型 - 支援 30 多種語言"
           }
         },
         "zh-Hans": {
@@ -51163,7 +51163,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-VL 2B（4-bit）。久經考驗的小型視覺模型，圖像理解精準，支援多種語言。大小相若的較新模型是 Qwen3.5 Vision 2B。"
+            "value": "Qwen3-VL 2B（4-bit）。久經考驗嘅小型視覺模型，圖像理解精準，支援多種語言。大小相若嘅較新模型係 Qwen3.5 Vision 2B。"
           }
         },
         "zh-Hans": {
@@ -51543,7 +51543,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 2B（4-bit）。最新一代 Qwen，大小與 Qwen3 Vision 2B 相若：速度快，能清楚記住對話內容，並支援多種語言。需要配備 6 GB 或以上 RAM 的裝置。"
+            "value": "Qwen3.5 2B（4-bit）。最新一代 Qwen，大小同 Qwen3 Vision 2B 相若：速度快，可以清楚記住對話內容，並支援多種語言。需要配備 6 GB 或者以上 RAM 嘅裝置。"
           }
         },
         "zh-Hans": {
@@ -51695,7 +51695,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "SmolVLM2 500M。能快速描述相片的輕巧模型。計數和推理經常出錯；Qwen3.5 Vision 0.8B 回答得更好，而且需要的記憶體更少。"
+            "value": "SmolVLM2 500M。可以快速描述相片嘅輕巧模型。計數同推理經常出錯；Qwen3.5 Vision 0.8B 回答得更好，而且需要嘅記憶體更少。"
           }
         },
         "zh-Hans": {
@@ -51847,7 +51847,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 4B（4-bit）。明顯比 2B 模型聰明，圖像理解和推理能力都很強。是 iOS 容許單一 App 在 iPhone 上執行的最強模型。需要 8 GB 或以上 RAM：iPhone 15 Pro、iPhone 16 及更新型號，包括 iPhone 17 Pro、iPhone 18 Pro 和 iPhone Duo。"
+            "value": "Qwen3.5 4B（4-bit）。明顯比 2B 模型聰明，圖像理解同推理能力都好強。係 iOS 容許單一 App 喺 iPhone 上執行嘅最強模型。需要 8 GB 或者以上 RAM：iPhone 15 Pro、iPhone 16 及更新型號，包括 iPhone 17 Pro、iPhone 18 Pro 同 iPhone Duo。"
           }
         },
         "zh-Hans": {
@@ -51923,7 +51923,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google 的 Gemma 4 - 回答更豐富，適合 iPad 和 Mac"
+            "value": "Google 嘅 Gemma 4 - 回答更豐富，適合 iPad 同 Mac"
           }
         },
         "zh-Hans": {
@@ -51999,7 +51999,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google 的 Gemma 4 E4B（4-bit）。回答比 E2B 更豐富，圖像理解更精準。回答時需要約 6.3 GB 記憶體，超過 iOS 在 iPhone 上容許單一 App 使用的上限，所以 AiGoodbye 只會在可以執行它的 iPad 和 Mac 上提供。 Gemma 根據《Gemma 使用條款》（ai.google.dev/gemma/terms）提供，並受其約束。"
+            "value": "Google 嘅 Gemma 4 E4B（4-bit）。回答比 E2B 更豐富，圖像理解更精準。回答時需要約 6.3 GB 記憶體，超過 iOS 喺 iPhone 上容許單一 App 使用嘅上限，所以 AiGoodbye 只會喺可以執行佢嘅 iPad 同 Mac 上提供。 Gemma 根據《Gemma 使用條款》（ai.google.dev/gemma/terms）提供，並受其約束。"
           }
         },
         "zh-Hans": {
@@ -52075,7 +52075,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-VL 8B（4-bit）。上一代 Qwen 的深入推理與精準圖像理解。它需要的記憶體超過 iOS 在 iPhone 上容許單一 App 使用的上限，所以 AiGoodbye 只會在可以執行它的 iPad 和 Mac 上提供。較新的 Qwen3.5 Vision 9B Pro 通常回答得更好。"
+            "value": "Qwen3-VL 8B（4-bit）。上一代 Qwen 嘅深入推理同精準圖像理解。佢需要嘅記憶體超過 iOS 喺 iPhone 上容許單一 App 使用嘅上限，所以 AiGoodbye 只會喺可以執行佢嘅 iPad 同 Mac 上提供。較新嘅 Qwen3.5 Vision 9B Pro 通常回答得更好。"
           }
         },
         "zh-Hans": {
@@ -52303,7 +52303,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "對這部 iPad 來說太大"
+            "value": "對呢部 iPad 嚟講太大"
           }
         },
         "zh-Hans": {
@@ -52379,7 +52379,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "對這部 Mac 來說太大"
+            "value": "對呢部 Mac 嚟講太大"
           }
         },
         "zh-Hans": {
@@ -52607,7 +52607,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "會開啟一封寄給開發者的電郵，已填好你的裝置、App 版本和模型。絕不會附上你的對話。"
+            "value": "會開啟一封寄畀開發者嘅電郵，已填好你嘅裝置、App 版本同模型。絕唔會附上你嘅對話。"
           }
         },
         "zh-Hans": {
@@ -52759,7 +52759,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "請保留下面的資料，有助我們找出問題。"
+            "value": "請保留下面嘅資料，有助我哋搵出問題。"
           }
         },
         "zh-Hans": {
@@ -52911,7 +52911,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部裝置未設定任何郵件 App。請用任何電郵帳戶寫信到 %@。"
+            "value": "呢部裝置未設定任何郵件 App。請用任何電郵帳戶寫信到 %@。"
           }
         },
         "zh-Hans": {
@@ -52987,7 +52987,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 模型只需從 Hugging Face 下載一次（如無法連接 Hugging Face，則從 ModelScope 下載完全相同的檔案），視模型而定約 1 到 6 GB，建議使用 Wi-Fi。下載完成後，一切都可完全離線運行。你可以隨時在「設定」中刪除模型。如果你按名稱加入自己的模型，App 會先取得該公開儲存庫的檔案清單（幾 KB），以檢查大小以及你的裝置能否運行。僅傳送模型名稱，絕不傳送你的內容。"
+            "value": "AI 模型只需由 Hugging Face 下載一次（如冇辦法連接 Hugging Face，就由 ModelScope 下載完全相同嘅檔案），視模型而定約 1 到 6 GB，建議使用 Wi-Fi。下載完成後，一切都可完全離線運行。你可以隨時喺「設定」入面刪除模型。如果你按名稱加入自己嘅模型，App 會先取得嗰個公開儲存庫嘅檔案清單（幾 KB），以檢查大小以及你嘅裝置能否運行。只傳送模型名稱，絕唔傳送你嘅內容。"
           }
         },
         "zh-Hans": {
@@ -64919,7 +64919,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在裝置本機執行的私密 AI。可離線使用，無訂閱。"
+            "value": "喺裝置本機執行嘅私密 AI。可離線使用，冇訂閱。"
           }
         },
         "zh-Hans": {
@@ -65223,7 +65223,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 在本裝置上執行。"
+            "value": "AI 喺本裝置上執行。"
           }
         },
         "zh-Hans": {
@@ -67047,7 +67047,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "附加的文件：%@"
+            "value": "附加嘅文件：%@"
           }
         },
         "zh-Hans": {
@@ -67123,7 +67123,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "附加的圖像 %lld"
+            "value": "附加嘅圖像 %lld"
           }
         },
         "zh-Hans": {
@@ -69631,7 +69631,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除附加的圖像 %lld"
+            "value": "移除附加嘅圖像 %lld"
           }
         },
         "zh-Hans": {
@@ -74191,7 +74191,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法載入你的對話。沒有任何內容被刪除。請重新開啟 App，如果仍然如此，請與我們聯絡。"
+            "value": "冇辦法載入你嘅對話。冇任何內容被刪除。請重新開啟 App，如果仍然如此，請同我哋聯絡。"
           }
         },
         "zh-Hans": {
@@ -74267,7 +74267,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法保存圖片。裝置可能空間不足。"
+            "value": "冇辦法保存圖片。裝置可能空間唔夠。"
           }
         },
         "zh-Hans": {
@@ -74343,7 +74343,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "部分附件暫時無法刪除。App 會在下次啟動時再試一次。"
+            "value": "部分附件暫時冇辦法刪除。App 會喺下次啟動時再試一次。"
           }
         },
         "zh-Hans": {
@@ -74419,7 +74419,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "今次更新未能保留你的全部對話。之前對話的副本仍然儲存在這部裝置上。請與我們聯絡，我們會幫你處理。"
+            "value": "今次更新未能保留你嘅全部對話。之前對話嘅副本仍然儲存喺呢部裝置上。請同我哋聯絡，我哋會幫你處理。"
           }
         },
         "zh-Hans": {
@@ -83463,7 +83463,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "取消與 %@ 的配對"
+            "value": "取消同 %@ 嘅配對"
           }
         },
         "zh-Hans": {
@@ -83539,7 +83539,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "要取消與 %@ 的配對嗎？"
+            "value": "要取消同 %@ 嘅配對嗎？"
           }
         },
         "zh-Hans": {
@@ -83919,7 +83919,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已配對的裝置"
+            "value": "已配對嘅裝置"
           }
         },
         "zh-Hans": {
@@ -84223,7 +84223,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "輸入 %@ 上顯示的代碼"
+            "value": "輸入 %@ 上顯示嘅代碼"
           }
         },
         "zh-Hans": {
@@ -84299,7 +84299,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在另一部裝置上開啟「設定」>「裝置」，然後選擇「配對裝置」。"
+            "value": "喺另一部裝置上開啟「設定」>「裝置」，然後選擇「配對裝置」。"
           }
         },
         "zh-Hans": {
@@ -84375,7 +84375,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你重新配對之前，這兩部裝置不會再連接。"
+            "value": "喺你重新配對之前，呢兩部裝置唔會再連接。"
           }
         },
         "zh-Hans": {
@@ -84451,7 +84451,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你其中一部裝置上的模型可以替另一部裝置回答：在 iPhone 上向 Mac 上的大模型提問。"
+            "value": "你其中一部裝置上嘅模型可以替另一部裝置回答：喺 iPhone 上向 Mac 上嘅大模型提問。"
           }
         },
         "zh-Hans": {
@@ -84527,7 +84527,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "兩部裝置都需要安裝 AiGoodbye，並連接同一個 Wi-Fi 或有線網絡。不會有任何內容傳到互聯網。"
+            "value": "兩部裝置都需要安裝 AiGoodbye，並連接同一個 Wi-Fi 或者有線網絡。唔會有任何內容傳到互聯網。"
           }
         },
         "zh-Hans": {
@@ -84603,7 +84603,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "與我的其他裝置共享這部裝置的模型"
+            "value": "同我嘅其他裝置共享呢部裝置嘅模型"
           }
         },
         "zh-Hans": {
@@ -84679,7 +84679,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用我其他裝置上的模型"
+            "value": "使用我其他裝置上嘅模型"
           }
         },
         "zh-Hans": {
@@ -84755,7 +84755,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "由這部裝置回答"
+            "value": "由呢部裝置回答"
           }
         },
         "zh-Hans": {
@@ -84907,7 +84907,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部裝置的名稱"
+            "value": "呢部裝置嘅名稱"
           }
         },
         "zh-Hans": {
@@ -84983,7 +84983,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "提供的模型"
+            "value": "提供嘅模型"
           }
         },
         "zh-Hans": {
@@ -85059,7 +85059,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部裝置上還沒有下載任何模型，所以沒有可共享的內容。請在模型選擇器中下載一個。"
+            "value": "呢部裝置上仲冇下載任何模型，所以冇可共享嘅內容。請喺模型選擇器入面下載一個。"
           }
         },
         "zh-Hans": {
@@ -85135,7 +85135,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前沒有裝置連接"
+            "value": "目前冇裝置連接"
           }
         },
         "zh-Hans": {
@@ -85287,7 +85287,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在為它回答"
+            "value": "正在為佢回答"
           }
         },
         "zh-Hans": {
@@ -85363,7 +85363,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止這次回答"
+            "value": "停止呢次回答"
           }
         },
         "zh-Hans": {
@@ -85515,7 +85515,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的另一部裝置上輸入此代碼"
+            "value": "喺你嘅另一部裝置上輸入呢個代碼"
           }
         },
         "zh-Hans": {
@@ -85591,7 +85591,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此代碼只能用一次，每次嘗試後都會更換。配對將在 %@ 關閉。"
+            "value": "呢個代碼只可以用一次，每次嘗試後都會更換。配對將喺 %@ 關閉。"
           }
         },
         "zh-Hans": {
@@ -85667,7 +85667,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "多次輸入錯誤代碼後，配對已關閉。選擇「配對裝置」以顯示新的代碼。"
+            "value": "多次輸入錯誤代碼後，配對已關閉。選擇「配對裝置」以顯示新嘅代碼。"
           }
         },
         "zh-Hans": {
@@ -85743,7 +85743,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法開始共享。請在「設定」App 中允許 AiGoodbye 使用本機網絡，然後重新開啟此開關。"
+            "value": "冇辦法開始共享。請喺「設定」App 入面允許 AiGoodbye 使用本機網絡，然後重新開啟呢個開關。"
           }
         },
         "zh-Hans": {
@@ -85819,7 +85819,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已配對的裝置只會得到模型對它所發提示的回答，別無其他：它無法讀取這部裝置上的聊天、記憶、文件或檔案。你在這部裝置上自己的提問始終優先。"
+            "value": "已配對嘅裝置只會得到模型對佢所發提示嘅回答，別無其他：佢冇辦法讀取呢部裝置上嘅聊天、記憶、文件或者檔案。你喺呢部裝置上自己嘅提問始終優先。"
           }
         },
         "zh-Hans": {
@@ -85895,7 +85895,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已配對裝置上的模型會出現在模型選擇器中該裝置的名稱下。記憶、文件以及 App 自己給出的回答都留在這部裝置上。"
+            "value": "已配對裝置上嘅模型會出現在模型選擇器入面嗰個裝置嘅名稱下。記憶、文件以及 App 自己畀出嘅回答都留喺呢部裝置上。"
           }
         },
         "zh-Hans": {
@@ -86199,7 +86199,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前在此網絡中找不到"
+            "value": "目前喺呢個網絡入面搵唔到"
           }
         },
         "zh-Hans": {
@@ -86275,7 +86275,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在尋找正在共享的裝置。請在另一部裝置上開啟「設定」>「裝置」並開啟共享。"
+            "value": "正在搵正在共享嘅裝置。請喺另一部裝置上開啟「設定」>「裝置」並開啟共享。"
           }
         },
         "zh-Hans": {
@@ -86427,7 +86427,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "替這部裝置回答"
+            "value": "替呢部裝置回答"
           }
         },
         "zh-Hans": {
@@ -86503,7 +86503,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "由這部裝置替它回答"
+            "value": "由呢部裝置替佢回答"
           }
         },
         "zh-Hans": {
@@ -86579,7 +86579,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "每個配對都有自己的密鑰，儲存在這部裝置的鑰匙圈中。在任何一部裝置上取消配對後，兩部裝置下次相遇時配對就會在雙方結束。"
+            "value": "每個配對都有自己嘅密鑰，儲存喺呢部裝置嘅鑰匙圈入面。喺任何一部裝置上取消配對後，兩部裝置下次相遇時配對就會喺雙方結束。"
           }
         },
         "zh-Hans": {
@@ -86655,7 +86655,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在你的裝置之間傳輸的內容"
+            "value": "喺你嘅裝置之間傳輸嘅內容"
           }
         },
         "zh-Hans": {
@@ -86731,7 +86731,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己的裝置"
+            "value": "你自己嘅裝置"
           }
         },
         "zh-Hans": {
@@ -86807,7 +86807,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "可選：你自己的裝置"
+            "value": "可選：你自己嘅裝置"
           }
         },
         "zh-Hans": {
@@ -86883,7 +86883,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "兩個開關在你開啟之前都是關閉的。"
+            "value": "兩個開關喺你開啟之前都係關閉嘅。"
           }
         },
         "zh-Hans": {
@@ -86959,7 +86959,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在兩部裝置之間傳輸的內容：App 為模型準備好的問題(它的指示、到目前為止的聊天、你附加的圖片)以及回答。"
+            "value": "喺兩部裝置之間傳輸嘅內容：App 為模型準備好嘅問題(佢嘅指示、到目前為止嘅聊天、你附加嘅圖片)以及回答。"
           }
         },
         "zh-Hans": {
@@ -87035,7 +87035,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "它經你的本機網絡由一部裝置直接傳到另一部，並用只有你已配對的裝置才持有的密鑰加密。中間沒有伺服器，也不會有任何內容傳到互聯網。"
+            "value": "佢經你嘅本機網絡由一部裝置直接傳到另一部，並用只有你已配對嘅裝置先持有嘅密鑰加密。中間冇伺服器，都唔會有任何內容傳到互聯網。"
           }
         },
         "zh-Hans": {
@@ -87111,7 +87111,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "負責回答的裝置不會保留問題或回答，另一部裝置也無法讀取它的聊天、記憶、文件或檔案。"
+            "value": "負責回答嘅裝置唔會保留問題或者回答，另一部裝置都冇辦法讀取佢嘅聊天、記憶、文件或者檔案。"
           }
         },
         "zh-Hans": {
@@ -87187,7 +87187,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法連接到 %@。請在那部裝置上開啟 AiGoodbye 並開啟共享，並讓兩部裝置連接同一個 Wi-Fi。"
+            "value": "冇辦法連接到 %@。請喺嗰部裝置上開啟 AiGoodbye 並開啟共享，並令兩部裝置連接同一個 Wi-Fi。"
           }
         },
         "zh-Hans": {
@@ -87415,7 +87415,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 沒有回應。"
+            "value": "%@ 冇回應。"
           }
         },
         "zh-Hans": {
@@ -87491,7 +87491,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 溫度過高，暫時無法回答。請等它降溫，或使用這部裝置上的模型。"
+            "value": "%@ 溫度過高，暫時冇辦法回答。請等佢降溫，或者使用呢部裝置上嘅模型。"
           }
         },
         "zh-Hans": {
@@ -87567,7 +87567,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 不再提供該模型。請選擇另一個。"
+            "value": "%@ 唔再提供嗰個模型。請選擇另一個。"
           }
         },
         "zh-Hans": {
@@ -87643,7 +87643,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 還沒有提供任何模型。請在那部裝置的 AiGoodbye 中下載一個。"
+            "value": "%@ 仲冇提供任何模型。請喺嗰部裝置嘅 AiGoodbye 中下載一個。"
           }
         },
         "zh-Hans": {
@@ -87719,7 +87719,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部裝置上的 %@ 可以帶着整個聊天從這裏繼續。"
+            "value": "呢部裝置上嘅 %@ 可以帶住整個聊天由呢度繼續。"
           }
         },
         "zh-Hans": {
@@ -87795,7 +87795,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你已配對的裝置之間在本機網絡上進行了 %1$@ 次工作階段：問題和回答經加密後由你的一部裝置傳到另一部。另有 %2$@ 次請求用於取得或檢查 AI 模型。"
+            "value": "你已配對嘅裝置之間喺本機網絡上進行咗 %1$@ 次工作階段：問題同回答經加密後由你嘅一部裝置傳到另一部。另有 %2$@ 次請求用於取得或者檢查 AI 模型。"
           }
         },
         "zh-Hans": {
@@ -87871,7 +87871,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 停止了回答。已收到的那部分回答已保留。"
+            "value": "%@ 停止咗回答。已收到嘅嗰部分回答已保留。"
           }
         },
         "zh-Hans": {
@@ -87947,7 +87947,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己 Mac 上的大模型可以經本機網絡替這部裝置回答。"
+            "value": "你自己 Mac 上嘅大模型可以經本機網絡替呢部裝置回答。"
           }
         },
         "zh-Hans": {
@@ -88023,7 +88023,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "由 %@ 回答。你的問題和回答會在本機網絡上經加密在你自己的裝置之間傳輸。記憶、文件以及 App 自己給出的回答都留在這部裝置上。"
+            "value": "由 %@ 回答。你嘅問題同回答會喺本機網絡上經加密喺你自己嘅裝置之間傳輸。記憶、文件以及 App 自己畀出嘅回答都留喺呢部裝置上。"
           }
         },
         "zh-Hans": {
@@ -88175,7 +88175,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 %@ 上"
+            "value": "喺 %@ 上"
           }
         },
         "zh-Hans": {
@@ -88479,7 +88479,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇這部裝置上的模型"
+            "value": "選擇呢部裝置上嘅模型"
           }
         },
         "zh-Hans": {
@@ -88631,7 +88631,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "現在使用這部裝置上的 %@"
+            "value": "現在使用呢部裝置上嘅 %@"
           }
         },
         "zh-Hans": {
@@ -88707,7 +88707,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部裝置還沒有自己的模型。請選擇一個以便在這裏繼續。"
+            "value": "呢部裝置仲冇自己嘅模型。請選擇一個以便喺呢度繼續。"
           }
         },
         "zh-Hans": {
@@ -88859,7 +88859,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的另一部裝置"
+            "value": "你嘅另一部裝置"
           }
         },
         "zh-Hans": {
@@ -88935,7 +88935,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用你另一部裝置上的模型"
+            "value": "使用你另一部裝置上嘅模型"
           }
         },
         "zh-Hans": {
@@ -89011,7 +89011,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 %@ 的記憶體"
+            "value": "使用 %@ 嘅記憶體"
           }
         },
         "zh-Hans": {
@@ -89087,7 +89087,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 %@ 上運行，經你的本機網絡"
+            "value": "喺 %@ 上運行，經你嘅本機網絡"
           }
         },
         "zh-Hans": {
@@ -89163,7 +89163,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "每個回答都由這部裝置上的模型產生，或者在你選擇時，由你另一部裝置上的模型經本機網絡產生。App 只會在下載你要求的模型、檢查你想加入的模型，以及你在下方開啟後進行網上查詢時連接互聯網。你的聊天、檔案和錄音永遠不會傳送給其他任何人。"
+            "value": "每個回答都由呢部裝置上嘅模型產生，或者喺你選擇時，由你另一部裝置上嘅模型經本機網絡產生。App 只會喺下載你要求嘅模型、檢查你想加入嘅模型，以及你喺下方開啟後進行網上查詢時連接互聯網。你嘅聊天、檔案同錄音永遠唔會傳送畀其他任何人。"
           }
         },
         "zh-Hans": {
@@ -89239,7 +89239,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "過去 %@ 日內，除了下載 AI 模型，沒有任何內容傳到互聯網"
+            "value": "過去 %@ 日內，除了下載 AI 模型，冇任何內容傳到互聯網"
           }
         },
         "zh-Hans": {
@@ -89315,7 +89315,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "自 %@ 以來，除了下載 AI 模型，沒有任何內容傳到互聯網"
+            "value": "自 %@ 以來，除了下載 AI 模型，冇任何內容傳到互聯網"
           }
         },
         "zh-Hans": {
@@ -89391,7 +89391,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "關閉：你的裝置之間不會傳輸任何問題或回答"
+            "value": "關閉：你嘅裝置之間唔會傳輸任何問題或者回答"
           }
         },
         "zh-Hans": {
@@ -89467,7 +89467,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟：已配對的裝置可以替這部裝置回答"
+            "value": "開啟：已配對嘅裝置可以替呢部裝置回答"
           }
         },
         "zh-Hans": {
@@ -89543,7 +89543,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟：在你已配對的裝置之間雙向進行"
+            "value": "開啟：喺你已配對嘅裝置之間雙向進行"
           }
         },
         "zh-Hans": {
@@ -89619,7 +89619,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟：這部裝置替你已配對的裝置回答"
+            "value": "開啟：呢部裝置替你已配對嘅裝置回答"
           }
         },
         "zh-Hans": {
@@ -89695,7 +89695,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己的裝置之間在本機網絡上的工作階段也會列在這裏，顯示為另一部裝置的名稱。"
+            "value": "你自己嘅裝置之間喺本機網絡上嘅工作階段都會列喺呢度，顯示為另一部裝置嘅名稱。"
           }
         },
         "zh-Hans": {
@@ -89771,7 +89771,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 上的共享已關閉。"
+            "value": "%@ 上嘅共享已關閉。"
           }
         },
         "zh-Hans": {
@@ -89847,7 +89847,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "代碼不相符。請查看另一部裝置上的代碼，然後重新輸入。"
+            "value": "代碼唔相符。請查看另一部裝置上嘅代碼，然後重新輸入。"
           }
         },
         "zh-Hans": {
@@ -89923,7 +89923,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這超出了一次能傳送給 %@ 的量。請試試較短的訊息或較小的圖片。"
+            "value": "呢個超出咗一次可以傳送畀 %@ 嘅量。請試試較短嘅訊息或者較小嘅圖片。"
           }
         },
         "zh-Hans": {
@@ -89999,7 +89999,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "該模型放不進 %@ 目前可用的記憶體。"
+            "value": "嗰個模型放唔落 %@ 目前可用嘅記憶體。"
           }
         },
         "zh-Hans": {
@@ -90075,7 +90075,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "與 %@ 的連接已中斷。目前收到的回答已保留。"
+            "value": "同 %@ 嘅連接已中斷。目前收到嘅回答已保留。"
           }
         },
         "zh-Hans": {
@@ -90151,7 +90151,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "與另一部裝置的連接已關閉。"
+            "value": "同另一部裝置嘅連接已關閉。"
           }
         },
         "zh-Hans": {
@@ -90227,7 +90227,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "另一部裝置沒有及時回應。"
+            "value": "另一部裝置冇及時回應。"
           }
         },
         "zh-Hans": {
@@ -90303,7 +90303,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "另一部裝置沒有顯示配對碼。請在那部裝置上開啟「裝置」，然後選擇「配對裝置」。"
+            "value": "另一部裝置冇顯示配對碼。請喺嗰部裝置上開啟「裝置」，然後選擇「配對裝置」。"
           }
         },
         "zh-Hans": {
@@ -90379,7 +90379,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "另一部裝置已不再認得這部裝置。請在「裝置」中重新配對。"
+            "value": "另一部裝置已唔再認得呢部裝置。請喺「裝置」入面重新配對。"
           }
         },
         "zh-Hans": {
@@ -90455,7 +90455,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "另一部裝置傳來了 AiGoodbye 無法讀取的內容，因此連接已關閉。"
+            "value": "另一部裝置傳來咗 AiGoodbye 冇辦法讀取嘅內容，因此連接已關閉。"
           }
         },
         "zh-Hans": {
@@ -90531,7 +90531,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "兩部裝置上的 AiGoodbye 版本不同。請在兩部裝置上更新 App，然後再試一次。"
+            "value": "兩部裝置上嘅 AiGoodbye 版本唔同。請喺兩部裝置上更新 App，然後再試一次。"
           }
         },
         "zh-Hans": {
@@ -90607,7 +90607,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此模型在 %@ 上運行。你的問題及其回答會在本機網絡上經加密在你的兩部裝置之間傳輸。記憶、文件以及 App 自己給出的回答都留在這部裝置上。"
+            "value": "呢個模型喺 %@ 上運行。你嘅問題及其回答會喺本機網絡上經加密喺你嘅兩部裝置之間傳輸。記憶、文件以及 App 自己畀出嘅回答都留喺呢部裝置上。"
           }
         },
         "zh-Hans": {
@@ -90683,7 +90683,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的本機網絡：這部裝置上的模型替你的另一部裝置作了回答。傳輸的是問題和回答，均已加密。"
+            "value": "你嘅本機網絡：呢部裝置上嘅模型替你嘅另一部裝置作咗回答。傳輸嘅係問題同回答，都已經加密。"
           }
         },
         "zh-Hans": {
@@ -90759,7 +90759,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的本機網絡：你另一部裝置上的模型替這部裝置作了回答。傳輸的是問題和回答，均已加密。"
+            "value": "你嘅本機網絡：你另一部裝置上嘅模型替呢部裝置作咗回答。傳輸嘅係問題同回答，都已經加密。"
           }
         },
         "zh-Hans": {
@@ -90835,7 +90835,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 未獲准使用本機網絡，因此找不到你的其他裝置。請在「設定」App 中開啟 AiGoodbye，然後開啟「本機網絡」。"
+            "value": "AiGoodbye 未獲准使用本機網絡，因此搵唔到你嘅其他裝置。請喺「設定」App 入面開啟 AiGoodbye，然後開啟「本機網絡」。"
           }
         },
         "zh-Hans": {
@@ -90911,7 +90911,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "共享已開啟，但你的其他裝置找不到這部裝置。請允許 AiGoodbye 使用本機網絡：在 iPhone 或 iPad 上，前往「設定」App 中的 AiGoodbye；在 Mac 上，前往「系統設定」中的「私隱與保安」>「本機網絡」。"
+            "value": "共享已開啟，但你嘅其他裝置搵唔到呢部裝置。請允許 AiGoodbye 使用本機網絡：喺 iPhone 或 iPad 上，前往「設定」App 入面嘅 AiGoodbye；喺 Mac 上，前往「系統設定」入面嘅「私隱與保安」>「本機網絡」。"
           }
         },
         "zh-Hans": {
@@ -100259,7 +100259,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法開啟你的錄音。沒有任何內容被刪除。請再試一次，如果仍然如此，請與我們聯絡。"
+            "value": "冇辦法開啟你嘅錄音。冇任何內容被刪除。請再試一次，如果仍然如此，請同我哋聯絡。"
           }
         },
         "zh-Hans": {
@@ -100335,7 +100335,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這段錄音在進行中無法隨時備份(裝置空間可能不足)。請盡快停止並儲存。"
+            "value": "呢段錄音喺進行中冇辦法隨時備份(裝置空間可能唔夠)。請盡快停止並儲存。"
           }
         },
         "zh-Hans": {
@@ -100411,7 +100411,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 的語音辨識已關閉。你可以在「設定」中開啟，然後再試一次。"
+            "value": "AiGoodbye 嘅語音辨識已關閉。你可以喺「設定」入面開啟，然後再試一次。"
           }
         },
         "zh-Hans": {
@@ -100487,7 +100487,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此裝置無法為這種語言進行離線轉寫。音訊已保留。"
+            "value": "呢部裝置冇辦法為呢種語言進行離線轉寫。音訊已保留。"
           }
         },
         "zh-Hans": {
@@ -100563,7 +100563,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這段音訊中沒有辨識出文字。音訊已保留，你可以再試一次。"
+            "value": "呢段音訊入面冇辨識出文字。音訊已保留，你可以再試一次。"
           }
         },
         "zh-Hans": {
@@ -100639,7 +100639,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時無法轉寫這段音訊。音訊已保留，你可以再試一次。"
+            "value": "暫時冇辦法轉寫呢段音訊。音訊已保留，你可以再試一次。"
           }
         },
         "zh-Hans": {
@@ -100715,7 +100715,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "時間為近似值：這段錄音儲存時沒有每個字詞的時間。"
+            "value": "時間為近似值：呢段錄音儲存時冇每個字詞嘅時間。"
           }
         },
         "zh-Hans": {
@@ -100791,7 +100791,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "回答需要 %@ 模型。請先在聊天畫面下載。"
+            "value": "回答需要 %@ 模型。請先喺聊天畫面下載。"
           }
         },
         "zh-Hans": {
@@ -100867,7 +100867,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字記錄中沒有找到這樣的寫法，請核對：%@"
+            "value": "文字記錄入面冇搵到咁樣嘅寫法，請核對：%@"
           }
         },
         "zh-Hans": {
@@ -101095,7 +101095,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "從所有文字記錄中找答案，並顯示答案所依據的片段。"
+            "value": "由所有文字記錄入面搵答案，並顯示答案所依據嘅片段。"
           }
         },
         "zh-Hans": {
@@ -101171,7 +101171,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法讀取的錄音：%lld 段。包含它們的檔案已保留在此裝置上。"
+            "value": "冇辦法讀取嘅錄音：%lld 段。包含佢哋嘅檔案已保留喺呢部裝置上。"
           }
         },
         "zh-Hans": {
@@ -101323,7 +101323,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有成功"
+            "value": "冇成功"
           }
         },
         "zh-Hans": {
@@ -101399,7 +101399,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在此裝置上轉寫音訊..."
+            "value": "正在呢部裝置上轉寫音訊..."
           }
         },
         "zh-Hans": {
@@ -101551,7 +101551,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "轉寫在這段錄音中途停止了。音訊裏有完整內容。"
+            "value": "轉寫喺呢段錄音中途停止咗。音訊入面有完整內容。"
           }
         },
         "zh-Hans": {
@@ -101627,7 +101627,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這段錄音中沒有辨識出文字。音訊已儲存。"
+            "value": "呢段錄音入面冇辨識出文字。音訊已儲存。"
           }
         },
         "zh-Hans": {
@@ -101779,7 +101779,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法將文字記錄加入知識庫。裝置空間可能不足。"
+            "value": "冇辦法將文字記錄加入知識庫。裝置空間可能唔夠。"
           }
         },
         "zh-Hans": {
@@ -102615,7 +102615,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時無法儲存到你的錄音中(裝置空間可能不足)。它仍然保留着，之後會再次詢問你。"
+            "value": "暫時冇辦法儲存到你嘅錄音中(裝置空間可能唔夠)。佢仍然保留住，之後會再次詢問你。"
           }
         },
         "zh-Hans": {
@@ -102691,7 +102691,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在「錄音」中開啟它，即可重新轉寫音訊。"
+            "value": "喺「錄音」入面開啟佢，就可以重新轉寫音訊。"
           }
         },
         "zh-Hans": {
@@ -102767,7 +102767,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "問一問錄音裏說過的內容。答案只來自你的文字記錄，在此裝置上生成，並顯示它所依據的片段。"
+            "value": "問一問錄音裏講過嘅內容。答案只來自你嘅文字記錄，喺呢部裝置上生成，並顯示佢所依據嘅片段。"
           }
         },
         "zh-Hans": {
@@ -102843,7 +102843,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的問題：%@"
+            "value": "你嘅問題：%@"
           }
         },
         "zh-Hans": {
@@ -102995,7 +102995,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在查找你的錄音..."
+            "value": "正在搵你嘅錄音..."
           }
         },
         "zh-Hans": {
@@ -103223,7 +103223,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "詢問你的錄音"
+            "value": "詢問你嘅錄音"
           }
         },
         "zh-Hans": {
@@ -103299,7 +103299,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的問題"
+            "value": "你嘅問題"
           }
         },
         "zh-Hans": {
@@ -103527,7 +103527,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時無法生成答案。你的錄音沒有受到影響。"
+            "value": "暫時冇辦法生成答案。你嘅錄音冇受到影響。"
           }
         },
         "zh-Hans": {
@@ -110139,7 +110139,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在支援的裝置上，應用程式亦可使用 Apple 內置的裝置端模型。它完全無需下載，即開即用，同樣完全離線運作。"
+            "value": "喺支援嘅裝置上，應用程式亦可使用 Apple 內置嘅裝置端模型。佢完全唔使下載，即開即用，同樣完全離線運作。"
           }
         },
         "zh-Hans": {

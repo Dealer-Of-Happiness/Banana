@@ -401,7 +401,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用 Face ID 解鎖你的私人對話。有關你面容的任何資訊都不會離開本裝置。"
+            "value": "AiGoodbye 使用 Face ID 解鎖你嘅私人對話。有關你面容嘅任何資訊都唔會離開本裝置。"
           }
         },
         "zh-Hans": {
@@ -483,7 +483,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有在你開啟「裝置」時，AiGoodbye 才會使用你的本機網絡，讓你一部裝置上的模型可以替另一部裝置回答。問題和回答會經加密在你已配對的裝置之間傳輸，絕不會傳到互聯網。"
+            "value": "只有喺你開啟「裝置」時，AiGoodbye 先會使用你嘅本機網絡，令你一部裝置上嘅模型可以替另一部裝置回答。問題同回答會經加密喺你已配對嘅裝置之間傳輸，絕唔會傳到互聯網。"
           }
         },
         "zh-Hans": {

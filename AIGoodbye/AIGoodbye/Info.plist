@@ -9,6 +9,10 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- A meeting being recorded and a model being downloaded are shown
+	     on the Lock Screen and in the Dynamic Island (LiveActivityCenter). -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<!-- Lets the share extension, widgets and Control Center open the app.
 	     Everything else in Info.plist is generated from build settings. -->
 	<key>CFBundleURLTypes</key>

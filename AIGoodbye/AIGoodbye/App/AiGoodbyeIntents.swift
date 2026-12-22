@@ -24,8 +24,24 @@ struct AskAiGoodbyeIntent: AppIntent {
     @Parameter(title: "Question", requestValueDialog: "What would you like to ask?")
     var question: String
 
+    @Parameter(
+        title: "Project",
+        description: "Answer with this project's instructions and notes. Its documents are used in the app."
+    )
+    var project: ProjectEntity?
+
+    @Parameter(title: "Persona")
+    var persona: PersonaEntity?
+
+    @Parameter(title: "Model", description: "Leave empty to let AiGoodbye choose.")
+    var model: ModelEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Ask AiGoodbye \(\.$question)")
+        Summary("Ask AiGoodbye \(\.$question)") {
+            \.$project
+            \.$persona
+            \.$model
+        }
     }
 
     /// Background first: Apple Intelligence answers right inside Siri.
@@ -35,8 +51,19 @@ struct AskAiGoodbyeIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
+        // A question is a message, and a message has a size (the same one
+        // shared text is held to). What is beyond it is left out at the
+        // end of a sentence, and the answer says so.
+        let asked = Limits.cut(question, to: Limits.sharedTextCharacters)
+        let content = await SystemContent.current()
+        let setup = try AskSetup.make(
+            question: asked.text, project: project?.id, persona: persona?.id, model: model, in: content
+        )
         do {
-            let answer = try await IntentAnswering.answer(prompt: question)
+            var answer = try await IntentAnswering.answer(
+                prompt: setup.prompt(for: asked.text), instructions: setup.instructions, preferred: setup.modelId
+            )
+            if let note = AskSetup.cutNote(asked) { answer += "\n\n" + note }
             // Spoken without Markdown symbols. Read in full when there is no
             // screen, as before; beside the card, which shows everything,
             // only the opening paragraph is read. A long answer is read up
@@ -51,10 +78,20 @@ struct AskAiGoodbyeIntent: AppIntent {
         } catch IntentAnsweringError.needsApp where systemContext.currentMode.canContinueInForeground {
             let ask: IntentDialog = "Your downloaded model answers inside AiGoodbye. Continue there?"
             try await continueInForeground(ask)
-            // Only after the user said yes: a question parked in the inbox
-            // and declined would surface in the composer days later.
-            SharedInbox.write(SharedInbox.Item(kind: .text, text: question))
-            AppState.deliverIfReady()
+            if setup.isPlain {
+                // Only after the user said yes: a question parked in the inbox
+                // and declined would surface in the composer days later.
+                SharedInbox.write(SharedInbox.Item(kind: .text, text: asked.text))
+                AppState.deliverIfReady()
+            } else {
+                // With a project, persona or model chosen, the chat has
+                // to be started in that project and with those, which
+                // the share inbox cannot say.
+                SystemOpen.shared.request(.startChat(StartChatRequest(
+                    prompt: asked.text, folderId: setup.folderId, personaId: setup.personaId,
+                    modelId: setup.modelId, sends: false
+                )))
+            }
             return .result(
                 value: "",
                 dialog: "Your question is ready in AiGoodbye. Tap Send to ask it.",
@@ -241,14 +278,20 @@ struct TranslateWithAiGoodbyeIntent: AppIntent {
 // intent to the system (the documented way to share a control's action).
 // Keep both copies' type names, titles and descriptions in step.
 
-/// Opens the app on the meeting recorder.
+/// Opens the app on the meeting recorder and starts recording.
 struct StartRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Record a meeting"
-    static let description = IntentDescription("Opens the meeting recorder in AiGoodbye.")
+    static let description = IntentDescription("Opens AiGoodbye and starts recording a meeting.")
     static let openAppWhenRun = true
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // Asked for by name ("Start recording"), or with the Action
+        // Button on the way into a meeting: the recording starts with the
+        // screen, as voice mode's microphone does. Requested before the
+        // route, so the recorder finds it when it appears; behind the
+        // Face ID lock both wait for the unlock.
+        RecordingRemote.shared.requestStart()
         AppState.open(route: "recorder")
         return .result()
     }
@@ -303,6 +346,127 @@ enum IntentAnsweringError: Error, CustomLocalizedStringResourceConvertible {
 @MainActor
 enum IntentAnswering {
 
+    // MARK: Which engine answers
+
+    /// What decides which engine answers a request made outside the app,
+    /// as plain values.
+    nonisolated struct EngineSnapshot: Equatable, Sendable {
+        var appleIntelligenceId: String
+        var appleIntelligenceAvailable: Bool
+        /// The downloaded model in memory right now, if one is.
+        var loadedModelId: String?
+        /// The model the chat is set to.
+        var selectedModelId: String
+        /// Downloaded models that fit this device, in catalog order.
+        var downloadedModelIds: [String]
+        /// The app has a window: a model may be loaded.
+        var appIsRunning: Bool
+        /// The Simulator's canned engine answers for any model.
+        var isSimulator: Bool
+    }
+
+    nonisolated enum EngineChoice: Equatable, Sendable {
+        case use(String)
+        /// A downloaded model is there, but it only runs in the open app.
+        case needsApp
+        /// No model at all.
+        case noEngine
+        /// The model that was asked for by name cannot answer here.
+        case notReady(String)
+    }
+
+    /// The engine for a one-shot answer.
+    ///
+    /// Without a preference: Apple Intelligence when it is there (instant
+    /// and light on memory: loading a multi-gigabyte model inside a
+    /// background Siri process gets it killed), else the downloaded model
+    /// already in memory, else the chat's model or the first one on disk,
+    /// which is safe to load only while the app is running.
+    ///
+    /// With one, that model or nothing: a shortcut that names a model
+    /// must not be answered by another without a word.
+    nonisolated static func choose(preferred: String?, in snapshot: EngineSnapshot) -> EngineChoice {
+        if let preferred {
+            if preferred == snapshot.appleIntelligenceId {
+                return snapshot.appleIntelligenceAvailable ? .use(preferred) : .notReady(preferred)
+            }
+            if preferred == snapshot.loadedModelId { return .use(preferred) }
+            if snapshot.downloadedModelIds.contains(preferred) {
+                return snapshot.appIsRunning ? .use(preferred) : .needsApp
+            }
+            return snapshot.isSimulator ? .use(preferred) : .notReady(preferred)
+        }
+        if snapshot.appleIntelligenceAvailable { return .use(snapshot.appleIntelligenceId) }
+        if let loaded = snapshot.loadedModelId { return .use(loaded) }
+        if !snapshot.downloadedModelIds.isEmpty {
+            guard snapshot.appIsRunning else { return .needsApp }
+            let id = snapshot.downloadedModelIds.contains(snapshot.selectedModelId)
+                ? snapshot.selectedModelId
+                : snapshot.downloadedModelIds[0]
+            return .use(id)
+        }
+        return snapshot.isSimulator ? .use(snapshot.selectedModelId) : .noEngine
+    }
+
+    static func snapshot(_ engine: ChatEngine) -> EngineSnapshot {
+        #if targetEnvironment(simulator)
+        let isSimulator = true
+        #else
+        let isSimulator = false
+        #endif
+        return EngineSnapshot(
+            appleIntelligenceId: AIModel.appleIntelligence.id,
+            appleIntelligenceAvailable: engine.appleIntelligence.isAvailable,
+            // Only a model the catalog still knows: an id nobody can
+            // resolve is no model to answer with.
+            loadedModelId: engine.mlx.loadedModelId.flatMap { AIModel.model(withId: $0)?.id },
+            selectedModelId: engine.selectedModel.id,
+            downloadedModelIds: AIModel.allModels
+                .filter { $0.backend == .mlx && $0.isDownloaded && $0.fitsThisDevice() }
+                .map(\.id),
+            appIsRunning: AppState.shared != nil,
+            isSimulator: isSimulator
+        )
+    }
+
+    /// The model for a request made outside the app, or the reason there
+    /// is none, as the error the intent reports.
+    static func engineForBackground(preferred: String?) throws -> AIModel {
+        let engine = EngineHost.shared.engine
+        switch choose(preferred: preferred, in: snapshot(engine)) {
+        case .use(let id):
+            if id == AIModel.appleIntelligence.id { return .appleIntelligence }
+            guard let model = AIModel.model(withId: id) else { throw IntentAnsweringError.noEngine }
+            return model
+        case .needsApp:
+            throw IntentAnsweringError.needsApp
+        case .noEngine:
+            // Only for "no model at all". Saying this to someone whose
+            // model is downloaded sent them off to set up something they
+            // already had.
+            throw IntentAnsweringError.noEngine
+        case .notReady(let id):
+            throw IntentFailure.modelNotReady(AIModel.model(withId: id)?.name ?? id)
+        }
+    }
+
+    /// The models a shortcut can be told to use: the ones that can
+    /// answer on this device now.
+    static func usableModels(_ engine: ChatEngine) -> [AIModel] {
+        #if targetEnvironment(simulator)
+        // Nothing is ever downloaded here; the canned engine answers
+        // for whatever is chosen.
+        return engine.availableChoices
+        #else
+        var models: [AIModel] = []
+        if engine.appleIntelligence.isAvailable { models.append(.appleIntelligence) }
+        models += AIModel.allModels.filter { $0.backend == .mlx && $0.isDownloaded && $0.fitsThisDevice() }
+        return models
+        #endif
+    }
+
+    // MARK: Answering
+
     /// One-shot answer using the app's engines. Prefers the instantly
     /// available backend so Siri feels fast. Works without a running scene
     /// because the engine lives in EngineHost, not in the view tree.
@@ -310,9 +474,16 @@ enum IntentAnswering {
     /// - Parameter languageInstruction: false for prompts that name their
     ///   own output language (translation), where the session's "always
     ///   respond in <app language>" line would contradict them.
-    static func answer(prompt: String, languageInstruction: Bool = true) async throws -> String {
-        let engine = EngineHost.shared.engine
-
+    /// - Parameter instructions: the session's system prompt when the
+    ///   request names a project or a persona (`AskSetup`); nil is the
+    ///   plain assistant.
+    /// - Parameter preferred: the id of the model the request names.
+    static func answer(
+        prompt: String,
+        languageInstruction: Bool = true,
+        instructions: String? = nil,
+        preferred: String? = nil
+    ) async throws -> String {
         // App Lock has to cover Siri too. Otherwise anyone holding the phone
         // can ask a question and get an answer shaped by the locked user's
         // saved memory facts - which is precisely what the lock exists to
@@ -320,24 +491,21 @@ enum IntentAnswering {
         guard !AppLock.shared.isLocked else {
             throw IntentAnsweringError.locked
         }
+        let model = try engineForBackground(preferred: preferred)
+        return try await generate(
+            prompt: prompt, model: model, languageInstruction: languageInstruction, instructions: instructions
+        )
+    }
 
-        // Choose a backend. Apple Intelligence is instant and memory-light,
-        // so it's strongly preferred here: loading a multi-gigabyte MLX
-        // model inside a background Siri process would be jetsam-killed.
-        let model: AIModel
-        if engine.appleIntelligence.isAvailable {
-            model = .appleIntelligence
-        } else if let loadedId = engine.mlx.loadedModelId,
-                  let loaded = AIModel.model(withId: loadedId) {
-            model = loaded   // already resident: cheap to reuse
-        } else if let downloaded = downloadedModel(engine) {
-            // Safe to load only while the app is running; otherwise the
-            // caller can hand the question to the app.
-            guard AppState.shared != nil else { throw IntentAnsweringError.needsApp }
-            model = downloaded
-        } else {
-            throw IntentAnsweringError.noEngine
-        }
+    /// The answer of `model` to `prompt`, in a session of its own.
+    static func generate(
+        prompt: String,
+        model: AIModel,
+        languageInstruction: Bool = true,
+        instructions: String? = nil,
+        timeout: Duration = .seconds(25)
+    ) async throws -> String {
+        let engine = EngineHost.shared.engine
 
         // Take exclusive use of the engine: a Siri answer that tore down a
         // running summary's or translation's session (or had its own torn
@@ -357,8 +525,11 @@ enum IntentAnswering {
         return try await withThrowingTaskGroup(of: String.self) { group in
             group.addTask { @MainActor in
                 // A base prompt, not the personalized one: a Siri answer
-                // must not be shaped by private memory facts.
-                try await engine.startCleanSession(model: model, languageInstruction: languageInstruction)
+                // must not be shaped by private memory facts. (A request
+                // that names a project brings that project's prompt.)
+                try await engine.startCleanSession(
+                    model: model, languageInstruction: languageInstruction, instructions: instructions
+                )
                 var final = ""
                 let stream = engine.respondStream(model: model, prompt: prompt, image: nil)
                 for try await snapshot in stream {
@@ -367,7 +538,7 @@ enum IntentAnswering {
                 return final
             }
             group.addTask {
-                try await Task.sleep(nanoseconds: 25_000_000_000)
+                try await Task.sleep(for: timeout)
                 throw IntentAnsweringError.timedOut
             }
             let first = try await group.next() ?? ""
@@ -376,22 +547,15 @@ enum IntentAnswering {
             return cleaned.isEmpty ? L10n.text("No answer was generated. Please try again.") : cleaned
         }
     }
-
-    /// The downloaded model the chat would answer with when Apple
-    /// Intelligence can't: the selected one, else the first one on disk
-    /// (the same fallback `ChatEngine.route` uses).
-    private static func downloadedModel(_ engine: ChatEngine) -> AIModel? {
-        let selected = engine.selectedModel
-        if selected.backend == .mlx, selected.isDownloaded, selected.fitsThisDevice() {
-            return selected
-        }
-        return AIModel.allModels.first {
-            $0.backend == .mlx && $0.isDownloaded && $0.fitsThisDevice()
-        }
-    }
 }
 
 // MARK: - App Shortcuts (zero-setup Siri phrases)
+//
+// The system allows an app ten of these. Every intent is an action in the
+// Shortcuts app whether it is listed here or not; these are the ones that
+// also work by voice with no setup. A phrase can carry one parameter: the
+// names Siri listens for there are the entity query's suggestions, read
+// again whenever the app says they changed (`SystemIntegration.refreshNow`).
 
 struct AiGoodbyeShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -399,7 +563,8 @@ struct AiGoodbyeShortcuts: AppShortcutsProvider {
             intent: AskAiGoodbyeIntent(),
             phrases: [
                 "Ask \(.applicationName)",
-                "Ask \(.applicationName) a question"
+                "Ask \(.applicationName) a question",
+                "Ask \(.applicationName) in \(\.$project)"
             ],
             shortTitle: "Ask AiGoodbye",
             systemImageName: "bubble.left.and.bubble.right.fill"
@@ -427,6 +592,50 @@ struct AiGoodbyeShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Record a meeting",
             systemImageName: "waveform.badge.mic"
+        )
+        AppShortcut(
+            intent: StopRecordingIntent(),
+            phrases: [
+                "Stop recording with \(.applicationName)"
+            ],
+            shortTitle: "Stop recording",
+            systemImageName: "stop.circle"
+        )
+        AppShortcut(
+            intent: SummarizeRecordingIntent(),
+            phrases: [
+                "Summarize my last recording with \(.applicationName)",
+                "Summarize my \(.applicationName) recording \(\.$recording)"
+            ],
+            shortTitle: "Summarize recording",
+            systemImageName: "waveform.and.magnifyingglass"
+        )
+        AppShortcut(
+            intent: OpenChatIntent(),
+            phrases: [
+                "Open my \(.applicationName) chat \(\.$target)",
+                "Open my chat \(\.$target) in \(.applicationName)"
+            ],
+            shortTitle: "Open chat",
+            systemImageName: "bubble.left"
+        )
+        AppShortcut(
+            intent: OpenProjectIntent(),
+            phrases: [
+                "Open my \(.applicationName) project \(\.$target)",
+                "Open my project \(\.$target) in \(.applicationName)"
+            ],
+            shortTitle: "Open project",
+            systemImageName: "folder"
+        )
+        AppShortcut(
+            intent: SearchChatsIntent(),
+            phrases: [
+                "Search my \(.applicationName) chats",
+                "Search my chats in \(.applicationName)"
+            ],
+            shortTitle: "Search chats",
+            systemImageName: "magnifyingglass"
         )
         AppShortcut(
             intent: DescribeSurroundingsIntent(),

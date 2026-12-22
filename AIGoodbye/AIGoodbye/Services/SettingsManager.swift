@@ -238,6 +238,28 @@ class SettingsManager: ObservableObject {
     private func resetChatSettings() {
         showAnswerSpeed = false
     }
+
+    // MARK: - Spotlight, Siri and Shortcuts (feat/intents)
+    //
+    // Everything this block needs is inside it, so it merges cleanly
+    // beside the keys other branches add above.
+
+    nonisolated static let showInSpotlightKey = "show_in_spotlight"
+
+    /// "Show in Spotlight": whether the titles of chats, projects,
+    /// recordings and library documents (and a line of each chat) are
+    /// handed to the system, where its search, Siri and the Shortcuts
+    /// pickers show them. On until the user switches it off.
+    ///
+    /// With the app lock on, nothing is handed over whatever this says
+    /// (`SystemExposure.allowsPublishing`): the system's search would show
+    /// to anyone holding the unlocked phone what the lock is there to hide.
+    ///
+    /// Deliberately not part of `resetToDefaults()`: a reset must not start
+    /// publishing titles that the user chose to keep to the app.
+    @Published var showInSpotlight: Bool = UserDefaults.standard.object(forKey: SettingsManager.showInSpotlightKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showInSpotlight, forKey: Self.showInSpotlightKey) }
+    }
 }
 
 // MARK: - Keychain Helper

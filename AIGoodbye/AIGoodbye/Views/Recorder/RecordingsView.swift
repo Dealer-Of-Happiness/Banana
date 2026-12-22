@@ -213,8 +213,9 @@ struct RecordingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if store.unreadableCount > 0 {
-                        // One key with plural variations in every language.
-                        Text("\(store.unreadableCount) recordings couldn't be read. The file they are in has been kept on this device.")
+                        // The number after a colon: no plural forms to get
+                        // wrong in thirteen languages.
+                        Text("Recordings that couldn't be read: \(store.unreadableCount). The file they are in has been kept on this device.")
                     }
                     if !store.recordings.isEmpty {
                         Text("Recordings stay on this device and are excluded from backups.")

@@ -376,7 +376,15 @@ nonisolated enum RecordingAsk {
         try Task.checkCancellation()
 
         let model: AIModel
+        #if targetEnvironment(simulator)
+        // No model can be downloaded in the Simulator, where the engine
+        // answers every on-device request with a canned echo. Any on-device
+        // model reaches it, so the screen can be walked through there.
+        model = (try? engine.route(hasImage: false, requiresDownloaded: false)) ?? AIModel.recommendedDownloadModel
+        #else
         do {
+            // Never start a download from here: the chat screen owns that
+            // (consent, progress, Wi-Fi), as for summaries.
             model = try engine.route(hasImage: false, requiresDownloaded: true)
         } catch let error as ChatEngine.RouteError {
             switch error {
@@ -386,6 +394,7 @@ nonisolated enum RecordingAsk {
                 throw error
             }
         }
+        #endif
         // Only one utility may own the engine (see `RecordingSummarizer`).
         guard engine.claimUtility() else { throw AskError.engineBusy }
         defer { engine.releaseUtility() }
@@ -431,7 +440,7 @@ nonisolated extension RecordingAsk {
             case .french:
                 return Phrases(
                     noTranscripts: "Aucun enregistrement n'a encore de transcription dans laquelle chercher.",
-                    nothingFound: "Je n'ai rien trouvé à ce sujet dans tes enregistrements. Essaie avec un mot qui a été prononcé dans l'enregistrement.",
+                    nothingFound: "Je n'ai rien trouvé à ce sujet dans vos enregistrements. Essayez avec un mot qui a été prononcé dans l'enregistrement.",
                     notInPassages: "Absent des passages cités, à vérifier :"
                 )
             case .spanish:
@@ -455,14 +464,14 @@ nonisolated extension RecordingAsk {
             case .russian:
                 return Phrases(
                     noTranscripts: "Пока нет ни одной записи с расшифровкой, в которой можно искать.",
-                    nothingFound: "В твоих записях я ничего об этом не нашёл. Попробуй слово, которое прозвучало в записи.",
-                    notInPassages: "Этого нет в приведённых отрывках, проверь:"
+                    nothingFound: "В ваших записях я ничего об этом не нашёл. Попробуйте слово, которое прозвучало в записи.",
+                    notInPassages: "Этого нет в приведённых отрывках, проверьте:"
                 )
             case .ukrainian:
                 return Phrases(
                     noTranscripts: "Поки що немає жодного запису з розшифровкою, у якій можна шукати.",
-                    nothingFound: "У твоїх записах я нічого про це не знайшов. Спробуй слово, яке прозвучало в записі.",
-                    notInPassages: "Цього немає в наведених уривках, перевір:"
+                    nothingFound: "У ваших записах я нічого про це не знайшов. Спробуйте слово, яке прозвучало в записі.",
+                    notInPassages: "Цього немає в наведених уривках, перевірте:"
                 )
             case .greek:
                 return Phrases(

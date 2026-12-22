@@ -166,7 +166,11 @@ struct RecorderView: View {
         .onAppear {
             // Something interrupted a recording last time - a crash, running
             // out of memory, or a force quit. Whatever was captured is still
-            // on disk; offer it rather than silently deleting it.
+            // on disk; offer it rather than silently deleting it. (A library
+            // that could not be read when the app started, because the device
+            // was still locked, is read first: a recording made now has to
+            // have somewhere to be saved.)
+            store.reload()
             if store.pendingCheckpoint != nil { showingRecovery = true }
         }
         .onDisappear {

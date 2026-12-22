@@ -1,0 +1,375 @@
+{
+  "Your recordings couldn't be opened. Nothing has been deleted. Try again, and if this keeps happening please get in touch.": {
+    "de": "Deine Aufnahmen konnten nicht geöffnet werden. Es wurde nichts gelöscht. Versuch es noch einmal, und melde dich bitte, falls das weiterhin passiert.",
+    "fr": "Vos enregistrements n'ont pas pu être ouverts. Rien n'a été supprimé. Réessayez et, si cela persiste, contactez-nous.",
+    "es": "No se pudieron abrir tus grabaciones. No se ha eliminado nada. Inténtalo de nuevo y, si sigue ocurriendo, ponte en contacto con nosotros.",
+    "it": "Non è stato possibile aprire le tue registrazioni. Non è stato eliminato nulla. Riprova e, se continua, contattaci.",
+    "pt-BR": "Não foi possível abrir suas gravações. Nada foi apagado. Tente de novo e, se continuar, entre em contato.",
+    "ru": "Не удалось открыть ваши записи. Ничего не удалено. Попробуйте ещё раз, и если это повторится, напишите нам.",
+    "uk": "Не вдалося відкрити ваші записи. Нічого не видалено. Спробуйте ще раз, і якщо це повториться, напишіть нам.",
+    "el": "Δεν ήταν δυνατό το άνοιγμα των ηχογραφήσεών σου. Δεν διαγράφηκε τίποτα. Δοκίμασε ξανά και, αν συνεχιστεί, επικοινώνησε μαζί μας.",
+    "ja": "録音を開けませんでした。何も削除されていません。もう一度お試しください。繰り返す場合はご連絡ください。",
+    "ko": "녹음을 열지 못했습니다. 삭제된 것은 없습니다. 다시 시도해 보시고, 계속 발생하면 연락해 주세요.",
+    "zh-Hans": "无法打开你的录音。没有任何内容被删除。请再试一次，如果仍然如此，请与我们联系。",
+    "zh-HK": "無法開啟你的錄音。沒有任何內容被刪除。請再試一次，如果仍然如此，請與我們聯絡。"
+  },
+  "This recording can't be backed up while it runs (the device may be out of space). Stop and save it soon.": {
+    "de": "Diese Aufnahme kann gerade nicht laufend gesichert werden (der Speicher ist vielleicht voll). Beende und speichere sie bald.",
+    "fr": "Cet enregistrement ne peut pas être sauvegardé pendant qu'il tourne (l'appareil manque peut-être d'espace). Arrêtez-le et enregistrez-le bientôt.",
+    "es": "Esta grabación no se puede ir guardando mientras está en curso (puede que el dispositivo no tenga espacio). Detenla y guárdala pronto.",
+    "it": "Questa registrazione non può essere salvata mentre è in corso (il dispositivo potrebbe essere senza spazio). Fermala e salvala presto.",
+    "pt-BR": "Esta gravação não pode ser salva enquanto está em andamento (o dispositivo pode estar sem espaço). Pare e salve em breve.",
+    "ru": "Эту запись сейчас не удаётся сохранять по ходу (возможно, на устройстве нет места). Остановите и сохраните её поскорее.",
+    "uk": "Цей запис зараз не вдається зберігати під час запису (можливо, на пристрої немає місця). Зупиніть і збережіть його якнайшвидше.",
+    "el": "Αυτή η ηχογράφηση δεν μπορεί να αποθηκεύεται όσο τρέχει (ίσως δεν υπάρχει χώρος στη συσκευή). Σταμάτησέ την και αποθήκευσέ την σύντομα.",
+    "ja": "この録音は録音中の自動保存ができません(空き容量が不足している可能性があります)。早めに停止して保存してください。",
+    "ko": "이 녹음은 진행 중에 백업할 수 없습니다(기기 저장 공간이 부족할 수 있습니다). 곧 중지하고 저장해 주세요.",
+    "zh-Hans": "这段录音在进行中无法随时备份(设备空间可能不足)。请尽快停止并保存。",
+    "zh-HK": "這段錄音在進行中無法隨時備份(裝置空間可能不足)。請盡快停止並儲存。"
+  },
+  "Speech recognition is turned off for AiGoodbye. You can turn it on in the Settings app, then try again.": {
+    "de": "Die Spracherkennung ist für AiGoodbye ausgeschaltet. Du kannst sie in den Einstellungen einschalten und es dann noch einmal versuchen.",
+    "fr": "La reconnaissance vocale est désactivée pour AiGoodbye. Vous pouvez l'activer dans l'app Réglages, puis réessayer.",
+    "es": "El reconocimiento de voz está desactivado para AiGoodbye. Puedes activarlo en la app Ajustes y volver a intentarlo.",
+    "it": "Il riconoscimento vocale è disattivato per AiGoodbye. Puoi attivarlo nell'app Impostazioni e poi riprovare.",
+    "pt-BR": "O reconhecimento de fala está desativado para o AiGoodbye. Você pode ativá-lo no app Ajustes e tentar de novo.",
+    "ru": "Распознавание речи для AiGoodbye выключено. Его можно включить в приложении «Настройки» и попробовать ещё раз.",
+    "uk": "Розпізнавання мовлення для AiGoodbye вимкнено. Його можна ввімкнути в програмі «Параметри» і спробувати ще раз.",
+    "el": "Η αναγνώριση ομιλίας είναι απενεργοποιημένη για το AiGoodbye. Μπορείς να την ενεργοποιήσεις στις Ρυθμίσεις και να δοκιμάσεις ξανά.",
+    "ja": "AiGoodbyeの音声認識がオフになっています。「設定」アプリでオンにしてから、もう一度お試しください。",
+    "ko": "AiGoodbye의 음성 인식이 꺼져 있습니다. 설정 앱에서 켠 뒤 다시 시도해 주세요.",
+    "zh-Hans": "AiGoodbye 的语音识别已关闭。你可以在“设置”中打开它，然后再试一次。",
+    "zh-HK": "AiGoodbye 的語音辨識已關閉。你可以在「設定」中開啟，然後再試一次。"
+  },
+  "Offline transcription isn't available for this language on this device. The audio is kept.": {
+    "de": "Für diese Sprache gibt es auf diesem Gerät keine Offline-Transkription. Das Audio bleibt erhalten.",
+    "fr": "La transcription hors ligne n'est pas disponible pour cette langue sur cet appareil. L'audio est conservé.",
+    "es": "La transcripción sin conexión no está disponible para este idioma en este dispositivo. El audio se conserva.",
+    "it": "La trascrizione offline non è disponibile per questa lingua su questo dispositivo. L'audio viene conservato.",
+    "pt-BR": "A transcrição offline não está disponível para este idioma neste dispositivo. O áudio é mantido.",
+    "ru": "Офлайн-расшифровка для этого языка на этом устройстве недоступна. Аудио сохранено.",
+    "uk": "Офлайн-розшифровка для цієї мови на цьому пристрої недоступна. Аудіо збережено.",
+    "el": "Η απομαγνητοφώνηση εκτός σύνδεσης δεν είναι διαθέσιμη για αυτή τη γλώσσα σε αυτή τη συσκευή. Ο ήχος διατηρείται.",
+    "ja": "このデバイスでは、この言語のオフライン文字起こしを利用できません。音声は保存されています。",
+    "ko": "이 기기에서는 이 언어의 오프라인 전사를 사용할 수 없습니다. 오디오는 보관됩니다.",
+    "zh-Hans": "此设备上无法对这种语言进行离线转写。音频已保留。",
+    "zh-HK": "此裝置無法為這種語言進行離線轉寫。音訊已保留。"
+  },
+  "No words could be recognized in this audio. It is kept, and you can try again.": {
+    "de": "In diesem Audio konnten keine Wörter erkannt werden. Es bleibt erhalten, und du kannst es noch einmal versuchen.",
+    "fr": "Aucun mot n'a pu être reconnu dans cet audio. Il est conservé et vous pouvez réessayer.",
+    "es": "No se pudo reconocer ninguna palabra en este audio. Se conserva y puedes volver a intentarlo.",
+    "it": "Non è stato possibile riconoscere parole in questo audio. Viene conservato e puoi riprovare.",
+    "pt-BR": "Não foi possível reconhecer palavras neste áudio. Ele é mantido, e você pode tentar de novo.",
+    "ru": "В этом аудио не удалось распознать слова. Оно сохранено, и можно попробовать ещё раз.",
+    "uk": "У цьому аудіо не вдалося розпізнати слова. Його збережено, і можна спробувати ще раз.",
+    "el": "Δεν αναγνωρίστηκαν λέξεις σε αυτόν τον ήχο. Διατηρείται και μπορείς να δοκιμάσεις ξανά.",
+    "ja": "この音声からは言葉を認識できませんでした。音声は保存されているので、もう一度試せます。",
+    "ko": "이 오디오에서 단어를 인식하지 못했습니다. 오디오는 보관되며 다시 시도할 수 있습니다.",
+    "zh-Hans": "这段音频中没有识别出文字。音频已保留，你可以再试一次。",
+    "zh-HK": "這段音訊中沒有辨識出文字。音訊已保留，你可以再試一次。"
+  },
+  "The audio couldn't be transcribed right now. It is kept, and you can try again.": {
+    "de": "Das Audio konnte gerade nicht transkribiert werden. Es bleibt erhalten, und du kannst es noch einmal versuchen.",
+    "fr": "L'audio n'a pas pu être transcrit pour le moment. Il est conservé et vous pouvez réessayer.",
+    "es": "El audio no se pudo transcribir en este momento. Se conserva y puedes volver a intentarlo.",
+    "it": "Non è stato possibile trascrivere l'audio in questo momento. Viene conservato e puoi riprovare.",
+    "pt-BR": "Não foi possível transcrever o áudio agora. Ele é mantido, e você pode tentar de novo.",
+    "ru": "Сейчас не удалось расшифровать аудио. Оно сохранено, и можно попробовать ещё раз.",
+    "uk": "Зараз не вдалося розшифрувати аудіо. Його збережено, і можна спробувати ще раз.",
+    "el": "Δεν ήταν δυνατή η απομαγνητοφώνηση του ήχου αυτή τη στιγμή. Διατηρείται και μπορείς να δοκιμάσεις ξανά.",
+    "ja": "今は音声を文字起こしできませんでした。音声は保存されているので、もう一度試せます。",
+    "ko": "지금은 오디오를 전사하지 못했습니다. 오디오는 보관되며 다시 시도할 수 있습니다.",
+    "zh-Hans": "暂时无法转写这段音频。音频已保留，你可以再试一次。",
+    "zh-HK": "暫時無法轉寫這段音訊。音訊已保留，你可以再試一次。"
+  },
+  "The times are approximate: this recording was saved without the time of each word.": {
+    "de": "Die Zeiten sind ungefähr: Diese Aufnahme wurde ohne die Zeit der einzelnen Wörter gespeichert.",
+    "fr": "Les temps sont approximatifs : cet enregistrement a été sauvegardé sans l'horodatage de chaque mot.",
+    "es": "Los tiempos son aproximados: esta grabación se guardó sin el tiempo de cada palabra.",
+    "it": "I tempi sono approssimativi: questa registrazione è stata salvata senza il tempo di ogni parola.",
+    "pt-BR": "Os tempos são aproximados: esta gravação foi salva sem o tempo de cada palavra.",
+    "ru": "Время указано приблизительно: эта запись сохранена без времени каждого слова.",
+    "uk": "Час указано приблизно: цей запис збережено без часу кожного слова.",
+    "el": "Οι χρόνοι είναι κατά προσέγγιση: αυτή η ηχογράφηση αποθηκεύτηκε χωρίς τον χρόνο κάθε λέξης.",
+    "ja": "時刻はおおよそです。この録音は単語ごとの時刻なしで保存されました。",
+    "ko": "시간은 대략적입니다. 이 녹음은 단어별 시간 없이 저장되었습니다.",
+    "zh-Hans": "时间为近似值：这段录音保存时没有每个词的时间。",
+    "zh-HK": "時間為近似值：這段錄音儲存時沒有每個字詞的時間。"
+  },
+  "Answering needs the %@ model. Download it from the chat screen first.": {
+    "de": "Für die Antwort wird das Modell %@ gebraucht. Lade es zuerst im Chat herunter.",
+    "fr": "La réponse nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de discussion.",
+    "es": "Para responder se necesita el modelo %@. Descárgalo primero desde la pantalla del chat.",
+    "it": "Per rispondere serve il modello %@. Scaricalo prima dalla schermata della chat.",
+    "pt-BR": "Para responder é preciso o modelo %@. Baixe-o primeiro na tela do chat.",
+    "ru": "Для ответа нужна модель %@. Сначала загрузите её на экране чата.",
+    "uk": "Для відповіді потрібна модель %@. Спочатку завантажте її на екрані чату.",
+    "el": "Για την απάντηση χρειάζεται το μοντέλο %@. Κατέβασέ το πρώτα από την οθόνη της συνομιλίας.",
+    "ja": "回答には%@モデルが必要です。先にチャット画面からダウンロードしてください。",
+    "ko": "답변하려면 %@ 모델이 필요합니다. 먼저 채팅 화면에서 다운로드해 주세요.",
+    "zh-Hans": "回答需要 %@ 模型。请先在聊天界面下载。",
+    "zh-HK": "回答需要 %@ 模型。請先在對話畫面下載。"
+  },
+  "Not found in the transcript as written, please check: %@": {
+    "de": "So nicht im Transkript gefunden, bitte prüfen: %@",
+    "fr": "Introuvable tel quel dans la transcription, à vérifier : %@",
+    "es": "No aparece así en la transcripción, compruébalo: %@",
+    "it": "Non presente così nella trascrizione, da verificare: %@",
+    "pt-BR": "Não aparece assim na transcrição, confira: %@",
+    "ru": "В таком виде в расшифровке не найдено, проверьте: %@",
+    "uk": "У такому вигляді в розшифровці не знайдено, перевірте: %@",
+    "el": "Δεν βρέθηκε έτσι στην απομαγνητοφώνηση, έλεγξέ το: %@",
+    "ja": "文字起こしにそのままの形では見つかりません。確認してください: %@",
+    "ko": "전사문에서 그대로는 찾을 수 없습니다. 확인해 주세요: %@",
+    "zh-Hans": "转写中没有找到这样的写法，请核对：%@",
+    "zh-HK": "逐字稿中沒有找到這樣的寫法，請核對：%@"
+  },
+  "Couldn't delete": {
+    "de": "Löschen nicht möglich", "fr": "Suppression impossible", "es": "No se pudo eliminar", "it": "Impossibile eliminare",
+    "pt-BR": "Não foi possível apagar", "ru": "Не удалось удалить", "uk": "Не вдалося видалити", "el": "Δεν ήταν δυνατή η διαγραφή",
+    "ja": "削除できませんでした", "ko": "삭제하지 못했습니다", "zh-Hans": "无法删除", "zh-HK": "無法刪除"
+  },
+  "Ask your recordings": {
+    "de": "Aufnahmen befragen", "fr": "Interroger vos enregistrements", "es": "Pregunta a tus grabaciones", "it": "Chiedi alle tue registrazioni",
+    "pt-BR": "Pergunte às suas gravações", "ru": "Спросить у записей", "uk": "Запитати в записів", "el": "Ρώτησε τις ηχογραφήσεις σου",
+    "ja": "録音に質問する", "ko": "녹음에 질문하기", "zh-Hans": "向录音提问", "zh-HK": "向錄音提問"
+  },
+  "Answers from all transcripts, with the passages they come from.": {
+    "de": "Antworten aus allen Transkripten, mit den Stellen, aus denen sie stammen.",
+    "fr": "Des réponses tirées de toutes les transcriptions, avec les passages d'où elles viennent.",
+    "es": "Respuestas de todas las transcripciones, con los pasajes de los que proceden.",
+    "it": "Risposte da tutte le trascrizioni, con i passaggi da cui provengono.",
+    "pt-BR": "Respostas de todas as transcrições, com os trechos de onde vêm.",
+    "ru": "Ответы по всем расшифровкам, с отрывками, на которых они основаны.",
+    "uk": "Відповіді за всіма розшифровками, з уривками, на яких вони ґрунтуються.",
+    "el": "Απαντήσεις από όλες τις απομαγνητοφωνήσεις, με τα αποσπάσματα από τα οποία προέρχονται.",
+    "ja": "すべての文字起こしから回答し、根拠となる箇所も表示します。",
+    "ko": "모든 전사문에서 답을 찾고, 근거가 된 부분도 함께 보여 줍니다.",
+    "zh-Hans": "从所有转写中找答案，并显示答案所依据的片段。",
+    "zh-HK": "從所有逐字稿中找答案，並顯示答案所依據的片段。"
+  },
+  "Recordings that couldn't be read: %lld. The file they are in has been kept on this device.": {
+    "de": "Aufnahmen, die nicht gelesen werden konnten: %lld. Die Datei, in der sie stehen, wurde auf diesem Gerät aufbewahrt.",
+    "fr": "Enregistrements illisibles : %lld. Le fichier qui les contient a été conservé sur cet appareil.",
+    "es": "Grabaciones que no se pudieron leer: %lld. El archivo que las contiene se ha conservado en este dispositivo.",
+    "it": "Registrazioni che non è stato possibile leggere: %lld. Il file che le contiene è stato conservato su questo dispositivo.",
+    "pt-BR": "Gravações que não puderam ser lidas: %lld. O arquivo que as contém foi mantido neste dispositivo.",
+    "ru": "Записей, которые не удалось прочитать: %lld. Файл, в котором они находятся, сохранён на этом устройстве.",
+    "uk": "Записів, які не вдалося прочитати: %lld. Файл, у якому вони містяться, збережено на цьому пристрої.",
+    "el": "Ηχογραφήσεις που δεν μπόρεσαν να διαβαστούν: %lld. Το αρχείο που τις περιέχει διατηρήθηκε σε αυτή τη συσκευή.",
+    "ja": "読み込めなかった録音: %lld件。それらが入っているファイルはこのデバイスに保管されています。",
+    "ko": "읽지 못한 녹음: %lld개. 해당 녹음이 들어 있는 파일은 이 기기에 보관되어 있습니다.",
+    "zh-Hans": "无法读取的录音：%lld 条。包含它们的文件已保留在此设备上。",
+    "zh-HK": "無法讀取的錄音：%lld 段。包含它們的檔案已保留在此裝置上。"
+  },
+  "No transcript yet": {
+    "de": "Noch kein Transkript", "fr": "Pas encore de transcription", "es": "Aún sin transcripción", "it": "Ancora nessuna trascrizione",
+    "pt-BR": "Ainda sem transcrição", "ru": "Расшифровки ещё нет", "uk": "Розшифровки ще немає", "el": "Χωρίς απομαγνητοφώνηση ακόμα",
+    "ja": "文字起こしはまだありません", "ko": "아직 전사문 없음", "zh-Hans": "尚无转写", "zh-HK": "尚無逐字稿"
+  },
+  "That didn't work": {
+    "de": "Das hat nicht geklappt", "fr": "Cela n'a pas fonctionné", "es": "No ha funcionado", "it": "Non ha funzionato",
+    "pt-BR": "Não deu certo", "ru": "Не получилось", "uk": "Не вдалося", "el": "Δεν τα κατάφερα",
+    "ja": "うまくいきませんでした", "ko": "실패했습니다", "zh-Hans": "没有成功", "zh-HK": "沒有成功"
+  },
+  "Transcribing the audio on this device...": {
+    "de": "Audio wird auf diesem Gerät transkribiert ...", "fr": "Transcription de l'audio sur cet appareil...", "es": "Transcribiendo el audio en este dispositivo...",
+    "it": "Trascrizione dell'audio su questo dispositivo...", "pt-BR": "Transcrevendo o áudio neste dispositivo...", "ru": "Аудио расшифровывается на этом устройстве...",
+    "uk": "Аудіо розшифровується на цьому пристрої...", "el": "Απομαγνητοφώνηση του ήχου σε αυτή τη συσκευή...", "ja": "このデバイス上で音声を文字起こし中...",
+    "ko": "이 기기에서 오디오를 전사하는 중...", "zh-Hans": "正在此设备上转写音频...", "zh-HK": "正在此裝置上轉寫音訊..."
+  },
+  "Stop transcribing": {
+    "de": "Transkription stoppen", "fr": "Arrêter la transcription", "es": "Detener la transcripción", "it": "Interrompi la trascrizione",
+    "pt-BR": "Parar a transcrição", "ru": "Остановить расшифровку", "uk": "Зупинити розшифровку", "el": "Διακοπή απομαγνητοφώνησης",
+    "ja": "文字起こしを停止", "ko": "전사 중지", "zh-Hans": "停止转写", "zh-HK": "停止轉寫"
+  },
+  "Transcription stopped partway through this recording. The audio has all of it.": {
+    "de": "Die Transkription ist mitten in dieser Aufnahme abgebrochen. Im Audio ist alles enthalten.",
+    "fr": "La transcription s'est arrêtée en cours d'enregistrement. L'audio contient tout.",
+    "es": "La transcripción se detuvo a mitad de esta grabación. El audio lo contiene todo.",
+    "it": "La trascrizione si è interrotta a metà di questa registrazione. L'audio contiene tutto.",
+    "pt-BR": "A transcrição parou no meio desta gravação. O áudio tem tudo.",
+    "ru": "Расшифровка остановилась посреди этой записи. В аудио есть всё.",
+    "uk": "Розшифровка зупинилася посеред цього запису. В аудіо є все.",
+    "el": "Η απομαγνητοφώνηση σταμάτησε στη μέση αυτής της ηχογράφησης. Ο ήχος τα περιέχει όλα.",
+    "ja": "この録音の途中で文字起こしが止まりました。音声にはすべて残っています。",
+    "ko": "이 녹음 중간에 전사가 멈췄습니다. 오디오에는 전체가 들어 있습니다.",
+    "zh-Hans": "转写在这段录音中途停止了。音频里有完整内容。",
+    "zh-HK": "轉寫在這段錄音中途停止了。音訊裏有完整內容。"
+  },
+  "No words were recognized in this recording. The audio is saved.": {
+    "de": "In dieser Aufnahme wurden keine Wörter erkannt. Das Audio ist gespeichert.",
+    "fr": "Aucun mot n'a été reconnu dans cet enregistrement. L'audio est sauvegardé.",
+    "es": "No se reconoció ninguna palabra en esta grabación. El audio está guardado.",
+    "it": "In questa registrazione non sono state riconosciute parole. L'audio è salvato.",
+    "pt-BR": "Nenhuma palavra foi reconhecida nesta gravação. O áudio está salvo.",
+    "ru": "В этой записи не распознано ни одного слова. Аудио сохранено.",
+    "uk": "У цьому записі не розпізнано жодного слова. Аудіо збережено.",
+    "el": "Δεν αναγνωρίστηκαν λέξεις σε αυτή την ηχογράφηση. Ο ήχος έχει αποθηκευτεί.",
+    "ja": "この録音では言葉が認識されませんでした。音声は保存されています。",
+    "ko": "이 녹음에서 인식된 단어가 없습니다. 오디오는 저장되어 있습니다.",
+    "zh-Hans": "这段录音中没有识别出文字。音频已保存。",
+    "zh-HK": "這段錄音中沒有辨識出文字。音訊已儲存。"
+  },
+  "Transcribe again": {
+    "de": "Erneut transkribieren", "fr": "Transcrire à nouveau", "es": "Transcribir de nuevo", "it": "Trascrivi di nuovo",
+    "pt-BR": "Transcrever de novo", "ru": "Расшифровать заново", "uk": "Розшифрувати знову", "el": "Απομαγνητοφώνηση ξανά",
+    "ja": "もう一度文字起こしする", "ko": "다시 전사하기", "zh-Hans": "重新转写", "zh-HK": "重新轉寫"
+  },
+  "The transcript couldn't be added to the Knowledge Library. The device may be out of space.": {
+    "de": "Das Transkript konnte nicht zur Wissensbibliothek hinzugefügt werden. Der Speicher ist vielleicht voll.",
+    "fr": "La transcription n'a pas pu être ajoutée à la bibliothèque de connaissances. L'appareil manque peut-être d'espace.",
+    "es": "No se pudo añadir la transcripción a la biblioteca de conocimiento. Puede que el dispositivo no tenga espacio.",
+    "it": "Non è stato possibile aggiungere la trascrizione alla libreria di conoscenze. Il dispositivo potrebbe essere senza spazio.",
+    "pt-BR": "Não foi possível adicionar a transcrição à Biblioteca de Conhecimento. O dispositivo pode estar sem espaço.",
+    "ru": "Не удалось добавить расшифровку в библиотеку знаний. Возможно, на устройстве нет места.",
+    "uk": "Не вдалося додати розшифровку до бібліотеки знань. Можливо, на пристрої немає місця.",
+    "el": "Δεν ήταν δυνατή η προσθήκη της απομαγνητοφώνησης στη Βιβλιοθήκη Γνώσης. Ίσως δεν υπάρχει χώρος στη συσκευή.",
+    "ja": "文字起こしをナレッジライブラリに追加できませんでした。空き容量が不足している可能性があります。",
+    "ko": "전사문을 지식 라이브러리에 추가하지 못했습니다. 기기 저장 공간이 부족할 수 있습니다.",
+    "zh-Hans": "无法将转写添加到知识库。设备空间可能不足。",
+    "zh-HK": "無法將逐字稿加入知識庫。裝置空間可能不足。"
+  },
+  "Word document": {
+    "de": "Word-Dokument", "fr": "Document Word", "es": "Documento de Word", "it": "Documento Word", "pt-BR": "Documento do Word",
+    "ru": "Документ Word", "uk": "Документ Word", "el": "Έγγραφο Word", "ja": "Word文書", "ko": "Word 문서", "zh-Hans": "Word 文档", "zh-HK": "Word 文件"
+  },
+  "PDF": {
+    "de": "PDF", "fr": "PDF", "es": "PDF", "it": "PDF", "pt-BR": "PDF", "ru": "PDF", "uk": "PDF", "el": "PDF", "ja": "PDF", "ko": "PDF", "zh-Hans": "PDF", "zh-HK": "PDF"
+  },
+  "Markdown": {
+    "de": "Markdown", "fr": "Markdown", "es": "Markdown", "it": "Markdown", "pt-BR": "Markdown", "ru": "Markdown", "uk": "Markdown", "el": "Markdown",
+    "ja": "Markdown", "ko": "Markdown", "zh-Hans": "Markdown", "zh-HK": "Markdown"
+  },
+  "Plain text": {
+    "de": "Reiner Text", "fr": "Texte brut", "es": "Texto sin formato", "it": "Testo semplice", "pt-BR": "Texto simples",
+    "ru": "Простой текст", "uk": "Звичайний текст", "el": "Απλό κείμενο", "ja": "標準テキスト", "ko": "일반 텍스트", "zh-Hans": "纯文本", "zh-HK": "純文字"
+  },
+  "Subtitles (SRT)": {
+    "de": "Untertitel (SRT)", "fr": "Sous-titres (SRT)", "es": "Subtítulos (SRT)", "it": "Sottotitoli (SRT)", "pt-BR": "Legendas (SRT)",
+    "ru": "Субтитры (SRT)", "uk": "Субтитри (SRT)", "el": "Υπότιτλοι (SRT)", "ja": "字幕(SRT)", "ko": "자막(SRT)", "zh-Hans": "字幕(SRT)", "zh-HK": "字幕(SRT)"
+  },
+  "Subtitles (WebVTT)": {
+    "de": "Untertitel (WebVTT)", "fr": "Sous-titres (WebVTT)", "es": "Subtítulos (WebVTT)", "it": "Sottotitoli (WebVTT)", "pt-BR": "Legendas (WebVTT)",
+    "ru": "Субтитры (WebVTT)", "uk": "Субтитри (WebVTT)", "el": "Υπότιτλοι (WebVTT)", "ja": "字幕(WebVTT)", "ko": "자막(WebVTT)", "zh-Hans": "字幕(WebVTT)", "zh-HK": "字幕(WebVTT)"
+  },
+  "Approximate times": {
+    "de": "Ungefähre Zeiten", "fr": "Temps approximatifs", "es": "Tiempos aproximados", "it": "Tempi approssimativi", "pt-BR": "Tempos aproximados",
+    "ru": "Приблизительное время", "uk": "Приблизний час", "el": "Χρόνοι κατά προσέγγιση", "ja": "おおよその時刻", "ko": "대략적인 시간", "zh-Hans": "近似时间", "zh-HK": "近似時間"
+  },
+  "Export": {
+    "de": "Exportieren", "fr": "Exporter", "es": "Exportar", "it": "Esporta", "pt-BR": "Exportar", "ru": "Экспорт", "uk": "Експорт", "el": "Εξαγωγή",
+    "ja": "書き出す", "ko": "내보내기", "zh-Hans": "导出", "zh-HK": "匯出"
+  },
+  "Word, PDF, Markdown, plain text or subtitles": {
+    "de": "Word, PDF, Markdown, reiner Text oder Untertitel", "fr": "Word, PDF, Markdown, texte brut ou sous-titres",
+    "es": "Word, PDF, Markdown, texto sin formato o subtítulos", "it": "Word, PDF, Markdown, testo semplice o sottotitoli",
+    "pt-BR": "Word, PDF, Markdown, texto simples ou legendas", "ru": "Word, PDF, Markdown, простой текст или субтитры",
+    "uk": "Word, PDF, Markdown, звичайний текст або субтитри", "el": "Word, PDF, Markdown, απλό κείμενο ή υπότιτλοι",
+    "ja": "Word、PDF、Markdown、標準テキスト、または字幕", "ko": "Word, PDF, Markdown, 일반 텍스트 또는 자막",
+    "zh-Hans": "Word、PDF、Markdown、纯文本或字幕", "zh-HK": "Word、PDF、Markdown、純文字或字幕"
+  },
+  "Couldn't recover the recording": {
+    "de": "Aufnahme konnte nicht wiederhergestellt werden", "fr": "Impossible de récupérer l'enregistrement", "es": "No se pudo recuperar la grabación",
+    "it": "Impossibile recuperare la registrazione", "pt-BR": "Não foi possível recuperar a gravação", "ru": "Не удалось восстановить запись",
+    "uk": "Не вдалося відновити запис", "el": "Δεν ήταν δυνατή η ανάκτηση της ηχογράφησης", "ja": "録音を復元できませんでした",
+    "ko": "녹음을 복구하지 못했습니다", "zh-Hans": "无法恢复录音", "zh-HK": "無法復原錄音"
+  },
+  "It couldn't be saved to your recordings right now (the device may be out of space). It is still kept, and you'll be asked again.": {
+    "de": "Sie konnte gerade nicht in deinen Aufnahmen gespeichert werden (der Speicher ist vielleicht voll). Sie bleibt erhalten, und du wirst erneut gefragt.",
+    "fr": "Il n'a pas pu être enregistré dans vos enregistrements pour le moment (l'appareil manque peut-être d'espace). Il est toujours conservé et la question vous sera reposée.",
+    "es": "No se pudo guardar en tus grabaciones en este momento (puede que el dispositivo no tenga espacio). Sigue conservada y se te volverá a preguntar.",
+    "it": "Non è stato possibile salvarla nelle tue registrazioni in questo momento (il dispositivo potrebbe essere senza spazio). È ancora conservata e ti verrà chiesto di nuovo.",
+    "pt-BR": "Não foi possível salvá-la nas suas gravações agora (o dispositivo pode estar sem espaço). Ela continua guardada, e você será perguntado de novo.",
+    "ru": "Сейчас не удалось сохранить её в ваших записях (возможно, на устройстве нет места). Она по-прежнему хранится, и вас спросят ещё раз.",
+    "uk": "Зараз не вдалося зберегти його у ваших записах (можливо, на пристрої немає місця). Він досі зберігається, і вас запитають ще раз.",
+    "el": "Δεν ήταν δυνατή η αποθήκευσή της στις ηχογραφήσεις σου αυτή τη στιγμή (ίσως δεν υπάρχει χώρος στη συσκευή). Διατηρείται ακόμα και θα ερωτηθείς ξανά.",
+    "ja": "今は録音一覧に保存できませんでした(空き容量が不足している可能性があります)。録音は保管されており、あらためて確認が表示されます。",
+    "ko": "지금은 녹음 목록에 저장하지 못했습니다(기기 저장 공간이 부족할 수 있습니다). 녹음은 그대로 보관되며 다시 물어봅니다.",
+    "zh-Hans": "暂时无法保存到你的录音中(设备空间可能不足)。它仍然保留着，之后会再次询问你。",
+    "zh-HK": "暫時無法儲存到你的錄音中(裝置空間可能不足)。它仍然保留着，之後會再次詢問你。"
+  },
+  "Open it in Recordings to transcribe the audio again.": {
+    "de": "Öffne sie unter Aufnahmen, um das Audio erneut zu transkribieren.",
+    "fr": "Ouvrez-le dans Enregistrements pour transcrire à nouveau l'audio.",
+    "es": "Ábrela en Grabaciones para volver a transcribir el audio.",
+    "it": "Aprila in Registrazioni per trascrivere di nuovo l'audio.",
+    "pt-BR": "Abra em Gravações para transcrever o áudio de novo.",
+    "ru": "Откройте её в разделе «Записи», чтобы расшифровать аудио заново.",
+    "uk": "Відкрийте його в розділі «Записи», щоб розшифрувати аудіо знову.",
+    "el": "Άνοιξέ την στις Ηχογραφήσεις για να απομαγνητοφωνήσεις ξανά τον ήχο.",
+    "ja": "「録音」で開くと、音声をもう一度文字起こしできます。",
+    "ko": "녹음에서 열면 오디오를 다시 전사할 수 있습니다.",
+    "zh-Hans": "在“录音”中打开它，即可重新转写音频。",
+    "zh-HK": "在「錄音」中開啟它，即可重新轉寫音訊。"
+  },
+  "Ask something that was said in a recording. The answer comes from your transcripts only, on this device, and shows the passages it is based on.": {
+    "de": "Frag nach etwas, das in einer Aufnahme gesagt wurde. Die Antwort stammt nur aus deinen Transkripten, entsteht auf diesem Gerät und zeigt die Stellen, auf denen sie beruht.",
+    "fr": "Posez une question sur ce qui a été dit dans un enregistrement. La réponse vient uniquement de vos transcriptions, sur cet appareil, et montre les passages sur lesquels elle s'appuie.",
+    "es": "Pregunta por algo que se dijo en una grabación. La respuesta sale solo de tus transcripciones, en este dispositivo, y muestra los pasajes en los que se basa.",
+    "it": "Chiedi qualcosa che è stato detto in una registrazione. La risposta viene solo dalle tue trascrizioni, su questo dispositivo, e mostra i passaggi su cui si basa.",
+    "pt-BR": "Pergunte algo que foi dito em uma gravação. A resposta vem só das suas transcrições, neste dispositivo, e mostra os trechos em que se baseia.",
+    "ru": "Спросите о том, что было сказано в записи. Ответ берётся только из ваших расшифровок, на этом устройстве, и показывает отрывки, на которых он основан.",
+    "uk": "Запитайте про те, що було сказано в записі. Відповідь береться лише з ваших розшифровок, на цьому пристрої, і показує уривки, на яких вона ґрунтується.",
+    "el": "Ρώτησε κάτι που ειπώθηκε σε μια ηχογράφηση. Η απάντηση προέρχεται μόνο από τις απομαγνητοφωνήσεις σου, σε αυτή τη συσκευή, και δείχνει τα αποσπάσματα στα οποία βασίζεται.",
+    "ja": "録音の中で話されたことについて質問してください。回答はこのデバイス上で、あなたの文字起こしだけをもとに作られ、根拠となる箇所も表示されます。",
+    "ko": "녹음에서 나온 내용에 대해 질문해 보세요. 답변은 이 기기에서 전사문만을 바탕으로 만들어지며, 근거가 된 부분을 함께 보여 줍니다.",
+    "zh-Hans": "问一问录音里说过的内容。答案只来自你的转写，在此设备上生成，并显示它所依据的片段。",
+    "zh-HK": "問一問錄音裏說過的內容。答案只來自你的逐字稿，在此裝置上生成，並顯示它所依據的片段。"
+  },
+  "Your question: %@": {
+    "de": "Deine Frage: %@", "fr": "Votre question : %@", "es": "Tu pregunta: %@", "it": "La tua domanda: %@", "pt-BR": "Sua pergunta: %@",
+    "ru": "Ваш вопрос: %@", "uk": "Ваше запитання: %@", "el": "Η ερώτησή σου: %@", "ja": "あなたの質問: %@", "ko": "질문: %@", "zh-Hans": "你的问题：%@", "zh-HK": "你的問題：%@"
+  },
+  "Sources": {
+    "de": "Quellen", "fr": "Sources", "es": "Fuentes", "it": "Fonti", "pt-BR": "Fontes", "ru": "Источники", "uk": "Джерела", "el": "Πηγές",
+    "ja": "出典", "ko": "출처", "zh-Hans": "来源", "zh-HK": "來源"
+  },
+  "Looking through your recordings...": {
+    "de": "Deine Aufnahmen werden durchsucht ...", "fr": "Recherche dans vos enregistrements...", "es": "Buscando en tus grabaciones...",
+    "it": "Ricerca nelle tue registrazioni...", "pt-BR": "Procurando nas suas gravações...", "ru": "Просматриваю ваши записи...",
+    "uk": "Переглядаю ваші записи...", "el": "Αναζήτηση στις ηχογραφήσεις σου...", "ja": "録音を調べています...", "ko": "녹음을 살펴보는 중...",
+    "zh-Hans": "正在查找你的录音...", "zh-HK": "正在查找你的錄音..."
+  },
+  "Opens the recording": {
+    "de": "Öffnet die Aufnahme", "fr": "Ouvre l'enregistrement", "es": "Abre la grabación", "it": "Apre la registrazione", "pt-BR": "Abre a gravação",
+    "ru": "Открывает запись", "uk": "Відкриває запис", "el": "Ανοίγει την ηχογράφηση", "ja": "録音を開きます", "ko": "녹음을 엽니다", "zh-Hans": "打开录音", "zh-HK": "開啟錄音"
+  },
+  "at %@": {
+    "de": "bei %@", "fr": "à %@", "es": "en %@", "it": "a %@", "pt-BR": "em %@", "ru": "на %@", "uk": "на %@", "el": "στο %@",
+    "ja": "%@付近", "ko": "%@ 지점", "zh-Hans": "位于 %@", "zh-HK": "位於 %@"
+  },
+  "Ask about your recordings": {
+    "de": "Frag etwas zu deinen Aufnahmen", "fr": "Posez une question sur vos enregistrements", "es": "Pregunta sobre tus grabaciones",
+    "it": "Chiedi qualcosa sulle tue registrazioni", "pt-BR": "Pergunte sobre suas gravações", "ru": "Спросите о своих записях",
+    "uk": "Запитайте про свої записи", "el": "Ρώτησε για τις ηχογραφήσεις σου", "ja": "録音について質問", "ko": "녹음에 대해 질문하기",
+    "zh-Hans": "询问你的录音", "zh-HK": "詢問你的錄音"
+  },
+  "Your question": {
+    "de": "Deine Frage", "fr": "Votre question", "es": "Tu pregunta", "it": "La tua domanda", "pt-BR": "Sua pergunta", "ru": "Ваш вопрос",
+    "uk": "Ваше запитання", "el": "Η ερώτησή σου", "ja": "あなたの質問", "ko": "질문", "zh-Hans": "你的问题", "zh-HK": "你的問題"
+  },
+  "Ask": {
+    "de": "Fragen", "fr": "Demander", "es": "Preguntar", "it": "Chiedi", "pt-BR": "Perguntar", "ru": "Спросить", "uk": "Запитати", "el": "Ρώτησε",
+    "ja": "質問する", "ko": "질문하기", "zh-Hans": "提问", "zh-HK": "提問"
+  },
+  "Stopped.": {
+    "de": "Gestoppt.", "fr": "Arrêté.", "es": "Detenido.", "it": "Interrotto.", "pt-BR": "Interrompido.", "ru": "Остановлено.", "uk": "Зупинено.",
+    "el": "Διακόπηκε.", "ja": "停止しました。", "ko": "중지했습니다.", "zh-Hans": "已停止。", "zh-HK": "已停止。"
+  },
+  "The answer couldn't be made right now. Your recordings are untouched.": {
+    "de": "Die Antwort konnte gerade nicht erstellt werden. Deine Aufnahmen sind unverändert.",
+    "fr": "La réponse n'a pas pu être produite pour le moment. Vos enregistrements sont intacts.",
+    "es": "No se pudo generar la respuesta en este momento. Tus grabaciones están intactas.",
+    "it": "Non è stato possibile creare la risposta in questo momento. Le tue registrazioni sono intatte.",
+    "pt-BR": "Não foi possível gerar a resposta agora. Suas gravações estão intactas.",
+    "ru": "Сейчас не удалось составить ответ. Ваши записи не затронуты.",
+    "uk": "Зараз не вдалося скласти відповідь. Ваші записи не зачеплено.",
+    "el": "Δεν ήταν δυνατή η δημιουργία της απάντησης αυτή τη στιγμή. Οι ηχογραφήσεις σου είναι ανέπαφες.",
+    "ja": "今は回答を作成できませんでした。録音はそのままです。",
+    "ko": "지금은 답변을 만들지 못했습니다. 녹음은 그대로입니다.",
+    "zh-Hans": "暂时无法生成答案。你的录音没有受到影响。",
+    "zh-HK": "暫時無法生成答案。你的錄音沒有受到影響。"
+  }
+}

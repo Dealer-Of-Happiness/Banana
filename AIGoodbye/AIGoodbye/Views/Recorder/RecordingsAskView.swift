@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import os
 
 struct RecordingsAskView: View {
     @EnvironmentObject var appState: AppState
@@ -223,6 +224,8 @@ struct RecordingsAskView: View {
         guard !question.isEmpty, !isAnswering else { return }
         draft = ""
         isAnswering = true
+        // The answer appears where the keyboard is.
+        fieldIsFocused = false
         let exchange = Exchange(question: question)
         exchanges.append(exchange)
         let entries = store.recordings.map(\.searchEntry)
@@ -240,6 +243,8 @@ struct RecordingsAskView: View {
             } catch let error as RecordingAsk.AskError {
                 update(exchange.id) { $0.failure = error.errorDescription }
             } catch {
+                // The error itself, never the question or a transcript.
+                RecorderLog.log.error("Asking the recordings failed: \(String(describing: error), privacy: .public)")
                 update(exchange.id) {
                     $0.failure = L10n.text("The answer couldn't be made right now. Your recordings are untouched.")
                 }

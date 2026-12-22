@@ -120,6 +120,13 @@ nonisolated enum FileTranscriber {
             reportingOptions: [],
             attributeOptions: [.audioTimeRange]
         )
+        // As for a live recording: reserved, so the system keeps the speech
+        // model for this app (best effort; the limit is small and shared).
+        do {
+            _ = try await AssetInventory.reserve(locale: locale)
+        } catch {
+            RecorderLog.log.info("Speech model reservation was not granted: \(error.localizedDescription, privacy: .public)")
+        }
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
             try await request.downloadAndInstall()
         }

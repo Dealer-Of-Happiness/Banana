@@ -323,10 +323,10 @@ final class RecordingStore: ObservableObject {
         guard loadFailed || checkpointUnreadable else { return true }
         if loadFailed { load() }
         guard !loadFailed else { return false }
-        // Only a checkpoint that could not be read at launch is read now. A
-        // checkpoint file that appeared since belongs to a recording in
-        // progress, which is not "interrupted".
-        if checkpointUnreadable { loadCheckpoint() }
+        // Whatever checkpoint is on disk is spoken for before anything is
+        // swept: it names the audio of an interrupted recording, or of one
+        // made (and not yet saved) while the library could not be read.
+        if pendingCheckpoint == nil { loadCheckpoint() }
         sweepOrphanedAudio()
         finishRewrappingAudio()
         return true

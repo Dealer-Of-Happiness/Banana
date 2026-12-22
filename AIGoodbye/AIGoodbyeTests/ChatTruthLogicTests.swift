@@ -80,6 +80,16 @@ struct ChatTruthLogicTests {
         #expect(ChatContextStore.sentences(of: "Flug am 9. Mai. Abflug um 7:15! Wohin? 東京へ行く。大阪も。").count == 6)
     }
 
+    @Test func aSummaryKeepsNotesAboutTheUserNotQuestionsOrWhatTheAssistantDid() {
+        let written = "User: Sister Mara Lindqvist lives in Bregenz; front door code 4821. Assistant: Declined code access and external info requests. "
+            + "User: How do I keep sandwiches fresh on a day trip? Budget: 1,800 euros. Assistent: Hat eine Packliste geschrieben."
+        #expect(ChatContextStore.cleaned(written, maxTokens: 200)
+            == "User: Sister Mara Lindqvist lives in Bregenz; front door code 4821. Budget: 1,800 euros.")
+        // A capital after a label is the label's doing, not a name.
+        #expect(ChatContextStore.factTokens(in: "Decision: Explain why lakes are colder.").isEmpty)
+        #expect(ChatContextStore.factTokens(in: "User: Sister Mara Lindqvist lives in Bregenz.") == ["mara", "lindqvist", "bregenz"])
+    }
+
     @Test func aNameOrANumberTheSummaryHadIsNotLostWhenTheModelRewritesIt() {
         let first = "User plans a trip to Lake Constance in May. User's sister Mara Lindqvist lives in Bregenz. The door code is 4821. User arrives on 9 May."
         // The rewriting drops the sister's name and the door code.

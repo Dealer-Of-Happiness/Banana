@@ -542,11 +542,12 @@ struct PromptBuilderTests {
         ]
         let summary = PromptBuilder.summaryPrompt(previous: "The user likes cooking.", turns: turns, language: .german,
                                                   tier: .standard, maxWords: 90, transcriptTokens: 200)
-        // The request that was measured.
-        #expect(summary.hasPrefix("Summarise the conversation below in at most six short bullet points. Keep every name, number, date and decision the user stated. Do not add anything."))
+        // The request that was measured on a long chat (`evals/RESULTS.md`,
+        // "Long chats"): what the user stated, not what was asked.
+        #expect(summary.hasPrefix("Note what the user said about themselves and their plans in the conversation below, in at most six short bullet points: every name, number, date and decision the user stated. Leave out questions the user only asked and what the assistant answered. Do not add anything."))
         #expect(summary.contains("At most 90 words"))
         #expect(summary.contains("Write in German."))
-        #expect(summary.contains("Summary of what came before (keep what still matters):\nThe user likes cooking."))
+        #expect(summary.contains("Notes so far (they still matter):\nThe user likes cooking."))
         #expect(summary.contains("User: I live in Lindau and I'm planning a week of dinners."))
         #expect(summary.contains("Assistant: Here is a plan for seven dinners."))
         #expect(!summary.contains("hidden"))

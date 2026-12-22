@@ -136,8 +136,8 @@ def job_for(item, variant, seed, window, max_tokens):
 def run(model, variant, seed, workers, window, max_tokens, force):
     path = cache_path(model, f"projects__{variant}__s{seed}")
     done = {} if force else load_cache(path)
-    todo = [item for item in ITEMS if item[0] not in done]
-    if not todo:
+    waiting = [item for item in ITEMS if item[0] not in done]
+    if not waiting:
         return done
     pool = [Harness(model) for _ in range(max(1, workers))]
     lock, free = threading.Lock(), list(pool)
@@ -157,7 +157,7 @@ def run(model, variant, seed, workers, window, max_tokens, force):
             print(f"  {model} {variant} s{seed} {len(done)}/{len(ITEMS)}", end="\r", file=sys.stderr)
 
     with ThreadPoolExecutor(max_workers=len(pool)) as executor:
-        list(executor.map(work, todo))
+        list(executor.map(work, waiting))
     for harness in pool:
         harness.close()
     return done

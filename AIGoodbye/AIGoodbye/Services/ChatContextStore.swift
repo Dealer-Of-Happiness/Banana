@@ -263,7 +263,7 @@ final class ChatContextStore {
         // Said once: asked for the summary of a long chat, the smallest
         // model wrote "User's wife and two kids are present." ten times
         // over, until its tokens ran out, and those were the notes.
-        text = withoutRepeats(sentences(of: text)).joined(separator: " ")
+        text = withoutRepeats(sentences(of: text)).filter(isNote).joined(separator: " ")
         let clipped = MemoryText.clip(text, toTokens: maxTokens).text
         return clipped.count >= 12 || (clipped.count >= 6 && clipped.unicodeScalars.contains { $0.value >= 0x2E80 }) ? clipped : nil
     }
@@ -282,10 +282,12 @@ final class ChatContextStore {
     /// number, once in the summary, is now only lost for lack of room,
     /// and then a sentence without either goes first.
     nonisolated static func keepingFacts(of previous: String?, in fresh: String, maxTokens: Int) -> String {
-        let new = withoutRepeats(sentences(of: fresh))
+        var new = withoutRepeats(sentences(of: fresh)).filter(isNote)
         guard let previous, !previous.isEmpty else { return new.joined(separator: " ") }
+        // "Nothing new was stated" is an answer, not a note.
+        new.removeAll { $0.range(of: #"^(none|no new|nothing (new|was))\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
         let known = Set(new.flatMap(factTokens(in:)))
-        let kept = withoutRepeats(sentences(of: previous)).filter { sentence in
+        let kept = withoutRepeats(sentences(of: previous)).filter(isNote).filter { sentence in
             let facts = factTokens(in: sentence)
             return !facts.isEmpty && !facts.isSubset(of: known)
         }
@@ -303,6 +305,20 @@ final class ChatContextStore {
             }
         }
         return MemoryText.clip(all.joined(separator: " "), toTokens: maxTokens).text
+    }
+
+    /// Whether a sentence of a model's summary is a note about the user:
+    /// not a question the user asked, and not what the assistant did.
+    /// The request says to leave both out; the 2B wrote them all the
+    /// same ("Assistant: Declined code access and external info
+    /// requests.", "User: How do I keep sandwiches fresh on a day
+    /// trip?"), and five rewritings later they had pushed the sister's
+    /// name out of the summary.
+    nonisolated static func isNote(_ sentence: String) -> Bool {
+        let text = sentence.trimmingCharacters(in: .whitespaces)
+        if text.hasSuffix("?") || text.hasSuffix("？") { return false }
+        return text.range(of: #"^(assistant|assistent|asistente|assistente|ассистент|асистент|βοηθός|アシスタント|어시스턴트|助手)\s*[:：]"#,
+                          options: [.regularExpression, .caseInsensitive]) == nil
     }
 
     /// A summary's sentences, as `PromptBuilder.summaryParagraph` wrote them.
@@ -329,15 +345,18 @@ final class ChatContextStore {
     /// script without capitals every sentence of a summary counts as one.
     nonisolated static func factTokens(in sentence: String) -> Set<String> {
         var tokens = Set<String>()
-        var words = sentence.split(whereSeparator: { $0.isWhitespace })
+        let words = sentence.split(whereSeparator: { $0.isWhitespace })
         if sentence.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) {
             tokens.insert(sentence)
             return tokens
         }
-        if !words.isEmpty { words.removeFirst() }
+        // A capital at the start of the sentence, or after a label
+        // ("Plan: Suggest a boat name"), says nothing about the word.
+        var positional = true
         for word in words {
             let core = word.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-            if core.count >= 3, let first = core.first, first.isUppercase { tokens.insert(core.lowercased()) }
+            if !positional, core.count >= 3, let first = core.first, first.isUppercase { tokens.insert(core.lowercased()) }
+            positional = word.hasSuffix(":") || word.hasSuffix("：")
         }
         if let numbers = try? NSRegularExpression(pattern: #"\d[\d.,:]*\d|\d"#) {
             let ns = sentence as NSString

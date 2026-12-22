@@ -143,7 +143,9 @@ def invented(summary, transcript):
         plain = re.sub(r"[.,]", "", number)
         if plain not in digits:
             missing.append(number)
-    for word in re.findall(r"\b[A-ZÄÖÜ][a-zäöüß]{3,}\b", summary):
+    # Not a word in front of a colon: "Decision:", "Datum:" are the model's
+    # labels for its notes, not something it says happened.
+    for word in re.findall(r"\b[A-ZÄÖÜ][a-zäöüß]{3,}\b(?!:)", summary):
         if word.lower() in PLAIN:
             continue
         # A capitalised word that is nowhere in the conversation, not even as

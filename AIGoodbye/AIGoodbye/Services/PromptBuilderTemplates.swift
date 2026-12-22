@@ -267,9 +267,9 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
             // this project?": "There are no files"). Measured on a
             // project with two files and three notes, 27 questions, three
             // seeds (`evals/RESULTS.md`, "Projects with documents"):
-            // answers right 67% without a list, 78% with the names, 81%
-            // with names and openings on the 0.8B; 74%, 81% and 84% on
-            // the 2B.
+            // answers right 67% without a list, 78% with the names and
+            // 78% with names and openings on the 0.8B; 74%, 81% and 84%
+            // on the 2B.
             projectDocuments: ProjectFileList.template,
             // `MemoryStore.promptHeader`, unchanged: every rewording was
             // neutral or worse ("B. Memory items").
@@ -301,15 +301,26 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
             // "Nutzer:" with his whole name.
             recallLine: "{user}: {question}\n{assistant}: {answer}",
             recallSeparator: "\n\n",
-            // The request that was measured, with the summary so far in
-            // front when there is one.
+            // What the user stated, not what was asked. The request
+            // before it ("Summarise the conversation below in at most six
+            // short bullet points. Keep every name, number, date and
+            // decision the user stated.") was measured on one summary of
+            // a short chat. On a chat of 43 turns, rewritten five times
+            // (`evals/RESULTS.md`, "Long chats"), both models filled the
+            // words they had with a list of the questions asked ("User
+            // requests a pancake recipe") and by the third rewriting had
+            // dropped the sister's name the user gave in turn 3.
             summarize: """
-                Summarise the conversation below in at most six short bullet points. Keep every name, number, date and \
-                decision the user stated. Do not add anything. At most {words} words. {languageRule}
+                Note what the user said about themselves and their plans in the conversation below, in at most six short \
+                bullet points: every name, number, date and decision the user stated. Leave out questions the user only \
+                asked and what the assistant answered. Do not add anything. At most {words} words. {languageRule}
 
                 {previous}{transcript}
                 """,
-            summarizePrevious: "Summary of what came before (keep what still matters):\n{summary}\n\n",
+            // What the notes so far say and the new ones do not is kept
+            // by the app (`ChatContextStore.keepingFacts`), so the model
+            // need not write them out again.
+            summarizePrevious: "Notes so far (they still matter):\n{summary}\n\n",
             memoryReview: tier == .compact
                 ? """
                 List facts about the user from this conversation that are worth remembering later: name, home, work, family, \

@@ -77,6 +77,9 @@ struct AIGoodbyeApp: App {
                 contentView
             }
             .environmentObject(appState)
+            // Spotlight, Siri and Shortcuts: opening what the system
+            // asks for, and keeping the search index (`SystemOpen`).
+            .modifier(SystemIntegrationRoot(appState: appState))
             // The lock lives in its own window above everything (see
             // LockWindowHost). A SwiftUI cover at the root could not
             // present while any sheet or cover was up - Settings, Search,

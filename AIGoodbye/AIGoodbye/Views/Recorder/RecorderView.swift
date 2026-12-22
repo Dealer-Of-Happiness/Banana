@@ -194,6 +194,14 @@ struct RecorderView: View {
             if phase == .active { permissionDenied = false }
         }
         .interactiveDismissDisabled(stage == .capturing || stage == .saving)
+        // Siri, Shortcuts and the Live Activity's Stop button reach the
+        // recorder through here (`RecordingSystemLink`).
+        .modifier(RecordingSystemLink(
+            recorder: recorder,
+            canStart: { stage == .ready && !isPreparing && store.pendingCheckpoint == nil },
+            start: beginRecording,
+            stop: { summarize in await stopRecording(summarize: summarize) }
+        ))
     }
 
     // MARK: - Capture
@@ -563,7 +571,11 @@ struct RecorderView: View {
         }
     }
 
-    private func stopRecording() async {
+    /// - Parameter summarize: false saves the recording and leaves the
+    ///   summary for later (Recordings has a Summarize button). For a stop
+    ///   that comes from the Lock Screen while the app is in the
+    ///   background, where a downloaded model must not compute.
+    private func stopRecording(summarize: Bool = true) async {
         guard !isStopping else { return }
         // A recording that failed to save is still held in `unsaved`, and the
         // service has already given up ownership of its audio file. Stopping
@@ -621,7 +633,7 @@ struct RecorderView: View {
         store.clearCheckpoint(id: recording.id)
         savedId = recording.id
 
-        guard !result.transcript.isEmpty else {
+        guard summarize, !result.transcript.isEmpty else {
             stage = .finished
             return
         }

@@ -184,7 +184,7 @@ struct RecordControl: ControlWidget {
             }
         }
         .displayName("Record a meeting")
-        .description("Open the meeting recorder.")
+        .description("Start recording a meeting.")
     }
 }
 
@@ -200,22 +200,40 @@ struct DescribeControl: ControlWidget {
     }
 }
 
-// The app defines these two as well, with the same type names, titles and
+// The app defines these as well, with the same type names, titles and
 // descriptions (AiGoodbyeIntents.swift), so its App Shortcut phrases and
 // these controls are one intent to the system. Keep the copies in step.
 // Here they only leave the request in the App Group; the app applies it
 // when it opens, after Face ID if the lock is on.
 
-/// Opens the app on the meeting recorder.
+/// Opens the app on the meeting recorder and starts recording.
 struct StartRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Record a meeting"
-    static let description = IntentDescription("Opens the meeting recorder in AiGoodbye.")
+    static let description = IntentDescription("Opens AiGoodbye and starts recording a meeting.")
     static let openAppWhenRun = true
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // The same note the app's copy leaves (`RecordingRemote`, whose
+        // key this is): the recorder starts recording when it opens.
+        UserDefaults(suiteName: SharedInbox.appGroup)?
+            .set(Date().timeIntervalSince1970, forKey: "recorder_start_requested_at")
         WidgetLaunchBridge.requestLaunch(route: "recorder")
         return .result()
+    }
+}
+
+/// The Stop button of the recording's Live Activity. A `LiveActivityIntent`
+/// runs in the app, which has the recorder, so this copy only names the
+/// intent for the button; the app's (IntentRecording.swift) does the work.
+/// Same type name, title and description, like the two above.
+struct StopRecordingIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop recording"
+    static let description = IntentDescription("Stops the meeting recording in AiGoodbye and saves it.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        .result(dialog: "No recording is in progress in AiGoodbye.")
     }
 }
 
@@ -241,5 +259,7 @@ struct AiGoodbyeWidgetBundle: WidgetBundle {
         VoiceControl()
         RecordControl()
         DescribeControl()
+        RecordingLiveActivity()
+        ModelDownloadLiveActivity()
     }
 }

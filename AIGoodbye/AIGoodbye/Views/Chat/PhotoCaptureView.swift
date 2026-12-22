@@ -170,6 +170,7 @@ struct PhotoCaptureView: View {
                     // text.
                     Label("Retake", systemImage: "arrow.counterclockwise")
                         .font(DS.TextRole.sectionTitle.font)
+                        .foregroundStyle(DS.Palette.textPrimary)
                         .padding(.horizontal, DS.Space.s)
                         .frame(minHeight: DS.Size.touchTarget - DS.Space.s)
                 }

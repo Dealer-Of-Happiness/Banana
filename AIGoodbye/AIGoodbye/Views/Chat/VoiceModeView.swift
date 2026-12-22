@@ -312,6 +312,11 @@ struct VoiceModeView: View {
                     // left over: two or three lines.
                     .layoutPriority(1)
                 controls
+                    // Before the words, though: the button keeps its full
+                    // height, or at the largest text sizes its label is
+                    // squeezed out of its own capsule.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(2)
             }
             .padding(DS.Space.l)
         }

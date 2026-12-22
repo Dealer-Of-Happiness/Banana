@@ -86,20 +86,6 @@ struct RecordingsView: View {
             .toolbar {
                 // Nothing is confirmed by leaving: a close button, not a checkmark.
                 DSCloseToolbarItem { dismiss() }
-                ToolbarItem(placement: .primaryAction) {
-                    // The screen's main action, with its name beside the
-                    // symbol and in the recorder's red: it used to be a
-                    // small glyph among the bar's other glyphs.
-                    Button {
-                        showingRecorder = true
-                    } label: {
-                        Label("Record", systemImage: "record.circle")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(DS.Palette.recording)
-                    .accessibilityLabel(Text("New recording"))
-                }
             }
             .fullScreenCover(isPresented: $showingRecorder) {
                 RecorderView()
@@ -228,6 +214,22 @@ struct RecordingsView: View {
                 }
             }
         }
+        // The screen's main action, with its name, in the recorder's red,
+        // where a thumb is: it used to be a small glyph among the bar's
+        // other glyphs.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !isSearching {
+                Button {
+                    showingRecorder = true
+                } label: {
+                    Label("Record", systemImage: "record.circle")
+                }
+                .buttonStyle(.dsDestructive(size: .compact))
+                .dsElevation(.floating)
+                .padding(.bottom, DS.Space.s)
+                .accessibilityLabel(Text("New recording"))
+            }
+        }
         .searchable(text: $query, prompt: Text("Search recordings"))
         // An overlay rather than a replacement: `searchable` lives on the
         // list, and swapping the list out would take the search field (and
@@ -327,6 +329,7 @@ struct RecordingDetailView: View {
     @State private var actionFailed: String?
     /// Which of the two texts is shown when a recording has both.
     @State private var pane: Pane = .summary
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum Pane: Hashable { case summary, transcript }
 
@@ -461,12 +464,24 @@ struct RecordingDetailView: View {
     private func texts(for recording: Recording) -> some View {
         let summary = recording.summary.flatMap { $0.isEmpty ? nil : $0 }
         if let summary, !recording.transcript.isEmpty {
-            Picker("Shown text", selection: $pane) {
-                Text("Summary").tag(Pane.summary)
-                Text("Transcript").tag(Pane.transcript)
+            if dynamicTypeSize.isAccessibilitySize {
+                // A segmented control's labels do not grow with the text
+                // size; a menu's do.
+                Picker("Shown text", selection: $pane) {
+                    Text("Summary").tag(Pane.summary)
+                    Text("Transcript").tag(Pane.transcript)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(minHeight: DS.Size.touchTarget)
+            } else {
+                Picker("Shown text", selection: $pane) {
+                    Text("Summary").tag(Pane.summary)
+                    Text("Transcript").tag(Pane.transcript)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
 
             if pane == .summary {
                 MarkdownText(content: summary)
@@ -544,8 +559,8 @@ struct RecordingDetailView: View {
                     } label: {
                         Label(
                             recording.issue == .transcriptionIncomplete
-                                ? L10n.text("Transcribe again")
-                                : L10n.text("Try again"),
+                                ? L10n.text("Transcribe Again")
+                                : L10n.text("Try Again"),
                             systemImage: "arrow.clockwise"
                         )
                     }

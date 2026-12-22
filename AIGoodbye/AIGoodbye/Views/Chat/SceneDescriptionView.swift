@@ -109,6 +109,7 @@ struct SceneDescriptionView: View {
     private var isSpeakingAloud: Bool { voice.isSpeaking }
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -293,6 +294,11 @@ struct SceneDescriptionView: View {
                 // and a dimmer preview saves battery on a long walk.
                 Color.black.opacity(0.35).ignoresSafeArea()
             }
+        } else if CameraDemoScene.isOn {
+            ZStack {
+                CameraDemoScene()
+                Color.black.opacity(0.35).ignoresSafeArea()
+            }
         } else {
             Color.black.ignoresSafeArea()
         }
@@ -305,7 +311,7 @@ struct SceneDescriptionView: View {
     /// bottom of the screen.
     @ViewBuilder
     private var layout: some View {
-        if camera.failed {
+        if camera.failed, !CameraDemoScene.isOn {
             // Nothing to describe without a camera: say so once, with the
             // way to the permission, instead of controls that do nothing.
             CameraUnavailableView()
@@ -323,10 +329,23 @@ struct SceneDescriptionView: View {
                 .frame(width: 300)
             }
         } else {
-            VStack(spacing: DS.Space.m) {
-                Spacer(minLength: 0)
-                transcriptPanel
-                controls
+            // At the bottom of the screen when everything fits. When it
+            // does not (the largest text sizes), a list that starts at its
+            // end: the buttons are on screen and the description scrolls
+            // in above them, instead of "Describ..." in a squeezed button.
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: DS.Space.m) {
+                    Spacer(minLength: 0)
+                    transcriptPanel
+                    controls
+                }
+                ScrollView {
+                    VStack(spacing: DS.Space.m) {
+                        transcriptPanel
+                        controls
+                    }
+                }
+                .defaultScrollAnchor(.bottom)
             }
             .dsReadableWidth()
         }
@@ -338,6 +357,7 @@ struct SceneDescriptionView: View {
             Text(notice)
                 .font(DS.TextRole.detail.font)
                 .foregroundStyle(DS.Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(DS.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsGlass(in: DS.shape(DS.Radius.card))
@@ -371,14 +391,45 @@ struct SceneDescriptionView: View {
         }
     }
 
-    private var controls: some View {
-        VStack(spacing: DS.Space.m) {
+    /// How much to say. On glass of its own: over a bright scene the
+    /// control's light labels had nothing dark behind them. At the largest
+    /// text sizes a menu, whose labels grow with the text; a segmented
+    /// control's do not.
+    @ViewBuilder
+    private var detailPicker: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: DS.Space.s) {
+                Text("Detail")
+                    .font(DS.TextRole.body.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Spacer(minLength: 0)
+                Picker("Detail", selection: $mode) {
+                    ForEach(Mode.allCases) { option in
+                        Label(option.title, systemImage: option.symbol).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(DS.Palette.textPrimary)
+            }
+            .padding(.horizontal, DS.Space.l)
+            .frame(minHeight: DS.Size.touchTarget)
+            .dsGlass(in: DS.shape(DS.Radius.card))
+        } else {
             Picker("Detail", selection: $mode) {
                 ForEach(Mode.allCases) { option in
                     Label(option.title, systemImage: option.symbol).tag(option)
                 }
             }
             .pickerStyle(.segmented)
+            .padding(DS.Space.xs)
+            .dsGlass(in: DS.shape(DS.Radius.control))
+        }
+    }
+
+    private var controls: some View {
+        VStack(spacing: DS.Space.m) {
+            detailPicker
 
             // The screen's one main action, and larger than anywhere
             // else in the app: it is found by feel, or by someone who
@@ -405,6 +456,9 @@ struct SceneDescriptionView: View {
                 } label: {
                     Label("Repeat That", systemImage: "arrow.counterclockwise")
                         .font(DS.TextRole.sectionTitle.font)
+                        // The text colour, not the tint: pale violet on
+                        // glass over a camera image is hard to read.
+                        .foregroundStyle(DS.Palette.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget - DS.Space.s)
                 }
                 // Glass, not a tint: what is behind it is a camera image.
@@ -422,6 +476,7 @@ struct SceneDescriptionView: View {
                 Text("Keep Describing")
                     .font(DS.TextRole.body.font)
                     .foregroundStyle(DS.Palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .toggleStyle(.dsAdaptive)
             .tint(DS.Palette.accentFill)
@@ -439,6 +494,12 @@ struct SceneDescriptionView: View {
         // Restored here, not only initialised: nothing else sets it back, so
         // reusing this view would give a permanently silent screen.
         isActive = true
+        #if DEBUG
+        // For the design tour's picture: a description to draw.
+        if CameraDemoScene.isOn {
+            latest = "A sunny street with three buildings. The one on the right is red brick. The pavement ahead is clear."
+        }
+        #endif
         voice.setSpeechLanguage(appState.settings.appLanguage)
         voice.speechRate = Float(appState.settings.speechRate)
         // Judged on the voice that will actually speak, not the UI language:

@@ -753,6 +753,12 @@ struct LiveCameraView: View {
             }
             voice.setSpeechLanguage(appState.settings.appLanguage)
             voice.speechRate = Float(appState.settings.speechRate)
+            #if DEBUG
+            // For the design tour's picture: an answer to draw.
+            if CameraDemoScene.isOn {
+                answer = "Three buildings in a row. The middle one is the tallest and has a pale front."
+            }
+            #endif
         }
         .onDisappear {
             generationTask?.cancel()
@@ -825,7 +831,10 @@ struct LiveCameraView: View {
 
     @ViewBuilder
     private var viewfinder: some View {
-        if camera.failed {
+        if camera.failed, CameraDemoScene.isOn {
+            CameraDemoScene()
+                .overlay { legibilityScrim }
+        } else if camera.failed {
             // The same "no camera" as Describe Surroundings, in the dark
             // appearance these screens have.
             CameraUnavailableView()
@@ -835,14 +844,32 @@ struct LiveCameraView: View {
                 // An unlabelled full-screen element VoiceOver stopped on; the
                 // other two camera screens already hide theirs.
                 .accessibilityHidden(true)
+                .overlay { legibilityScrim }
         }
+    }
+
+    /// Darkens the picture under the title and under the answer and the
+    /// question field. The camera can be pointed at a white wall or the
+    /// sky: without this the bar's white title and the field's
+    /// placeholder had nothing to stand on.
+    private var legibilityScrim: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 150)
+            Spacer(minLength: 0)
+            LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                .frame(height: verticalSizeClass == .compact ? 160 : 340)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder
     private var overlayControls: some View {
         // Without a camera there is nothing to ask about; the viewfinder
         // says why.
-        if !camera.failed {
+        if !camera.failed || CameraDemoScene.isOn {
             askControls
         }
     }
@@ -1025,11 +1052,55 @@ struct LiveCameraView: View {
 
 // MARK: - No camera
 
+/// A stand-in for the camera's picture, for screenshots: the Simulator
+/// has no camera, so without it the design tour could only ever show
+/// "Camera Not Available" and never the panels and buttons that sit over
+/// the picture. Launch with AIG_DEMO_CAMERA=1. A bright scene on purpose:
+/// that is where text over a camera image is hardest to read.
+struct CameraDemoScene: View {
+    static var isOn: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["AIG_DEMO_CAMERA"] == "1"
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(
+                colors: [Color(white: 0.96), Color(red: 0.62, green: 0.82, blue: 0.98)],
+                startPoint: .bottom, endPoint: .top
+            )
+            HStack(alignment: .bottom, spacing: 0) {
+                Rectangle().fill(Color(red: 0.93, green: 0.86, blue: 0.70)).frame(height: 380)
+                Rectangle().fill(Color(red: 0.98, green: 0.97, blue: 0.94)).frame(height: 520)
+                Rectangle().fill(Color(red: 0.80, green: 0.36, blue: 0.28)).frame(height: 300)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
 /// What both camera screens show when the camera cannot be used: the
 /// app's empty state, in the dark appearance of a camera screen, with the
 /// way to the permission.
 struct CameraUnavailableView: View {
     var body: some View {
+        // Centred when it fits; scrolling when it does not, so that at
+        // the largest text sizes the title is not cut to "Camera Not...".
+        ViewThatFits(in: .vertical) {
+            message
+            ScrollView {
+                message
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var message: some View {
         DSEmptyState(
             systemImage: "video.slash",
             title: "Camera Not Available",
@@ -1040,7 +1111,5 @@ struct CameraUnavailableView: View {
                 UIApplication.shared.open(url)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .environment(\.colorScheme, .dark)
     }
 }

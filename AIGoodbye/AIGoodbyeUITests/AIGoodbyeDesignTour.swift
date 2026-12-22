@@ -486,10 +486,10 @@ final class AIGoodbyeDesignTour: XCTestCase {
         app = tourLaunch(conversation: sunday, environment: ["AIG_ROUTE": "recorder"])
         sleep(4)
         tourSnap("recorder-01-ready")
-        if app.tourTap("Start recording", timeout: 3) {
+        if app.tourTap("Start Recording", timeout: 3) {
             sleep(5)
             tourSnap("recorder-02-recording")
-            if app.tourTap("Stop and save", timeout: 3) {
+            if app.tourTap("Stop and Save", timeout: 3) {
                 sleep(3)
                 tourSnap("recorder-03-after-stop")
             }
@@ -512,12 +512,12 @@ final class AIGoodbyeDesignTour: XCTestCase {
             }
         }
         app = openMenu()
-        if app.tourTap("Recordings"), app.tourTap("Ask your recordings", timeout: 3) {
+        if app.tourTap("Recordings"), app.tourTap("Ask Your Recordings", timeout: 3, scroll: true) {
             sleep(1)
             tourSnap("recordings-06-ask")
         }
         app = openMenu()
-        if app.tourTap("Recordings"), app.tourTap("Names and words to get right", timeout: 3) {
+        if app.tourTap("Recordings"), app.tourTap("Names and Words", timeout: 3, scroll: true) {
             sleep(1)
             tourSnap("recordings-07-word-list")
         }
@@ -528,6 +528,14 @@ final class AIGoodbyeDesignTour: XCTestCase {
         app = tourLaunch(conversation: sunday, environment: ["AIG_ROUTE": "camera"])
         sleep(4)
         tourSnap("camera-02-live")
+        // The Simulator has no camera: a stand-in scene, so the panels and
+        // buttons that sit over the picture are photographed too.
+        app = tourLaunch(conversation: sunday, environment: ["AIG_ROUTE": "describe", "AIG_DEMO_CAMERA": "1"])
+        sleep(4)
+        tourSnap("camera-03-describe-scene")
+        app = tourLaunch(conversation: sunday, environment: ["AIG_ROUTE": "camera", "AIG_DEMO_CAMERA": "1"])
+        sleep(4)
+        tourSnap("camera-04-live-scene")
 
         // The picker as a 12 GB iPhone sees it, not as this Mac does.
         app = tourLaunch(conversation: sunday, environment: ["AIG_DEMO_OPEN": "models", "AIG_MEMORY_LIMIT_GB": "6.3"])
@@ -535,7 +543,10 @@ final class AIGoodbyeDesignTour: XCTestCase {
         tourSnapScrolling(app, "models-01-picker", pages: 4)
         app = tourLaunch(conversation: sunday, environment: ["AIG_DEMO_OPEN": "models", "AIG_MEMORY_LIMIT_GB": "6.3"])
         sleep(6)
-        if app.tourTap("Details", timeout: 3) {
+        // The chevron of the first row opens its details.
+        let details = app.buttons["model-details"].firstMatch
+        if details.waitForExistence(timeout: 3), details.isHittable {
+            details.tap()
             sleep(1)
             tourSnap("models-05-details")
         }

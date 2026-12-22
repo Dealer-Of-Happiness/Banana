@@ -55,7 +55,8 @@ final class AIGoodbyeUITests: XCTestCase {
         // The picker must open, with Apple Intelligence marked unavailable.
         XCTAssertTrue(app.navigationBars["Choose AI Model"].waitForExistence(timeout: 5),
                       "Model picker should open instead of dismissing Settings")
-        XCTAssertTrue(app.staticTexts["Apple Intelligence"].exists)
+        // A model is one row to VoiceOver: name, honest line, facts, state.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Apple Intelligence'")).firstMatch.exists)
 
         // Select a model; the picker closes and Settings must still be there.
         let modelChoice = app.buttons.matching(
@@ -162,15 +163,15 @@ final class AIGoodbyeUITests: XCTestCase {
 
         // Opened from inside the app it waits for a tap: the microphone is
         // not live, so there is nothing to stop yet.
-        let talk = app.buttons["Tap to talk"]
+        let talk = app.buttons["Tap to Talk"]
         XCTAssertTrue(talk.waitForExistence(timeout: 5), "Voice mode waits for Tap to talk")
         XCTAssertTrue(talk.isEnabled)
         XCTAssertFalse(app.buttons["Stop"].exists, "Nothing is listening when the screen opens")
 
         // Keep listening is there, and off unless chosen: after an answer
         // the screen waits for the next tap.
-        let keepListening = app.buttons["Keep listening"].firstMatch
-        let keepListeningSwitch = app.switches["Keep listening"].firstMatch
+        let keepListening = app.buttons["Keep Listening"].firstMatch
+        let keepListeningSwitch = app.switches["Keep Listening"].firstMatch
         let toggle = keepListening.exists ? keepListening : keepListeningSwitch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Keep listening toggle is on the screen")
         XCTAssertFalse(toggle.isSelected || (toggle.value as? String) == "1",
@@ -252,7 +253,7 @@ final class AIGoodbyeUITests: XCTestCase {
         // Voice mode: its one control must be reachable.
         XCTAssertTrue(voiceButton.waitForExistence(timeout: 5))
         voiceButton.tap()
-        let talk = app.buttons["Tap to talk"]
+        let talk = app.buttons["Tap to Talk"]
         var presented = false
         for _ in 0..<10 {
             if talk.exists { presented = true; break }

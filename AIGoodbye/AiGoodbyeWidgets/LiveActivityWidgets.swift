@@ -18,9 +18,37 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // MARK: - Shared pieces
+
+/// The app's colours, repeated here because the widget extension is built
+/// without the app's design system (`DS.Palette`): the accent of the
+/// icon's violet, and the recorder's red. The same values, so a download
+/// on the Lock Screen is not system blue beside a violet app, and the
+/// Stop button is the red that carries white text in both appearances
+/// (the system's red measures under 4:1 with white).
+private enum ActivityPalette {
+    /// `DS.Palette.accent`.
+    static let accent = dynamic(light: 0x5B43E6, dark: 0xB8ACFF)
+    /// `DS.Palette.danger`: the live waveform, as a symbol.
+    static let recordingSymbol = dynamic(light: 0xB3140D, dark: 0xFF8F86)
+    /// `DS.Palette.recording`: a fill under white text.
+    static let recordingFill = dynamic(light: 0xB3140D, dark: 0xB3140D)
+
+    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+        Color(uiColor: UIColor { traits in
+            let hex = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(
+                red: CGFloat((hex >> 16) & 0xFF) / 255,
+                green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255,
+                alpha: 1
+            )
+        })
+    }
+}
 
 private enum ActivityText {
 
@@ -80,7 +108,7 @@ struct RecordingLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.phase == .paused ? "pause.fill" : "waveform")
-                    .foregroundStyle(live && context.state.phase == .recording ? Color.red : Color.secondary)
+                    .foregroundStyle(live && context.state.phase == .recording ? ActivityPalette.recordingSymbol : Color.secondary)
                     .accessibilityLabel(RecordingStatusLabel.title(for: context.state, isStale: context.isStale))
             } compactTrailing: {
                 RecordingClock(state: context.state, isStale: context.isStale)
@@ -90,7 +118,7 @@ struct RecordingLiveActivity: Widget {
                     .frame(maxWidth: 58)
             } minimal: {
                 Image(systemName: context.state.phase == .paused ? "pause.fill" : "waveform")
-                    .foregroundStyle(live && context.state.phase == .recording ? Color.red : Color.secondary)
+                    .foregroundStyle(live && context.state.phase == .recording ? ActivityPalette.recordingSymbol : Color.secondary)
                     .accessibilityLabel(RecordingStatusLabel.title(for: context.state, isStale: context.isStale))
             }
         }
@@ -117,7 +145,7 @@ private struct RecordingStatusLabel: View {
             Text(Self.title(for: state, isStale: isStale))
         } icon: {
             Image(systemName: state.phase == .paused && !isStale ? "pause.fill" : "waveform")
-                .foregroundStyle(!isStale && state.phase == .recording ? Color.red : Color.secondary)
+                .foregroundStyle(!isStale && state.phase == .recording ? ActivityPalette.recordingSymbol : Color.secondary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -153,14 +181,14 @@ private struct RecordingClock: View {
 private struct RecordingStopButton: View {
     var body: some View {
         Button(intent: StopRecordingIntent()) {
-            Label("Stop and save", systemImage: "stop.fill")
+            Label("Stop and Save", systemImage: "stop.fill")
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.borderedProminent)
-        .tint(.red)
+        .tint(ActivityPalette.recordingFill)
     }
 }
 
@@ -201,7 +229,7 @@ struct ModelDownloadLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     Image(systemName: DownloadStatus.symbol(for: context.state))
                         .font(.title2)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(ActivityPalette.accent)
                         .padding(.leading, 4)
                         .accessibilityHidden(true)
                 }
@@ -220,7 +248,7 @@ struct ModelDownloadLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
                         ProgressView(value: context.state.fraction)
-                            .tint(.blue)
+                            .tint(ActivityPalette.accent)
                             .accessibilityHidden(true)
                         DownloadStatus(name: context.attributes.modelName, state: context.state, isStale: context.isStale)
                             .font(.footnote)
@@ -229,7 +257,7 @@ struct ModelDownloadLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: DownloadStatus.symbol(for: context.state))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(ActivityPalette.accent)
                     .accessibilityLabel(Text("Downloading \(context.attributes.modelName)"))
             } compactTrailing: {
                 Text(ActivityText.percent(context.state.fraction))
@@ -238,7 +266,7 @@ struct ModelDownloadLiveActivity: Widget {
             } minimal: {
                 ProgressView(value: context.state.fraction)
                     .progressViewStyle(.circular)
-                    .tint(.blue)
+                    .tint(ActivityPalette.accent)
                     .accessibilityLabel(Text("Downloading \(context.attributes.modelName)"))
                     .accessibilityValue(Text(ActivityText.percent(context.state.fraction)))
             }
@@ -310,7 +338,7 @@ private struct DownloadLockScreenView: View {
                         .minimumScaleFactor(0.7)
                 } icon: {
                     Image(systemName: DownloadStatus.symbol(for: state))
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(ActivityPalette.accent)
                 }
                 .font(.headline)
                 Spacer(minLength: 8)
@@ -319,7 +347,7 @@ private struct DownloadLockScreenView: View {
                     .monospacedDigit()
             }
             ProgressView(value: state.fraction)
-                .tint(.blue)
+                .tint(ActivityPalette.accent)
                 .accessibilityHidden(true)
             DownloadStatus(name: name, state: state, isStale: isStale)
                 .font(.footnote)

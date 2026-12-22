@@ -254,8 +254,13 @@ struct RecorderView: View {
                 // cover the end of the explanation.
                 transcriptBlock
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        statusBlock
-                            .background(DS.Palette.backgroundGrouped)
+                        // Before a recording, at the largest text sizes,
+                        // "0:00" and an unlit meter say nothing and take
+                        // the room the explanation needs.
+                        if showsStatus {
+                            statusBlock
+                                .background(DS.Palette.backgroundGrouped)
+                        }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         controlBlock
@@ -265,6 +270,10 @@ struct RecorderView: View {
             }
         }
         .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
+    }
+
+    private var showsStatus: Bool {
+        stage != .ready || isPreparing || recorder.notice != nil || !dynamicTypeSize.isAccessibilitySize
     }
 
     /// Half as large again at most.

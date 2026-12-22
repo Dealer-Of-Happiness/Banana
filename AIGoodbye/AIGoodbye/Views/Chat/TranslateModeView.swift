@@ -409,7 +409,14 @@ struct TranslateModeView: View {
     private var controls: some View {
         let compact = verticalSizeClass == .compact
         VStack(spacing: DS.Space.s) {
-            activityChip
+            // The chip's room is always there, so the conversation above
+            // does not jump each time it comes and goes.
+            ZStack {
+                DSChip("Translating...", systemImage: "ellipsis")
+                    .hidden()
+                    .accessibilityHidden(true)
+                activityChip
+            }
             if compact {
                 HStack(spacing: DS.Space.m) {
                     handsFreeButton

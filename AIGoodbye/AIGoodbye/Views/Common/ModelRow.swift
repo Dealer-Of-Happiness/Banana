@@ -292,6 +292,7 @@ struct ModelRow: View {
                 .buttonStyle(ModelRowPressStyle())
                 .accessibilityLabel(Text(L10n.text("Details") + ", " + name))
                 .accessibilityValue(Text(expansionWord))
+                .accessibilityIdentifier("model-details")
             }
         }
     }
@@ -382,6 +383,7 @@ struct ModelRow: View {
                     .buttonStyle(ModelRowPressStyle())
                     .accessibilityLabel(Text(L10n.text("Details") + ", " + name))
                     .accessibilityValue(Text(expansionWord))
+                    .accessibilityIdentifier("model-details")
                 }
             }
         }

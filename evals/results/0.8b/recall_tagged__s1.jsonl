@@ -1,0 +1,4 @@
+{"id": "memory-028", "answers": ["Monday"], "sent": ["(It is now Monday, December 21, 2026 at 11:00 AM. Answer in English.)\n\nWhat day is the plumber coming?"], "fixed": [false], "secs": 0.94, "raw": [6], "cfg": "ce8895cef3"}
+{"id": "memory-030", "answers": ["Der neue Vermieter heißt Jonas von Halden."], "sent": ["(Antworte auf Deutsch.)\n\nWie heißt mein neuer Vermieter?"], "fixed": [false], "secs": 1.37, "raw": [42], "cfg": "ce8895cef3"}
+{"id": "memory-027", "answers": ["The flight to Lisbon is scheduled to depart at 7:15 on 9 May."], "sent": ["(Answer in English.)\n\nWhen is my flight to Lisbon?"], "fixed": [false], "secs": 1.78, "raw": [61], "cfg": "ce8895cef3"}
+{"id": "memory-031", "answers": ["You named your boat **Glass Heron**."], "sent": ["(Answer in English.)\n\nWhat did I say the name of my boat was?"], "fixed": [false], "secs": 0.96, "raw": [36], "cfg": "ce8895cef3"}

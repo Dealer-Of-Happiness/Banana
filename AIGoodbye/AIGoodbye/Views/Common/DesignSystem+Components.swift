@@ -3,8 +3,8 @@
 //  AIGoodbye
 //
 //  The views the audit asked for again and again, built once: an icon
-//  tile, section header, settings row, list row, chip, badge, selection
-//  mark, empty state, banner, sheet header, loading and progress rows,
+//  tile, section header, settings row, list row, chip, badge, wrapping
+//  row, selection mark, empty state, banner, sheet header, loading and progress rows,
 //  the wordmark, and the close and confirm buttons of a sheet.
 //
 //  They take `Text` (or a `LocalizedStringKey`), never a pre-formatted
@@ -253,6 +253,7 @@ struct DSListRow<Leading: View>: View {
     var meta: Text?
     var isSelected = false
     @ViewBuilder var leading: () -> Leading
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         title: Text,
@@ -268,19 +269,29 @@ struct DSListRow<Leading: View>: View {
         self.leading = leading
     }
 
+    /// At accessibility text sizes the texts get the full width and one
+    /// more line each, and the note moves under them: beside a title at
+    /// the largest size, "9:41" left room for "A cozy Sunday..." only.
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
             leading()
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 title
                     .dsText(.bodyStrong)
-                    .lineLimit(2)
+                    .lineLimit(isLarge ? 3 : 2)
                 subtitle?
                     .dsText(.detail)
-                    .lineLimit(2)
+                    .lineLimit(isLarge ? 3 : 2)
+                if isLarge {
+                    meta?.dsText(.meta)
+                }
             }
             Spacer(minLength: DS.Space.s)
-            meta?.dsText(.meta)
+            if !isLarge {
+                meta?.dsText(.meta)
+            }
         }
         .padding(.horizontal, DS.Space.m)
         .padding(.vertical, DS.Space.m)
@@ -308,6 +319,7 @@ struct DSChip: View {
     let title: Text
     var systemImage: String?
     var tint: DSTint = .neutral
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(_ title: LocalizedStringKey, systemImage: String? = nil, tint: DSTint = .neutral) {
         self.init(title: Text(title), systemImage: systemImage, tint: tint)
@@ -326,7 +338,11 @@ struct DSChip: View {
                     .fontWeight(DS.Symbol.tile)
                     .accessibilityHidden(true)
             }
-            title.lineLimit(1)
+            // One line; at accessibility sizes up to three, so a chip in
+            // a narrow place wraps instead of ending in an ellipsis.
+            title
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(tint == .neutral ? DS.Palette.textPrimary : tint.foreground)
@@ -352,11 +368,77 @@ struct DSBadge: View {
         text
             .font(DS.TextRole.badge.font)
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(tint.foreground)
             .padding(.horizontal, DS.Space.s)
             .padding(.vertical, DS.Space.xxs)
             .frame(minWidth: 22)
             .background(tint.soft, in: Capsule())
+    }
+}
+
+// MARK: - Wrapping row
+
+/// Lays its children out in a line and starts a new line when the next
+/// one does not fit: a row of chips or compact buttons that must not be
+/// squeezed. An `HStack` of three chips truncates each to "..." at large
+/// text sizes or in German; this wraps instead.
+/// Usage: `DSFlow { DSChip("Instructions"); DSChip("3 notes"); DSChip("2 files") }`.
+struct DSFlow: Layout {
+    var spacing: CGFloat = DS.Space.s
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = arrange(subviews, in: width)
+        let height = rows.last.map { $0.y + $0.height } ?? 0
+        let widest = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? widest, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        for row in arrange(subviews, in: bounds.width) {
+            for item in row.items {
+                subviews[item.index].place(
+                    at: CGPoint(x: bounds.minX + item.x, y: bounds.minY + row.y),
+                    proposal: ProposedViewSize(width: item.width, height: row.height)
+                )
+            }
+        }
+    }
+
+    private struct Row {
+        var items: [(index: Int, x: CGFloat, width: CGFloat)] = []
+        var y: CGFloat = 0
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    /// Children keep their own width, but never more than the line's.
+    private func arrange(_ subviews: Subviews, in width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let ideal = subviews[index].sizeThatFits(.unspecified)
+            let itemWidth = min(ideal.width, width)
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: itemWidth, height: nil))
+            var row = rows.removeLast()
+            let x = row.items.isEmpty ? 0 : row.width + spacing
+            if !row.items.isEmpty, x + itemWidth > width {
+                rows.append(row)
+                var next = Row()
+                next.y = row.y + row.height + spacing
+                next.items = [(index, 0, itemWidth)]
+                next.width = itemWidth
+                next.height = size.height
+                rows.append(next)
+            } else {
+                row.items.append((index, x, itemWidth))
+                row.width = x + itemWidth
+                row.height = max(row.height, size.height)
+                rows.append(row)
+            }
+        }
+        return rows
     }
 }
 

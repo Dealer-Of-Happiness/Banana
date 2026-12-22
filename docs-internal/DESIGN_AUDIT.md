@@ -7,8 +7,8 @@ Branch `feat/design-system`, on top of `release/3.0` at `1ba516d`. Written for t
 - The app was built from `release/3.0` and photographed on the iPhone 17 simulator (iOS 27.0).
 - **Light mode, complete:** about 120 pictures by a new UI test tour, `AIGoodbyeUITests/AIGoodbyeDesignTour.swift`: first run, empty states, chat, composer, side menu, projects, search, Settings and its screens, voice, translate, recorder, recordings, camera screens, model picker, phone landscape.
 - **Dark mode, the largest Dynamic Type size (AX5), German:** fourteen screens each, by `docs-internal/tools/design-quickshots.sh`, which opens a screen by launch arguments and photographs it without a UI test: first run, setup, four chats, the empty chat, the side menu, the model picker, voice, a recording, translate, the recorder, Describe Surroundings. **Japanese:** four (first run, setup, two chats).
-- **Not photographed in dark, AX5, German or Japanese:** everything that needs a tap to reach: Settings and its screens, search, a project, menus, composer states. The Mac was shared with five other builds while this was made, and under that load the UI test runner stalled and the Simulator stopped launching apps; the full tour ran once, in light, before that. The tour and the commands are ready (guide, section 7), and the first task of each package is to run its area in those looks. Items that rest on code instead of a picture say "from code".
-- **iPad:** see section 4, B-27.
+- **Not photographed in dark, AX5, German, Japanese or on the iPad:** everything that needs a tap to reach: Settings and its screens, search, a project, menus, composer states. The Mac was shared with five other builds while this was made, and under that load the UI test runner stalled and the Simulator stopped launching apps; the full tour ran once, in light, before that. The tour and the commands are ready (guide, section 7), and the first task of each package is to run its area in those looks. Items that rest on code instead of a picture say "from code".
+- **iPad Pro 13-inch, portrait, light:** the same fourteen screens (`ipad-*.png`). iPad landscape and Split View widths were not photographed.
 - Pictures are in `/tmp/aig/design/before/`, named `<run>-<area>-<nn>-<what>.png` (`light-chat-02-text-end.png`, `dark-menu-01.png`, `axxxl-models-01-picker.png`, `de-...`, `ja-...`). Re-run after your changes into `/tmp/aig/design/after/` and compare.
 - What the Simulator cannot produce (an answer with a table, the component gallery, the converted reference screen with documents) is drawn by `AIGoodbyeTests/DesignSystemSnapshotTests.swift` into the same folder (`chat-markdown-table-light.png`, `ds-gallery-light.png`, `reference-library-light.png`).
 - Every picture was looked at. Colours were measured (WCAG 2.1 relative luminance), not judged by eye; the measurements are repeated as tests in `DesignSystemContrastTests`.
@@ -234,7 +234,7 @@ Files: `Views/Menu/SideMenuView.swift`, `Views/Menu/ChatSearchView.swift`, `View
 ### Projects
 
 **B-11 (Medium) · A project opens as a long form with a status list that looks like options.** `light-project-02.png` to `-3`. `ProjectView` + `ProjectView+Sections`: eight sections on three screens. The intro card lists "No instructions yet / No notes yet / No files yet" behind empty circles that read as radio buttons.
-**Fix:** a header instead of the intro card: `DSIconTile("folder.fill", tint: .project, size: DS.Size.featureTile)`, the name in `.title`, and three `DSChip`s that say what the project has ("Instructions", "3 notes", "2 files"; `.neutral` when empty, `.accent` when set), each scrolling to its section. Under it the primary action `Button("New Chat in This Project")` as `.dsPrimary`. Then sections in this order: Chats, Instructions, Notes, Files, Persona, and a last section with "Preview What the AI Reads".
+**Fix:** a header instead of the intro card: `DSIconTile("folder.fill", tint: .project, size: DS.Size.featureTile)`, the name in `.title`, and three `DSChip`s in a `DSFlow` that say what the project has ("Instructions", "3 notes", "2 files"; `.neutral` when empty, `.accent` when set), each scrolling to its section. Under it the primary action `Button("New Chat in This Project")` as `.dsPrimary`. Then sections in this order: Chats, Instructions, Notes, Files, Persona, and a last section with "Preview What the AI Reads".
 
 **B-12 (Critical) · A project's chats are pale blue on white.** `light-project-02.png`. The chat rows are `Button`s with the default tint: titles in accent, snippet and time in a tint of it at caption size, under 2:1.
 **Fix:** the same `DSListRow` as the side menu (B-07) inside `.buttonStyle(.dsRow)`: primary title, `.detail` snippet, `.meta` time.
@@ -286,6 +286,9 @@ Files: `Views/Menu/SideMenuView.swift`, `Views/Menu/ChatSearchView.swift`, `View
 
 **B-26 (Medium) · The app's name breaks into syllables.** `axxxl-menu-01.png`: the side menu's header reads "Ai- / Good- / bye" at AX5.
 **Fix:** `DSWordmark` (B-01) is one line and shrinks to fit. Check `axxxl-menu-01.png` after.
+
+**B-27 (Medium) · On an iPad the sidebar is the phone's drawer, parked.** `ipad-chat-01-text-top.png`, `ipad-empty-01-chat.png`. `MainView` + `SideMenuView(isSidebar: true)`: the same white column as the chat with a hairline between them, the same block of buttons, Send Feedback and the Settings card at the bottom. iPadOS 26 draws a sidebar as its own surface beside the content.
+**Fix:** keep the custom container (the comment at the top of `MainView` explains why it is not a `NavigationSplitView`). In sidebar mode the list sits on `DS.Palette.backgroundGrouped` and the chat on `DS.Palette.background`, without the hairline; the chat pane's leading corners are rounded with `DS.Radius.panel` so it reads as the content card; the list is the layout of section 7 (search field, New Chat, projects, chats, one footer row). The first-run screen and Setup hold up on an iPad (`ipad-first-01-terms.png`, `ipad-first-03-setup.png`: a centred column, options in two columns). iPad landscape and Split View widths were not photographed: run `test08Landscape` on the iPad simulator before and after.
 ---
 
 ## 5. Settings and its screens (package C)
@@ -401,7 +404,7 @@ Files: `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraV
 
 ### Translate
 
-**D-06 (Medium) · Three modes, two presentations.** `light-translate-01.png`. Translate is a sheet with grabber; voice and recorder are full-screen covers. On an iPad the sheet is a small card in the middle of the screen.
+**D-06 (Medium) · Three modes, two presentations.** `light-translate-01.png`. Translate is a sheet with grabber; voice and recorder are full-screen covers. On an iPad the sheet is a small card in the middle of a 13-inch screen (`ipad-translate-01.png`), for a tool two people look at together.
 **Fix:** present Translate as a full-screen cover like the other two (the change is in `ChatView`, one line, package A applies it on D's request) and close with `DSCloseToolbarItem`. Language buttons: the name in `.sectionTitle` in the primary colour with a chevron, "You" and "Them" in `.meta` above them; swap as `.dsIcon(.soft)`.
 
 **D-07 (Medium) · Three button styles in one cluster.** `light-translate-01.png`: a tinted "Hands-free conversation", two white cards with a microphone and a caption label.
@@ -470,6 +473,9 @@ Files: `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraV
 **Fix:** the content above the controls is a `ScrollView` with the controls attached by `.safeAreaInset(edge: .bottom)`; at accessibility sizes "Keep the Audio" loses its explanation line there (it stays as the accessibility hint).
 
 Voice and Translate hold up well at AX5 (`axxxl-voice-02-answer.png`, `axxxl-translate-01.png`): the ring shrinks, the transcript takes the room, the language names fit. Keep that behaviour when restyling (D-01, D-07).
+
+**D-26 (Medium) · On an iPad, voice and the recorder run edge to edge.** `ipad-voice-02-answer.png`: the question sits at the far right edge and the answer is one line 1000 pt long under a ring at the top of an otherwise empty screen. `ipad-recorder-01-ready.png`: Start recording is a pale bar 1000 pt wide.
+**Fix:** ring and transcript in one centred column with `.dsReadableWidth()`; on regular width the ring takes the upper third and grows to 240 pt. The recorder's controls and text get the same column. The model picker as a form sheet is fine on an iPad (`ipad-models-01-picker.png`).
 ---
 
 ## 7. Structure: where things should live
@@ -570,7 +576,7 @@ iOS 26 and 27 draw bars, menus, sheets and floating controls in Liquid Glass, ro
 | Chat composer | A flat `.bar` background, a divider, three filled blue discs | Floating glass controls over content that scrolls under them | A-01 |
 | Chat top edge | `.scrollEdgeEffectStyle(.hard)`; a coloured bubble shows through as a slab | A soft edge, or an opaque bar where content must not show | A-05 |
 | Side menu footer | A hand-made "glass" card: `ultraThinMaterial`, white stroke, shadow, gradient gear | Real glass for floating controls; plain rows in lists | B-05 |
-| Side menu as a whole | A custom drawer and sidebar (`MainView`), because the chat must keep its identity when an iPhone Duo folds | `NavigationSplitView` with a glass sidebar | Keep the custom container (the reason in `MainView` holds). Make it look like the system's: on regular width the list sits on `DS.Palette.backgroundGrouped` with the chat on `background`, no hairline, 26 pt leading corners on the chat pane. See B-25. |
+| Side menu as a whole | A custom drawer and sidebar (`MainView`), because the chat must keep its identity when an iPhone Duo folds | `NavigationSplitView` with a glass sidebar | Keep the custom container (the reason in `MainView` holds). Make it look like the system's: on regular width the list sits on `DS.Palette.backgroundGrouped` with the chat on `background`, no hairline, 26 pt leading corners on the chat pane. See B-27. |
 | Closing a sheet | Checkmarks, a filled accent checkmark, "Done", "Cancel", X | A close button (`Button(role: .close)`) and a confirm button (`role: .confirm`) | X-06 |
 | Buttons | Rounded rectangles of radius 10 to 14 with tinted fills | Capsules; one prominent button per context | X-05 |
 | Chips over content | `Capsule().fill(.ultraThinMaterial)` ("Jump to latest", camera panels) | `glassEffect` | A-21, D-18 |
@@ -594,9 +600,9 @@ Every item, for ticking off. Severity as defined at the top.
 |---|---|---|---|---|---|
 | Across the app (every package) | 13 | 1 | 5 | 6 | 1 |
 | A · Chat, composer, messages | 27 | 3 | 8 | 11 | 5 |
-| B · Side menu, projects, search, first run | 26 | 2 | 7 | 10 | 7 |
+| B · Side menu, projects, search, first run | 27 | 2 | 7 | 11 | 7 |
 | C · Settings | 23 | 0 | 3 | 15 | 4 |
-| D · Voice, translate, recorder, camera, models | 25 | 1 | 6 | 10 | 8 |
+| D · Voice, translate, recorder, camera, models | 26 | 1 | 6 | 11 | 8 |
 
 ### Across the app (every package)
 
@@ -678,6 +684,7 @@ Every item, for ticking off. Severity as defined at the top.
 | B-24 | Low | The lock screen |
 | B-25 | High | At the largest text size the agreement covers the first screen |
 | B-26 | Medium | The app's name breaks into syllables |
+| B-27 | Medium | On an iPad the sidebar is the phone's drawer, parked |
 
 ### C · Settings
 
@@ -736,3 +743,4 @@ Every item, for ticking off. Severity as defined at the top.
 | D-23 | Medium | Download progress inside a row is a fourth progress design |
 | D-24 | Critical | At the largest text size a model's name is broken into letters |
 | D-25 | Medium | At the largest text size the recorder's controls cover its explanation |
+| D-26 | Medium | On an iPad, voice and the recorder run edge to edge |

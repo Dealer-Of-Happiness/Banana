@@ -22,7 +22,7 @@ Everything is in `AIGoodbye/Views/Common/`:
 | `DesignSystem+Palette.swift` | `DS.Palette`: every colour, light, dark and Increase Contrast |
 | `DesignSystem+Modifiers.swift` | `.dsText`, `.dsCard`, `.dsGlass`, `.dsElevation`, `.dsTouchTarget`, `.dsReadableWidth`, `.dsScreenMargin`, `.dsAnimation`, `.dsRepeatingAnimation`, `@Environment(\.dsAnimate)` |
 | `DesignSystem+Buttons.swift` | `.dsPrimary`, `.dsSecondary`, `.dsDestructive`, `.dsQuiet`, `.dsIcon`, `.dsRow` |
-| `DesignSystem+Components.swift` | `DSIconTile`, `DSSectionHeader`, `DSSettingsRow`, `.toggleStyle(.dsAdaptive)`, `DSListRow`, `DSChip`, `DSBadge`, `DSSelectionMark`, `DSEmptyState`, `DSBanner`, `DSSheetHeader`, `DSLoadingRow`, `DSProgressRow`, `DSWordmark`, `DSCloseToolbarItem`, `DSConfirmToolbarItem` |
+| `DesignSystem+Components.swift` | `DSIconTile`, `DSSectionHeader`, `DSSettingsRow`, `.toggleStyle(.dsAdaptive)`, `DSListRow`, `DSChip`, `DSBadge`, `DSFlow`, `DSSelectionMark`, `DSEmptyState`, `DSBanner`, `DSSheetHeader`, `DSLoadingRow`, `DSProgressRow`, `DSWordmark`, `DSCloseToolbarItem`, `DSConfirmToolbarItem` |
 | `DesignSystem+Gallery.swift` | `DSGallery`: all of it on one page, with previews |
 
 Open the previews of `DesignSystem+Gallery.swift` in Xcode to see everything, or look at `/tmp/aig/design/before/ds-gallery-light.png` and `-dark.png`.
@@ -101,6 +101,7 @@ DSProgressRow(title: Text("Downloading \(name)"), detail: Text(figures), progres
 // Small labels
 DSChip("Recommended", systemImage: "checkmark.seal", tint: .success)
 DSBadge(Text("\(count)"))
+DSFlow { DSChip("Instructions"); DSChip("3 notes"); DSChip("2 files") }  // wraps, never squeezes
 DSSelectionMark(isOn: isChosen)                    // one of many: a checkmark
 DSSelectionMark(isOn: picked, kind: .multiple)     // any of many: a filled circle
 
@@ -160,7 +161,7 @@ Tick these for each screen you touch, in this order. The tour makes most of them
 1. **Tokens only.** `grep -nE "\.(blue|red|green|orange|yellow|purple)\b|systemGray|cornerRadius: [0-9]|\.padding\([^)]*[0-9]|\.font\(\.(caption|system)|foregroundStyle\(\.(secondary|tertiary)\)|withAnimation ?\{|ultraThinMaterial" <your file>` prints nothing you cannot justify in one sentence.
 2. **Contrast.** Every text colour is a palette text colour on a palette surface it is allowed on (the table in section 2). If you put text on something else (a photo, the camera), measure it: 4.5:1 for text, 3:1 for symbols.
 3. **Light and dark.** Look at the screen in `light-...` and `dark-...`. Nothing disappears, no surface is the same colour as the one under it, no shadow is the only thing separating two surfaces.
-4. **The largest text size.** Run the tour with `--size UICTContentSizeCategoryAccessibilityXXXL` and look: no text is cut with "...", clipped by a fixed height, or overlapped; rows grow; side-by-side things stack (`ViewThatFits`, or `dynamicTypeSize.isAccessibilitySize`); nothing that matters needs horizontal scrolling. Fixed frames around text are a bug: use `minHeight`.
+4. **The largest text size.** Run the tour with `--size UICTContentSizeCategoryAccessibilityXXXL` and look: no text is cut with "...", clipped by a fixed height, or overlapped; rows grow; side-by-side things stack (`ViewThatFits`, or `dynamicTypeSize.isAccessibilitySize`); a row of chips or compact buttons is a `DSFlow`, not an `HStack`; a switch with a long label uses `.toggleStyle(.dsAdaptive)`; nothing that matters needs horizontal scrolling. Fixed frames around text are a bug: use `minHeight`.
 5. **Long languages.** Look at the `de-...` pictures (and `ja-...` for line breaking): buttons do not truncate ("Unterhaltung löschen" has to fit), two buttons side by side stack when they do not fit, titles may wrap to two lines, nothing is sized for the English word.
 6. **Touch targets.** Everything that can be tapped is at least 44 by 44 pt: `.dsTouchTarget()` on small glyphs, `DSSettingsRow` and the button styles already are. Two targets are never closer than 8 pt.
 7. **VoiceOver.** Turn it on in the Simulator (or use the Accessibility Inspector) and swipe through the screen once: the order is the reading order; every control says what it does (a symbol-only button has a label); decorative images are hidden; a row is one element unless it has more than one control; headers have the header trait; selected things say "selected"; a value that changes says its value. Run `AIGoodbyeUITests/AIGoodbyeAccessibilityAudit` for your screens.
@@ -197,7 +198,7 @@ No file is in two packages. If your item needs a line changed in a file that is 
 
 **Files:** `Views/Menu/SideMenuView.swift`, `ChatSearchView.swift`, `Views/Projects/*` except `ProjectChatChip.swift` (A) and `MemoryFactViews.swift` (C), `Views/Onboarding/SetupView.swift`, `TermsView.swift`, `LegalText.swift`, `Views/Common/TextEntrySheet.swift`, `App/MainView.swift`, and in `App/AIGoodbyeApp.swift` the lock screen only.
 
-**Items:** B-01 to B-24, B-25 to B-26 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
+**Items:** B-01 to B-24, B-25 to B-27 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
 
 **Order:** the side menu B-01 to B-08 as one piece (it is the layout of section 7 of the audit); then B-12 and B-11, B-13, B-14; then search B-17; then first run B-19 to B-23; the rest.
 
@@ -221,7 +222,7 @@ No file is in two packages. If your item needs a line changed in a file that is 
 
 **Files:** `Views/Chat/VoiceModeView.swift`, `TranslateModeView.swift`, `LiveCameraView.swift`, `SceneDescriptionView.swift`, `PhotoCaptureView.swift`, `ModelSelectionView.swift`, `ModelDownloadConsentSheet.swift`, `Views/Recorder/RecorderView.swift`, `RecordingsView.swift`, `RecordingsAskView.swift`, `VocabularyView.swift`, and the new `Views/Common/ModelRow.swift`.
 
-**Items:** D-01 to D-23, D-24 to D-25 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
+**Items:** D-01 to D-23, D-24 to D-26 (found in the dark, largest-text, German, Japanese and iPad runs, or in code).
 
 **Order:** D-20's `ModelRow` first, in its own commit, and tell B and C; then models D-19, D-21 to D-23; then voice D-01 to D-05; then recorder and recordings D-09 to D-16; then translate D-06 to D-08; camera D-17, D-18.
 

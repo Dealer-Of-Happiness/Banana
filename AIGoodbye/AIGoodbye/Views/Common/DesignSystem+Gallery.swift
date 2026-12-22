@@ -74,7 +74,7 @@ struct DSGalleryButtons: View {
                 .buttonStyle(.dsDestructive(solid: false))
             Button { } label: { Text(verbatim: "Not now") }
                 .buttonStyle(.dsQuiet)
-            HStack(spacing: DS.Space.s) {
+            DSFlow {
                 Button { } label: { Image(systemName: "plus") }
                     .buttonStyle(.dsIcon)
                 Button { } label: { Image(systemName: "waveform") }
@@ -149,14 +149,14 @@ struct DSGalleryRows: View {
 struct DSGalleryChips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            HStack(spacing: DS.Space.s) {
+            DSFlow {
                 DSChip(title: Text(verbatim: "Travel"), systemImage: "folder.fill", tint: .project)
                 DSChip(title: Text(verbatim: "Recommended"), systemImage: "checkmark.seal", tint: .success)
                 DSChip(title: Text(verbatim: "1.8 GB"))
-            }
-            HStack(spacing: DS.Space.s) {
                 DSChip(title: Text(verbatim: "On this device"), systemImage: "lock.fill", tint: .accent)
                 DSChip(title: Text(verbatim: "Paused"), systemImage: "pause.fill", tint: .warning)
+            }
+            DSFlow {
                 DSBadge(Text(verbatim: "12"))
                 DSSelectionMark(isOn: true, kind: .multiple)
                 DSSelectionMark(isOn: false, kind: .multiple)

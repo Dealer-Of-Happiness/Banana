@@ -66,27 +66,28 @@ struct DesignSystemSnapshotTests {
     func gallery() throws {
         try snapshot("ds-gallery-light", size: CGSize(width: 402, height: 2300), style: .light) { DSGallery() }
         try snapshot("ds-gallery-dark", size: CGSize(width: 402, height: 2300), style: .dark) { DSGallery() }
-        // In parts: a picture taller than about 5000 pt comes out black.
-        try snapshot("ds-gallery-axxxl-1", size: CGSize(width: 402, height: 4400), style: .light, textSize: .accessibility5) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.xl) {
-                    DSGalleryIdentity()
-                    DSGalleryButtons()
-                    DSGalleryRows()
-                }
+        // At the largest text size, one picture per group of components:
+        // a picture taller than about 2700 pt (8192 pixels at 3x) comes
+        // out black.
+        let groups: [(String, AnyView)] = [
+            ("identity", AnyView(DSGalleryIdentity())),
+            ("buttons", AnyView(DSGalleryButtons())),
+            ("rows", AnyView(DSGalleryRows())),
+            ("chips", AnyView(DSGalleryChips())),
+            ("banners", AnyView(DSGalleryBanners())),
+            ("progress", AnyView(DSGalleryProgress())),
+            ("empty", AnyView(DSGalleryEmptyState())),
+        ]
+        for (name, group) in groups {
+            try snapshot(
+                "ds-gallery-axxxl-\(name)",
+                size: CGSize(width: 402, height: 2600),
+                style: .light,
+                textSize: .accessibility5
+            ) {
+                ScrollView { group.padding(.vertical, DS.Space.l) }
+                    .background(DS.Palette.background)
             }
-            .background(DS.Palette.background)
-        }
-        try snapshot("ds-gallery-axxxl-2", size: CGSize(width: 402, height: 4400), style: .light, textSize: .accessibility5) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.xl) {
-                    DSGalleryChips()
-                    DSGalleryBanners()
-                    DSGalleryProgress()
-                    DSGalleryEmptyState()
-                }
-            }
-            .background(DS.Palette.background)
         }
         try snapshot("ds-gallery-ipad", size: CGSize(width: 1024, height: 2300), style: .light) { DSGallery() }
         for (name, style) in [("light", UIUserInterfaceStyle.light), ("dark", .dark)] {

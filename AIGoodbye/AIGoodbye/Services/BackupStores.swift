@@ -195,6 +195,18 @@ final class UserDataStores {
         conversations.conversations.first { $0.id == id }.map(record(of:))
     }
 
+    /// The conversations a backup holds: every one but a private chat.
+    ///
+    /// A private chat is deleted the moment it is left
+    /// (`ChatViewModel+Incognito`). A backup made while one was open used
+    /// to carry it, with its pictures and documents, into a file the user
+    /// keeps for years and restores on other devices: the one chat that
+    /// was promised to be gone. So a backup passes it over, as sync does,
+    /// and replacing everything with a backup does not take one away.
+    var archivableConversationIds: [UUID] {
+        conversations.conversations.filter { !$0.isIncognito }.map(\.id)
+    }
+
     /// Write a conversation: a new one, or the one with this id brought to
     /// exactly the record's state. Returns false when the store refused.
     @discardableResult

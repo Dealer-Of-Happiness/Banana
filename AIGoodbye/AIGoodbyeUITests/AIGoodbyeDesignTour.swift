@@ -371,30 +371,30 @@ final class AIGoodbyeDesignTour: XCTestCase {
 
     @MainActor
     func test06Settings() throws {
+        // The rows of the list are reached by their identifiers: their
+        // labels carry a value ("Model, Qwen3 Vision 2B") and change
+        // with the language.
         var app = openSettings()
-        tourSnapScrolling(app, "settings-01", pages: 6)
+        tourSnapScrolling(app, "settings-01", pages: 3)
 
         app = openSettings()
-        let model = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@",
-                                                     TourStrings.localized("Current AI model").prefix(8) as CVarArg)).firstMatch
-        if model.waitForExistence(timeout: 3) {
-            model.tap()
+        if app.tourTap("settings-model", scroll: true) {
             sleep(2)
-            tourSnap("settings-07-model-picker")
-        }
-
-        app = openSettings()
-        if app.tourTap("Manage Storage", scroll: true) {
-            sleep(1)
-            tourSnapScrolling(app, "settings-08-storage", pages: 3)
-            if app.tourTap("Add a model from Hugging Face", timeout: 2, scroll: true) {
+            tourSnapScrolling(app, "settings-08-storage", pages: 4)
+            if app.tourTap("Add a Model from Hugging Face", timeout: 2, scroll: true) {
                 sleep(1)
                 tourSnap("settings-11-add-model")
             }
         }
 
         app = openSettings()
-        if app.tourTap("Personas", scroll: true) {
+        if app.tourTap("settings-devices", scroll: true) {
+            sleep(1)
+            tourSnapScrolling(app, "settings-09-devices", pages: 2)
+        }
+
+        app = openSettings()
+        if app.tourTap("settings-personas", scroll: true) {
             sleep(1)
             tourSnapScrolling(app, "settings-12-personas", pages: 2)
             if app.tourTap("Create Persona", timeout: 2) {
@@ -404,55 +404,86 @@ final class AIGoodbyeDesignTour: XCTestCase {
         }
 
         app = openSettings()
-        if app.tourTap("Memory", scroll: true) {
+        if app.tourTap("settings-memory", scroll: true) {
             sleep(1)
             tourSnapScrolling(app, "settings-15-memory", pages: 2)
         }
 
         app = openSettings()
-        if app.tourTap("Knowledge Library", scroll: true) {
+        if app.tourTap("settings-library", scroll: true) {
             sleep(1)
             tourSnap("settings-17-library")
         }
 
         app = openSettings()
-        if app.tourTap("App Language", scroll: true) {
+        if app.tourTap("settings-language", scroll: true) {
             sleep(1)
             tourSnap("settings-18-language")
         }
 
         app = openSettings()
-        if app.tourTap("Your data", scroll: true) {
+        if app.tourTap("settings-voice", scroll: true) {
+            sleep(1)
+            tourSnap("settings-18b-voice-and-sound")
+        }
+
+        app = openSettings()
+        if app.tourTap("settings-siri", scroll: true) {
+            sleep(1)
+            tourSnap("settings-18c-siri-and-search")
+        }
+
+        app = openSettings()
+        if app.tourTap("settings-advanced", scroll: true) {
+            sleep(1)
+            tourSnapScrolling(app, "settings-18d-advanced", pages: 2)
+        }
+
+        app = openSettings()
+        if app.tourTap("settings-your-data", scroll: true) {
             sleep(2)
             tourSnapScrolling(app, "settings-19-your-data", pages: 2)
             app.swipeDown()
-            if app.tourTap("Back up now", timeout: 2) {
+            app.swipeDown()
+            if app.tourTap("Back Up Now", timeout: 2) {
                 sleep(1)
                 tourSnap("settings-21-backup")
             }
         }
         app = openSettings()
-        if app.tourTap("Your data", scroll: true), app.tourTap("Restore from a backup", timeout: 3) {
-            sleep(1)
-            tourSnap("settings-22-restore")
-        }
-
-        app = openSettings()
-        if app.tourTap("Privacy Center", scroll: true) {
-            sleep(1)
-            tourSnapScrolling(app, "settings-23-privacy", pages: 4)
-        }
-
-        app = openSettings()
-        if app.tourTap("About & Legal", scroll: true) {
-            sleep(1)
-            tourSnapScrolling(app, "settings-27-about", pages: 3)
-        }
-
-        app = openSettings()
-        if app.tourTap("Clear All Conversations", scroll: true) {
+        if app.tourTap("settings-your-data", scroll: true), app.tourTap("Delete All Chats", timeout: 3, scroll: true) {
             sleep(1)
             tourSnap("settings-30-clear-dialog")
+        }
+
+        app = openSettings()
+        if app.tourTap("settings-privacy", scroll: true) {
+            sleep(1)
+            tourSnap("settings-23-privacy")
+            // The three parts that are closed until asked for, opened.
+            for (row, name) in [("Check It Yourself", "settings-26-privacy-check"),
+                                ("Where Your Data Goes", "settings-25-privacy-data"),
+                                ("Network Requests", "settings-24-privacy-requests")] {
+                let disclosure = app.buttons.matching(NSPredicate(
+                    format: "label BEGINSWITH %@", TourStrings.localized(row))).firstMatch
+                var swipes = 0
+                while swipes < 4, !(disclosure.exists && disclosure.isHittable) {
+                    app.swipeUp()
+                    swipes += 1
+                }
+                guard disclosure.exists, disclosure.isHittable else { continue }
+                disclosure.tap()
+                sleep(1)
+                tourSnapScrolling(app, name, pages: 2)
+                for _ in 0..<4 { app.swipeDown() }
+                if disclosure.exists, disclosure.isHittable { disclosure.tap() }
+            }
+        }
+
+        app = openSettings()
+        if app.tourTap("settings-about", scroll: true) {
+            sleep(1)
+            tourSnapScrolling(app, "settings-27-about", pages: 3)
         }
     }
 
@@ -652,12 +683,15 @@ final class AIGoodbyeDesignTour: XCTestCase {
         app = openSettings()
         tourSnapScrolling(app, "settings-01", pages: 3)
         let screens: [(String, String, Int)] = [
-            ("Manage Storage", "settings-08-storage", 1),
-            ("Personas", "settings-12-personas", 1),
-            ("Memory", "settings-15-memory", 2),
-            ("Knowledge Library", "settings-17-library", 1),
-            ("Your data", "settings-19-your-data", 2),
-            ("Privacy Center", "settings-23-privacy", 2),
+            ("settings-model", "settings-08-storage", 1),
+            ("settings-personas", "settings-12-personas", 1),
+            ("settings-memory", "settings-15-memory", 2),
+            ("settings-library", "settings-17-library", 1),
+            ("settings-voice", "settings-18b-voice-and-sound", 1),
+            ("settings-advanced", "settings-18d-advanced", 1),
+            ("settings-your-data", "settings-19-your-data", 2),
+            ("settings-privacy", "settings-23-privacy", 2),
+            ("settings-about", "settings-27-about", 1),
         ]
         for (row, name, pages) in screens {
             app = openSettings()
@@ -750,7 +784,10 @@ final class AIGoodbyeDesignTour: XCTestCase {
     @MainActor
     private func openSettings(demo: Bool = true) -> XCUIApplication {
         let app = openMenu(demo: demo)
-        app.tourTap("Settings")
+        // At the largest text sizes Settings is below the fold of the
+        // menu: without scrolling to it, every picture of this area in
+        // that run was a picture of the menu.
+        app.tourTap("Settings", scroll: true)
         _ = app.navigationBars.firstMatch.waitForExistence(timeout: 5)
         sleep(1)
         return app

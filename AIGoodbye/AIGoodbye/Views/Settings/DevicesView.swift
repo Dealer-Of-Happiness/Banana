@@ -76,17 +76,18 @@ struct DevicesView: View {
 
     private var introduction: some View {
         Section {
-            Label {
-                Text(DeviceLink.Explanation.summary)
+            SettingsTileHeader {
+                DSIconTile("laptopcomputer.and.iphone", size: DS.Size.featureTile)
+            } text: {
+                Text(verbatim: DeviceLink.Explanation.summary)
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "laptopcomputer.and.iphone")
-                    .foregroundStyle(.blue)
-                    .accessibilityHidden(true)
             }
-            .font(.subheadline)
+            .padding(.vertical, DS.Space.xs)
         } footer: {
             Text("Both devices need AiGoodbye and the same Wi-Fi or wired network. Nothing goes to the internet.")
+                .dsText(.support)
         }
     }
 
@@ -95,8 +96,11 @@ struct DevicesView: View {
     private var sharing: some View {
         Section {
             Toggle(isOn: $link.isSharing) {
-                Label("Share this device's models with my other devices", systemImage: "antenna.radiowaves.left.and.right")
+                DSSettingsRow("Share this device's models with my other devices", systemImage: "antenna.radiowaves.left.and.right")
             }
+            // A title of eight words: at the largest text sizes the
+            // switch goes under it.
+            .toggleStyle(.dsAdaptive)
             .accessibilityHint(Text(DeviceLink.Explanation.paragraphs.prefix(3).joined(separator: " ")))
 
             if link.isSharing {
@@ -125,65 +129,53 @@ struct DevicesView: View {
                 Button(role: .destructive) {
                     link.isSharing = false
                 } label: {
-                    Label("Stop Sharing", systemImage: "stop.circle")
-                        .frame(minHeight: 44)
+                    DSSettingsRow("Stop Sharing", systemImage: "stop.circle", tint: .danger)
                 }
             }
         } header: {
             Text("This device answers")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("A paired device gets the model's answer to the prompt it sends, and nothing else: it cannot read this device's chats, memory, documents or files. Your own questions on this device always come first.")
+                .dsText(.support)
         }
     }
 
     @ViewBuilder
     private var offeredModels: some View {
         let models = appState.engine.linkOfferedModels()
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
             Text("Models on offer")
-                .font(.subheadline)
+                .dsText(.body)
             if models.isEmpty {
                 Text("No model is downloaded on this device yet, so there is nothing to share. Download one in the model picker.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .dsText(.detail)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 ForEach(models) { model in
-                    Text(model.name + " · " + AIModel.formattedBytes(model.sizeBytes))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text(verbatim: model.name + " · " + AIModel.formattedBytes(model.sizeBytes))
+                        .dsText(.detail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
+        .padding(.vertical, DS.Space.xxs)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private var guests: some View {
         if server.guests.isEmpty {
-            Label {
-                Text("No device is connected right now")
-                    .foregroundStyle(.secondary)
-            } icon: {
-                Image(systemName: "network.slash")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .font(.subheadline)
+            DSSettingsRow("No device is connected right now", systemImage: "network.slash", tint: .neutral)
         } else {
             ForEach(server.guests) { guest in
-                HStack(spacing: 12) {
-                    Image(systemName: "network")
-                        .foregroundStyle(.green)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(guest.name)
-                        Text(guest.isBeingAnswered ? L10n.text("Being answered now") : L10n.text("Connected"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
+                HStack(spacing: DS.Space.s) {
+                    DSSettingsRow(
+                        title: Text(verbatim: guest.name),
+                        systemImage: "network",
+                        tint: .success,
+                        detail: Text(verbatim: guest.isBeingAnswered ? L10n.text("Being answered now") : L10n.text("Connected"))
+                    )
                     if guest.isBeingAnswered {
                         ProgressView()
                             .accessibilityHidden(true)
@@ -195,8 +187,7 @@ struct DevicesView: View {
                 Button {
                     server.stopAnswering()
                 } label: {
-                    Label("Stop This Answer", systemImage: "stop.fill")
-                        .frame(minHeight: 44)
+                    DSSettingsRow("Stop This Answer", systemImage: "stop.fill")
                 }
             }
         }
@@ -205,11 +196,12 @@ struct DevicesView: View {
     @ViewBuilder
     private var pairingControls: some View {
         if let code = server.pairingCode {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DS.Space.s) {
                 Text("Type this code on your other device")
-                    .font(.subheadline)
-                Text(DeviceLinkCrypto.displayed(code))
-                    .font(.system(.largeTitle, design: .monospaced).weight(.semibold))
+                    .dsText(.detail)
+                Text(verbatim: DeviceLinkCrypto.displayed(code))
+                    .font(DS.TextRole.display.font.monospaced())
+                    .foregroundStyle(DS.Palette.textPrimary)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .textSelection(.enabled)
@@ -217,18 +209,16 @@ struct DevicesView: View {
                     // thousand".
                     .accessibilityLabel(Text(L10n.text("Pairing code") + ": " + code.map(String.init).joined(separator: " ")))
                 if let expires = server.pairingExpires {
-                    Text(L10n.text("The code works once and changes after every attempt. Pairing closes at \(expires.aigFormatted(date: .omitted, time: .shortened))."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text(verbatim: L10n.text("The code works once and changes after every attempt. Pairing closes at \(expires.aigFormatted(date: .omitted, time: .shortened))."))
+                        .dsText(.support)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, DS.Space.xs)
             Button {
                 server.endPairing()
             } label: {
-                Text("Close Pairing")
-                    .frame(minHeight: 44)
+                DSSettingsRow("Close Pairing", systemImage: "xmark")
             }
         } else {
             if server.pairingWasLocked {
@@ -237,8 +227,7 @@ struct DevicesView: View {
             Button {
                 server.beginPairing()
             } label: {
-                Label("Pair a Device", systemImage: "plus.circle")
-                    .frame(minHeight: 44)
+                DSSettingsRow("Pair a Device", systemImage: "plus")
             }
             .disabled(server.state != .on)
         }
@@ -249,8 +238,9 @@ struct DevicesView: View {
     private var asking: some View {
         Section {
             Toggle(isOn: $link.usesOtherDevices) {
-                Label("Use models from my other devices", systemImage: "network")
+                DSSettingsRow("Use models from my other devices", systemImage: "network")
             }
+            .toggleStyle(.dsAdaptive)
             .accessibilityHint(Text(DeviceLink.Explanation.paragraphs.prefix(3).joined(separator: " ")))
 
             if link.usesOtherDevices {
@@ -267,25 +257,22 @@ struct DevicesView: View {
             }
         } header: {
             Text("Another device answers")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("Models on a paired device appear in the model picker under that device's name. Memory, documents and the answers the app gives itself stay on this device.")
+                .dsText(.support)
         }
     }
 
     private func servingRow(_ peer: DeviceLinkPeer) -> some View {
         let status = Self.statusText(for: peer, reach: client.reach[peer.id])
-        return HStack(spacing: 12) {
-            Image(systemName: client.reach[peer.id] == .connected ? "network" : "network.slash")
-                .foregroundStyle(client.reach[peer.id] == .connected ? Color.green : Color.secondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(peer.name)
-                Text(status)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        let isConnected = client.reach[peer.id] == .connected
+        return DSSettingsRow(
+            title: Text(verbatim: peer.name),
+            systemImage: isConnected ? "network" : "network.slash",
+            tint: isConnected ? .success : .neutral,
+            detail: Text(verbatim: status)
+        )
         .accessibilityElement(children: .combine)
     }
 
@@ -308,14 +295,14 @@ struct DevicesView: View {
         let devices = client.unpairedNearby
         if devices.isEmpty {
             if client.servingPeers.isEmpty {
-                HStack(spacing: 12) {
+                HStack(spacing: DS.Space.m) {
                     ProgressView()
                         .accessibilityHidden(true)
                     Text("Looking for a device that is sharing. On the other device, open Settings > Devices and switch sharing on.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .dsText(.detail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.vertical, DS.Space.xxs)
                 .accessibilityElement(children: .combine)
             }
         } else {
@@ -325,23 +312,17 @@ struct DevicesView: View {
                     typedCode = ""
                     pairingTarget = device
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "plus.circle")
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(device.name)
-                                .foregroundStyle(.primary)
-                            Text("Sharing nearby · Tap to pair")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
+                    HStack(spacing: DS.Space.s) {
+                        DSSettingsRow(
+                            title: Text(verbatim: device.name),
+                            systemImage: "plus",
+                            detail: Text("Sharing nearby · Tap to pair")
+                        )
                         if pairingWith == device.id {
                             ProgressView()
                                 .accessibilityHidden(true)
                         }
                     }
-                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .disabled(pairingWith != nil)
@@ -372,35 +353,51 @@ struct DevicesView: View {
     private var paired: some View {
         Section {
             ForEach(store.peers) { peer in
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(peer.name)
-                        Text(peer.role == .serves
-                             ? L10n.text("Answers for this device")
-                             : L10n.text("Is answered by this device"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(L10n.text("Paired \(peer.pairedAt.aigFormatted(date: .abbreviated, time: .omitted))"))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                // Side by side while both fit; at large text sizes and in
+                // long languages the button goes under the device.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s) {
+                        pairedLabel(peer)
+                        unpairButton(peer)
                     }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
-                    Button(role: .destructive) {
-                        peerToUnpair = peer
-                    } label: {
-                        Text("Unpair")
-                            .frame(minWidth: 44, minHeight: 44)
+                    VStack(alignment: .leading, spacing: DS.Space.s) {
+                        pairedLabel(peer)
+                        unpairButton(peer)
                     }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text(L10n.text("Unpair \(peer.name)")))
                 }
             }
         } header: {
             Text("Paired devices")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("Each pairing has its own key, kept in this device's Keychain. Unpairing on either device ends it on both the next time they meet.")
+                .dsText(.support)
         }
+    }
+
+    private func pairedLabel(_ peer: DeviceLinkPeer) -> some View {
+        let role = peer.role == .serves
+            ? L10n.text("Answers for this device")
+            : L10n.text("Is answered by this device")
+        let since = L10n.text("Paired \(peer.pairedAt.aigFormatted(date: .abbreviated, time: .omitted))")
+        return DSSettingsRow(
+            title: Text(verbatim: peer.name),
+            systemImage: "link",
+            tint: .neutral,
+            detail: Text(verbatim: role + "\n" + since)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private func unpairButton(_ peer: DeviceLinkPeer) -> some View {
+        Button {
+            peerToUnpair = peer
+        } label: {
+            Text("Unpair")
+        }
+        // Asks first (the dialog above), so tinted, not solid.
+        .buttonStyle(.dsDestructive(solid: false, size: .compact))
+        .accessibilityLabel(Text(verbatim: L10n.text("Unpair \(peer.name)")))
     }
 
     // MARK: - What travels
@@ -408,69 +405,29 @@ struct DevicesView: View {
     private var whatTravels: some View {
         Section {
             ForEach(DeviceLink.Explanation.paragraphs, id: \.self) { paragraph in
-                Text(paragraph)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(verbatim: paragraph)
+                    .dsText(.detail)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
             Text("What travels between your devices")
+                .foregroundStyle(DS.Palette.textSecondary)
         }
     }
 
     private func warning(_ text: String) -> some View {
-        Label {
-            Text(text)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            // Colour on the icon only: orange text on white is about 2:1.
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-                .accessibilityHidden(true)
-        }
-        .font(.footnote)
+        DSBanner(.warning, message: Text(verbatim: text))
+            .listRowInsets(EdgeInsets(top: DS.Space.s, leading: DS.Space.s, bottom: DS.Space.s, trailing: DS.Space.s))
     }
 }
 
 // MARK: - In the Privacy Center
 
-/// The link's place in the Privacy Center: whether it is on, what travels
-/// when it is, and the way to the switches.
-struct DeviceLinkPrivacySection: View {
-    @ObservedObject private var link = DeviceLink.shared
-
-    var body: some View {
-        Section {
-            NavigationLink {
-                DevicesView()
-            } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(DeviceLink.Explanation.title)
-                        Text(statusText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } icon: {
-                    Image(systemName: "network")
-                }
-            }
-            .accessibilityHint(Text(DeviceLink.Explanation.summary))
-
-            ForEach(DeviceLink.Explanation.paragraphs, id: \.self) { paragraph in
-                Text(paragraph)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } header: {
-            Text("Optional: your own devices")
-        }
-    }
-
-    private var statusText: String {
+/// The link in one line, for the Privacy Center's row that leads here and
+/// for its list of where data goes: whether it is on, and in which
+/// direction questions travel.
+enum DeviceLinkStatus {
+    static func text(for link: DeviceLink) -> String {
         switch (link.isSharing, link.usesOtherDevices) {
         case (false, false): return L10n.text("Off: no questions or answers travel between your devices")
         case (true, false): return L10n.text("On: this device answers for your paired devices")

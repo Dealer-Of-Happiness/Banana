@@ -18,10 +18,14 @@ struct MemoryFactRow: View {
     let onEdit: () -> Void
     let onTogglePin: () -> Void
     let onDelete: () -> Void
+    /// Says what the fact is filed under, as a chip on the row: for a
+    /// list where facts of several categories stand together because a
+    /// heading over each single one would be most of the screen.
+    var showsCategory = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
                 // The fact is the element VoiceOver stops on, and the rest
                 // of the row is its value: one stop per fact, and the text
                 // stays findable under its own words (a combined element
@@ -29,26 +33,32 @@ struct MemoryFactRow: View {
                 // and not a button for the same reason; a double tap still
                 // opens the editor, through the row's tap, and the swipe
                 // actions are offered as VoiceOver actions by the list.
-                Text(fact.text)
+                Text(verbatim: fact.text)
+                    .dsText(.body)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityValue(Text(spokenDetails))
+                    .accessibilityValue(Text(verbatim: spokenDetails))
                     .accessibilityHint(Text("Double tap to edit"))
-                Text(MemoryList.caption(for: fact))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(verbatim: MemoryList.caption(for: fact))
+                    .dsText(.support)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
+                if showsCategory {
+                    DSChip(title: Text(verbatim: fact.category.title))
+                        .padding(.top, DS.Space.xxs)
+                        .accessibilityHidden(true)
+                }
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: DS.Space.s)
 
             if fact.isPinned {
                 Image(systemName: "pin.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                    .font(DS.TextRole.support.font)
+                    .foregroundStyle(DS.Palette.warning)
                     .accessibilityHidden(true)
             }
         }
+        .padding(.vertical, DS.Space.xxs)
         .contentShape(Rectangle())
         .onTapGesture(perform: onEdit)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -64,7 +74,7 @@ struct MemoryFactRow: View {
                     Label("Pin", systemImage: "pin")
                 }
             }
-            .tint(.orange)
+            .tint(DS.Palette.warning)
         }
         .contextMenu {
             Button(action: onEdit) {
@@ -84,8 +94,12 @@ struct MemoryFactRow: View {
     }
 
     private var spokenDetails: String {
-        let caption = MemoryList.caption(for: fact).replacingOccurrences(of: " · ", with: ", ")
-        return fact.isPinned ? L10n.text("Pinned") + ", " + caption : caption
+        var parts: [String] = []
+        if fact.isPinned { parts.append(L10n.text("Pinned")) }
+        // The chip is drawn, not spoken: its word is said here.
+        if showsCategory { parts.append(fact.category.title) }
+        parts.append(MemoryList.caption(for: fact).replacingOccurrences(of: " · ", with: ", "))
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -102,7 +116,7 @@ struct MemoryAddField: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DS.Space.s) {
             TextField(placeholder, text: $text, axis: .vertical)
                 .lineLimit(1...3)
                 .accessibilityIdentifier("memory-add-field")
@@ -114,11 +128,10 @@ struct MemoryAddField: View {
                     }
                 }
             Button(action: onAdd) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.title3)
-                    .frame(minWidth: 44, minHeight: 44)
+                Image(systemName: "plus")
             }
-            .buttonStyle(.borderless)
+            // A disc of its own, 44 pt to hit: only it adds, not the row.
+            .buttonStyle(.dsIcon(.soft))
             .disabled(isEmpty)
             .accessibilityLabel(Text("Add memory"))
         }
@@ -183,17 +196,19 @@ struct MemoryFactEditor: View {
                 } footer: {
                     if let left = MemoryList.remainingCharacters(for: draft.text) {
                         Text("\(left) characters left")
+                            .dsText(.support)
                     }
                 }
 
                 Section {
-                    Toggle(isOn: $draft.isPinned) {
-                        Label("Pin", systemImage: "pin")
-                    }
-                } footer: {
-                    Text(draft.projectId == nil
-                         ? L10n.text("A pinned note is read in every chat. The others are read when they fit your question.")
-                         : L10n.text("A pinned note is read in every chat of its project. The others are read when they fit your question."))
+                    SettingsSwitchRow(
+                        "Pin",
+                        systemImage: "pin",
+                        detail: Text(verbatim: draft.projectId == nil
+                            ? L10n.text("A pinned note is read in every chat. The others are read when they fit your question.")
+                            : L10n.text("A pinned note is read in every chat of its project. The others are read when they fit your question.")),
+                        isOn: $draft.isPinned
+                    )
                 }
 
                 Section {
@@ -230,28 +245,25 @@ struct MemoryFactEditor: View {
                         onDelete()
                         dismiss()
                     } label: {
-                        // The role colors the title only; the icon follows.
-                        Label("Delete", systemImage: "trash")
-                            .foregroundStyle(.red)
+                        DSSettingsRow("Delete", systemImage: "trash", tint: .danger)
                     }
                 }
             }
             .navigationTitle("Edit Note")
             .navigationBarTitleDisplayMode(.inline)
+            // A sheet that edits one thing: close to cancel, Save to keep.
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", systemImage: "checkmark") {
-                        var saved = draft
-                        saved.text = trimmed
-                        onSave(saved)
-                        dismiss()
-                    }
-                    .disabled(trimmed.isEmpty)
+                DSCloseToolbarItem { dismiss() }
+                DSConfirmToolbarItem("Save", isEnabled: !trimmed.isEmpty) {
+                    var saved = draft
+                    saved.text = trimmed
+                    onSave(saved)
+                    dismiss()
                 }
             }
+            // On a Mac a sheet does not inherit the window's control
+            // styles (no effect on iOS).
+            .macControlStyles()
         }
         .presentationDetents([.large])
     }
@@ -305,13 +317,15 @@ struct MemoryNotice: Identifiable, Equatable {
 struct MemoryNoticeBar: View {
     @Binding var notice: MemoryNotice?
     let onUndo: ([MemoryFact]) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let notice {
-            HStack(spacing: 12) {
-                Text(notice.text)
-                    .font(.subheadline)
-                    .lineLimit(3)
+            HStack(spacing: DS.Space.s) {
+                Text(verbatim: notice.text)
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 6 : 3)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 if !notice.restorable.isEmpty {
@@ -319,35 +333,32 @@ struct MemoryNoticeBar: View {
                         onUndo(notice.restorable)
                         self.notice = nil
                     } label: {
-                        // A full touch target: the word alone is narrower.
                         Text("Undo")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
                     }
+                    // A full touch target: the word alone is narrower.
+                    .buttonStyle(.dsQuiet)
                 }
 
                 Button {
                     self.notice = nil
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                        .font(DS.TextRole.support.font.weight(DS.Symbol.accessory))
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .dsTouchTarget()
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(Text("Dismiss"))
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 4)
-            .padding(.vertical, 4)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color(.separator).opacity(0.5), lineWidth: 0.5)
-            )
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
+            .padding(.leading, DS.Space.l)
+            .padding(.trailing, DS.Space.xs)
+            .padding(.vertical, DS.Space.xs)
+            // It floats over the list, which scrolls under it: glass,
+            // like the app's other floating controls.
+            .dsGlass(in: DS.shape(DS.Radius.card))
+            .dsReadableWidth()
+            .dsScreenMargin()
+            .padding(.bottom, DS.Space.s)
             .task(id: notice.id) {
                 UIAccessibility.post(notification: .announcement, argument: notice.text)
                 guard !UIAccessibility.isVoiceOverRunning else { return }

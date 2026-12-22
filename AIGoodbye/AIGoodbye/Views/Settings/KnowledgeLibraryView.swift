@@ -22,6 +22,9 @@ struct KnowledgeLibraryView: View {
     @State private var importError: String?
     @State private var isImporting = false
     @State private var showDeleteAll = false
+    /// iCloud sync as it is set: the screen says where the documents are
+    /// kept, and that changes with it.
+    @ScreenTruth.Watching private var truth
 
     /// As many documents are switched on as may be: the others' switches
     /// are disabled, and the screen says why above them, not in a footer
@@ -78,9 +81,12 @@ struct KnowledgeLibraryView: View {
                 } else {
                     DSEmptyState(
                         systemImage: "books.vertical",
-                        title: "No documents yet",
-                        message: "Documents you add here can be used in every conversation. They are stored on this device only, and the AI reads them without any internet connection.",
-                        actionTitle: "Add Document"
+                        title: Text("No documents yet"),
+                        // "On this device only" while that is so; with
+                        // iCloud sync on the library is synced, and the
+                        // sentence says that instead (`ScreenTruth`).
+                        message: Text(verbatim: ScreenTruth.library(truth)),
+                        actionTitle: Text("Add Document")
                     ) {
                         showingPicker = true
                     }
@@ -104,7 +110,8 @@ struct KnowledgeLibraryView: View {
                 DSLoadingRow("Reading document...")
             }
         } footer: {
-            Text("Documents you add here can be used in every conversation. They are stored on this device only, and the AI reads them without any internet connection.")
+            Text(verbatim: ScreenTruth.library(truth))
+                .dsText(.support)
         }
     }
 
@@ -123,9 +130,11 @@ struct KnowledgeLibraryView: View {
             }
         } header: {
             Text("Documents")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             if !isAtLimit {
                 Text("Up to \(KnowledgeLibrary.maxEnabled) documents can be switched on at once, so answers stay fast.")
+                    .dsText(.support)
             }
         }
     }

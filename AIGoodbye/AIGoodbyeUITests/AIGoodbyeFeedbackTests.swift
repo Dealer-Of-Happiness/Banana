@@ -75,6 +75,9 @@ final class AIGoodbyeFeedbackTests: XCTestCase {
         settings.tap()
         // The Settings form's own row, not the side menu's behind the sheet.
         let feedback = app.collectionViews.buttons["Send Feedback"].firstMatch
+        // In the last group, About, since the list was regrouped: rows
+        // of a Form that are off screen do not exist yet.
+        for _ in 0..<8 where !(feedback.exists && feedback.isHittable) { app.swipeUp() }
         XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Send Feedback is in Settings")
         feedback.tap()
         assertFeedbackLeadsSomewhere(app)

@@ -161,7 +161,7 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         }
         guard settings.waitForExistence(timeout: 5), settings.isHittable else { return false }
         settings.tap()
-        return app.buttons["Manage Storage"].waitForExistence(timeout: 5)
+        return app.buttons["settings-model"].waitForExistence(timeout: 5)
     }
 
     /// The Privacy Center: a headline made from the record, the record,
@@ -190,6 +190,8 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         XCTAssertTrue(headline.exists || combined.exists, "a headline worked out from the record")
 
         // The switch is there, named, and off until the user turns it on.
+        // It is on the screen without opening anything: the record, the
+        // data map and the checks are closed until asked for.
         let lookup = app.switches["Online lookup"].firstMatch
         XCTAssertTrue(lookup.waitForExistence(timeout: 3), "the online lookup switch")
         let wasOn = (lookup.value as? String) == "1"
@@ -206,11 +208,25 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
 
         app.swipeUp()
         snap(app, "13-privacy-center-record")
-        // How far down the next part is depends on how long the record
-        // is, so scroll until it is there rather than a fixed distance.
-        let report = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'App Privacy Report'")).firstMatch
-        for _ in 0..<6 where !report.exists { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(report.exists, "how to check it independently")
+        // The record opens with its row, and lists what was requested.
+        let requests = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Network Requests'")).firstMatch
+        for _ in 0..<6 where !(requests.exists && requests.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(requests.exists, "the record of requests")
+        requests.tap()
+        let kept = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kept for 90 days'")).firstMatch
+        for _ in 0..<8 where !kept.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(kept.exists, "the record says what it is")
+        snap(app, "13b-privacy-center-record-open")
+        // So does the way to check it without trusting the app.
+        let check = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Check It Yourself'")).firstMatch
+        for _ in 0..<8 where !(check.exists && check.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(check.exists, "how to check it independently")
+        check.tap()
+        let reportLabel = NSPredicate(format: "label CONTAINS 'App Privacy Report'")
+        let report = app.staticTexts.matching(reportLabel).firstMatch
+        let reportRow = app.otherElements.matching(reportLabel).firstMatch
+        for _ in 0..<6 where !(report.exists || reportRow.exists) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(report.exists || reportRow.exists, "Apple's own report is named")
         snap(app, "14-privacy-center-check")
         app.swipeUp()
         snap(app, "15-privacy-center-data")
@@ -223,23 +239,30 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         let app = launch(seenSetup: true)
         XCTAssertTrue(openSettings(app), "Settings should open")
 
-        app.buttons["Manage Storage"].tap()
-        XCTAssertTrue(app.navigationBars["Manage Storage"].waitForExistence(timeout: 5))
+        app.buttons["settings-model"].tap()
+        XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
         sleep(1)
-        snap(app, "20-manage-storage")
-        // The honest line of at least one size of model is on screen.
+        snap(app, "20-models")
+        // The honest line of at least one size of model is on screen
+        // (a model's row is one button that reads all of it out).
         let oneLine = NSPredicate(format: "label CONTAINS 'Takes its time' OR label CONTAINS 'Slow to start' OR label CONTAINS 'heavy on memory' OR label CONTAINS 'everyday helper' OR label CONTAINS 'Quick and light'")
-        XCTAssertTrue(app.staticTexts.matching(oneLine).firstMatch.exists
+        XCTAssertTrue(app.buttons.matching(oneLine).firstMatch.exists
+                      || app.staticTexts.matching(oneLine).firstMatch.exists
                       || app.otherElements.matching(oneLine).firstMatch.exists,
                       "each model has its honest line")
-        app.navigationBars["Manage Storage"].buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Manage Storage"].waitForNonExistence(timeout: 5), "back in Settings")
+        app.navigationBars["Models"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Models"].waitForNonExistence(timeout: 5), "back in Settings")
 
-        // The answer-sounds switch sits with haptics.
-        let sounds = app.switches["Answer sounds"].firstMatch
-        for _ in 0..<6 where !sounds.exists { app.swipeUp() }
-        XCTAssertTrue(sounds.exists, "the answer sounds switch")
-        snap(app, "21-settings-feedback")
+        // The answer-sounds switch sits with haptics, on Voice & Sound.
+        let voice = app.buttons["settings-voice"].firstMatch
+        for _ in 0..<6 where !(voice.exists && voice.isHittable) { app.swipeUp() }
+        voice.tap()
+        XCTAssertTrue(app.navigationBars["Voice & Sound"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["Answer Sounds"].firstMatch.waitForExistence(timeout: 3), "the answer sounds switch")
+        XCTAssertTrue(app.switches["Haptic Feedback"].firstMatch.exists, "with haptics")
+        snap(app, "21-settings-voice-and-sound")
+        app.navigationBars["Voice & Sound"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Voice & Sound"].waitForNonExistence(timeout: 5), "back in Settings")
 
         let about = app.buttons["About & Legal"].firstMatch
         for _ in 0..<4 where !(about.exists && about.isHittable) { app.swipeUp() }
@@ -252,9 +275,10 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
             snap(app, "23-about-legal-middle")
             app.swipeUp()
             snap(app, "24-about-legal-end")
+            let free = NSPredicate(format: "label CONTAINS 'AiGoodbye is free'")
             XCTAssertTrue(app.staticTexts["Free to Use"].exists
-                          || app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'AiGoodbye is free'")).firstMatch.exists
-                          || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'AiGoodbye is free'")).firstMatch.exists,
+                          || app.staticTexts.matching(free).firstMatch.exists
+                          || app.otherElements.matching(free).firstMatch.exists,
                           "the free wording is back")
         }
     }
@@ -321,10 +345,13 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         let name = "Qwen3.5 Vision 0.8B Lite"
         let app = launch(seenSetup: true, extra: ["AIG_SIM_TEST_DOWNLOAD": "1"])
         XCTAssertTrue(openSettings(app), "Settings should open")
-        app.buttons["Manage Storage"].tap()
-        XCTAssertTrue(app.navigationBars["Manage Storage"].waitForExistence(timeout: 5))
+        app.buttons["settings-model"].tap()
+        XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5))
 
-        let delete = app.buttons["Delete \(name)"].firstMatch
+        // A model's row is one button that reads its state out last:
+        // "..., Downloaded" once it is on the device.
+        let downloaded = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'Downloaded'", name)
+        let delete = app.buttons.matching(downloaded).firstMatch
         let download = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Download \(name),")).firstMatch
         for _ in 0..<14 where !(download.exists && download.isHittable) && !delete.exists { app.swipeUp() }
         guard !delete.exists else {
@@ -352,18 +379,18 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         // it; on a device there is no such condition.)
         let again = launch(seenSetup: true, extra: ["AIG_SIM_TEST_DOWNLOAD": "1"])
         XCTAssertTrue(openSettings(again), "Settings should open")
-        again.buttons["Manage Storage"].tap()
-        XCTAssertTrue(again.navigationBars["Manage Storage"].waitForExistence(timeout: 5))
-        let installed = again.buttons["Delete \(name)"].firstMatch
+        again.buttons["settings-model"].tap()
+        XCTAssertTrue(again.navigationBars["Models"].waitForExistence(timeout: 5))
+        let installed = again.buttons.matching(downloaded).firstMatch
         for _ in 0..<14 where !installed.exists {
             again.swipeUp()
         }
         snap(again, "41-download-after-relaunch")
         // Either it was finished while the app was gone, or it is being
-        // finished now, on its own. Installed means: it can be deleted,
-        // and its row speaks neither of a partial download nor of one
-        // that is still running (a partial one has a Remove button too).
-        let unfinished = NSPredicate(format: "label CONTAINS 'Partial download' OR label CONTAINS %@", "Downloading \(name)")
+        // finished now, on its own. Installed means: its row says
+        // "Downloaded", and speaks neither of a paused download nor of
+        // one that is still running.
+        let unfinished = NSPredicate(format: "label CONTAINS 'Paused' OR label CONTAINS %@", "Downloading \(name)")
         // Generous: on a slow line 650 MB takes a quarter of an hour.
         let deadline = Date().addingTimeInterval(900)
         var isInstalled = false
@@ -376,9 +403,13 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         XCTAssertTrue(isInstalled, "\(name) is installed without a second tap on Download")
         snap(again, "42-download-picked-up")
 
-        // Leave the Simulator as it was found.
+        // Leave the Simulator as it was found: swipe the row, Delete.
         if installed.isHittable {
-            installed.tap()
+            let start = installed.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+            let end = installed.coordinate(withNormalizedOffset: CGVector(dx: -0.4, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: end)
+            let swiped = again.buttons["Delete"].firstMatch
+            if swiped.waitForExistence(timeout: 3) { swiped.tap() }
             let confirm = again.alerts.buttons["Delete"].firstMatch
             if confirm.waitForExistence(timeout: 3) { confirm.tap() }
         }
@@ -390,21 +421,23 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
     func testModelPickerRowsExplainThemselves() throws {
         let app = launch(seenSetup: true)
         XCTAssertTrue(openSettings(app), "Settings should open")
-        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Current AI model'")).firstMatch
+        // Settings > Model is where models are chosen from Settings
+        // since the picker's sheet and Manage Storage became one screen.
+        let picker = app.buttons["settings-model"].firstMatch
         guard picker.waitForExistence(timeout: 3), picker.isHittable else {
             throw XCTSkip("the model row is not on this screen")
         }
         picker.tap()
-        guard app.navigationBars["Choose AI Model"].waitForExistence(timeout: 5) else {
-            throw XCTSkip("the picker did not open from Settings on this device")
+        guard app.navigationBars["Models"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("the Models screen did not open from Settings on this device")
         }
         sleep(1)
         snap(app, "30-model-picker")
         let named = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Download ' AND label CONTAINS ','")).firstMatch
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'everyday helper' OR label CONTAINS 'Quick and light' OR label CONTAINS 'Takes its time'")).firstMatch
         XCTAssertTrue(rows.exists, "a model row reads out its honest line")
-        // The info button opens the longer version, in plain words.
-        let details = app.buttons["Details"].firstMatch
+        // The chevron opens the longer version, in plain words.
+        let details = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Details'")).firstMatch
         if details.exists, details.isHittable {
             details.tap()
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Good at:'")).firstMatch.waitForExistence(timeout: 3))

@@ -30,6 +30,15 @@ struct BackupRoundTripTests {
         try await body(devices)
     }
 
+    /// A device as a backup of it holds it: everything but a private
+    /// chat, which is in no backup (see `PrivateChatBackupTests`). The
+    /// rich data set has one.
+    private func backedUp(_ snapshot: DeviceSnapshot) -> DeviceSnapshot {
+        var copy = snapshot
+        copy.conversations.removeAll { $0.isIncognito }
+        return copy
+    }
+
     /// A backup of a device with the rich data set.
     private func seededBackup(of device: DeviceHarness, includeAudio: Bool = true) async throws -> (file: URL, seed: DeviceHarness.Seed, manifest: BackupManifest) {
         let seed = try await device.seedRichData()
@@ -45,8 +54,9 @@ struct BackupRoundTripTests {
             let (old, new) = (devices[0], devices[1])
             let (file, seed, manifest) = try await seededBackup(of: old)
 
-            #expect(manifest.conversations == 2)
-            #expect(manifest.messages == 6)
+            // The seed's private chat and its two messages are not counted.
+            #expect(manifest.conversations == 1)
+            #expect(manifest.messages == 4)
             #expect(manifest.projects == 1)
             #expect(manifest.memoryFacts == 4)
             #expect(manifest.personas == 1)
@@ -66,11 +76,11 @@ struct BackupRoundTripTests {
             #expect(new.manager.conversations.isEmpty)
 
             let summary = try await service.restore(from: file, passphrase: Self.passphrase, mode: .replace)
-            #expect(summary.added == 2 + 1 + 4 + 1 + 1 + 2)
+            #expect(summary.added == 1 + 1 + 4 + 1 + 1 + 2)
             #expect(summary.updated == 0)
             #expect(summary.removed == 0)
 
-            let before = old.snapshot()
+            let before = backedUp(old.snapshot())
             let after = new.snapshot()
             #expect(after.conversations == before.conversations)
             #expect(after.projects == before.projects)
@@ -105,7 +115,9 @@ struct BackupRoundTripTests {
             let branch = try #require(new.manager.branches(at: edited).first)
             #expect(new.manager.switchBranch(to: branch).map(\.content) == ["Und wann fährt der Zug?", "Um 09:12 ab Lindau."])
 
-            #expect(try #require(new.chat(seed.incognito.id)).isIncognito)
+            // The private chat stayed on the device it was written on.
+            #expect(new.chat(seed.incognito.id) == nil)
+            #expect(old.chat(seed.incognito.id)?.isIncognito == true)
             #expect(new.manager.folders.map(\.name) == ["Reise an den Bodensee"])
             #expect(new.projects.settings(for: seed.folder.id).instructions == "Antworte knapp. Wir reisen mit dem Zug.")
             #expect(new.projects.settings(for: seed.folder.id).defaultPersonaId == seed.persona.id)
@@ -127,7 +139,7 @@ struct BackupRoundTripTests {
             let (old, new) = (devices[0], devices[1])
             let (file, _, _) = try await seededBackup(of: old)
             try await new.backupService().restore(from: file, passphrase: Self.passphrase, mode: .merge)
-            var before = old.snapshot()
+            var before = backedUp(old.snapshot())
             var after = new.snapshot()
             // Merging leaves the device's own settings alone, word list
             // aside.
@@ -171,7 +183,7 @@ struct BackupRoundTripTests {
             #expect(device.backupService().estimate() == BackupService.Estimate())
             _ = try await device.seedRichData()
             let estimate = device.backupService().estimate()
-            #expect(estimate.conversations == 2)
+            #expect(estimate.conversations == 1)
             #expect(estimate.recordings == 2)
             #expect(estimate.audioFiles == 1)
             #expect(estimate.audioBytes == Int64(BackupFormat.pieceSize * 2 + 12_345))
@@ -214,15 +226,15 @@ struct BackupRoundTripTests {
 
             let service = other.backupService()
             let first = try await service.restore(from: file, passphrase: Self.passphrase, mode: .merge)
-            // Two chats, a project, three of the four facts (one is already
+            // One chat, a project, three of the four facts (one is already
             // there in the same words), the persona (the project names it
             // by its id, so it comes even though one of the same name is
             // here), a library document, two recordings.
-            #expect(first.added == 2 + 1 + 3 + 1 + 1 + 2)
+            #expect(first.added == 1 + 1 + 3 + 1 + 1 + 2)
             #expect(first.updated == 0)
             #expect(first.removed == 0)
             let afterFirst = other.snapshot()
-            #expect(afterFirst.conversations.count == 3)
+            #expect(afterFirst.conversations.count == 2)
             #expect(other.chat(own.id) != nil)
             #expect(other.memory.facts.filter { $0.text == "Ich wohne in Lindau" }.count == 1)
             #expect(other.memory.facts.contains { $0.text == "Ich trinke Tee" })
@@ -342,7 +354,7 @@ struct BackupRoundTripTests {
             let summary = try await other.backupService().restore(from: file, passphrase: Self.passphrase, mode: .replace)
             #expect(summary.removed == 6)
             await waitUntil { other.snapshot().documents.count == 3 }
-            #expect(other.snapshot() == old.snapshot())
+            #expect(other.snapshot() == backedUp(old.snapshot()))
             #expect(other.chat(own.id) == nil)
             #expect(!other.stores.hasPicture(ownPicture))
             #expect(other.manager.folders.map(\.id) == [seed.folder.id])
@@ -399,7 +411,7 @@ struct BackupRoundTripTests {
             // And a second attempt, left alone, goes through.
             try await service.restore(from: file, passphrase: Self.passphrase, mode: .replace)
             await waitUntil { other.snapshot().documents.count == 3 }
-            #expect(other.snapshot() == old.snapshot())
+            #expect(other.snapshot() == backedUp(old.snapshot()))
         }
     }
 
@@ -536,7 +548,7 @@ struct BackupRoundTripTests {
             try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             // A passphrase the UI test can type on any keyboard.
             let manifest = try await devices[0].backupService().export(to: file, passphrase: "Hafen mit Loewe 1856", includeAudio: true)
-            #expect(manifest.conversations == 2)
+            #expect(manifest.conversations == 1)
         }
     }
 

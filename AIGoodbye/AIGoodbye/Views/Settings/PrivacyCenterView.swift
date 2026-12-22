@@ -6,10 +6,16 @@
 //
 //  At the top, one sentence worked out from the record the app keeps of
 //  its own network requests: what has left this device in the last 30
-//  days. Under it the record itself (when, where to, what for, how much),
-//  the one switch that lets the app connect for something other than a
-//  model download, and two ways to check all of it without trusting the
-//  app: Apple's App Privacy Report, and Airplane Mode.
+//  days. Under it the two things that can make something leave it (the
+//  online lookup's switch, and the link to the user's own devices), then,
+//  each closed until it is opened: the record itself (when, where to,
+//  what for, how much), where each kind of data is kept, and two ways to
+//  check all of it without trusting the app, Apple's App Privacy Report
+//  and Airplane Mode.
+//
+//  Everything was open at once before: five screens of equal weight, of
+//  which the first card was the only part read
+//  (docs-internal/DESIGN_AUDIT.md, C-17).
 //
 
 import SwiftUI
@@ -23,27 +29,28 @@ struct PrivacyCenterView: View {
     @ObservedObject private var link = DeviceLink.shared
     @StateObject private var reachability = Reachability()
     @State private var showAllEvents = false
+    /// The three parts under the headline are closed until asked for: the
+    /// screen used to be five screens long, all of the same weight, and
+    /// the sentence at its top was the only part anyone read.
+    @State private var showsRequests = false
+    @State private var showsDataMap = false
+    @State private var showsCheck = false
     /// Online lookup and iCloud sync as they are set; the screen redraws
     /// when one changes.
     @ScreenTruth.Watching private var truth
-    /// Icon column widths, scaled with Dynamic Type so icons are not
-    /// clipped at accessibility sizes.
-    @ScaledMetric(relativeTo: .title3) private var statusIconWidth: CGFloat = 28
-    @ScaledMetric(relativeTo: .body) private var rowIconWidth: CGFloat = 26
+    @Environment(\.dsAnimate) private var animate
 
     var body: some View {
         List {
             headline
 
-            OnlineLookupSection(settings: appState.settings)
+            OptionalConnectionsSection(settings: appState.settings)
 
-            DeviceLinkPrivacySection()
-
-            networkLog
-
-            checkIndependently
-
-            dataMap
+            Section {
+                networkLog
+                dataMap
+                checkIndependently
+            }
 
             permissions
         }
@@ -58,39 +65,32 @@ struct PrivacyCenterView: View {
     }
 
     private var headline: some View {
-        let summary = self.summary
         let text = PrivacyHeadline.text(for: summary)
         return Section {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: text.symbol)
-                        .font(.title)
-                        .foregroundStyle(text.isAlert ? Color.orange : Color.green)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(text.title)
-                            .font(.headline)
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                SettingsTileHeader {
+                    DSIconTile(text.symbol, tint: text.isAlert ? .warning : .success, size: DS.Size.featureTile)
+                } text: {
+                    VStack(alignment: .leading, spacing: DS.Space.xs) {
+                        Text(verbatim: text.title)
+                            .dsText(.sectionTitle)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(text.detail)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        Text(verbatim: text.detail)
+                            .dsText(.detail)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 // What the app is built to do, whatever the record says.
                 // Names the online lookup, so the sentence stays true for
-                // someone who has switched it on, and iCloud sync when
-                // that is on (`ScreenTruth`). With the link to the user's own
-                // devices switched on, "on this device" would be untrue; the
-                // sentence says what happens instead.
-                Text(link.isSharing || link.usesOtherDevices
-                     ? L10n.text("Every answer is produced by a model on this device or, when you choose one, by a model on another device of yours over your local network. The app connects to the internet only to download a model you asked for, to check one you asked to add, and, if you switch it on below, for an online lookup. Your chats, files and recordings are never sent to anyone else.")
-                     : ScreenTruth.connections(truth))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                // someone who has switched it on, iCloud sync when that
+                // is on, and the link to the user's own devices when that
+                // is: with it, "on this device" alone would be untrue
+                // (`ScreenTruth.connections`).
+                Text(verbatim: ScreenTruth.connections(truth, deviceLink: link.isSharing || link.usesOtherDevices))
+                    .dsText(.support)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, DS.Space.xs)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
         }
@@ -98,27 +98,17 @@ struct PrivacyCenterView: View {
 
     // MARK: - Network record
 
-    private var networkLog: some View {
-        Section {
-            HStack {
-                Label("Requests since install", systemImage: "arrow.up.arrow.down")
-                Spacer()
-                Text("\(audit.totalCount)")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-            .accessibilityElement(children: .combine)
+    private var requestCount: String {
+        audit.totalCount.formatted(.number.locale(L10n.locale))
+    }
 
+    private var networkLog: some View {
+        DisclosureGroup(isExpanded: $showsRequests) {
             if audit.events.isEmpty {
                 // Green on the icon only: green text on white is ~2:1.
                 // "On record", not "in the last 90 days": a record that
                 // began this morning cannot speak for three months.
-                Label {
-                    Text("No network requests on record")
-                } icon: {
-                    Image(systemName: "checkmark.circle")
-                        .foregroundStyle(.green)
-                }
+                DSSettingsRow("No network requests on record", systemImage: "checkmark.circle", tint: .success)
             } else {
                 ForEach(showAllEvents ? audit.events : Array(audit.events.prefix(5))) { event in
                     eventRow(event)
@@ -126,103 +116,55 @@ struct PrivacyCenterView: View {
 
                 if audit.events.count > 5 {
                     Button(showAllEvents ? L10n.text("Show Less") : L10n.text("Show All")) {
-                        showAllEvents.toggle()
+                        animate(.standard) { showAllEvents.toggle() }
                     }
                 }
             }
-        } header: {
-            Text("Every request the app made")
-        } footer: {
-            Text(L10n.text("Recorded on this device and kept for 90 days. You should only ever see model downloads from Hugging Face, or from ModelScope where Hugging Face can't be reached, and, with online lookup switched on, wikipedia.org and the sites of links you sent. Sizes are approximate.")
+
+            Text(verbatim: L10n.text("Recorded on this device and kept for 90 days. You should only ever see model downloads from Hugging Face, or from ModelScope where Hugging Face can't be reached, and, with online lookup switched on, wikipedia.org and the sites of links you sent. Sizes are approximate.")
                  + " " + L10n.text("Sessions between your own devices on your local network are listed here too, under the other device's name."))
+                .dsText(.support)
+                .fixedSize(horizontal: false, vertical: true)
+        } label: {
+            // Every request since the app was installed; the list under
+            // it holds the last 90 days of them.
+            DSSettingsRow(
+                "Network Requests",
+                systemImage: "arrow.up.arrow.down",
+                tint: .neutral,
+                value: Text(verbatim: requestCount).monospacedDigit()
+            )
         }
     }
 
     private func eventRow(_ event: NetworkEvent) -> some View {
         let when = event.date.aigFormatted(date: .abbreviated, time: .shortened)
         let sizes = PrivacyHeadline.sizeText(for: event)
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        return VStack(alignment: .leading, spacing: DS.Space.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                 // The kinds are told apart by shape as well as by color.
                 Image(systemName: PrivacyHeadline.symbol(for: event.kind))
-                    .font(.caption)
-                    .foregroundStyle(event.kind == .other ? Color.orange : Color.blue)
+                    .fontWeight(DS.Symbol.row)
+                    .foregroundStyle(event.kind == .other ? DS.Palette.warning : DS.Palette.accent)
                     .accessibilityHidden(true)
-                Text(event.host)
-                    .font(.subheadline)
+                Text(verbatim: event.host)
+                    .dsText(.body)
             }
-            Text(event.purpose)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(verbatim: sizes.map { event.purpose + " · " + $0.shown } ?? event.purpose)
+                .dsText(.detail)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(sizes.map { when + " · " + $0.shown } ?? when)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: when)
+                .dsText(.meta)
         }
+        .padding(.vertical, DS.Space.xxs)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([event.host, event.purpose, when, sizes?.spoken].compactMap { $0 }.joined(separator: ", "))
-    }
-
-    // MARK: - Checking it without trusting the app
-
-    private var checkIndependently: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Label("Apple's App Privacy Report", systemImage: "list.bullet.rectangle")
-                    .font(.subheadline.weight(.medium))
-                Text("iOS can keep its own list of every internet address an app contacts. AiGoodbye cannot change that list.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                ForEach(Array(PrivacyHeadline.reportSteps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        // Verbatim: a number and a full stop need no translation.
-                        Text(verbatim: "\(index + 1).")
-                            .font(.footnote.weight(.semibold))
-                            .monospacedDigit()
-                            .accessibilityHidden(true)
-                        Text(step)
-                            .font(.footnote)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Step \(index + 1): \(step)"))
-                }
-            }
-            .padding(.vertical, 2)
-
-            HStack(spacing: 12) {
-                Image(systemName: reachability.isOnline ? "wifi" : "airplane")
-                    .font(.title3)
-                    .foregroundStyle(reachability.isOnline ? .blue : .green)
-                    .frame(width: statusIconWidth)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(reachability.isOnline
-                         ? L10n.text("This device is online")
-                         : L10n.text("This device is offline"))
-                        .font(.subheadline.weight(.medium))
-                    Text(reachability.isOnline
-                         ? L10n.text("Turn on Airplane Mode, then come back and chat. Everything keeps working.")
-                         : L10n.text("Go ahead and chat now - the AI still answers, with no connection at all."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.vertical, 2)
-            .accessibilityElement(children: .combine)
-        } header: {
-            Text("Prove it yourself")
-        }
     }
 
     // MARK: - Where data lives
 
     private var dataMap: some View {
-        Section {
+        DisclosureGroup(isExpanded: $showsDataMap) {
             // With iCloud sync on, these three say that a copy is in the
             // user's iCloud, encrypted: "never uploaded" was written
             // before there was sync.
@@ -234,103 +176,177 @@ struct PrivacyCenterView: View {
             // backup story differs: someone restoring a phone should know
             // beforehand that recordings do not come back.
             dataRow("Recordings", L10n.text("Audio and transcripts stay on this device and are left out of iCloud backup"), "waveform.badge.mic")
-            // iOS fetches these itself, so they never appear in the network
-            // log above; saying so keeps that log honest.
-            dataRow("Speech language packs", L10n.text("Downloaded by iOS from Apple the first time you speak or record in a language"), "arrow.down.circle")
-            OnlineLookupDataRow(settings: appState.settings, iconWidth: rowIconWidth)
+            // The system fetches these itself, so they never appear in the
+            // network log above; saying so keeps that log honest. ("By
+            // iOS" was said on the Mac too.)
+            dataRow("Speech language packs", DeviceCapability.isMac
+                    ? L10n.text("Downloaded by macOS from Apple the first time you speak or record in a language")
+                    : L10n.text("Downloaded by iOS from Apple the first time you speak or record in a language"), "arrow.down.circle")
+            dataRow(
+                title: Text(verbatim: OnlineLookup.Explanation.title),
+                truth.onlineLookup
+                    ? L10n.text("On: search words go to wikipedia.org, and a link you send is opened at its site")
+                    : L10n.text("Off: nothing is looked up online"),
+                "globe")
+            // The same sentence as the row above the record: with the
+            // link on, questions do leave this device for another of the
+            // user's own.
+            dataRow(title: Text(verbatim: DeviceLink.Explanation.title), DeviceLinkStatus.text(for: link), "laptopcomputer.and.iphone")
             dataRow("Analytics", L10n.text("None collected"), "chart.bar.xaxis")
             dataRow("Advertising", L10n.text("None, ever"), "megaphone")
-        } header: {
-            Text("Where your data goes")
+        } label: {
+            DSSettingsRow("Where Your Data Goes", systemImage: "map", tint: .neutral)
         }
     }
 
     private func dataRow(_ title: LocalizedStringKey, _ value: String, _ symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(.blue)
-                .frame(width: rowIconWidth)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline)
-                Text(value)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
+        dataRow(title: Text(title), value, symbol)
     }
+
+    private func dataRow(title: Text, _ value: String, _ symbol: String) -> some View {
+        DSSettingsRow(title: title, systemImage: symbol, tint: .neutral, detail: Text(verbatim: value))
+            .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Checking it without trusting the app
+
+    private var checkIndependently: some View {
+        DisclosureGroup(isExpanded: $showsCheck) {
+            // Apple's report is a feature of iOS and iPadOS; a Mac has
+            // no such list, so there the steps would lead nowhere.
+            if !DeviceCapability.isMac {
+                DSSettingsRow(
+                    "Apple's App Privacy Report",
+                    systemImage: "list.bullet.rectangle",
+                    tint: .neutral,
+                    detail: Text("iOS can keep its own list of every internet address an app contacts. AiGoodbye cannot change that list.")
+                )
+                .accessibilityElement(children: .combine)
+
+                ForEach(Array(PrivacyHeadline.reportSteps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+                        // Verbatim: a number and a full stop need no translation.
+                        Text(verbatim: "\(index + 1).")
+                            .font(DS.TextRole.detail.font.weight(.semibold))
+                            .foregroundStyle(DS.Palette.textPrimary)
+                            .monospacedDigit()
+                            .accessibilityHidden(true)
+                        Text(verbatim: step)
+                            .font(DS.TextRole.detail.font)
+                            .foregroundStyle(DS.Palette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Step \(index + 1): \(step)"))
+                }
+            }
+
+            DSSettingsRow(
+                title: Text(verbatim: reachability.isOnline
+                            ? L10n.text("This device is online")
+                            : L10n.text("This device is offline")),
+                systemImage: reachability.isOnline ? "wifi" : (DeviceCapability.isMac ? "wifi.slash" : "airplane"),
+                tint: reachability.isOnline ? .accent : .success,
+                detail: Text(verbatim: offlineAdvice)
+            )
+            .accessibilityElement(children: .combine)
+        } label: {
+            DSSettingsRow("Check It Yourself", systemImage: "checklist", tint: .neutral)
+        }
+    }
+
+    /// What to try, in the words of the device: a Mac has no Airplane Mode.
+    private var offlineAdvice: String {
+        guard reachability.isOnline else {
+            return L10n.text("Go ahead and chat now - the AI still answers, with no connection at all.")
+        }
+        return DeviceCapability.isMac
+            ? L10n.text("Turn off Wi-Fi, then come back and chat. Everything keeps working.")
+            : L10n.text("Turn on Airplane Mode, then come back and chat. Everything keeps working.")
+    }
+
+    // MARK: - Permissions
 
     private var permissions: some View {
         Section {
-            Text("The app asks for the camera, microphone and speech recognition only when you use those features, and works fully without them.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
             Link(destination: URL(string: UIApplication.openSettingsURLString)!) {
-                Label("Review permissions in Settings", systemImage: "gear")
+                DSSettingsRow(
+                    title: DeviceCapability.isMac
+                        ? Text("Review Permissions in System Settings")
+                        : Text("Review Permissions in Settings"),
+                    systemImage: "gear",
+                    tint: .neutral,
+                    value: Text(Image(systemName: "arrow.up.right"))
+                )
             }
+            .accessibilityLabel(DeviceCapability.isMac
+                                ? Text("Review Permissions in System Settings")
+                                : Text("Review Permissions in Settings"))
         } header: {
             Text("Permissions")
+                .foregroundStyle(DS.Palette.textSecondary)
+        } footer: {
+            Text("The app asks for the camera, microphone and speech recognition only when you use those features, and works fully without them.")
+                .dsText(.support)
         }
     }
 }
 
-// MARK: - Online lookup
+// MARK: - Optional connections
 
-/// The one switch that lets the app connect for something other than a
-/// model download, with everything it does said next to it. Views of their
-/// own because they must redraw when the setting changes, and `AppState`
-/// does not republish its settings.
-private struct OnlineLookupSection: View {
+/// The two things that let something leave this device for anything but
+/// a model download, each off until the user turns it on: the online
+/// lookup, as a switch that can be seen and reached without opening
+/// anything, and the link to the user's own devices, as the way to its
+/// screen. A view of its own because it must redraw when the setting
+/// changes, and `AppState` does not republish its settings.
+private struct OptionalConnectionsSection: View {
     @ObservedObject var settings: SettingsManager
+    @ObservedObject private var link = DeviceLink.shared
+    @State private var showsWhatIsSent = false
 
     var body: some View {
         let explanation = OnlineLookup.Explanation.self
         Section {
-            Toggle(isOn: $settings.onlineLookupEnabled) {
-                Label(explanation.title, systemImage: "globe")
-            }
             // Read with the switch, before it is turned on: what it does,
             // and that it is off until then.
-            .accessibilityHint(Text(explanation.summary + " " + explanation.offByDefault))
+            SettingsSwitchRow(
+                title: Text(verbatim: explanation.title),
+                systemImage: "globe",
+                detail: Text(verbatim: explanation.summary + " " + explanation.offByDefault),
+                detailBelow: true,
+                isOn: $settings.onlineLookupEnabled
+            )
 
-            ForEach(explanation.paragraphs, id: \.self) { paragraph in
-                Text(paragraph)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            // The rest of what the switch does, one paragraph, for
+            // whoever wants all of it before turning it on. These were
+            // five grey paragraphs laid out as five rows.
+            DisclosureGroup(isExpanded: $showsWhatIsSent) {
+                Text(verbatim: [explanation.whatIsSent, explanation.whoReceivesIt, explanation.direct, explanation.audit]
+                    .joined(separator: " "))
+                    .dsText(.detail)
                     .fixedSize(horizontal: false, vertical: true)
+            } label: {
+                Text("What Is Sent")
+                    .dsText(.body)
+                    .settingsDisclosureWords()
             }
+
+            NavigationLink {
+                DevicesView()
+            } label: {
+                DSSettingsRow(
+                    title: Text(verbatim: DeviceLink.Explanation.title),
+                    systemImage: "laptopcomputer.and.iphone",
+                    tint: .neutral,
+                    detail: Text(verbatim: DeviceLinkStatus.text(for: link))
+                )
+            }
+            .accessibilityHint(Text(verbatim: DeviceLink.Explanation.summary))
         } header: {
-            Text("Optional: connect for a lookup")
+            Text("Optional")
+                .foregroundStyle(DS.Palette.textSecondary)
         }
-    }
-}
-
-private struct OnlineLookupDataRow: View {
-    @ObservedObject var settings: SettingsManager
-    let iconWidth: CGFloat
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "globe")
-                .foregroundStyle(.blue)
-                .frame(width: iconWidth)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(OnlineLookup.Explanation.title)
-                    .font(.subheadline)
-                Text(settings.onlineLookupEnabled
-                     ? L10n.text("On: search words go to wikipedia.org, and a link you send is opened at its site")
-                     : L10n.text("Off: nothing is looked up online"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

@@ -134,7 +134,7 @@ final class BackupService: ObservableObject {
 
     func estimate() -> Estimate {
         var estimate = Estimate()
-        estimate.conversations = stores.conversations.conversations.count
+        estimate.conversations = stores.archivableConversationIds.count
         let recordings = stores.recordings.archivedRecordings
         estimate.recordings = recordings.count
         for name in recordings.compactMap(\.audioFileName) {
@@ -174,7 +174,10 @@ final class BackupService: ObservableObject {
         do {
             try await writer.open(url: url, passphrase: passphrase, rounds: rounds)
 
-            let conversationIds = stores.conversations.conversations.map(\.id)
+            // Without a private chat that happens to be open: it is not
+            // written into any file, the safety copy of a restore included
+            // (`UserDataStores.archivableConversationIds`).
+            let conversationIds = stores.archivableConversationIds
             let projects = stores.projectRecords()
             let facts = stores.memory.facts
             let personas = stores.personaRecords()
@@ -190,7 +193,7 @@ final class BackupService: ObservableObject {
             documentIds.formUnion(projects.flatMap { $0.documents.map(\.id) })
             documentIds.formUnion(recordings.compactMap(\.libraryDocumentId))
             for id in conversationIds {
-                guard let record = stores.conversationRecord(id) else { continue }
+                guard let record = stores.conversationRecord(id), !record.isIncognito else { continue }
                 messages += record.messages.count
                 pictureIds.formUnion(record.pictureIds)
                 documentIds.formUnion(record.documentIds)
@@ -246,7 +249,7 @@ final class BackupService: ObservableObject {
 
             for id in conversationIds {
                 // Deleted since the list was made: not in the backup.
-                guard let record = stores.conversationRecord(id) else { continue }
+                guard let record = stores.conversationRecord(id), !record.isIncognito else { continue }
                 try await writer.add(BackupEntry.conversation(id), data: try encoder.encode(record))
                 advance(1)
             }
@@ -703,7 +706,10 @@ final class BackupService: ObservableObject {
     /// The last step of a replace: what the backup does not hold goes.
     private func removeEverythingNot(in contents: Contents) -> Int {
         var removed = 0
-        for id in stores.conversations.conversations.map(\.id) where !contents.conversations.contains(id) {
+        // A private chat is in no backup, so its absence from this one
+        // says nothing: it goes when it is left, by its own rule, and
+        // putting a safety copy back does not take it away either.
+        for id in stores.archivableConversationIds where !contents.conversations.contains(id) {
             stores.deleteConversation(id)
             removed += 1
         }

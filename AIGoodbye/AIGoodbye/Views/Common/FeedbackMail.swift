@@ -44,7 +44,8 @@ enum FeedbackMail {
             String(format: "Device memory: %.1f GB", ram),
         ]
         if let limit = DeviceCapability.appMemoryLimitBytes {
-            lines.append(String(format: "Memory iOS gives the app: %.1f GB", Double(limit) / 1_000_000_000))
+            // "The system", not "iOS": the same line is written on a Mac.
+            lines.append(String(format: "Memory the system gives the app: %.1f GB", Double(limit) / 1_000_000_000))
         }
         lines.append("Model: \(modelName)")
         lines.append("App language: \(languageName)")

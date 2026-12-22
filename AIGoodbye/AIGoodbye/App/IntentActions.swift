@@ -303,7 +303,7 @@ nonisolated struct StartChatPlan: Equatable, Sendable {
 struct SearchChatsIntent: AppIntent {
     static let title: LocalizedStringResource = "Search Chats"
     static let description = IntentDescription(
-        "Finds chats in AiGoodbye by their title or by what was said in them. Incognito chats are never included."
+        "Finds chats in AiGoodbye by their title or by what was said in them. Private chats are never included."
     )
 
     @Parameter(title: "Search for", requestValueDialog: "What should I look for?")

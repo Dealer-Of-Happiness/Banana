@@ -788,6 +788,11 @@ final class SyncEngine {
 
     private func upload(_ here: LocalItem, name: String) async throws {
         guard let record = here.load(), let contents = record.encoded() else { return }
+        // A private chat never leaves the device. `localItems` already
+        // leaves it out of a pass; this is the last door before the
+        // folder, and it reads the chat as it is now, so nothing that
+        // reaches it by another way can send one either.
+        if case .conversation(let conversation) = record, conversation.isIncognito { return }
         // Files first: a record should not arrive before what it shows.
         for id in record.pictureIds { try await uploadFile(SyncItemID(kind: .picture, id: id)) }
         for id in record.documentIds { try await uploadFile(SyncItemID(kind: .document, id: id)) }

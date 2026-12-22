@@ -622,6 +622,19 @@ def localized_context(lit: Literal) -> bool:
     return any(rx.search(lit.context) for rx in _LOCALIZED_CONTEXTS)
 
 
+# A literal after one of these is never shown through the catalog: the
+# name of a log category, an SF Symbol, an identifier, Text(verbatim:) in a
+# preview or the design gallery. "Conversations" as a log category kept
+# the unused key "Conversations" from being reported as stale.
+_NOT_A_LOOKUP = re.compile(
+    r"(?:\bText\(verbatim:|\bcategory:|\bsubsystem:|\bsystemImage:|\bsystemName:|\bforKey:|\bnamed:"
+    r"|\baccessibilityIdentifier\(|\bidentifier:)\s*\Z")
+
+
+def never_looked_up(lit: Literal) -> bool:
+    return _NOT_A_LOOKUP.search(lit.context) is not None
+
+
 def swift_files(root) -> list[str]:
     return sorted(glob.glob(str(Path(root) / "**" / "*.swift"), recursive=True))
 

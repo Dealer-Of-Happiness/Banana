@@ -591,8 +591,8 @@ def main(argv=None) -> int:
         cat = catalogs.get(cid)
         if not cat:
             continue
-        plain = {l.text for l in literals[target] if not l.interpolated}
-        shaped = [l for l in literals[target] if l.interpolated]
+        plain = {l.text for l in literals[target] if not l.interpolated and not L.never_looked_up(l)}
+        shaped = [l for l in literals[target] if l.interpolated and not L.never_looked_up(l)]
         direct = set(required.get(cid, {}))
         by_variable = 0
         for key in cat.strings:

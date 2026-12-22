@@ -628,6 +628,16 @@ class SwiftReaderTests(unittest.TestCase):
         self.assertEqual(self.keys(source), ["Hello", "Save", "Projects", "Used %@ memories", "Saved", "Saving...",
                                              "Open Chat", "Page %@"])
 
+    def test_a_literal_that_is_never_looked_up_does_not_keep_a_key_alive(self):
+        source = '''
+        static let log = Logger(subsystem: "com.example", category: "Conversations")
+        Button { } label: { Text(verbatim: "Delete everything") }
+        let title = "General"
+        Image(systemName: "Add")
+        '''
+        kept = [lit.text for lit in L.scan_source(source) if not L.never_looked_up(lit)]
+        self.assertEqual(kept, ["General"])
+
     def test_an_interpolation_matches_either_type(self):
         lit = next(l for l in L.scan_source('Text("Used \\(count) memories")'))
         self.assertTrue(lit.matches("Used %lld memories"))

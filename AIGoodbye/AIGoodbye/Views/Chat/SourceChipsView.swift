@@ -182,6 +182,7 @@ struct MemoriesUsedSheet: View {
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground()
         .macControlStyles()
     }
 }
@@ -247,6 +248,7 @@ struct SourceNoteSheet: View {
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground()
         .macControlStyles()
     }
 

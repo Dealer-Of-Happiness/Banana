@@ -195,7 +195,7 @@ struct LookupChip: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            DSChip("Look up online", systemImage: "globe", tint: .accent)
+            DSChip("Look Up Online", systemImage: "globe", tint: .accent)
                 .accessibilityHint(Text("Looks this message up on Wikipedia"))
             Button(action: onRemove) {
                 Image(systemName: "xmark")
@@ -268,6 +268,15 @@ struct SetupPrompt: View {
 }
 
 extension View {
+    /// An opaque background for a sheet of the chat that is read: an
+    /// answer's details, the memories it used, a note. At its medium
+    /// height a sheet is glass by default, and the chat behind these
+    /// showed through as coloured blurs under the rows: the user's
+    /// bubble as a violet smear behind "Written by".
+    func chatSheetBackground(_ color: Color = DS.Palette.backgroundGrouped) -> some View {
+        presentationBackground(color)
+    }
+
     /// The page's colour behind something that sits above the composer
     /// (a banner, a status card). Their own colours are tints, and the
     /// transcript scrolls under them: without this the last lines of an

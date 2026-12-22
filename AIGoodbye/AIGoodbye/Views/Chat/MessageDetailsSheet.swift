@@ -86,6 +86,7 @@ struct MessageDetailsSheet: View {
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground()
         .macControlStyles()
     }
 

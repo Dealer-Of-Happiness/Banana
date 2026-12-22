@@ -191,7 +191,12 @@ struct StreamingBubble: View {
         // important asterisk asterisk" is the single most reported complaint
         // about AI chat apps from screen reader users. Stripped only while
         // VoiceOver runs - this label is rebuilt on every streamed update.
+        // One element: the answer's lists and tables are elements of
+        // their own once it is finished, and while it grows VoiceOver
+        // would otherwise step through them item by item.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Assistant is responding: \(spokenText)"))
+        .accessibilityAddTraits(.updatesFrequently)
     }
 
     private var spokenText: String {

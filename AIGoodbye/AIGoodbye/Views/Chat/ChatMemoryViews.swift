@@ -185,6 +185,7 @@ struct ContextMeterSheet: View {
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground(DS.Palette.background)
         .macControlStyles()
     }
 }

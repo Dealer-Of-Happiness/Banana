@@ -160,6 +160,7 @@ struct ChatView: View {
     }
     @State private var showingSetup = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// What the empty chat may say about staying on the device, as the
     /// Online lookup and iCloud sync switches stand (`ScreenTruth`).
@@ -207,6 +208,12 @@ struct ChatView: View {
             // their own with a divider.)
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 composerDock
+                    // The screen's own appearance, whatever is under the
+                    // bar. The system turns a bar dark while something
+                    // dark scrolls under it; with the user's violet
+                    // bubble there, the composer and the page colour
+                    // behind it went black on a light screen.
+                    .environment(\.colorScheme, colorScheme)
             }
             .background(DS.Palette.background)
             .background { keyboardShortcutButtons }
@@ -1050,6 +1057,24 @@ struct ChatView: View {
                     if value.translation.height > 0, scrollFacts.isScrollable { isPinnedToBottom = false }
                 }
         )
+        #if targetEnvironment(macCatalyst)
+        // A trackpad or a mouse wheel scrolls without a drag for the
+        // gesture above to see, so on the Mac an answer being written
+        // kept pulling its reader back down. There the scroll view says
+        // when a person is moving it, and where they left it.
+        .onScrollPhaseChange { _, phase, context in
+            switch phase {
+            case .interacting:
+                if scrollFacts.isScrollable { isPinnedToBottom = false }
+            case .idle:
+                let geometry = context.geometry
+                let bottom = geometry.contentOffset.y + geometry.containerSize.height
+                if bottom >= geometry.contentSize.height - 120 { isPinnedToBottom = true }
+            default:
+                break
+            }
+        }
+        #endif
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height > geometry.containerSize.height
         } action: { _, scrollable in
@@ -1571,6 +1596,24 @@ struct ChatView: View {
         // Same reading width as the transcript, so the composer sits
         // under the messages rather than stretching across a wide display.
         .dsReadableWidth(DS.Size.chatWidth)
+        // The transcript fades out behind the dock and is gone by the
+        // middle of it. The system's soft edge alone left the lines
+        // that had passed under the composer legible in the strip
+        // between it and the bottom of the screen.
+        .background {
+            DS.Palette.background
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.55),
+                            .init(color: .black, location: 1)
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
+                .allowsHitTesting(false)
+        }
         // The dock grew or shrank (a notice came, the message ran to a
         // second line): the end of the transcript is somewhere else now,
         // and a reader who was there stays there.

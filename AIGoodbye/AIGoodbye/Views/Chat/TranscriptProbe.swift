@@ -111,7 +111,7 @@ final class TranscriptProbe: NSObject {
     }
 
     /// When the main thread last answered, read from the watchdog's thread.
-    private final class Pulse: @unchecked Sendable {
+    private nonisolated final class Pulse: @unchecked Sendable {
         private let lock = NSLock()
         private var last = CACurrentMediaTime()
 

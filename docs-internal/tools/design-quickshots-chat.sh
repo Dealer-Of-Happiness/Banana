@@ -80,10 +80,12 @@ shot chat-22-long $WAIT $CHAT -- -lastConversationId $LONG
 shot chat-23-notices $((WAIT + 2)) $CHAT AIG_TEST_CHAT_UI_WARNING=1 -- -lastConversationId $SOURCES
 shot composer-10-attachments $((WAIT + 3)) $CHAT AIG_TEST_CHAT_UI_ATTACH=3,2 -- -lastConversationId $SOURCES
 shot composer-11-keyboard $((WAIT + 3)) $CHAT AIG_TEST_CHAT_UI_FOCUS=1 -- -lastConversationId $SOURCES
-# A new town each time: a fact already remembered is not offered again.
+# New facts each time: one already remembered is not offered again. Two
+# of them, because the launch that sends the message takes the first
+# offer (the notice is in the picture) and leaves the second.
 shot chat-24-memory-offer $((WAIT + 10)) $CHAT \
-  "AIG_TEST_CHAT_UI_SEND=I live in Unterdorf$RANDOM and I work as a carpenter." AIG_TEST_CHAT_UI_GAP=60 \
-  -- -lastConversationId $NOCHAT
+  "AIG_TEST_CHAT_UI_SEND=I live in Unterdorf$RANDOM and I work at the harbour office in Oberdorf$RANDOM." \
+  AIG_TEST_CHAT_UI_GAP=60 -- -lastConversationId $NOCHAT
 
 xcrun simctl terminate "$SIM" "$BUNDLE" > /dev/null 2>&1
 xcrun simctl ui "$SIM" appearance light 2>/dev/null

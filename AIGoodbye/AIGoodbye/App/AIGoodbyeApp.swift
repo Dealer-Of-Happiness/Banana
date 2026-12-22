@@ -399,6 +399,11 @@ class AppState: ObservableObject {
         )
         conversationManager.sweepOrphanedImages()
         conversationManager.sweepEmptyConversations()
+        // Backup and sync: put back the safety copy of a
+        // restore the app was killed in the middle of, and start iCloud
+        // sync when the user has switched it on. Before a conversation is
+        // put on screen, so nothing shown is rewritten underneath.
+        await UserDataServices.start(with: self)
         // What belonged to chats and folders that no longer exist: the
         // summaries of long chats, and a project's settings and facts.
         // Only with the store open: one that failed to open lists no

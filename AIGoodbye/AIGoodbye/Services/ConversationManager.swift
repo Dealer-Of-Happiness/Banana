@@ -97,18 +97,26 @@ class ConversationManager: ObservableObject {
     /// memory.
     func initialize(storeURL: URL? = nil, inMemory: Bool = false) async {
         let schema = Schema(versionedSchema: ChatSchemaV2.self)
+        // `cloudKitDatabase: .none` in all three, and it has to stay: left
+        // to its default, SwiftData mirrors a store to CloudKit as soon as
+        // the app has an iCloud container in its entitlements (which the
+        // optional iCloud sync adds), and this store cannot be mirrored
+        // (unique ids, required fields). It would simply fail to open, on
+        // every device. The app's sync does not go through CloudKit at all
+        // (SyncEngine); the store itself stays on the device as before.
         let configuration: ModelConfiguration
         if inMemory {
-            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         } else if let storeURL {
-            configuration = ModelConfiguration(schema: schema, url: storeURL)
+            configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         } else {
             // Unchanged since 1.0: this is what puts the store where every
             // earlier version left it.
             configuration = ModelConfiguration(
                 schema: schema,
                 isStoredInMemoryOnly: false,
-                allowsSave: true
+                allowsSave: true,
+                cloudKitDatabase: .none
             )
         }
 

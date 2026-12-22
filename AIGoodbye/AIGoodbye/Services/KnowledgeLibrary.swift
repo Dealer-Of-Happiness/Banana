@@ -27,20 +27,29 @@ final class KnowledgeLibrary: ObservableObject {
 
     @Published private(set) var documents: [LibraryDocument] = []
 
-    private static var fileURL: URL {
+    private static var defaultFileURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("AiGoodbyeMemory", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("library.json")
     }
 
+    private let fileURL: URL
+    private let index: any ProjectDocumentStoring
+
     /// True when the index on disk exists but could not be read. Every write
     /// is refused then: saving an empty list over a file that merely failed
     /// to decode would erase the library.
     private(set) var loadFailed = false
 
-    private init() {
-        let url = Self.fileURL
+    /// - Parameters:
+    ///   - fileURL: where the list is kept. Nil is the app's own file;
+    ///     tests (and a second "device" in the sync tests) pass another.
+    ///   - index: where the documents' text is stored.
+    init(fileURL: URL? = nil, index: any ProjectDocumentStoring = DocumentIndex.shared) {
+        let url = fileURL ?? Self.defaultFileURL
+        self.fileURL = url
+        self.index = index
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         if let data = try? Data(contentsOf: url),
            let decoded = try? JSONDecoder().decode([LibraryDocument].self, from: data) {
@@ -76,7 +85,7 @@ final class KnowledgeLibrary: ObservableObject {
     @discardableResult
     func add(name: String, fullText: String) async throws -> LibraryDocument {
         try checkWritable()
-        let id = try await DocumentIndex.shared.store(name: name, fullText: fullText)
+        let id = try await index.store(name: name, fullText: fullText)
         let document = LibraryDocument(
             id: id, name: name, addedAt: Date(), characterCount: fullText.count,
             isEnabled: enabledCount < Self.maxEnabled
@@ -86,7 +95,7 @@ final class KnowledgeLibrary: ObservableObject {
             try save()
         } catch {
             documents.removeAll { $0.id == id }
-            await DocumentIndex.shared.removeDocument(id)
+            await index.removeDocument(id)
             throw error
         }
         return document
@@ -112,15 +121,17 @@ final class KnowledgeLibrary: ObservableObject {
     func delete(_ document: LibraryDocument) {
         documents.removeAll { $0.id == document.id }
         try? save()
-        Task { await DocumentIndex.shared.removeDocument(document.id) }
+        let index = index
+        Task { await index.removeDocument(document.id) }
     }
 
     func deleteAll() {
         let ids = documents.map(\.id)
         documents.removeAll()
         try? save()
+        let index = index
         Task {
-            for id in ids { await DocumentIndex.shared.removeDocument(id) }
+            for id in ids { await index.removeDocument(id) }
         }
     }
 
@@ -145,7 +156,7 @@ final class KnowledgeLibrary: ObservableObject {
 
     private func save() throws {
         let data = try JSONEncoder().encode(documents)
-        try data.write(to: Self.fileURL, options: .atomic)
+        try data.write(to: fileURL, options: .atomic)
     }
 }
 

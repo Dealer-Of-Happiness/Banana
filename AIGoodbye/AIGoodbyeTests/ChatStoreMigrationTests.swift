@@ -254,7 +254,7 @@ struct ChatStoreMigrationTests {
         try autoreleasepool {
             let schema = Schema(ChatSchemaV1.models)
             let container = try ModelContainer(
-                for: schema, configurations: [ModelConfiguration(schema: schema, url: harness.storeURL)]
+                for: schema, configurations: [ModelConfiguration(schema: schema, url: harness.storeURL, cloudKitDatabase: .none)]
             )
             let context = ModelContext(container)
             let conversation = ChatSchemaV1.Conversation(id: conversationId, title: "Erste Version")
@@ -304,7 +304,7 @@ struct ChatStoreMigrationTests {
         try autoreleasepool {
             let schema = Schema(ChatSchemaV1_1.models)
             let container = try ModelContainer(
-                for: schema, configurations: [ModelConfiguration(schema: schema, url: harness.storeURL)]
+                for: schema, configurations: [ModelConfiguration(schema: schema, url: harness.storeURL, cloudKitDatabase: .none)]
             )
             let context = ModelContext(container)
             let conversation = ChatSchemaV1_1.Conversation(title: "Dokument")
@@ -382,7 +382,7 @@ struct ChatStoreMigrationTests {
         try autoreleasepool {
             let schema = Schema([Unlisted.Conversation.self, Unlisted.Message.self, ChatSchemaV1.Folder.self])
             let container = try ModelContainer(
-                for: schema, configurations: [ModelConfiguration(schema: schema, url: harness.storeURL)]
+                for: schema, configurations: [ModelConfiguration(schema: schema, url: harness.storeURL, cloudKitDatabase: .none)]
             )
             let context = ModelContext(container)
             let conversation = Unlisted.Conversation(title: "Unbekannte Form")

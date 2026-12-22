@@ -138,7 +138,9 @@ struct SetupView: View {
                 .font(.title2.bold())
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text("The AI runs on this device. Nothing you type is ever uploaded.")
+            // Setup can be opened again from Settings, when a lookup or
+            // iCloud sync may be on: then that is what it says.
+            Text(ScreenTruth.setup(.current()))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

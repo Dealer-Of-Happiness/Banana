@@ -27,6 +27,10 @@ extension PromptBuilder {
     /// instructions and document names, and the facts the chat may use.
     ///
     /// - Parameter folder: the conversation's folder, when it is in one.
+    /// - Parameter onlineLookup: whether Online lookup is switched on; nil
+    ///   reads the switch.
+    /// - Parameter fileOpenings: how the project's files begin, by
+    ///   document id, for the list of files in the system prompt.
     @MainActor
     static func liveInput(
         question: String,
@@ -36,6 +40,8 @@ extension PromptBuilder {
         folder: (id: UUID, name: String)?,
         summary: String? = nil,
         recalled: [ChatRecall.Exchange] = [],
+        onlineLookup: Bool? = nil,
+        fileOpenings: [UUID: String] = [:],
         memory: MemoryStore? = nil,
         projects: ProjectStore? = nil,
         personas: PersonaStore? = nil
@@ -49,15 +55,24 @@ extension PromptBuilder {
         var persona = personas.activeInstructions
         if let folder {
             let settings = projects.settings(for: folder.id)
+            // How each file begins, where the caller has read it
+            // (`LiveTurn.fileOpenings`); without, the list has the names.
+            let openings = settings.documents.map { fileOpenings[$0.id] ?? "" }
             project = Project(id: folder.id, name: folder.name, instructions: settings.instructions,
-                              documentNames: settings.documents.map(\.name))
+                              documentNames: settings.documents.map(\.name),
+                              documentOpenings: openings.contains(where: { !$0.isEmpty }) ? openings : [])
             if let own = projects.persona(for: folder.id, among: personas.all) {
                 persona = own.instructions
             }
         }
-        return Input(
+        var input = Input(
             question: question, appLanguage: appLanguage, tier: Tier.tier(for: model), windowTokens: windowTokens,
             persona: persona, project: project, facts: memory.factsVisible(inProject: folder?.id),
             summary: summary, recalled: recalled)
+        // Read with every turn: switching it changes the system prompt,
+        // and with it the signature the chat restarts its session on. Nil
+        // is the switch in Settings.
+        input.onlineLookup = onlineLookup ?? OnlineLookup.isEnabled()
+        return input
     }
 }

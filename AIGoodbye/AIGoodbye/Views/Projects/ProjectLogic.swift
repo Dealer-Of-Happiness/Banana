@@ -219,8 +219,8 @@ nonisolated enum ProjectFiles {
 
 // MARK: - What the model reads
 
-/// What a model is given for a chat in a project, built the way the chat
-/// builds it (`PromptBuilder.liveInput` and `build`), so that the screen
+/// What a model is given for a chat in a project, built by the function
+/// the chat's send path builds it with (`LiveTurn`), so that the screen
 /// shows the prompt itself and not a description of it.
 @MainActor
 enum ProjectPromptPreview {
@@ -228,7 +228,13 @@ enum ProjectPromptPreview {
     nonisolated struct Result: Equatable, Sendable {
         /// The session's instructions.
         var system: String
-        /// What goes with the question, or nil when nothing does.
+        /// The message as the model receives it: the app's notes, the
+        /// passages of the documents that fit the question, the line that
+        /// says how to use them, and the question (`LiveTurn.prompt`).
+        var prompt: String
+        /// The part of `prompt` the builder adds (the project's
+        /// instructions once more, notes picked for the question), or nil
+        /// when it adds nothing.
         var turnNote: String?
         /// The instructions did not fit this model whole.
         var instructionsCut: Bool
@@ -243,17 +249,27 @@ enum ProjectPromptPreview {
         var memoryIsOff: Bool
     }
 
-    /// The window the chat gives `model`: what its memory allows for a
-    /// downloaded model, the fixed one of Apple Intelligence.
+    /// The window the chat gives `model` (`LiveTurn.windowTokens`).
     static func windowTokens(for model: AIModel, requested: Int) -> Int {
-        model.backend == .appleIntelligence
-            ? AppleIntelligenceService.contextWindowTokens
-            : MLXService.effectiveContextWindow(for: model, requested: requested)
+        LiveTurn.windowTokens(for: model, requested: requested)
+    }
+
+    /// The documents a chat of the project searches for a question: the
+    /// project's files and the Knowledge Library's, as in
+    /// `ChatViewModel.perform` (a new chat has none attached of its own).
+    static func documents(of folderId: UUID, projects: ProjectStore? = nil) -> TurnDocuments {
+        TurnDocuments(
+            library: KnowledgeLibrary.shared.activeDocumentIds,
+            project: (projects ?? .shared).documentIds(for: folderId))
     }
 
     /// - Parameters:
     ///   - question: what the user might ask. Decides which facts that are
-    ///     not pinned come along.
+    ///     not pinned come along, and which passages.
+    ///   - passages: `TurnDocuments.passages(for:windowTokens:)` for the
+    ///     question, when a document has one that fits.
+    ///   - fileOpenings: `LiveTurn.fileOpenings(of:)`, for the list of the
+    ///     project's files in the system prompt.
     ///   - memory, projects, personas: nil is the app's own store.
     static func make(
         question: String,
@@ -261,19 +277,29 @@ enum ProjectPromptPreview {
         appLanguage: AppLanguage,
         model: AIModel?,
         windowTokens: Int,
+        passages: String? = nil,
+        fileOpenings: [UUID: String] = [:],
         memory: MemoryStore? = nil,
         projects: ProjectStore? = nil,
-        personas: PersonaStore? = nil
+        personas: PersonaStore? = nil,
+        now: Date = Date(),
+        timeZone: TimeZone = .current
     ) -> Result {
         let memory = memory ?? .shared
-        let input = PromptBuilder.liveInput(
+        // The two calls of the send path, in its order: the turn, then its
+        // prompt around the question's body.
+        let turn = LiveTurn.make(
             question: question, appLanguage: appLanguage, model: model, windowTokens: windowTokens,
-            folder: folder, memory: memory, projects: projects, personas: personas)
-        let output = PromptBuilder.build(input)
+            folder: folder, fileOpenings: fileOpenings, memory: memory, projects: projects, personas: personas)
+        let body = TurnPrompt.body(
+            question: question, passages: passages,
+            keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false)
+        let output = turn.built
         let own = Set(memory.facts(inProject: folder.id).map(\.id))
         let used = Set(output.usedFactIds).intersection(own).count
         return Result(
-            system: output.system,
+            system: turn.system,
+            prompt: turn.prompt(body: body, now: now, timeZone: timeZone),
             turnNote: output.turnNote,
             instructionsCut: output.cut.contains(.projectInstructions),
             pinnedFactsCut: output.cut.contains(.pinnedFacts),

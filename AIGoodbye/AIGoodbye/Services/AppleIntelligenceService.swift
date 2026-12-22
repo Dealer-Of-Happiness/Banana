@@ -27,15 +27,42 @@ final class AppleIntelligenceService: ObservableObject {
         L10n.text("Apple Intelligence is not available on this device.")
     )
 
-    #if canImport(FoundationModels)
-    private var session: LanguageModelSession?
-    #endif
+    /// The chat's session: Foundation Models' own, or what a test put in
+    /// its place (`useSessions`).
+    private var session: (any AppleIntelligenceSessioning)?
+    /// Makes a session for a set of instructions. Nil is the system's.
+    private var makeSession: (@MainActor (String) -> any AppleIntelligenceSessioning)?
+
+    /// Run on sessions made by `make` instead of the system's model, and
+    /// count as available: for tests of what a chat sends to Apple
+    /// Intelligence (the instructions with the seeded history, the prompt
+    /// of each turn) on a Mac or a Simulator that does not have it.
+    func useSessions(_ make: @escaping @MainActor (String) -> any AppleIntelligenceSessioning) {
+        makeSession = make
+        availability = .available
+        session = nil
+    }
+
+    /// A new session for `instructions`; nil where there is no model.
+    private func newSession(_ instructions: String) -> (any AppleIntelligenceSessioning)? {
+        if let makeSession { return makeSession(instructions) }
+        #if canImport(FoundationModels)
+        return FoundationModelsSession(instructions: instructions)
+        #else
+        return nil
+        #endif
+    }
 
     init() {
         refreshAvailability()
     }
 
     func refreshAvailability() {
+        // Sessions of a test's own are always there.
+        if makeSession != nil {
+            availability = .available
+            return
+        }
         #if DEBUG
         // Test hook: lets the simulator exercise the no-Apple-Intelligence path
         // (iPhone 13-class devices). Launch with AIG_FORCE_NO_AI=1 to activate.
@@ -95,45 +122,59 @@ final class AppleIntelligenceService: ObservableObject {
     /// Start (or restart) a session, optionally seeding condensed history so the
     /// model remembers earlier turns of a reopened conversation.
     func startSession(history: [(role: String, content: String)], instructions baseInstructions: String) {
-        #if canImport(FoundationModels)
         guard isAvailable else { return }
+        let instructions = Self.sessionInstructions(baseInstructions, history: history)
+        session = newSession(instructions)
+        session?.prewarm()
+    }
 
+    /// The instructions a session is started with: the chat's own, and
+    /// under them the newest turns of a reopened conversation.
+    ///
+    /// The on-device model's window is 4096 tokens for instructions,
+    /// transcript and answer together. The seeded history is budgeted by
+    /// what the instructions already cost (a long persona plus a full
+    /// memory store is well over a thousand tokens), or a reopened chat
+    /// fails on its first turn with "too long" and Try Again fails the
+    /// same way.
+    nonisolated static func sessionInstructions(_ baseInstructions: String, history: [(role: String, content: String)]) -> String {
         var instructions = baseInstructions
-        // The on-device model's window is 4096 tokens for instructions,
-        // transcript and answer together. Budget the seeded history by what
-        // the instructions already cost (a long persona plus a full memory
-        // store is well over a thousand tokens), or a reopened chat fails on
-        // its first turn with "too long" and Try Again fails the same way.
-        let instructionTokens = MLXService.weightedLength(of: baseInstructions) / 3
-        let historyBudget = max(500, Self.seedBudgetTokens - instructionTokens)
-        let trimmed = MLXService.trimHistory(history, tokenBudget: historyBudget)
+        let trimmed = MLXService.trimHistory(history, tokenBudget: historyBudget(forInstructions: baseInstructions))
         if !trimmed.isEmpty {
             let transcript = trimmed
                 .map { "\($0.role == "user" ? "User" : "Assistant"): \($0.content)" }
                 .joined(separator: "\n")
             instructions += "\n\nEarlier in this conversation:\n\(transcript)"
         }
-
-        session = LanguageModelSession(instructions: instructions)
-        session?.prewarm()
-        #endif
+        return instructions
     }
 
-    var hasSession: Bool {
-        #if canImport(FoundationModels)
-        return session != nil
-        #else
-        return false
-        #endif
+    /// Tokens of earlier turns a session is seeded with, next to
+    /// instructions of this length.
+    nonisolated static func historyBudget(forInstructions instructions: String) -> Int {
+        max(500, seedBudgetTokens - MLXService.weightedLength(of: instructions) / 3)
     }
+
+    /// The history a session is seeded with at the least, in tokens: what
+    /// `sessionInstructions` keeps of a chat next to instructions as long
+    /// as they can get (`instructionCeiling`). The chat's rolling summary
+    /// is sized to this (`ChatContextStore.prepare(historyTokens:)`), so
+    /// that every turn the model no longer reads word for word is in the
+    /// summary.
+    nonisolated static func seededHistoryTokens(instructionCeiling: Int) -> Int {
+        // `MLXService.trimHistory` keeps its budget less a reserve of 600
+        // tokens, and never less than 2,000 characters.
+        let budget = max(500, seedBudgetTokens - instructionCeiling)
+        return max(2000, (budget - 600) * 3) / 3
+    }
+
+    var hasSession: Bool { session != nil }
 
     /// Drop the live session. The next conversation turn rebuilds it with
     /// history via startSession — mirrors MLXService.dropSession, so reopened
     /// conversations get their past turns seeded correctly.
     func dropSession() {
-        #if canImport(FoundationModels)
         session = nil
-        #endif
     }
 
     // MARK: - Generation
@@ -143,16 +184,8 @@ final class AppleIntelligenceService: ObservableObject {
     /// transcript is untouched (the summary of a long chat's older turns
     /// is asked for this way, see `ChatContextStore`).
     func complete(_ prompt: String, instructions: String) async -> String? {
-        #if canImport(FoundationModels)
-        guard isAvailable else { return nil }
-        let session = LanguageModelSession(instructions: instructions)
-        guard let response = try? await session.respond(to: prompt, options: GenerationOptions(temperature: 0)) else {
-            return nil
-        }
-        return response.content
-        #else
-        return nil
-        #endif
+        guard isAvailable, let session = newSession(instructions) else { return nil }
+        return try? await session.respond(to: prompt, temperature: 0)
     }
 
     /// Stream a response with snapshot semantics (each event is the full text so far).
@@ -162,20 +195,15 @@ final class AppleIntelligenceService: ObservableObject {
     ///   because the session outlives a change to the slider.
     func respondStream(prompt: String, temperature: Double) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            #if canImport(FoundationModels)
             guard let session = self.session else {
                 continuation.finish(throwing: AppleIntelligenceError.notReady)
                 return
             }
-
-            let options = GenerationOptions(temperature: temperature)
-            let task = Task {
+            let task = Task { @MainActor in
                 do {
                     var lastText = ""
-                    let stream = session.streamResponse(to: prompt, options: options)
-                    for try await partial in stream {
+                    for try await text in session.streamResponse(to: prompt, temperature: temperature) {
                         if Task.isCancelled { break }
-                        let text = String(describing: partial.content)
                         // Foundation Models streams cumulative snapshots; if a
                         // snapshot ever revises earlier text, trust the newest
                         // snapshot rather than concatenating (which would
@@ -184,25 +212,20 @@ final class AppleIntelligenceService: ObservableObject {
                         continuation.yield(lastText)
                     }
                     continuation.finish()
+                } catch let error as AppleIntelligenceError {
+                    // Typed by the session (`FoundationModelsSession`), so
+                    // the chat can rebuild the session from trimmed history
+                    // and retry once instead of blaming the conversation's
+                    // length.
+                    continuation.finish(throwing: error)
                 } catch {
-                    // Typed, so the chat can rebuild the session from
-                    // trimmed history and retry once instead of blaming
-                    // the conversation's length.
-                    if let generationError = error as? LanguageModelSession.GenerationError,
-                       case .exceededContextWindowSize = generationError {
-                        continuation.finish(throwing: AppleIntelligenceError.contextExceeded)
-                        return
-                    }
-                    continuation.finish(throwing: AppleIntelligenceError.generation(Self.friendlyMessage(error)))
+                    continuation.finish(throwing: AppleIntelligenceError.generation(error.localizedDescription))
                 }
             }
 
             continuation.onTermination = { _ in
                 task.cancel()
             }
-            #else
-            continuation.finish(throwing: AppleIntelligenceError.notReady)
-            #endif
         }
     }
 
@@ -224,7 +247,7 @@ final class AppleIntelligenceService: ObservableObject {
 
     /// The system's own wording for these errors names no next step, so each
     /// case the user can act on gets a sentence that says what to do.
-    private static func friendlyMessage(_ error: Error) -> String {
+    fileprivate static func friendlyMessage(_ error: Error) -> String {
         if let generationError = error as? LanguageModelSession.GenerationError {
             switch generationError {
             case .guardrailViolation, .refusal:
@@ -248,6 +271,63 @@ final class AppleIntelligenceService: ObservableObject {
     }
     #endif
 }
+
+/// What the service asks of a session with the on-device model. Foundation
+/// Models' `LanguageModelSession` is behind it in the app
+/// (`FoundationModelsSession`); a test puts its own behind it to read what
+/// a chat sends.
+@MainActor
+protocol AppleIntelligenceSessioning: AnyObject, Sendable {
+    /// Load the model ahead of the first question.
+    func prewarm()
+    /// The whole answer to `prompt`.
+    func respond(to prompt: String, temperature: Double) async throws -> String
+    /// The answer as it grows: each element is the full text so far.
+    /// Throws `AppleIntelligenceError`.
+    func streamResponse(to prompt: String, temperature: Double) -> AsyncThrowingStream<String, Error>
+}
+
+#if canImport(FoundationModels)
+/// The system's session.
+@MainActor
+private final class FoundationModelsSession: AppleIntelligenceSessioning {
+    private let session: LanguageModelSession
+
+    init(instructions: String) {
+        session = LanguageModelSession(instructions: instructions)
+    }
+
+    func prewarm() { session.prewarm() }
+
+    func respond(to prompt: String, temperature: Double) async throws -> String {
+        try await session.respond(to: prompt, options: GenerationOptions(temperature: temperature)).content
+    }
+
+    func streamResponse(to prompt: String, temperature: Double) -> AsyncThrowingStream<String, Error> {
+        let session = session
+        return AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let task = Task {
+                do {
+                    let stream = session.streamResponse(to: prompt, options: GenerationOptions(temperature: temperature))
+                    for try await partial in stream {
+                        if Task.isCancelled { break }
+                        continuation.yield(String(describing: partial.content))
+                    }
+                    continuation.finish()
+                } catch {
+                    if let generationError = error as? LanguageModelSession.GenerationError,
+                       case .exceededContextWindowSize = generationError {
+                        continuation.finish(throwing: AppleIntelligenceError.contextExceeded)
+                        return
+                    }
+                    continuation.finish(throwing: AppleIntelligenceError.generation(AppleIntelligenceService.friendlyMessage(error)))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+#endif
 
 enum AppleIntelligenceError: LocalizedError {
     case notReady

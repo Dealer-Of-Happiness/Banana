@@ -136,7 +136,6 @@ extension ProjectView {
             Button {
                 appState.conversationManager.moveConversation(chat, to: nil)
                 appState.objectWillChange.send()
-                noteChange()
             } label: {
                 Label("Remove from Project", systemImage: "folder.badge.minus")
             }
@@ -157,7 +156,6 @@ extension ProjectView {
                 ProjectInstructionsEditor(
                     folderId: folderId,
                     projectName: name,
-                    onSaved: { noteChange() },
                     onSaveFailed: { message = $0 }
                 )
             } label: {
@@ -199,7 +197,6 @@ extension ProjectView {
                 }
                 Button("Turn Memory On") {
                     memory.isEnabled = true
-                    noteChange()
                 }
             }
 
@@ -351,7 +348,6 @@ extension ProjectView {
             set: { newId in
                 do {
                     try projects.setDefaultPersona(newId, for: folderId)
-                    noteChange()
                 } catch {
                     message = error.localizedDescription
                 }

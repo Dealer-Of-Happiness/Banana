@@ -367,50 +367,91 @@ struct ProjectScreenLogicTests {
     private static func preview(
         _ setup: ProjectStoreTests.Setup,
         question: String = "",
-        model: AIModel? = nil
+        model: AIModel? = nil,
+        passages: String? = nil,
+        fileOpenings: [UUID: String] = [:]
     ) -> ProjectPromptPreview.Result {
         ProjectPromptPreview.make(
             question: question, folder: folder, appLanguage: .english, model: model, windowTokens: 8192,
-            memory: setup.memory, projects: setup.store)
+            passages: passages, fileOpenings: fileOpenings, memory: setup.memory, projects: setup.store)
     }
 
-    @Test func thePreviewShowsTheInstructionsThePinnedNoteAndTheFile() async throws {
+    @Test func thePreviewShowsTheInstructionsThePinnedNoteAndThePassageOfTheFile() async throws {
         let setup = ProjectStoreTests.setup()
         try setup.store.setInstructions("Always answer in formal German.", for: Self.folder.id)
         setup.store.remember("The budget is 12,000 euros", in: Self.folder.id, pinned: true)
-        try await setup.store.addDocument(name: "Kitchen measurements.txt", fullText: "3.2 by 4.1 meters", to: Self.folder.id)
+        let file = try await setup.store.addDocument(name: "Kitchen measurements.txt", fullText: "3.2 by 4.1 meters", to: Self.folder.id)
+        let question = "How large is the kitchen?"
+        // What `DocumentIndex.context` gives a chat for a file's passage.
+        let passages = DocumentIndex.excerptSections(DocumentIndex.chunk("3.2 by 4.1 meters", documentName: "Kitchen measurements.txt"))
+            .joined(separator: "\n\n---\n\n")
 
-        let result = Self.preview(setup)
+        let result = Self.preview(setup, question: question, passages: passages,
+                                  fileOpenings: [file.id: ProjectFileList.opening(of: "3.2 by 4.1 meters")])
 
-        #expect(result.system.contains("Always answer in formal German."))
-        #expect(result.system.contains("Kitchen"))
-        #expect(result.system.contains("The budget is 12,000 euros"))
-        #expect(result.system.contains("Kitchen measurements.txt"))
+        // The system prompt: the instructions as a paragraph of their own,
+        // then the project's files, each with how it begins, then its
+        // notes under their heading. The project's name is not in it.
+        #expect(result.system.contains("\n\nAlways answer in formal German.\n\nFiles in this project"))
+        #expect(result.system.contains("question):\n- \"Kitchen measurements.txt\": 3.2 by 4.1 meters\n\nThings the user has asked"))
+        #expect(result.system.contains("Things the user has asked you to remember for this project:\n- The budget is 12,000 euros"))
+        #expect(!result.system.contains("Kitchen\n") && !result.system.contains("project Kitchen"))
+        // The message: the instructions once more, the passage of the file
+        // under its name, the line that says how to use it, the question.
+        let reminder = "[Project instructions, follow them in this answer: Always answer in formal German.]"
+        #expect(result.prompt.hasPrefix(reminder + "\n\n"))
+        #expect(result.prompt.contains("Excerpts from the user's document \"Kitchen measurements.txt\""))
+        #expect(result.prompt.contains("3.2 by 4.1 meters"))
+        #expect(result.prompt.hasSuffix(TurnPrompt.documentLead + "\n" + question))
+        #expect(result.turnNote == reminder)
         #expect(!result.instructionsCut)
         #expect(!result.memoryIsOff)
         #expect(result.projectFactsUsed == 1)
         #expect(result.projectFactsLeftOut == 0)
     }
 
-    @Test func aNoteThatIsNotPinnedComesWithAQuestionItFits() throws {
-        let setup = ProjectStoreTests.setup()
-        setup.store.remember("The countertop will be oak", in: Self.folder.id)
-
-        let fitting = Self.preview(setup, question: "Which wood did we choose for the countertop?")
-        #expect(!fitting.system.contains("oak"))
-        #expect(fitting.turnNote?.contains("The countertop will be oak") == true)
-        #expect(fitting.projectFactsUsed == 1)
+    /// More notes than stand in the system prompt (`Budget.standingFacts`).
+    private static func manyNotes(_ setup: ProjectStoreTests.Setup) {
+        let notes = [
+            "The countertop will be oak", "The tiler comes on Tuesdays", "The fridge is 60 centimeters wide",
+            "The window faces north", "The sink goes under the window", "The electrician is called Mara Lindqvist",
+            "The floor is slate", "The cabinets are painted green", "The oven is delivered in May",
+            "The old stove goes to Bregenz",
+        ]
+        for note in notes { setup.store.remember(note, in: folder.id) }
     }
 
-    @Test func theSmallestModelsLeaveOutANoteThatDoesNotFitAndThePreviewSaysSo() throws {
+    @Test func aFewNotesStandInTheSystemPromptAndManyComeWithTheQuestionTheyFit() throws {
+        // A few notes: all of them in the system prompt, pinned or not,
+        // and nothing about them in front of the question.
+        let few = ProjectStoreTests.setup()
+        few.store.remember("The countertop will be oak", in: Self.folder.id)
+        let standing = Self.preview(few, question: "Which wood did we choose for the countertop?")
+        #expect(standing.system.contains("- The countertop will be oak"))
+        #expect(standing.turnNote == nil)
+        #expect(standing.projectFactsUsed == 1)
+
+        // Many: only the ones that fit the question, in its note.
+        let many = ProjectStoreTests.setup()
+        Self.manyNotes(many)
+        let fitting = Self.preview(many, question: "Will the countertop be oak or beech?")
+        #expect(!fitting.system.contains("oak"))
+        #expect(fitting.turnNote?.contains("The countertop will be oak") == true)
+        #expect(fitting.prompt.contains("The countertop will be oak"))
+        #expect(fitting.projectFactsUsed >= 1)
+        #expect(fitting.projectFactsUsed + fitting.projectFactsLeftOut == 10)
+    }
+
+    @Test func theSmallestModelsLeaveOutNotesThatDoNotFitAndThePreviewSaysSo() throws {
         guard let small = AIModel.allModels.first(where: { $0.prefersCompactPrompt }) else { return }
         let setup = ProjectStoreTests.setup()
-        setup.store.remember("The countertop will be oak", in: Self.folder.id)
+        Self.manyNotes(setup)
 
         let unrelated = Self.preview(setup, question: "What is the capital of France?", model: small)
         #expect(unrelated.turnNote?.contains("oak") != true)
+        #expect(!unrelated.system.contains("oak"))
         #expect(unrelated.projectFactsUsed == 0)
-        #expect(unrelated.projectFactsLeftOut == 1)
+        #expect(unrelated.projectFactsLeftOut == 10)
     }
 
     @Test func aNoteOfAnotherProjectIsNeverInThePreview() throws {
@@ -467,6 +508,8 @@ struct ProjectScreenLogicTests {
 
         #expect(result.system == output.system)
         #expect(result.turnNote == output.turnNote)
+        // And the message is the one `TurnPrompt` assembles for the chat.
+        #expect(result.prompt == TurnPrompt.assemble(body: question, question: question, appLanguage: .english, built: output))
     }
 
     // MARK: - Layout

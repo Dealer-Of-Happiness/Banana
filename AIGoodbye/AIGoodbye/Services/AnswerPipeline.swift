@@ -158,11 +158,20 @@ nonisolated enum AnswerPipeline {
     static func answer(for context: AnswerContext) async -> AppAnswer? {
         var scratch = Scratch()
         for responder in order {
-            if let answer = await respond(responder, to: context, scratch: &scratch) {
+            if var answer = await respond(responder, to: context, scratch: &scratch) {
+                answer.text = truthful(answer.text, context)
                 return answer
             }
         }
         return nil
+    }
+
+    /// An answer of the app as it is true with Online lookup or iCloud
+    /// sync switched on: "I have no internet access" and "only to download
+    /// models" are sentences for the app as it ships (see `AppTruth`).
+    /// The one place every fixed answer passes on its way to the chat.
+    static func truthful(_ text: String, _ context: AnswerContext) -> String {
+        AppTruth.adjusted(text, language: context.replyLanguage, settings: context.assistant.settings)
     }
 
     /// One responder's answer. `scratch` carries what earlier responders
@@ -224,7 +233,7 @@ nonisolated enum AnswerPipeline {
             state: &state,
             probe: probe
         )
-        let answer = outcome.fixed.map { AppAnswer($0, kind: .people, sessionReset: .localModelSession) }
+        let answer = outcome.fixed.map { AppAnswer(truthful($0, context), kind: .people, sessionReset: .localModelSession) }
         return PeopleResult(answer: answer, outcome: outcome)
     }
 

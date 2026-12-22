@@ -243,14 +243,13 @@ extension ChatViewModel {
                 let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
                 // A project's documents take part in every chat of the
                 // project the way the library's do in every chat: a
-                // passage comes along when it fits the question. Whole,
-                // on every turn, they would crowd the conversation out of
-                // the window ("what's the weather like" with five
-                // thousand characters of a contract in front).
+                // passage comes along when it fits the question (see
+                // `TurnDocuments`, which the project's preview searches
+                // with as well).
                 let projectDocumentIds = ProjectStore.shared.documentIds(for: folder?.id)
-                let backgroundIds = Set(libraryIds + projectDocumentIds).subtracting(attachedDocumentIds)
-                let projectOnlyIds = Set(projectDocumentIds).subtracting(attachedDocumentIds).subtracting(libraryIds)
-                let searchableIds = Array(Set(attachedDocumentIds).union(backgroundIds))
+                let documents = TurnDocuments(attached: attachedDocumentIds, library: libraryIds, project: projectDocumentIds)
+                let projectOnlyIds = documents.projectOnly
+                let searchableIds = documents.searchable
                 let windowTokens = self.windowTokens(for: routedModel)
 
                 // The document brain: pull the passages relevant to THIS
@@ -282,15 +281,8 @@ extension ChatViewModel {
                 }()
                 // Documents attached to this chat, not the ones in the
                 // background of every chat.
-                let attachedHere = searchableIds.filter { !backgroundIds.contains($0) }
+                let attachedHere = documents.attachedHere
                 if request.image == nil, !searchableIds.isEmpty {
-                    // Budgeted against the window the ROUTED backend has, in
-                    // weighted characters (~3 per token). Apple Intelligence
-                    // works in 4096 tokens for instructions, transcript and
-                    // answer together; sizing passages to the Settings
-                    // context window (8K-32K) blew that every second turn.
-                    let budgetTokens = max(300, windowTokens / 4)
-                    let budget = min(budgetTokens * 3, 12000)
                     // Whole, for what the app looks up itself, even when a
                     // question has no words to search for ("Von wann bis
                     // wann?").
@@ -301,10 +293,10 @@ extension ChatViewModel {
                         }
                         documentFullText = wholeTexts.joined(separator: "\n\n")
                     }
-                    if !aboutLatestPicture, let retrieved = await DocumentIndex.shared.context(
-                        for: request.prompt, documentIds: searchableIds,
-                        libraryIds: backgroundIds, budget: budget
-                    ) {
+                    // Budgeted against the window the ROUTED backend has
+                    // (`TurnDocuments.passageBudget`).
+                    if !aboutLatestPicture,
+                       let retrieved = await documents.passages(for: request.prompt, windowTokens: windowTokens) {
                         passages = retrieved
                         if !attachedHere.isEmpty {
                             documentSource = ([retrieved] + wholeTexts).joined(separator: "\n")
@@ -349,7 +341,7 @@ extension ChatViewModel {
                 // composer) the Wikipedia article for what it asks about.
                 // The model then answers from that text alone.
                 let answerLanguage = answerContext.replyLanguage
-                let lookupIsOn = OnlineLookup.isEnabled() && request.image == nil
+                let lookupIsOn = OnlineLookup.isEnabled(in: switches) && request.image == nil
                 var grounded: OnlineLookup.Source?
                 // Said under the answer when a lookup the user asked for
                 // gave nothing and the model answered by itself.
@@ -360,7 +352,7 @@ extension ChatViewModel {
                     let room = max(600, windowTokens / 3) * 3
                     if let link = LinkReader.link(in: request.prompt) {
                         do {
-                            let page = try await LinkReader.read(link)
+                            let page = try await LinkReader.read(link, defaults: switches, transport: lookupTransport)
                             grounded = page.source
                             body = OnlineLookup.groundedPrompt(
                                 question: request.prompt, source: page.source,
@@ -373,7 +365,8 @@ extension ChatViewModel {
                         }
                     } else if request.lookUp {
                         do {
-                            let article = try await OnlineLookup.article(for: request.prompt, language: answerLanguage)
+                            let article = try await OnlineLookup.article(
+                                for: request.prompt, language: answerLanguage, defaults: switches, transport: lookupTransport)
                             let source = article.source(language: answerLanguage)
                             grounded = source
                             body = OnlineLookup.groundedPrompt(
@@ -411,6 +404,15 @@ extension ChatViewModel {
                         resetSession(appAnswer.sessionReset, engine: appState.engine)
                         answeredBy = appAnswer.kind
                         sources.append(contentsOf: appAnswer.sources)
+                        // Looked up in the chat's documents: which
+                        // document, and the lines of it the answer rests
+                        // on, each found in the document's own text (see
+                        // `DocumentCitations`).
+                        if appAnswer.kind.restsOnDocument {
+                            sources.append(contentsOf: await DocumentCitations.sources(
+                                retrieved: nil, answer: appAnswer.text, answeredByApp: true,
+                                documentIds: searchableIds.filter { !projectOnlyIds.contains($0) }))
+                        }
                         if let fact = appAnswer.savedFact, generationToken == token {
                             memoryNotice = L10n.text("Saved to memory: \(fact)")
                         }
@@ -440,7 +442,11 @@ extension ChatViewModel {
                         let engine = appState.engine
                         context = await ChatContextStore.shared.prepare(
                             conversationId: conversationId, turns: Self.turns(of: spoken), windowTokens: windowTokens,
-                            language: appLanguage, tier: tier, persist: !isIncognito
+                            language: appLanguage, tier: tier,
+                            // What the routed backend keeps word for word:
+                            // Apple Intelligence much less than half its
+                            // window (`historyTokens(for:)`).
+                            historyTokens: self.historyTokens(for: routedModel), persist: !isIncognito
                         ) { prompt in
                             let answer = await engine.complete(
                                 model: routedModel, prompt: prompt, instructions: AssistantPrompt.summarizer, maxTokens: 400)
@@ -458,11 +464,16 @@ extension ChatViewModel {
 
                     // What the model reads besides the conversation: the
                     // system prompt of its session and the note for this
-                    // message (see `PromptBuilder`).
-                    let input = PromptBuilder.liveInput(
+                    // message (see `PromptBuilder`), put together where the
+                    // project's preview puts them together too (`LiveTurn`).
+                    let fileOpenings = await LiveTurn.fileOpenings(of: folder?.id)
+                    try Task.checkCancellation()
+                    let turn = LiveTurn.make(
                         question: request.prompt, appLanguage: appLanguage, model: routedModel, windowTokens: windowTokens,
-                        folder: folder, summary: context.summary, recalled: recalled)
-                    let built = PromptBuilder.build(input)
+                        folder: folder, summary: context.summary, recalled: recalled,
+                        onlineLookup: OnlineLookup.isEnabled(in: switches), fileOpenings: fileOpenings)
+                    let input = turn.input
+                    let built = turn.built
 
                     // Build the session once per conversation; reuse it
                     // between turns, and start a new one when what it was
@@ -473,15 +484,24 @@ extension ChatViewModel {
                     // being asked now) and are delivered via
                     // streamResponse instead.
                     let key = built.signature + "|" + routedModel.id + "|" + String(context.verbatimFrom)
+                    // A note or a document the session was sent with an
+                    // earlier message and that has since been deleted is
+                    // still in the session, though no longer in what the
+                    // key is made of (see `SessionMaterial`).
+                    let holdsDeleted = sessionMaterial.isStale(visibleFacts: input.facts, searchableDocuments: searchableIds)
                     if freshForCode {
                         appState.engine.resetSessions()
                         try await startSession(for: routedModel, history: [], instructions: built.system, engine: appState.engine)
                         sessionKey = nil
-                    } else if !appState.engine.hasSession(for: routedModel) || sessionKey != key {
+                        sessionMaterial = SessionMaterial()
+                    } else if !appState.engine.hasSession(for: routedModel) || sessionKey != key || holdsDeleted {
                         let history = spoken.dropFirst(context.verbatimFrom).map { ($0.role.rawValue, $0.modelFacingContent) }
                         try await startSession(
                             for: routedModel, history: Array(history), instructions: built.system, engine: appState.engine)
                         sessionKey = key
+                        // Built from the saved chat, which holds the
+                        // questions without their notes and passages.
+                        sessionMaterial = SessionMaterial()
                     }
 
                     // Questions about people, on the smallest models: who
@@ -532,18 +552,19 @@ extension ChatViewModel {
                     // asked here, the same side question.
                     if lookupIsOn, grounded == nil, lookupNotice == nil, passages == nil {
                         var unknown = people.personKnown == false && peopleAnswer != nil
-                        #if !targetEnvironment(simulator)
-                        if !unknown, !routedModel.prefersCompactPrompt, routedModel.backend == .mlx,
+                        // Apple Intelligence is asked too: it was left
+                        // out at first, and with it selected a lookup
+                        // only ever happened with the globe.
+                        if !unknown, !routedModel.prefersCompactPrompt,
                            TurnContext.asksWhoSomeoneIs(request.prompt),
                            let subject = OnlineLookup.searchWords(for: request.prompt) {
-                            unknown = await appState.engine.mlx.probe(TurnContext.identityProbe(for: subject), maxTokens: 4)
-                                .flatMap(TurnContext.yesOrNo) == false
+                            unknown = await modelKnows(subject, model: routedModel) == false
                             try Task.checkCancellation()
                         }
-                        #endif
                         if unknown {
                             do {
-                                let article = try await OnlineLookup.article(for: request.prompt, language: answerLanguage)
+                                let article = try await OnlineLookup.article(
+                                    for: request.prompt, language: answerLanguage, defaults: switches, transport: lookupTransport)
                                 let source = article.source(language: answerLanguage)
                                 grounded = source
                                 body = OnlineLookup.groundedPrompt(
@@ -621,6 +642,21 @@ extension ChatViewModel {
                     // question's answer.
                     let scriptPrompt = [body, input.project?.instructions ?? "", input.persona].joined(separator: "\n")
 
+                    // What this prompt puts into the session besides
+                    // the question: facts picked for it and passages of
+                    // documents. Noted before the answer, so that a turn
+                    // the user stops counts too (see `SessionMaterial`).
+                    // A page looked up online is in `body` instead of the
+                    // passages, and that session is dropped after the turn.
+                    let sentPassages = grounded == nil ? passages : nil
+                    if !freshForCode {
+                        let noteFacts = Set(built.noteFactIds)
+                        sessionMaterial.noteSent(
+                            facts: input.facts.filter { noteFacts.contains($0.id) },
+                            documents: sentPassages == nil
+                                ? [] : await DocumentCitations.ids(of: searchableIds, namedIn: sentPassages))
+                    }
+
                     // The answer language and, for a question about it,
                     // the date and time - taken now, after any download or
                     // load: a question asked at 10:41 and answered after a
@@ -630,10 +666,9 @@ extension ChatViewModel {
                         prompt: turnPrompt(
                             body,
                             request: request,
-                            appLanguage: appLanguage,
+                            turn: turn,
                             people: people,
                             pictureInChat: pictureInChat != nil,
-                            built: built,
                             toolFact: toolFact
                         ),
                         image: request.image,
@@ -736,6 +771,20 @@ extension ChatViewModel {
                         }
                         if let grounded {
                             sources.append(SourceReference(kind: .web, title: grounded.title, quote: grounded.quote, url: grounded.url))
+                        }
+                        // The documents the passages in the prompt came
+                        // from, each passage with its place in the
+                        // document, and what the answer quotes of them
+                        // (kept only when the words are in the document).
+                        if let sentPassages, !finalText.isEmpty {
+                            sources.append(contentsOf: await DocumentCitations.sources(
+                                retrieved: sentPassages, answer: finished.text, answeredByApp: false,
+                                documentIds: searchableIds))
+                        } else if grounded == nil, request.transientContext != nil, let id = request.documentId {
+                            // "Summarise this" with no passage picked: the
+                            // model read the document's opening.
+                            let name = await DocumentIndex.shared.documentName(for: id) ?? ""
+                            sources.append(SourceReference(kind: .document, title: name, documentId: id))
                         }
                         stats = Self.generationStats(
                             engine: routedModel.backend == .mlx ? appState.engine.mlx.lastGenerationStats : nil,
@@ -1006,12 +1055,39 @@ extension ChatViewModel {
                 seesPictures: model.supportsVision,
                 huggingFaceId: model.huggingFaceId,
                 appleIntelligence: model.backend == .appleIntelligence,
-                smallModel: model.prefersCompactPrompt
+                smallModel: model.prefersCompactPrompt,
+                // Read now: the switches can change between two messages.
+                settings: AppTruth.Settings.current(in: switches)
             ),
             personaActive: !PersonaStore.shared.activeInstructions.isEmpty,
             knownNames: NameHints.savedVocabulary(),
             memory: memory
         )
+    }
+
+    /// Whether `model` knows who or what `subject` is: the side question
+    /// asked before an online lookup nobody asked for with the globe
+    /// ("Who is Jonas von Halden?" with Online lookup on). Nil when the
+    /// model could not be asked or gave neither yes nor no; the app then
+    /// looks nothing up.
+    ///
+    /// On a session of its own on either backend, so the chat's session
+    /// and its transcript are untouched.
+    func modelKnows(_ subject: String, model: AIModel) async -> Bool? {
+        if let knowsSubject { return await knowsSubject(subject) }
+        guard let engine = appState?.engine else { return nil }
+        let question = TurnContext.identityProbe(for: subject)
+        if model.backend == .appleIntelligence {
+            return await engine.appleIntelligence.complete(question, instructions: "You are a careful assistant.")
+                .flatMap(TurnContext.yesOrNo)
+        }
+        #if targetEnvironment(simulator)
+        // No downloaded model runs here; the echo engine knows nobody
+        // and is not asked.
+        return nil
+        #else
+        return await engine.mlx.probe(question, maxTokens: 4).flatMap(TurnContext.yesOrNo)
+        #endif
     }
 
     /// Does to the model's session what an answer by the app asks for.
@@ -1047,24 +1123,19 @@ extension ChatViewModel {
     /// language, the date when asked, what is known about the person the
     /// message is about, a tool's result) and `PromptBuilder`'s (the
     /// project's instructions once more, facts and earlier exchanges that
-    /// fit the question).
+    /// fit the question). Put together by `LiveTurn.prompt`, as in the
+    /// project's preview.
     func turnPrompt(
         _ body: String,
         request: PendingRequest,
-        appLanguage: AppLanguage,
+        turn: LiveTurn,
         people: PeopleGuard.Outcome,
         pictureInChat: Bool,
-        built: PromptBuilder.Output,
         toolFact: String? = nil
     ) -> String {
-        TurnPrompt.assemble(
+        turn.prompt(
             body: body,
-            question: request.prompt,
-            appLanguage: appLanguage,
-            built: built,
-            personKnown: people.personKnown,
-            introducedName: people.introducedName,
-            noNamedPerson: people.noNamedPerson,
+            people: people,
             hasImage: request.image != nil,
             pictureFollowUp: request.image == nil && pictureInChat,
             toolFact: toolFact

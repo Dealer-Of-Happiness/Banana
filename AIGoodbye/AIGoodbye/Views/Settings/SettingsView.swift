@@ -144,7 +144,9 @@ private struct PersonalizationSection: View {
         } header: {
             Text("Personalization")
         } footer: {
-            Text("Personas change how the AI answers. Memory and your library stay on this device.")
+            // With iCloud sync on, memory and the library are in the
+            // user's iCloud as well, and the line says so.
+            Text(ScreenTruth.personalization(.current()))
         }
     }
 }

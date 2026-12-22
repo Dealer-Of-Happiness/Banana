@@ -481,6 +481,18 @@ actor DocumentIndex {
             // passage; demand that a real share of the question's letters
             // is found before a library document is pulled into the answer.
             keywordScored.removeAll { $0.score < 0.25 }
+            // And that one of the words found is a word with a meaning:
+            // "What is the capital of Portugal?" shares "is", "the" and
+            // "of" with any English text, more than a quarter of its
+            // letters, and in a project with two files about a kitchen
+            // the smallest model then answered "the documents do not
+            // say". The small words are `MemoryText`'s, in every app
+            // language. A question made of nothing else keeps the rule
+            // above.
+            let meaningful = questionTokens.filter { !MemoryText.terms(of: $0).isEmpty }
+            if !meaningful.isEmpty {
+                keywordScored.removeAll { $0.chunk.tokens.isDisjoint(with: meaningful) }
+            }
         }
         // Nothing matched by keyword: fall back to the opening of the
         // document so summaries and vague questions still have material.

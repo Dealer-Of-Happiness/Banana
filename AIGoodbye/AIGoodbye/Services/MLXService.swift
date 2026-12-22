@@ -934,6 +934,9 @@ final class MLXService: ObservableObject {
 
     // MARK: - Conversation session
 
+    /// The temperature the running session was started with.
+    private var sessionTemperature: Float = 0.7
+
     /// Start (or restart) the chat session for a conversation.
     ///
     /// Call when: a conversation is opened or switched, history is edited
@@ -970,11 +973,15 @@ final class MLXService: ObservableObject {
         // trimmed history with a fresh cache.
         let budget = Self.effectiveContextWindow(for: model, requested: settings.contextWindow)
         sessionTokenBudget = budget
+        // The chat's temperature, kept: an answer may be given its own
+        // (`respondStream(temperature:)`), and the next one must get this
+        // one back.
+        sessionTemperature = Float(settings.temperature * model.temperatureScale)
         let parameters = GenerateParameters(
             maxTokens: Self.answerTokenLimit(window: budget),
             // The smallest models get a fraction of the Creativity setting:
             // see `AIModel.temperatureScale`.
-            temperature: Float(settings.temperature * model.temperatureScale),
+            temperature: sessionTemperature,
             topP: SamplingRules.topP,
             repetitionPenalty: model.repetitionPenalty,
             repetitionContextSize: 64
@@ -1161,12 +1168,18 @@ final class MLXService: ObservableObject {
     ///   out of this answer (see `ScriptGuard.blocksCJK`).
     /// - Parameter blocksCyrillic: the same for Cyrillic
     ///   (`ScriptGuard.blocksCyrillic`).
-    func respondStream(prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false) -> AsyncThrowingStream<String, Error> {
+    /// - Parameter temperature: the temperature for this answer alone;
+    ///   nil is the session's (the Creativity setting, scaled).
+    func respondStream(prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false,
+                       temperature: Double? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             guard let session = self.session else {
                 continuation.finish(throwing: MLXError.modelNotLoaded)
                 return
             }
+            // Per answer, like the filters below: the session lives across
+            // turns and must not keep a summary's temperature for a chat.
+            session.generateParameters.temperature = temperature.map(Float.init) ?? self.sessionTemperature
             // Per answer: the session lives across turns, and a turn that
             // asks about Japanese must not inherit the last one's filter.
             let ready = self.cjkMaskModelId == self.loadedModelId

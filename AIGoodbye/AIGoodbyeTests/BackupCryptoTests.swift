@@ -252,7 +252,10 @@ struct BackupCryptoTests {
 
         let writer = BackupFileWriter()
         try await writer.open(url: url, passphrase: "Seehafen-Lindau-9", rounds: 1_000)
-        try await writer.add("manifest.json", data: try JSONEncoder().encode(BackupManifest()))
+        // Encoded once: a second manifest has another creation time, and
+        // a time can take a digit more or less to write.
+        let firstEntry = try JSONEncoder().encode(BackupManifest())
+        try await writer.add("manifest.json", data: firstEntry)
         try await writer.add("leer", data: Data())
         try await writer.add("audio/aufnahme.m4a", fileAt: source)
         try await writer.add("klein", data: Data("Bregenz".utf8))
@@ -260,7 +263,7 @@ struct BackupCryptoTests {
 
         let reader = BackupFileReader()
         try await reader.open(url: url, passphrase: "Seehafen-Lindau-9")
-        #expect(try await reader.next() == BackupFileReader.Entry(name: "manifest.json", size: Int64(try JSONEncoder().encode(BackupManifest()).count)))
+        #expect(try await reader.next() == BackupFileReader.Entry(name: "manifest.json", size: Int64(firstEntry.count)))
         // Not read: the next call passes over it.
         #expect(try await reader.next() == BackupFileReader.Entry(name: "leer", size: 0))
         #expect(try await reader.data().isEmpty)

@@ -128,6 +128,24 @@ nonisolated enum SamplingRules {
         return 1.0
     }
 
+    /// The Creativity setting everything in `evals/RESULTS.md` was
+    /// measured at (the app's default).
+    static let measuredCreativity = 0.7
+
+    /// The temperature for text that must say what its source says and
+    /// nothing else (the summary of a recording): the measured one for the
+    /// model, whatever the Creativity slider is set to. 0.105 for the
+    /// smallest models, 0.3 for the 2B models, 0.7 above; the summaries
+    /// that "invent nothing" in RESULTS.md (D, and the recorder's own
+    /// runs) were written at these. With the slider at 1.0 the same
+    /// prompt put a journey into the notes of a meeting about a budget.
+    /// Apple Intelligence reports no size and has not been measured; it
+    /// gets the 2B value.
+    static func faithfulTemperature(sizeBytes: Int64, huggingFaceId: String?, isAppleIntelligence: Bool = false) -> Double {
+        if isAppleIntelligence { return 0.3 }
+        return measuredCreativity * temperatureScale(sizeBytes: sizeBytes, huggingFaceId: huggingFaceId)
+    }
+
     /// Repetition penalty. 1.15 keeps the small Qwen3-VL and SmolVLM
     /// models from looping. The Qwen3.5 family was less accurate with it
     /// (it pushed words a sentence needs out of the sentence; on the 2B,

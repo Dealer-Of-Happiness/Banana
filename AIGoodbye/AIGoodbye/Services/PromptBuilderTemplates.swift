@@ -65,8 +65,55 @@ nonisolated enum AssistantPrompt {
     Use Markdown only when it makes an answer clearer.
     """
 
+    /// `prompt` for a chat with Online lookup switched on (off, it is
+    /// unchanged, and is the wording that was measured). The model itself
+    /// can never look anything up; with the switch on the app does it for
+    /// the user and puts the text in the message. "You cannot look
+    /// anything up" was then no longer the whole truth, and a model told
+    /// so may say of a page it has just been given that it cannot open it.
+    static func opening(_ prompt: String, onlineLookup: Bool) -> String {
+        guard onlineLookup else { return prompt }
+        return prompt.replacingOccurrences(of: offlineSentence, with: onlineSentence)
+    }
+
+    static let offlineSentence = "You cannot look anything up."
+    static let onlineSentence =
+        "You cannot look anything up yourself. When the app has looked something up for the user, the text is in the message, and you answer from it."
+
     /// The system prompt of the side request that summarises older turns.
     static let summarizer = "You write short, faithful notes. Use only what the conversation says."
+}
+
+/// The list of a project's files in the system prompt: its wording and
+/// what stands for a file in it. Whether it is sent at all is the shipped
+/// template's `projectDocuments` (see `PromptTemplates.english`), decided
+/// by the measurement in `evals/RESULTS.md` ("Projects with documents").
+nonisolated enum ProjectFileList {
+
+    /// {documents} is a line for each file: its name and how it begins.
+    static let template =
+        "Files in this project (the part of a file that fits a question is given with the question):\n{documents}"
+
+    /// How a file begins, for its line in the list: its first lines of
+    /// text as one line, without the page marks of a PDF, cut at a word.
+    static func opening(of text: String, characters: Int = 160) -> String {
+        let lines = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("[Page ") }
+        var result = ""
+        for line in lines {
+            let next = result.isEmpty ? line : result + " " + line
+            if next.count > characters {
+                if result.isEmpty {
+                    let cut = String(line.prefix(characters))
+                    result = cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? cut
+                }
+                break
+            }
+            result = next
+        }
+        return result
+    }
 }
 
 nonisolated struct PromptTemplate: Sendable, Equatable {
@@ -213,11 +260,17 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
             // nothing on the smallest model. What makes the models follow
             // them is `projectReminder`.
             projectInstructions: "{instructions}",
-            // Not sent: the passages of a project's documents come with
-            // the question they fit (`DocumentIndex.context`), and a list
-            // of file names next to "treat documents as true" was never
-            // measured.
-            projectDocuments: "",
+            // The project's files, each with how it begins. The passages
+            // of a file come with the question they fit
+            // (`DocumentIndex.context`); without this list a model did
+            // not know that there were files at all ("Which files are in
+            // this project?": "There are no files"). Measured on a
+            // project with two files and three notes, 27 questions, three
+            // seeds (`evals/RESULTS.md`, "Projects with documents"):
+            // answers right 67% without a list, 78% with the names, 81%
+            // with names and openings on the 0.8B; 74%, 81% and 84% on
+            // the 2B.
+            projectDocuments: ProjectFileList.template,
             // `MemoryStore.promptHeader`, unchanged: every rewording was
             // neutral or worse ("B. Memory items").
             pinnedHeader: MemoryStore.promptHeader,

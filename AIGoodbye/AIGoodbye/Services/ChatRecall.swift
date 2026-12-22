@@ -14,7 +14,9 @@
 //  Deliberately strict about what counts as related: an unrelated old
 //  exchange in the prompt is worse than none.
 //
-//  Never from an incognito chat, never from the chat being answered.
+//  Never from an incognito chat, never from the chat being answered, and
+//  for a chat in a project only from that project's chats unless the
+//  question names another project.
 //
 
 import Foundation
@@ -146,7 +148,14 @@ nonisolated enum ChatRecall {
         ///   - folderId: the folder (project) of the chat being answered.
         ///     Exchanges from the same project rank a little higher: they
         ///     are about the same work.
-        func search(_ question: String, excluding currentConversationId: UUID?, inFolder folderId: UUID? = nil, limit: Int = 3) -> [Exchange] {
+        ///   - onlyInFolders: when given, only exchanges from chats in
+        ///     these projects are found. A chat in a project passes its
+        ///     own project and the ones the question names (`scope`):
+        ///     what was said in the chats of the tax project has no
+        ///     business in an answer in the kitchen project, unless the
+        ///     user asks for it.
+        func search(_ question: String, excluding currentConversationId: UUID?, inFolder folderId: UUID? = nil,
+                    onlyInFolders allowed: Set<UUID>? = nil, limit: Int = 3) -> [Exchange] {
             let terms = Array(Set(MemoryText.terms(of: question)))
             guard !terms.isEmpty, limit > 0, !exchanges.isEmpty else { return [] }
             let rareLimit = max(3, exchanges.count / 50)
@@ -162,6 +171,7 @@ nonisolated enum ChatRecall {
             // (see `LexicalIndex.search`).
             let hits = lexical.search(terms, absentTermWeight: 0.5, assumedSize: ChatRecall.assumedExchanges).filter { hit in
                 exchanges[hit.document].conversationId != currentConversationId
+                    && (allowed.map { projects in exchanges[hit.document].folderId.map(projects.contains) ?? false } ?? true)
                     && hit.coverage >= ChatRecall.minimumCoverage
                     && (hit.matchedTerms >= 2 || (hasRareTerm && terms.count <= 3))
             }
@@ -192,15 +202,57 @@ nonisolated enum ChatRecall {
         }
     }
 
+    // MARK: - Projects
+
+    /// Where a chat may recall from: nil (everywhere) for a chat outside
+    /// any project; for a chat in a project, that project and every other
+    /// project the question names ("What did we decide in the Garden
+    /// project?").
+    ///
+    /// - Parameter folders: all projects, with their names.
+    static func scope(for question: String, inFolder folderId: UUID?, folders: [(id: UUID, name: String)]) -> Set<UUID>? {
+        guard let folderId else { return nil }
+        return namedFolders(in: question, folders: folders).union([folderId])
+    }
+
+    /// The projects whose name stands in `question` as written, whatever
+    /// the case or the accents. A name of one or two characters names
+    /// nothing: "AI" is in half of all questions.
+    static func namedFolders(in question: String, folders: [(id: UUID, name: String)]) -> Set<UUID> {
+        func plain(_ text: String) -> String {
+            MemoryText.oneLine(text).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let asked = plain(question)
+        var named = Set<UUID>()
+        for folder in folders {
+            let name = plain(folder.name)
+            guard name.count >= 3 else { continue }
+            var from = asked.startIndex
+            while let range = asked.range(of: name, range: from..<asked.endIndex) {
+                // Whole words: the project "Art" is not named by "start".
+                let before = range.lowerBound == asked.startIndex ? nil : asked[asked.index(before: range.lowerBound)]
+                let after = range.upperBound == asked.endIndex ? nil : asked[range.upperBound]
+                if !(before.map { $0.isLetter || $0.isNumber } ?? false), !(after.map { $0.isLetter || $0.isNumber } ?? false) {
+                    named.insert(folder.id)
+                    break
+                }
+                from = range.upperBound
+            }
+        }
+        return named
+    }
+
     /// One call for callers that do not keep an index.
     static func recall(
         for question: String,
         from messages: [PastMessage],
         excluding currentConversationId: UUID?,
         inFolder folderId: UUID? = nil,
+        onlyInFolders allowed: Set<UUID>? = nil,
         limit: Int = 3
     ) -> [Exchange] {
-        Index(messages: messages).search(question, excluding: currentConversationId, inFolder: folderId, limit: limit)
+        Index(messages: messages).search(
+            question, excluding: currentConversationId, inFolder: folderId, onlyInFolders: allowed, limit: limit)
     }
 
     // MARK: - For the prompt

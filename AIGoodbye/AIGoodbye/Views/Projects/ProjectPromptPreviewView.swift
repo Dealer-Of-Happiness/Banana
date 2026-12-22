@@ -72,19 +72,24 @@ struct ProjectPromptPreviewView: View {
                     text: result.system,
                     identifier: "project-preview-system")
 
+                // The message itself, whole: the app's notes, the passages
+                // that fit, the line that says how to use them and the
+                // question, in the order the model reads them.
                 block(
                     title: L10n.text("With your question"),
-                    text: result.turnNote ?? L10n.text("Nothing is added to this question."),
-                    isPlaceholder: result.turnNote == nil,
+                    text: result.prompt.isEmpty ? L10n.text("Nothing is added to this question.") : result.prompt,
+                    isPlaceholder: result.prompt.isEmpty,
                     identifier: "project-preview-note")
 
-                if !documents.isEmpty {
+                // Said only when the files give nothing: a passage that
+                // fits stands in the message above.
+                if !documents.isEmpty, passages == nil {
                     block(
                         title: L10n.text("From this project's files"),
-                        text: passages ?? (question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        text: question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             ? L10n.text("Type a question above to see which passages go with it.")
-                            : L10n.text("No passage in the files fits this question, so none is added.")),
-                        isPlaceholder: passages == nil,
+                            : L10n.text("No passage in the files fits this question, so none is added."),
+                        isPlaceholder: true,
                         identifier: "project-preview-files")
                 }
 
@@ -159,23 +164,26 @@ struct ProjectPromptPreviewView: View {
         }
         let model = appState.engine.selectedModel
         let asked = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        let window = ProjectPromptPreview.windowTokens(for: model, requested: appState.settings.contextWindow)
+        // As a chat of the project asks, with the chat's own search
+        // (`TurnDocuments`): the project's files and the library's are
+        // consulted only where a passage fits the question, within the
+        // room this model's window leaves for passages.
+        var found: String?
+        if !asked.isEmpty {
+            found = await ProjectPromptPreview.documents(of: folderId).passages(for: asked, windowTokens: window)
+            guard !Task.isCancelled else { return }
+        }
+        let openings = await LiveTurn.fileOpenings(of: folderId)
+        guard !Task.isCancelled else { return }
+        passages = found
         result = ProjectPromptPreview.make(
             question: asked,
             folder: (id: folderId, name: projectName),
             appLanguage: appState.settings.appLanguage,
             model: model,
-            windowTokens: ProjectPromptPreview.windowTokens(for: model, requested: appState.settings.contextWindow))
-
-        let ids = documents.map(\.id)
-        guard !ids.isEmpty, !asked.isEmpty else {
-            passages = nil
-            return
-        }
-        // As a chat of the project asks: the project's files are consulted
-        // like the library's, only where a passage fits the question
-        // (`ProjectStore.documentIds`).
-        let found = await DocumentIndex.shared.context(for: asked, documentIds: ids, libraryIds: Set(ids))
-        guard !Task.isCancelled else { return }
-        passages = found
+            windowTokens: window,
+            passages: found,
+            fileOpenings: openings)
     }
 }

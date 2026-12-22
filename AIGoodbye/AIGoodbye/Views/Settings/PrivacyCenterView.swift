@@ -22,6 +22,9 @@ struct PrivacyCenterView: View {
     @ObservedObject private var audit = NetworkAudit.shared
     @StateObject private var reachability = Reachability()
     @State private var showAllEvents = false
+    /// Online lookup and iCloud sync as they are set; the screen redraws
+    /// when one changes.
+    @ScreenTruth.Watching private var truth
     /// Icon column widths, scaled with Dynamic Type so icons are not
     /// clipped at accessibility sizes.
     @ScaledMetric(relativeTo: .title3) private var statusIconWidth: CGFloat = 28
@@ -73,8 +76,9 @@ struct PrivacyCenterView: View {
                 }
                 // What the app is built to do, whatever the record says.
                 // Names the online lookup, so the sentence stays true for
-                // someone who has switched it on.
-                Text("Every answer is produced by a model running on this device. The app connects to the internet only to download a model you asked for, to check one you asked to add, and, if you switch it on below, for an online lookup. Your chats, files and recordings are never sent anywhere.")
+                // someone who has switched it on, and iCloud sync when
+                // that is on (`ScreenTruth`).
+                Text(ScreenTruth.connections(truth))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -211,10 +215,13 @@ struct PrivacyCenterView: View {
 
     private var dataMap: some View {
         Section {
-            dataRow("Your messages", L10n.text("Stored on this device (included in your iCloud backup, if you use one)"), "bubble.left.and.text.bubble.right")
-            dataRow("Photos and documents you attach", L10n.text("Kept with the chat on this device, never uploaded"), "doc.on.doc")
+            // With iCloud sync on, these three say that a copy is in the
+            // user's iCloud, encrypted: "never uploaded" was written
+            // before there was sync.
+            dataRow("Your messages", ScreenTruth.stored(truth), "bubble.left.and.text.bubble.right")
+            dataRow("Photos and documents you attach", ScreenTruth.attachments(truth), "doc.on.doc")
             dataRow("Voice", L10n.text("Recognized on this device by Apple's offline engine"), "waveform")
-            dataRow("Memory and library", L10n.text("Stored on this device (included in your iCloud backup, if you use one)"), "brain.head.profile")
+            dataRow("Memory and library", ScreenTruth.stored(truth), "brain.head.profile")
             // The most sensitive data the app holds, and the one place the
             // backup story differs: someone restoring a phone should know
             // beforehand that recordings do not come back.

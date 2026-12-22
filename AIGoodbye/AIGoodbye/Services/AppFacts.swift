@@ -41,6 +41,11 @@ nonisolated enum AppFacts {
         /// One of the smallest models, which answers a thank-you with an
         /// invented correction of its last answer.
         var smallModel: Bool = false
+        /// Whether Online lookup and iCloud sync are switched on: what the
+        /// answers say about going online and about where chats are kept
+        /// follows them (see `AppTruth`). Both off unless the chat says
+        /// otherwise.
+        var settings: AppTruth.Settings = .defaults
     }
 
     /// The app's own answer to `question`, if it is one the app answers
@@ -256,7 +261,10 @@ nonisolated enum AppFacts {
                 .replacingOccurrences(of: "{maker}", with: maker)
         }
         func fill(_ template: String) -> String {
-            template.replacingOccurrences(of: "{model}", with: model)
+            // What it says about looking things up and about where chats
+            // are kept is the sentence for the settings as they are.
+            AppTruth.filled(template, language: language, settings: assistant.settings)
+                .replacingOccurrences(of: "{model}", with: model)
                 .replacingOccurrences(of: "{version}", with: assistant.appVersion)
         }
         switch topic {

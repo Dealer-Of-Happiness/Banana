@@ -1140,9 +1140,6 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
                 config.allowsConstrainedNetworkAccess = true
                 config.waitsForConnectivity = true
                 config.timeoutIntervalForResource = 60 * 60 * 6
-                // Background sessions ignore protocolClasses, so the audit
-                // log has to be told about this request explicitly.
-                NetworkAudit.note(url)
 
                 let queue = OperationQueue()
                 queue.maxConcurrentOperationCount = 1
@@ -1179,11 +1176,21 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
                     if let existing = tasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: {
                         $0.originalRequest?.url == url || $0.currentRequest?.url == url
                     }) {
+                        // Taken over, not asked for again: the request it
+                        // belongs to is in the Privacy Center's record from
+                        // the launch that made it. (Noting it here listed
+                        // one download three times after two relaunches.)
                         task = existing
-                    } else if let resumeData {
-                        task = session.downloadTask(withResumeData: resumeData)
                     } else {
-                        task = session.downloadTask(with: url)
+                        // Background sessions ignore protocolClasses, so
+                        // the audit log has to be told about this request
+                        // explicitly.
+                        NetworkAudit.note(url)
+                        if let resumeData {
+                            task = session.downloadTask(withResumeData: resumeData)
+                        } else {
+                            task = session.downloadTask(with: url)
+                        }
                     }
                     self.task = task
                     task.resume()

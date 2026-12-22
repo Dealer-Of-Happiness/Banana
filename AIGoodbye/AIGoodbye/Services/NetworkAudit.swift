@@ -143,7 +143,16 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
 
 @MainActor
 final class NetworkAudit: ObservableObject {
-    static let shared = NetworkAudit(file: NetworkAudit.defaultFile, defaults: .standard)
+    static let shared = NetworkAudit(file: isHostingUnitTests ? nil : NetworkAudit.defaultFile, defaults: .standard)
+
+    /// The unit tests run inside the app, and some of them make requests
+    /// to a stand-in transport (31 "lookups" at example.org in one run).
+    /// Those are no part of this device's record: written to disk, they
+    /// turned the Privacy Center's headline on the test Simulator into
+    /// "31 online lookup requests" for an app nobody had used.
+    private static var isHostingUnitTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
 
     /// Newest first.
     @Published private(set) var events: [NetworkEvent] = []

@@ -276,6 +276,10 @@ enum HeatGovernor {
                             if Task.isCancelled {
                                 continuation.finish()
                             } else {
+                                // The waiting line is taken back first: it
+                                // must not be saved as if it were the
+                                // answer. The error says what happened.
+                                if appliesNotes { continuation.yield("") }
                                 continuation.finish(throwing: TooHotToAnswer())
                             }
                             return

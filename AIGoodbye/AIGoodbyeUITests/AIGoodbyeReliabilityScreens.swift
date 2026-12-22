@@ -270,8 +270,8 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
 
         // Ended mid-transfer, as iOS ends a suspended app for memory.
         app.terminate()
-        // The system goes on alone. Long enough for 650 MB on a home line.
-        sleep(100)
+        // The system goes on alone for a while.
+        sleep(30)
 
         // No download hook, no tap: the app has to pick it up by itself.
         let again = launch(seenSetup: true)
@@ -288,7 +288,8 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         // and its row speaks neither of a partial download nor of one
         // that is still running (a partial one has a Remove button too).
         let unfinished = NSPredicate(format: "label CONTAINS 'Partial download' OR label CONTAINS %@", "Downloading \(name)")
-        let deadline = Date().addingTimeInterval(300)
+        // Generous: on a slow line 650 MB takes a quarter of an hour.
+        let deadline = Date().addingTimeInterval(900)
         var isInstalled = false
         while Date() < deadline, !isInstalled {
             let stillComing = again.staticTexts.matching(unfinished).firstMatch.exists

@@ -235,6 +235,29 @@ struct HeatGovernorTests {
         #expect(TooHotToAnswer().errorDescription?.isEmpty == false)
     }
 
+    /// "I am waiting for the device to cool" must not stay behind as the
+    /// saved answer when the wait ends in an error.
+    @Test func theWaitingLineIsTakenBackBeforeTheError() async {
+        let device = Device(.critical, coolsDown: false)
+        let stream = HeatGovernor.stream(
+            appliesNotes: true,
+            phrases: phrases,
+            level: { device.level },
+            waitForCooling: { false },
+            make: { self.answer(["never"]) }
+        )
+        var seen: [String] = []
+        var failed = false
+        do {
+            for try await snapshot in stream { seen.append(snapshot) }
+        } catch {
+            failed = error is TooHotToAnswer
+        }
+        #expect(failed)
+        #expect(seen.last == "")
+        #expect(!seen.contains("never"))
+    }
+
     @Test func criticalInTheMiddleStopsTheAnswerAndKeepsWhatIsWritten() async throws {
         let device = Device(.nominal)
         let pieces = ["First part.", "First part. Second part.", "First part. Second part. Third part."]

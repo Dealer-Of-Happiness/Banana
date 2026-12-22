@@ -179,6 +179,19 @@ nonisolated enum ModelAdvisor {
         }
     }
 
+    /// The same in one line, for the lists where a model has a row and
+    /// not a card: the strength first, the catch right after it.
+    static func oneLine(_ sizeClass: SizeClass) -> String {
+        switch sizeClass {
+        case .builtIn: return L10n.text("Instant for everyday text. Cannot see pictures.")
+        case .tiny: return L10n.text("Quick and light. Often wrong on facts and sums.")
+        case .small: return L10n.text("A good everyday helper. Can invent facts about people and places.")
+        case .medium: return L10n.text("Smarter and more careful. Slower, and heavy on memory.")
+        case .large: return L10n.text("Thorough with long documents and pictures. Slow to start.")
+        case .mac: return L10n.text("The most thorough answers. Takes its time.")
+        }
+    }
+
     // MARK: Download time
 
     /// Megabytes per second on a good home connection and on a slow one
@@ -221,9 +234,11 @@ extension AIModel {
         ModelAdvisor.sizeClass(neededGB: memoryNeededGB, isAppleIntelligence: backend == .appleIntelligence)
     }
 
-    /// One honest line about the model, for the pickers.
+    /// What the model is good at and what it is not, for a card.
     var guideGoodAt: String { ModelAdvisor.goodAt(sizeClass) }
     var guideNotFor: String { ModelAdvisor.notFor(sizeClass) }
+    /// One honest line about the model, for a row in a list.
+    var guideLine: String { ModelAdvisor.oneLine(sizeClass) }
 
     /// What to start with on this device for `goals`.
     static func recommendation(for goals: Set<ModelAdvisor.Goal>, hasAppleIntelligence: Bool) -> ModelAdvisor.Recommendation {

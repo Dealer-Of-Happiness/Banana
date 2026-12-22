@@ -191,9 +191,17 @@ struct BackgroundPickUpTests {
     @Test func theSystemHandlerIsCalledOnce() async {
         let identifier = "com.aigoodbye.test.\(UUID().uuidString)"
         let calls = CallCounter()
+        // Nothing is remembered about a session iOS is not waiting on.
+        BackgroundSessionEvents.markDelivered(identifier: identifier)
+        #expect(!BackgroundSessionEvents.wasDelivered(identifier))
+
         BackgroundSessionEvents.hold({ calls.count += 1 }, for: identifier)
         #expect(BackgroundSessionEvents.isHolding(identifier))
+        #expect(!BackgroundSessionEvents.wasDelivered(identifier))
+        BackgroundSessionEvents.markDelivered(identifier: identifier)
+        #expect(BackgroundSessionEvents.wasDelivered(identifier))
         BackgroundSessionEvents.finished(identifier: identifier)
+        #expect(!BackgroundSessionEvents.wasDelivered(identifier))
         BackgroundSessionEvents.finished(identifier: identifier)
         #expect(!BackgroundSessionEvents.isHolding(identifier))
         // The handler runs on the main actor a turn later.

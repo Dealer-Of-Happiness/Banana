@@ -167,13 +167,29 @@ nonisolated final class TransferLedger: @unchecked Sendable {
 // MARK: - System completion handlers
 
 /// Holds what iOS hands to the app delegate when it wakes or relaunches the
-/// app for a finished background transfer, until the session's delegate
-/// reports that every event was delivered. The system takes its snapshot
-/// and suspends the app again the moment the handler is called, so calling
-/// it early would cut the file move short.
+/// app for a finished background transfer, until the file has been taken
+/// over. The system takes its snapshot and suspends the app again the
+/// moment the handler is called, so calling it early would cut the move
+/// and the checksum short.
 nonisolated enum BackgroundSessionEvents {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var handlers: [String: @MainActor @Sendable () -> Void] = [:]
+    nonisolated(unsafe) private static var delivered = Set<String>()
+
+    /// The session's delegate has been handed everything the system had
+    /// queued for it: the finished file is in the app's hands.
+    static func markDelivered(identifier: String) {
+        lock.lock()
+        // Only worth remembering while iOS is waiting on this session.
+        if handlers[identifier] != nil { delivered.insert(identifier) }
+        lock.unlock()
+    }
+
+    static func wasDelivered(_ identifier: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return delivered.contains(identifier)
+    }
 
     static func hold(_ handler: @escaping @MainActor @Sendable () -> Void, for identifier: String) {
         lock.lock()
@@ -186,6 +202,7 @@ nonisolated enum BackgroundSessionEvents {
     static func finished(identifier: String) {
         lock.lock()
         let handler = handlers.removeValue(forKey: identifier)
+        delivered.remove(identifier)
         lock.unlock()
         guard let handler else { return }
         Task { @MainActor in handler() }

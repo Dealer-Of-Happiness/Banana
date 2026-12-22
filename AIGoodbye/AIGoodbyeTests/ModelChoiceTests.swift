@@ -130,6 +130,20 @@ struct ModelAdvisorTests {
         #expect(ModelAdvisor.notFor(.tiny).localizedCaseInsensitiveContains("wrong"))
     }
 
+    /// The line a model gets in a list: one per size, each with its catch.
+    @Test func everySizeHasItsOneLineForTheLists() {
+        let classes: [ModelAdvisor.SizeClass] = [.builtIn, .tiny, .small, .medium, .large, .mac]
+        let lines = classes.map { ModelAdvisor.oneLine($0) }
+        #expect(Set(lines).count == classes.count)
+        for line in lines {
+            // Two short sentences: what it does well, then the catch.
+            #expect(line.count <= 70, "\(line)")
+            #expect(line.filter { $0 == "." }.count == 2, "\(line)")
+        }
+        #expect(ModelAdvisor.oneLine(.tiny).localizedCaseInsensitiveContains("wrong"))
+        #expect(ModelAdvisor.oneLine(.builtIn).localizedCaseInsensitiveContains("pictures"))
+    }
+
     @Test func downloadTimeIsARangeInWholeMinutes() {
         // 1.78 GB: two and a half minutes on a fast line, fifteen on a slow one.
         let time = ModelAdvisor.downloadSeconds(bytes: 1_780_000_000)

@@ -45,10 +45,11 @@ struct SetupView: View {
     @State private var showsOtherModels = false
     @State private var isOnWiFi = true
     @State private var monitor: NWPathMonitor?
-    /// Wide enough for the longest goal in the longest language at the
-    /// default size, and growing with the text so two columns become one
-    /// instead of clipping.
-    @ScaledMetric(relativeTo: .subheadline) private var goalColumnWidth: CGFloat = 150
+    /// Wide enough for the longest goal in the longest language on one
+    /// line, and growing with the text. A phone therefore shows the goals
+    /// as one column (at 150 points two columns fitted, and "Describe
+    /// pictures" broke into four hyphenated lines); an iPad shows two.
+    @ScaledMetric(relativeTo: .subheadline) private var goalColumnWidth: CGFloat = 250
 
     private var appleIntelligenceReady: Bool {
         appState.engine.appleIntelligence.isAvailable

@@ -403,7 +403,6 @@ final class ChatEngine: ObservableObject {
         // saying so: a note inside a translation would be a wrong
         // translation.
         let isChatAnswer = !utilityInUse
-        let asked = Date()
         return HeatGovernor.stream(
             appliesNotes: isChatAnswer,
             phrases: ThermalPhrases.for(TurnContext.uiLanguage(settings.appLanguage)),
@@ -424,14 +423,14 @@ final class ChatEngine: ObservableObject {
                     .smallerModel.replacingOccurrences(of: "{model}", with: smaller.name)
             },
             onEnd: { [weak self] outcome in
-                self?.noteAnswerEnded(outcome, model: model, asked: asked)
+                self?.noteAnswerEnded(outcome, model: model)
             }
         )
     }
 
     /// After every answer: remember a hot one, and measure a normal one
     /// for the speed the model picker shows.
-    private func noteAnswerEnded(_ outcome: HeatGovernor.Outcome, model: AIModel, asked: Date) {
+    private func noteAnswerEnded(_ outcome: HeatGovernor.Outcome, model: AIModel) {
         ThermalMonitor.shared.refresh()
         let counted = model.backend == .mlx ? mlx.takeLastGeneration() : nil
         if outcome.wasHot {

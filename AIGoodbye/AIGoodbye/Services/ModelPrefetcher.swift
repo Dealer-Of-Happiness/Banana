@@ -1300,11 +1300,13 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
 
     /// Every event the system had queued for this session while the app
     /// was suspended or gone has been delivered, the finished file
-    /// included. Only now may the handler iOS gave the app delegate be
-    /// called: the system suspends the app again as soon as it is.
+    /// included. The app delegate, which holds iOS's completion handler,
+    /// is told; it calls the handler once the file has also been checked
+    /// (`AppDelegate`), because the system suspends the app again as soon
+    /// as the handler is called.
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
         guard let identifier = session.configuration.identifier else { return }
-        BackgroundSessionEvents.finished(identifier: identifier)
+        BackgroundSessionEvents.markDelivered(identifier: identifier)
     }
 
     /// Stable per-URL identifier of the background session that transfers
@@ -1339,6 +1341,13 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
         self.task = nil
         let moveError = self.moveError
         lock.unlock()
+
+        // This session carries one file, so its one task ending is all its
+        // events delivered; said here as well, because the session is torn
+        // down on the next line and may never get to say it itself.
+        if let identifier = session.configuration.identifier {
+            BackgroundSessionEvents.markDelivered(identifier: identifier)
+        }
 
         // Cancel, not finish: this session exists for one file. If a
         // transfer completed by the system while the app was away was

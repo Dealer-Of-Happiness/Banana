@@ -191,11 +191,17 @@ struct ModelSelectionView: View {
             }
 
             if isExpanded {
-                Text(model.fullDescription)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, checkmarkIndent)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(model.fullDescription)
+                    // In plain words, for someone who does not want to
+                    // read about bits and parameters.
+                    Text(model.guideGoodAt)
+                    Text(model.guideNotFor)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, checkmarkIndent)
             }
 
             // A sibling of the row's button, not inside it: a button nested
@@ -250,10 +256,9 @@ struct ModelSelectionView: View {
         if let notice = notice(for: model) {
             parts.append(notice)
         }
-        // What it is good at and what it is not, and how fast it has been
-        // on this device: the same lines the row shows.
-        parts.append(model.guideGoodAt)
-        parts.append(model.guideNotFor)
+        // The honest line and how fast it has been on this device: the
+        // same lines the row shows.
+        parts.append(model.guideLine)
         if let speed = speeds.speed(for: model.id) {
             parts.append(ModelSpeedStore.spokenSummary(for: speed))
         }
@@ -345,11 +350,10 @@ private struct ModelChoiceRow: View {
                     .foregroundStyle(.secondary)
 
                 // The honest line: what this size of model does well, and
-                // what it should not be trusted with. One paragraph that
-                // wraps, so long languages do not squeeze two columns.
-                Text(model.guideGoodAt + " " + model.guideNotFor)
+                // the catch. One line here; the info button has the rest.
+                Text(model.guideLine)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 // Measured here, not promised: shown only once the model

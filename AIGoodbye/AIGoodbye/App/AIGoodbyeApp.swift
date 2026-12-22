@@ -30,23 +30,34 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         handleEventsForBackgroundURLSession identifier: String,
         completionHandler: @escaping () -> Void
     ) {
-        // Held until the session's delegate has taken delivery
-        // (`FileDownload.urlSessionDidFinishEvents`): iOS suspends the app
-        // again the moment this is called.
+        // Held until the file has been taken over and checked: iOS
+        // suspends the app again the moment this is called.
         BackgroundSessionEvents.hold({ completionHandler() }, for: identifier)
         Task { @MainActor in
-            // A download running in this process owns the session and gets
-            // the events itself (the app was only suspended). Otherwise the
-            // app was started for this: pick the transfer up.
-            if !FileDownload.isLive(identifier) {
+            if FileDownload.isLive(identifier) {
+                // A download running in this process owns the session and
+                // gets the events itself (the app was only suspended). Give
+                // it the delivery and a few seconds for the checksum.
+                for _ in 0..<20 where !BackgroundSessionEvents.wasDelivered(identifier) {
+                    // Harmless `try?`: nothing cancels this task.
+                    try? await Task.sleep(for: .seconds(1))
+                }
+                try? await Task.sleep(for: .seconds(6))
+            } else {
+                // The app was started for this: pick the transfer up. The
+                // file is moved into place and checked, and what is still
+                // missing of the model is fetched.
                 await EngineHost.shared.engine.mlx.resumeInterruptedDownloads()
             }
-            // Whatever happened, iOS gets its answer: a session nobody
-            // claimed (its record is gone, the model was deleted) would
-            // otherwise leave the handler waiting, and the system counts
-            // that against the app's background time.
+            BackgroundSessionEvents.finished(identifier: identifier)
+        }
+        // Whatever happens above, iOS gets its answer inside the half
+        // minute it allows: a model with more files still to fetch keeps
+        // the task above busy for much longer than that, and a session
+        // nobody claims would leave the handler waiting for ever.
+        Task { @MainActor in
             // Harmless `try?`: nothing cancels this task.
-            try? await Task.sleep(for: .seconds(20))
+            try? await Task.sleep(for: .seconds(25))
             BackgroundSessionEvents.finished(identifier: identifier)
         }
     }

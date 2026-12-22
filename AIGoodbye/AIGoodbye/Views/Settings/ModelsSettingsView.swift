@@ -251,11 +251,11 @@ struct ModelsSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                // Whether a model is worth its gigabytes: what it is good
-                // at, what not, and how fast it has really been here.
-                Text(model.guideGoodAt + " " + model.guideNotFor)
+                // Whether a model is worth its gigabytes: the honest line
+                // about it, and how fast it has really been here.
+                Text(model.guideLine)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let speed = speeds.speed(for: model.id) {
                     Label {

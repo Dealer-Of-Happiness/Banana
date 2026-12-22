@@ -100,8 +100,10 @@ struct PrivacyCenterView: View {
 
             if audit.events.isEmpty {
                 // Green on the icon only: green text on white is ~2:1.
+                // "On record", not "in the last 90 days": a record that
+                // began this morning cannot speak for three months.
                 Label {
-                    Text("No network requests in the last 90 days")
+                    Text("No network requests on record")
                 } icon: {
                     Image(systemName: "checkmark.circle")
                         .foregroundStyle(.green)

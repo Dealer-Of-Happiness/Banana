@@ -23,6 +23,9 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
 
     @MainActor
     private func launch(seenSetup: Bool, extra: [String: String] = [:], largeText: Bool = false) -> XCUIApplication {
+        // A test before this one may have left the device on its side
+        // (the landscape test does when it fails half-way).
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments += ["-hasAcceptedTerms", "YES", "-hasSeenSetup", seenSetup ? "YES" : "NO"]
         if largeText {
@@ -43,9 +46,31 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let dir = ProcessInfo.processInfo.environment["AIG_REPORT_DIR"], !dir.isEmpty {
-            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        let directory = ProcessInfo.processInfo.environment["AIG_REPORT_DIR"].flatMap { $0.isEmpty ? nil : $0 }
+        if let directory {
+            try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
+        }
+        // With AIG_A11Y_AUDIT=1, Xcode's accessibility audit (contrast,
+        // clipped text, labels, hit regions, traits) runs on every screen
+        // that is photographed, and what it finds is written next to the
+        // pictures, one line per finding.
+        guard ProcessInfo.processInfo.environment["AIG_A11Y_AUDIT"] == "1" else { return }
+        var lines: [String] = []
+        do {
+            try app.performAccessibilityAudit(for: .all) { issue in
+                let element = issue.element.map { "\($0.elementType.rawValue)|\($0.label)" } ?? "-"
+                lines.append("A11Y|\(name)|\(issue.auditType.rawValue)|\(issue.compactDescription)|\(element)")
+                return true
+            }
+            if lines.isEmpty { lines.append("A11Y-OK|\(name)") }
+        } catch {
+            lines.append("A11Y-ERROR|\(name)|\(error.localizedDescription)")
+        }
+        if let directory {
+            let file = URL(fileURLWithPath: directory).appendingPathComponent("a11y-report.txt")
+            let existing = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            try? (existing + lines.joined(separator: "\n") + "\n").write(to: file, atomically: true, encoding: .utf8)
         }
     }
 
@@ -181,11 +206,12 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
 
         app.swipeUp()
         snap(app, "13-privacy-center-record")
-        app.swipeUp()
+        // How far down the next part is depends on how long the record
+        // is, so scroll until it is there rather than a fixed distance.
+        let report = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'App Privacy Report'")).firstMatch
+        for _ in 0..<6 where !report.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(report.exists, "how to check it independently")
         snap(app, "14-privacy-center-check")
-        XCTAssertTrue(app.staticTexts["Apple's App Privacy Report"].exists
-                      || app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'App Privacy Report'")).firstMatch.exists,
-                      "how to check it independently")
         app.swipeUp()
         snap(app, "15-privacy-center-data")
     }
@@ -233,6 +259,54 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         }
     }
 
+    /// A hot device, as the chat shows it: at "serious" the answer is kept
+    /// short and ends with a line that says why; at "critical" nothing is
+    /// written and the chat says it is waiting for the device to cool.
+    /// (The Simulator never gets warm; AIG_THERMAL stands in.)
+    @MainActor
+    func testHotDeviceKeepsAnswersShortAndThenWaits() throws {
+        let warm = launch(seenSetup: true, extra: ["AIG_THERMAL": "serious", "AIG_THERMAL_SHORT": "150"])
+        ask(warm, "Tell me about the lake at Lindau.")
+        let shortened = warm.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Kept short because this device is hot'")).firstMatch
+        XCTAssertTrue(shortened.waitForExistence(timeout: 30), "the answer says it was kept short, and why")
+        // Keyboard down, as when the user just reads.
+        warm.swipeDown(velocity: .slow)
+        sleep(1)
+        snap(warm, "50-heat-answer-kept-short")
+        warm.terminate()
+
+        let hot = launch(seenSetup: true, extra: ["AIG_THERMAL": "critical"])
+        ask(hot, "And the mountains behind Bregenz?")
+        let waiting = hot.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'too hot right now'")).firstMatch
+        XCTAssertTrue(waiting.waitForExistence(timeout: 30), "the chat says it is waiting for the device to cool")
+        hot.swipeDown(velocity: .slow)
+        sleep(1)
+        snap(hot, "51-heat-waiting-to-cool")
+        // Not waited out: Stop ends the wait, as it ends an answer.
+        let stop = hot.buttons["Stop generating"].firstMatch
+        if stop.exists, stop.isHittable { stop.tap() }
+    }
+
+    /// Type a question and send it, approving the download consent the
+    /// first time (the Simulator never downloads; its canned answer comes).
+    @MainActor
+    private func ask(_ app: XCUIApplication, _ text: String) {
+        if app.navigationBars["Set Up"].waitForExistence(timeout: 2) {
+            app.buttons["Done"].firstMatch.tap()
+        }
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(text)
+        let send = app.buttons["Send message"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        send.tap()
+        let download = app.buttons["Download"].firstMatch
+        if download.waitForExistence(timeout: 3) { download.tap() }
+    }
+
     /// A model download that the app is ended in the middle of: the system
     /// carries on with the transfer, and the next launch takes it over by
     /// itself, with no second tap on Download.
@@ -273,8 +347,10 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         // The system goes on alone for a while.
         sleep(30)
 
-        // No download hook, no tap: the app has to pick it up by itself.
-        let again = launch(seenSetup: true)
+        // No tap on Download: the app has to pick it up by itself. (The
+        // hook stays set because the Simulator only ever downloads under
+        // it; on a device there is no such condition.)
+        let again = launch(seenSetup: true, extra: ["AIG_SIM_TEST_DOWNLOAD": "1"])
         XCTAssertTrue(openSettings(again), "Settings should open")
         again.buttons["Manage Storage"].tap()
         XCTAssertTrue(again.navigationBars["Manage Storage"].waitForExistence(timeout: 5))

@@ -774,6 +774,14 @@ final class MLXService: ObservableObject {
     /// and the model shows as installed without the user doing anything.
     /// Files only; the weights load when a chat first needs them.
     func resumeInterruptedDownloads() async {
+        #if targetEnvironment(simulator)
+        // The Simulator cannot run a model and downloads one only for the
+        // tests that ask for it (AIG_SIM_TEST_DOWNLOAD). Without this, a
+        // download one UI test had started carried on into the next ones:
+        // the model appeared mid-suite, and tests that expect a phone with
+        // no model on it met one that had just installed itself.
+        guard ProcessInfo.processInfo.environment["AIG_SIM_TEST_DOWNLOAD"] == "1" else { return }
+        #endif
         for repository in TransferLedger.shared.interruptedRepositories {
             // One model moves at a time, and whatever the user started in
             // this session goes first.

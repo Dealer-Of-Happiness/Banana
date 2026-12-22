@@ -56,7 +56,14 @@ nonisolated enum ThermalPolicy {
 
     /// About 250 tokens: room for a real answer to a real question (a
     /// paragraph, a short list), a quarter of what a long one takes.
-    static let shortAnswerCharacters = 900
+    static let shortAnswerCharacters: Int = {
+        #if DEBUG
+        // The Simulator's canned answer is shorter than the real limit:
+        // AIG_THERMAL_SHORT=150 lets a UI test see one being kept short.
+        if let forced = ProcessInfo.processInfo.environment["AIG_THERMAL_SHORT"].flatMap(Int.init) { return forced }
+        #endif
+        return 900
+    }()
 
     static func answerAction(for level: Level) -> AnswerAction {
         switch level {

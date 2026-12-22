@@ -130,9 +130,14 @@ final class AIGoodbyeTranscriptScrollTests: XCTestCase {
         upper.press(forDuration: 0.1, thenDragTo: lower)
         XCTAssertTrue(jump.waitForExistence(timeout: 5), "Scrolling up lets the reader go")
         // Back down, further than they went up: the end is reached
-        // whatever was written meanwhile.
+        // whatever was written meanwhile. By the same two points of the
+        // transcript, the other way round and a little further: a swipe
+        // across the middle of the screen starts on the composer or the
+        // keyboard under it and scrolls nothing.
+        let higher = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.18))
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         for _ in 0..<4 where jump.exists {
-            app.swipeUp(velocity: .fast)
+            low.press(forDuration: 0.1, thenDragTo: higher)
             usleep(600_000)
         }
         XCTAssertFalse(jump.exists, "Back at the end, the transcript follows the answer again")

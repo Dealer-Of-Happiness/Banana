@@ -55,6 +55,7 @@ a) The compiler's own extraction. Every build writes one .stringsdata file
      - A literal typed as String and shown with Text(someString) is never
        localized at all, so neither list knows it. --suspects prints the
        candidates; the screenshots are the real test for those.
+     - NSLocalizedString("...") is not in it (the share extension uses it).
 b) A reader for the Swift sources (l10n_lib.scan_swift). It finds every
    literal that directly follows a call known to localize (Text(, Label(,
    .navigationTitle(, L10n.text(, ...), whatever the platform conditions,
@@ -62,10 +63,17 @@ b) A reader for the Swift sources (l10n_lib.scan_swift). It finds every
    the app's own components and it cannot tell %lld from %@, so an
    interpolated literal is accepted when any key of that shape exists.
 
-On release/3.0 at the time of writing: the compiler listed 1436 app keys;
-the source reader alone found about 60 percent of them (the rest go through
-the app's own components and helper functions) and added 20 that the iPhone
-build never compiles (the Mac menus). Run with a build for a release.
+Measured on release/3.0 when this was written: the compiler listed 1936
+strings in the three targets. The source reader alone found 87 percent of
+them; the other 238 go through the app's own components and typed results
+(`countRow("Added", ...)`, `@Property(title: "Chats")`, a `return "..."`
+whose type is LocalizedStringResource). The reader added 52 the compiler did
+not list: 35 in the Mac menus, the share extension's NSLocalizedString calls
+(the Swift compiler does not extract those at all) and a few behind other
+`#if` conditions. So: with a build, the two together are complete for every
+literal written at the place where it is shown; without a build, about one
+string in eight is not checked. Build before the check that decides a
+release.
 
 `xcodebuild -exportLocalizations` gives the same compiler list wrapped in
 an .xcloc bundle, but it rebuilds every target first and fails outright on

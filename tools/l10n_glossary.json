@@ -39,7 +39,7 @@
    "unless_english": "chat now|come back and chat|chat privately|Chat and write|Just Chat|multilingual chat|start chatting|voice conversation|hands-free|Translate a conversation|track of a conversation|follows a conversation|multilingual",
    "except": [
     "Live camera needs the %@ vision model. Download it from the chat screen first.",
-    "Qwen3.5 2B (4-bit). The newest Qwen generation at about the size of Qwen3 Vision 2B: fast, good at following a conversation, and works in many languages. Requires a device with 6 GB of RAM or more."
+    "Qwen3.5 2B (4-bit). The newest Qwen generation at about the same size as Qwen3 Vision 2B: quick, keeps track of the conversation well, and works in many languages. Needs a device with 6 GB of RAM or more."
    ]
   },
   {

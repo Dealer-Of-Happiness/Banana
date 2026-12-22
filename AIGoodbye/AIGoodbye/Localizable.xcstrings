@@ -652,7 +652,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lldK tokens"
+            "value": "%lldK Token"
           }
         },
         "el": {
@@ -676,13 +676,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lldK tokens"
+            "value": "%lldK jetons"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lldK tokens"
+            "value": "%lldK token"
           }
         },
         "ja": {
@@ -718,13 +718,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lldK 個詞元"
+            "value": "%lldK 個 token"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lldK 个词元"
+            "value": "%lldK 个 token"
           }
         }
       }
@@ -106905,7 +106905,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Environ %@ tokens par seconde, premier mot après %@ s"
+            "value": "Environ %@ jetons par seconde, premier mot après %@ s"
           }
         },
         "it": {
@@ -106947,13 +106947,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "每秒大約 %@ 個詞元，%@ 秒後出第一個字"
+            "value": "每秒大約 %@ 個 token，%@ 秒後出第一個字"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每秒约 %@ 个词元，%@ 秒后出第一个字"
+            "value": "每秒约 %@ 个 token，%@ 秒后出第一个字"
           }
         }
       }

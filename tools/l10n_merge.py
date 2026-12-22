@@ -37,6 +37,7 @@ pending file: add them to a new `l10n-pending/<name>.json` with all 12
 languages (terms: docs-internal/GLOSSARY.md) and start again at step 1.
 
 Useful extras:
+    python3 tools/test_l10n_tools.py   the tools' own tests, on copies of the catalogs
     --dry-run            show what would happen, write nothing
     --remove "English"   delete a key no code uses any more (repeatable)
     --no-translate "K"   mark a key as not to be translated (a pure "%@")
@@ -68,10 +69,11 @@ Which catalog a file goes to is decided by its name:
     <branch>.share-extension.json     AIGoodbye/AiGoodbyeShare/Localizable.xcstrings
     <branch>.share-infoplist.json     AIGoodbye/AiGoodbyeShare/InfoPlist.xcstrings
     <branch>.widgets.json             AIGoodbye/AiGoodbyeWidgets/Localizable.xcstrings
-A string in a plain `<branch>.json` that the widget or share extension's own
-Swift also shows is copied into that extension's catalog as well: an
-extension cannot read the app's catalog, and the engineer writing a Live
-Activity label rarely knows that.
+A string that another target's Swift shows as well is copied into that
+target's catalog too (the app's file into the widgets' or the share
+extension's catalog and the other way round): a target cannot read another
+target's catalog, and the engineer writing a Live Activity label rarely
+knows that. The merge prints a note for each.
 
 WHAT THE MERGE GUARANTEES
 =========================
@@ -198,25 +200,30 @@ def collect(files, report: Report):
     return wanted
 
 
-def extension_copies(wanted, catalogs, report: Report):
-    """A string the widget or share extension shows must be in that
-    extension's own catalog. Copy what the app's pending files translate and
-    the extension's Swift uses but its catalog lacks."""
-    app = wanted.get("app", {})
-    if not app:
-        return
-    for target in ("widgets", "share"):
-        info = L.TARGETS[target]
-        cat = catalogs[info["catalog"]]
-        literals = [lit for f in L.target_sources(target) for lit in L.scan_swift(f)
-                    if L.localized_context(lit)]
-        for key, by_lang in app.items():
-            if key in cat.strings or key in wanted.get(info["catalog"], {}):
+def shared_copies(wanted, catalogs, report: Report):
+    """A string a target shows must be in that target's own catalog: the
+    widgets and the share extension cannot read the app's, nor the app
+    theirs. Copy what one pending file translates into every other target
+    whose Swift uses the same string and whose catalog lacks it (a Live
+    Activity label written into the app's file; SharedInbox.swift, which
+    three targets compile)."""
+    literals = {}
+    for target, info in L.TARGETS.items():
+        literals[target] = [lit for f in L.target_sources(target) for lit in L.scan_swift(f)
+                            if L.localized_context(lit)]
+    for source in L.TARGETS.values():
+        offered = dict(wanted.get(source["catalog"], {}))
+        for target, info in L.TARGETS.items():
+            cid = info["catalog"]
+            if cid == source["catalog"] or cid not in catalogs:
                 continue
-            if any(lit.matches(key) for lit in literals):
-                for lang, offers in by_lang.items():
-                    wanted[info["catalog"]][key][lang].extend(offers)
-                report.notes.append(f'also into the {target} catalog (its Swift shows it): "{short(key, 60)}"')
+            for key, by_lang in offered.items():
+                if key in catalogs[cid].strings or key in wanted.get(cid, {}):
+                    continue
+                if any(lit.matches(key) for lit in literals[target]):
+                    for lang, offers in by_lang.items():
+                        wanted[cid][key][lang].extend(offers)
+                    report.notes.append(f'also into the {target} catalog (its Swift shows it): "{short(key, 60)}"')
 
 
 def apply(wanted, catalogs, report: Report, take_pending: bool, prefer: list[str]):
@@ -314,7 +321,7 @@ def main(argv=None) -> int:
             names = sorted({n for k in wanted[cid].values() for o in k.values() for n, _ in o})
             report.problem(names, f"{', '.join(names)}: the catalog {L.CATALOGS[cid]} does not exist")
             del wanted[cid]
-    extension_copies(wanted, catalogs, report)
+    shared_copies(wanted, catalogs, report)
     apply(wanted, catalogs, report, args.take_pending, prefer)
 
     app = catalogs["app"]
@@ -330,7 +337,10 @@ def main(argv=None) -> int:
     written = []
     for cid, cat in catalogs.items():
         if cat.changed():
-            written.append(str(cat.path.relative_to(L.REPO)))
+            try:
+                written.append(str(cat.path.relative_to(L.REPO)))
+            except ValueError:
+                written.append(str(cat.path))
             if not args.dry_run:
                 cat.save()
     moved = [] if args.keep_files else move_merged(files, report, args.dry_run)

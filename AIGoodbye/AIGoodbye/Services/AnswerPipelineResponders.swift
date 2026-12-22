@@ -45,7 +45,12 @@ nonisolated extension AnswerPipeline {
             }
             let scope = memoryScope(of: text, saidForProject: saidForProject, inProject: memory.projectName != nil)
             let outcome = await memory.save(scope.text, scope.toProject)
-            return AppAnswer(MemoryAnswers.saved(outcome, projectName: memory.projectName, language: language), kind: .memory)
+            var answer = AppAnswer(MemoryAnswers.saved(outcome, projectName: memory.projectName, language: language), kind: .memory)
+            switch outcome {
+            case .added(let fact), .replaced(_, let fact): answer.savedFact = fact.text
+            case .alreadyKnown, .rejected: break
+            }
+            return answer
         case .forget(let query, let explicit):
             // A bare "forget the last idea" is about the conversation
             // unless a fact says what it names: then the model answers.

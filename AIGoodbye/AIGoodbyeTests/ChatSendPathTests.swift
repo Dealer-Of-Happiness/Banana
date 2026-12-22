@@ -173,6 +173,8 @@ struct ChatSendPathTests {
         let saved = try #require(chat.answers.last)
         #expect(saved.answeredBy == AppAnswer.Kind.memory.rawValue)
         #expect(saved.content.contains(fact))
+        // Said above the composer too (and to VoiceOver).
+        #expect(chat.viewModel.memoryNotice == "Saved to memory: \(fact)")
         #expect(MemoryStore.shared.facts.contains { $0.text == fact && $0.source == .chat && $0.projectId == nil })
         // A command is acted on; it is not offered as a suggestion too.
         #expect(chat.viewModel.memorySuggestions.isEmpty)

@@ -43,6 +43,8 @@ struct AnswerPipelineMemoryTests {
         #expect(given?.kind == .memory)
         #expect(given?.text.contains("I live in Lindau") == true)
         #expect(given?.sessionReset == .allSessions)
+        // Named, for the notice above the composer.
+        #expect(given?.savedFact == "I live in Lindau")
         #expect(store.facts.map(\.text) == ["I live in Lindau"])
         #expect(store.facts.first?.source == .chat)
         #expect(store.facts.first?.projectId == nil)
@@ -53,6 +55,7 @@ struct AnswerPipelineMemoryTests {
         // Said again: not saved twice, and the app says it knows.
         let again = await answer("Remember that I live in Lindau")
         #expect(again?.text == MemoryAnswers.saved(.alreadyKnown(store.facts[0]), language: .english))
+        #expect(again?.savedFact == nil)
         #expect(store.facts.count == 2)
         // A new home town replaces the old one.
         let moved = await answer("Remember that I live in Bregenz now")

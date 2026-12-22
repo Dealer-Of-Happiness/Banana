@@ -94,6 +94,10 @@ nonisolated struct AppAnswer: Equatable, Sendable {
     var sessionReset: SessionReset
     /// What the answer rests on, to be kept with it (`Message.sources`).
     var sources: [SourceReference]
+    /// A fact this answer saved to memory, as it was saved. The chat
+    /// says so above the composer as well, and to VoiceOver: nothing is
+    /// stored about the user without it being said where they look.
+    var savedFact: String?
 
     /// Whether the model's session must be rebuilt before the next turn.
     var resetsSession: Bool { sessionReset != .none }

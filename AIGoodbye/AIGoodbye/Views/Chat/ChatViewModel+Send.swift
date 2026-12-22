@@ -411,6 +411,9 @@ extension ChatViewModel {
                         resetSession(appAnswer.sessionReset, engine: appState.engine)
                         answeredBy = appAnswer.kind
                         sources.append(contentsOf: appAnswer.sources)
+                        if let fact = appAnswer.savedFact, generationToken == token {
+                            memoryNotice = L10n.text("Saved to memory: \(fact)")
+                        }
                         break
                     }
                     let appLanguage = request.spokenLanguage ?? appState.settings.appLanguage
@@ -548,6 +551,17 @@ extension ChatViewModel {
                                     text: String(article.extract.prefix(max(600, windowTokens / 3) * 3)), language: answerLanguage)
                                 people = PeopleGuard.Outcome()
                                 peopleAnswer = nil
+                                // Looked up, so no longer someone the
+                                // chat does not know: "Ist er
+                                // Schauspieler?" next goes to the model,
+                                // which has the answer from the
+                                // article in the chat.
+                                let stateKey = conversationId ?? Self.unsavedChatKey
+                                if var state = peopleStates[stateKey] {
+                                    state.lastTurnAboutUnknown = false
+                                    state.unknownNames.removeAll { request.prompt.localizedCaseInsensitiveContains($0) }
+                                    peopleStates[stateKey] = state
+                                }
                             } catch let failure as OnlineLookup.Failure {
                                 // Not found or not reachable: the honest
                                 // "I don't know" stands, with one sentence

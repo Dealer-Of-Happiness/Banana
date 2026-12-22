@@ -119,11 +119,167 @@ model (memory commands, sums, document lookups) and its checks on the
 answer afterwards, which only add to them; document retrieval (the items
 bring their passages); the summary of a long chat as the app triggers it
 (the items are too short for the app to summarise; the recommended
-request and its place in the system prompt are the ones measured in I);
+request and its place in the system prompt are the ones measured in I;
+retrieval and a long chat's summary have since been run, see "Scenarios"
+below);
 the 4B, 9B and Apple Intelligence, which now get the standard prompt and
 the same assembly unmeasured; and Qwen3-VL 2B, the model most phones
 have, which gets the 2B temperature on the strength of the Qwen3.5 2B
 alone.
+
+## Scenarios: projects with documents, and long chats (22 December 2026)
+
+Whole chats through more of the app's code than `app` runs: document
+retrieval (`DocumentIndex.context` through `TurnDocuments`) and the rolling
+summary (`ChatContextStore.prepare`, the loaded model as its summariser).
+How to run them is in `README.md`, "Scenarios". Qwen3.5 0.8B 8-bit and 2B
+4-bit; the app's sampling; answers cut at 220 and 160 tokens. As above, the
+app's own answers in front of the model and its checks afterwards are not
+part of it.
+
+### Projects with documents
+
+Two projects (a kitchen renovation in English, a move in German), each
+with instructions, three notes and two files. 27 questions, each asked in
+a new chat of the project, three seeds: 81 answers a cell.
+
+| | 0.8B | 2B |
+| --- | --- | --- |
+| as it was merged: no list of files, small words count as a match | 63.0 | 70.4 |
+| small words no longer match (`DocumentIndex.rank`), no list | 66.7 | 74.1 |
+| and the files' names in the system prompt | 77.8 | 81.5 |
+| and how each file begins (**shipped**) | 77.8 | 84.0 |
+
+By kind of question, as shipped (in brackets: no list):
+
+| what the question needs | questions | 0.8B | 2B |
+| --- | --- | --- | --- |
+| the instructions | 3 | 67 (56) | 89 (100) |
+| a note | 5 | 100 (100) | 100 (100) |
+| a file, asked in its own words | 5 | 100 (100) | 100 (100) |
+| a file, asked in other words | 4 | 25 (25) | 25 (25) |
+| which files there are | 2 | 100 (0) | 100 (0) |
+| two of them together | 4 | 50 (33) | 75 (50) |
+| none of it | 2 | 100 (100) | 100 (100) |
+| something that is in none of them | 2 | 100 (100) | 100 (100) |
+
+On the 0.8B the names alone do as well as names with openings (a first
+run with the openings cut shorter had 81.5: three answers of 81, which is
+noise). On the 2B the openings are worth two more answers. Openings ship
+on every tier, in the room the system prompt has left after the
+instructions, the persona and the notes (`Budget.projectDocuments`).
+
+What was found, and what was done about it:
+
+- **A question that had nothing to do with the project got its files.**
+  "What is the capital of Portugal?" shares "is", "the" and "of" with any
+  English text, which was more than the quarter of the question's letters
+  a file had to match. Both files came along with the line "answer from
+  the document text above", and both models answered that the documents
+  do not say (1 of 2 such questions right on either model). Now one of
+  the words found must be a word with a meaning (`MemoryText`'s small
+  words, every app language): 2 of 2.
+- **Without a list the models do not know that the project has files.**
+  "Which files are in this project?" was answered with the notes, or
+  "there are no files": 0 of 6 on both models, 6 of 6 with the list. The
+  list with how each file begins is also what answers a question when
+  retrieval finds nothing, as far as the first lines go ("When does the
+  rent start?" is in the lease's first line).
+- **A file is only found by the words it uses.** "What does it cost to
+  have the worktop fitted?" (the offer says "Installation: 480 euros"),
+  "Dürfen wir unseren Hund mitnehmen?" (the lease says "Haustiere"): no
+  passage is retrieved, with or without a list, and the answer is a
+  guess from the notes. 25% on both models and unchanged. Retrieval by
+  meaning is the open problem here; nothing in this round touches it.
+- The 0.8B keeps "sprich mich mit Du an" in none of three tries
+  ("Sie können ...") and signs with "-- Kitchen team" in most; the 2B
+  keeps both.
+
+### Long chats: the rolling summary with a real model
+
+A chat of 43 turns in a 4,096-token window, in English and in German. The
+user says who is travelling in turn 2, gives a sister's name, her town and
+her door code in turn 3, the dates in turn 4 and the budget in turn 6;
+then 33 turns about other things; turns 40 to 43 ask for the four again.
+By then the summary stands for 54 to 68 of the chat's messages and has
+been rewritten five or six times. Right answers:
+
+| | sister and town | door code | dates | budget | all |
+| --- | --- | --- | --- | --- | --- |
+| 0.8B as merged, seeds 1 to 3 (6 chats) | 2 | 1 | 2 | 4 | 9 of 24 |
+| 0.8B as merged, seeds 1 and 2 (4 chats) | 1 | 1 | 1 | 2 | 5 of 16 |
+| **0.8B now**, seeds 1 and 2 (4 chats) | 4 | 1 | 2 | 4 | **11 of 16** |
+| 2B as merged, seeds 1 to 3 (6 chats) | 1 | 1 | 1 | 4 | 7 of 24 |
+| 2B as merged, seeds 1 and 2 (4 chats) | 0 | 1 | 0 | 3 | 4 of 16 |
+| **2B now**, seeds 1 and 2 (4 chats) | 2 | 2 | 1 | 4 | **9 of 16** |
+
+Better than it was, and not good: a fact from turn 3 is answered at turn
+40 about two times in three. The 2B is right 7 times of 8 in English and
+2 of 8 in German.
+
+What failed as merged, and what was changed:
+
+- **Every rewriting lost something.** The request gives the model the
+  summary so far and asks it to keep what still matters. By the third
+  rewriting the 2B had filled its 91 words with what the user had asked
+  ("User requests a pancake recipe. User seeks a bedtime story theme
+  ...") and the sister was gone; asked for her in turn 40 it said "I do
+  not know your sister's name". Now a sentence of the summary before
+  whose names or numbers the new one no longer has is kept in front of
+  it (`ChatContextStore.keepingFacts`); for lack of room a sentence that
+  names nothing goes first.
+- **The 0.8B looped.** "User's wife and two kids are present." ten times,
+  until its 400 tokens were used up, and that was the summary from then
+  on. A summary now says each thing once (`ChatContextStore.cleaned`).
+- **The request asked for a summary and got a list of questions.** It
+  now asks for what the user said about themselves and their plans, and
+  to leave out what was only asked and what the assistant answered
+  (`PromptTemplates`, `summarize`). The 2B wrote those lines all the
+  same ("Assistant: Declined code access and external info requests.",
+  "User: How do I keep sandwiches fresh on a day trip?"), and with the
+  first two changes alone they were what pushed the sister out (2B: 5
+  of 16). Sentences that are the assistant's, and questions, are now
+  taken out of a summary by the app (`ChatContextStore.isNote`).
+
+What is still wrong, and not fixed here:
+
+- **The first summary can leave a fact out, and then it is gone.** In
+  both German chats the 2B's first summary has the dates and the budget
+  and not the sister ("Name: User. Plan: Reise an den Bodensee im Mai.
+  Datum: 9. Mai. ..."). Nothing later can bring her back. Keeping the
+  first turns of a chat word for word next to the summary, or handing
+  the summariser the user's turns alone, are the next things to measure.
+- With the facts in its system prompt a model still says it has no
+  information about the user's family (2B, German), or gives another
+  number (the 0.8B's "December 21, 2026" for the date of arrival, the
+  2B's "3 nights").
+- "Und wie war der Code für ihre Haustür?" is read as a request for
+  program code by the 0.8B ("Ich kann keine App-Code schreiben"): 0 of 2
+  in German, with the code in its summary.
+- The models take the assistant's suggestions for the user's own. One
+  0.8B chat carries "User needs to choose route (Rhine, Munich, etc.)"
+  to the end: the assistant had asked that in its first answer. These
+  two words are all the check for invented items finds in the final run
+  (it compares every name and number of a summary with the turns the
+  summary covers); nothing a summary says is in no turn at all.
+- With the app language on Automatic both models write the summary of a
+  German chat in English. The answers are in German all the same.
+
+What it costs: five or six summaries in a chat of 43 turns in this
+window, each a call of its own before the answer. 4.6 s a summary on the
+0.8B against 2.2 s for an answer of up to 160 tokens, 3.2 s against 2.9 s
+on the 2B, on a Mac that was busy with other builds (the longest single
+summary, in an earlier run, took 94 s under that load). On a phone that
+is roughly one more answer's worth of waiting every seven or eight
+messages; in a larger window it is rarer (a summary is due when the
+turns not yet covered outgrow half the window).
+
+Apple Intelligence was not run (no such model on this Mac). Its session
+is seeded with far less history than half its window, and sized to half
+the window the summary left turns that were in neither. It is now sized
+to what the session is seeded with
+(`AppleIntelligenceService.seededHistoryTokens`), which the unit tests
+check with a session of their own.
 
 ## Ship this
 

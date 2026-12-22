@@ -315,12 +315,16 @@ struct MemoryNoticeBar: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 if !notice.restorable.isEmpty {
-                    Button("Undo") {
+                    Button {
                         onUndo(notice.restorable)
                         self.notice = nil
+                    } label: {
+                        // A full touch target: the word alone is narrower.
+                        Text("Undo")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
                 }
 
                 Button {

@@ -199,7 +199,15 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let preview = element(app, containing: "Preview What the AI Reads")
         XCTAssertTrue(scroll(app, to: preview), "The preview should be reachable")
         preview.tap()
-        XCTAssertTrue(element(app, id: "project-preview-question").waitForExistence(timeout: 5), "The preview opens")
+        // The preview is a row of its own under the one tapped. At the
+        // largest text sizes that row starts below the fold, and a list
+        // only makes the rows it shows.
+        let question = app.textFields["project-preview-question"].firstMatch
+        if !question.waitForExistence(timeout: 3) {
+            let margin = margin(app)
+            drag(app, in: margin, from: 0.6, to: 0.3)
+        }
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "The preview opens")
     }
 
     @MainActor

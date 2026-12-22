@@ -92,7 +92,10 @@ struct RecordingsView: View {
                 // is: the place the system gives the one thing a list is
                 // for. It used to be a small glyph among the top bar's
                 // other glyphs. (The empty library has its own button.)
-                if !store.recordings.isEmpty, store.problem != .unreadable {
+                // On a Mac the button is the first thing in the list
+                // instead (`list`): its bars draw every item as a small
+                // grey glyph, and it has no bottom bar to speak of.
+                if !store.recordings.isEmpty, store.problem != .unreadable, !DeviceCapability.isMac {
                     DefaultToolbarItem(kind: .search, placement: .bottomBar)
                     ToolbarSpacer(.fixed, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
@@ -171,6 +174,21 @@ struct RecordingsView: View {
                     DSBanner(.warning, message: Text(problem))
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
+                }
+            }
+
+            if DeviceCapability.isMac, !isSearching {
+                // The Mac's place for the screen's main action.
+                Section {
+                    Button {
+                        showingRecorder = true
+                    } label: {
+                        Label("Start Recording", systemImage: "record.circle")
+                    }
+                    .buttonStyle(.dsDestructive(size: .compact))
+                    .accessibilityLabel(Text("New recording"))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
             }
 

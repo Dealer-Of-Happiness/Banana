@@ -15,7 +15,7 @@ feat/design-d and feat/mac-polish, so the files are `feat-design-a.json`,
     python3 tools/l10n_check.py --strict   # 2. prove the app is complete
     python3 tools/l10n_phrases.py          # 3. the chat phrase tables
 
-That is all when both print "OK". Build once before step 2 when you can
+That is all when each of the three prints "OK". Build once before step 2 when you can
 (any `xcodebuild build` of the scheme): the check then also reads the
 compiler's own list of strings, which is exact. Without a build it falls
 back to reading the Swift sources, which misses a few (see l10n_check.py).
@@ -32,9 +32,11 @@ to `l10n-pending/merged/`; a file with an open conflict or problem stays
 where it is, with everything that was fine in it already merged. Running
 twice changes nothing the second time.
 
-When step 2 lists strings as MISSING, they are in the code but in no
-pending file: add them to a new `l10n-pending/<name>.json` with all 12
-languages (terms: docs-internal/GLOSSARY.md) and start again at step 1.
+When step 2 lists strings under "in the code, in no catalog", an engineer
+forgot them: add them to a new `l10n-pending/<name>.json` with all 12
+languages (terms and tone: docs-internal/GLOSSARY.md) and start again at
+step 1. Its "glossary terms" warnings name translations that do not use
+the product's word for something: read them, they are few.
 
 Useful extras:
     python3 tools/test_l10n_tools.py   the tools' own tests, on copies of the catalogs

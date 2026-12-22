@@ -336,6 +336,18 @@ class AppState: ObservableObject {
         )
         conversationManager.sweepOrphanedImages()
         conversationManager.sweepEmptyConversations()
+        // What belonged to chats and folders that no longer exist: the
+        // summaries of long chats, and a project's settings and facts.
+        // Only with the store open: one that failed to open lists no
+        // chats, and that must not read as "everything was deleted".
+        if conversationManager.isStoreLoaded {
+            ChatContextStore.shared.removeAll(notIn: Set(conversationManager.conversations.map(\.id)))
+            ProjectStore.shared.removeProjects(notIn: Set(conversationManager.folders.map(\.id)))
+        }
+        // The tools' tables of unit, month and place names take a
+        // noticeable moment to build on an older iPhone: now, off the
+        // main thread, not at the first sum.
+        Task.detached(priority: .utility) { Tools.prepare() }
         engine.appleIntelligence.refreshAvailability()
         #if DEBUG
         // Sample content for store screenshots (AIG_DEMO=1), before the

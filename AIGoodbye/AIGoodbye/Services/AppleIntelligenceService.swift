@@ -138,6 +138,23 @@ final class AppleIntelligenceService: ObservableObject {
 
     // MARK: - Generation
 
+    /// One request outside the chat: its answer, or nil when the model is
+    /// unavailable or declined. On a session of its own, so the chat's
+    /// transcript is untouched (the summary of a long chat's older turns
+    /// is asked for this way, see `ChatContextStore`).
+    func complete(_ prompt: String, instructions: String) async -> String? {
+        #if canImport(FoundationModels)
+        guard isAvailable else { return nil }
+        let session = LanguageModelSession(instructions: instructions)
+        guard let response = try? await session.respond(to: prompt, options: GenerationOptions(temperature: 0)) else {
+            return nil
+        }
+        return response.content
+        #else
+        return nil
+        #endif
+    }
+
     /// Stream a response with snapshot semantics (each event is the full text so far).
     /// Only the newest snapshot is buffered; older ones are superseded anyway.
     ///

@@ -405,10 +405,17 @@ nonisolated struct LexicalIndex: Sendable {
     ///   occurs in no document at all counts in `coverage`. 1 where a fact
     ///   must answer most of a question; less where the question naturally
     ///   has words the earlier text lacks ("how did that recipe go again").
-    func search(_ query: [String], absentTermWeight: Double = 1) -> [Hit] {
+    /// - Parameter assumedSize: weigh words as if the index held at least
+    ///   this many documents. With one or two documents every word found
+    ///   is "common" (it is in most of them) and weighs next to nothing
+    ///   against a word that is in none: asked "What day is the plumber
+    ///   coming?", the one earlier chat about the plumber covered 46% of
+    ///   the question's weight with two of its three words, and was not
+    ///   recalled. 0 takes the index as it is.
+    func search(_ query: [String], absentTermWeight: Double = 1, assumedSize: Int = 0) -> [Hit] {
         let k1 = 1.2
         let b = 0.75
-        let size = Double(lengths.count)
+        let size = max(Double(lengths.count), Double(assumedSize))
         var scores: [Int: (score: Double, weight: Double, terms: Int)] = [:]
         var totalWeight = 0.0
 

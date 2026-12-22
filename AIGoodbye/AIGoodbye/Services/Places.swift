@@ -588,6 +588,15 @@ nonisolated enum Places {
                     names[language] = Name(text: display, plural: false)
                 }
             }
+            // Chinese is written more than one way: Kenya is 肯尼亚 in the
+            // mainland's writing and 肯亞 in Taiwan's, and a question in
+            // Cantonese may use either. Asked 肯亞喺邊個洲？, the table
+            // knew only the first.
+            for identifier in ["zh-Hans", "zh-Hant", "zh-Hant-TW", "zh-Hant-HK"] {
+                if let name = Locale(identifier: identifier).localizedString(forRegionCode: code) {
+                    match.append(contentsOf: variants(of: name))
+                }
+            }
             match += list(countryAliases[code] ?? "")
             let areas = countryAreas[code] ?? []
             byCode[code] = places.count

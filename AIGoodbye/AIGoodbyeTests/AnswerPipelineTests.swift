@@ -139,12 +139,16 @@ struct AnswerPipelineTests {
         #expect(given?.kind == .ownApp)
         #expect(given?.text.hasPrefix(PictureAnswers.ownAppIntros[.german]!) == true)
         #expect(given?.text.hasSuffix(PictureAnswers.Phrases.for(.german).fromApp) == true)
-        // A screenshot of some other app: not this responder's. (Where the
-        // question goes then is in `AnswerRoutingTests.knownMisroutes`.)
+        // A screenshot of some other app: not this responder's, and not
+        // the app's facts about itself either. The model describes it.
         var scratch = AnswerPipeline.Scratch()
         let other = context("Kannst du mir etwas über diese App erzählen?", scene: .pictureOfAnotherApp)
         #expect(await AnswerPipeline.respond(.ownApp, to: other, scratch: &scratch) == nil)
         #expect(scratch.pictureText?.hasPrefix("Wolkenbuch") == true)
+        #expect(await AnswerPipeline.respond(.appFacts, to: other, scratch: &scratch) == nil)
+        #expect(await AnswerPipeline.answer(for: other) == nil)
+        // Named, AiGoodbye is AiGoodbye, whatever the picture shows.
+        #expect(await answer("Was kann die App AiGoodbye?", scene: .pictureOfAnotherApp)?.kind == .appFacts)
     }
 
     @Test func whatTheAssistantIs() async {
@@ -239,9 +243,12 @@ struct AnswerPipelineTests {
             (.documentAnswer, "Wie alt bin ich?", .document),
             (.nameCheck, "Ist Igel-the-Lotti-Rocker ein Ort oder ein Künstlername?", .plain),
             (.places, "Auf welchem Kontinent liegt Mallorca?", .plain),
+            (.tool, "Wie viel sind 17 mal 23?", .plain),
             (.today, "Wie spät ist es?", .plain),
         ]
-        var reached: Set<AppAnswer.Kind> = [.people]
+        // The people guard and a failed lookup answer outside the
+        // pipeline; memory needs a store (AnswerPipelineMemoryTests).
+        var reached: Set<AppAnswer.Kind> = [.people, .lookup, .memory]
         for (kind, message, scene) in chats {
             let given = await answer(message, scene: scene)
             #expect(given?.kind == kind, "\(message)")
@@ -267,16 +274,18 @@ struct AnswerPipelineTests {
         }
     }
 
-    @Test func noToolStandsBetweenTheAppAndTheModelYet() async {
+    @Test func aSumThatIsTheWholeMessageIsAnsweredAndNotHandedToTheModel() async {
         #expect(await AnswerPipeline.toolMaterial(for: context("Wie viel sind 17 mal 23?")) == nil)
+        #expect(await answer("Wie viel sind 17 mal 23?")?.kind == .tool)
     }
 
     // MARK: - The order
 
     @Test func theRespondersAreTriedInTheOrderOfTheOldChain() {
         #expect(AnswerPipeline.order.map(\.rawValue) == [
+            "memory",
             "documentText", "logoName", "textPresence", "pictureText", "shownText", "statements", "sources",
-            "developer", "ownApp", "appFacts", "documentCheck", "documentAnswer", "nameCheck", "places", "today",
+            "developer", "ownApp", "appFacts", "documentCheck", "documentAnswer", "nameCheck", "places", "tools", "today",
         ])
     }
 

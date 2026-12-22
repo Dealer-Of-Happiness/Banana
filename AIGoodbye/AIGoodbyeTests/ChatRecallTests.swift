@@ -171,7 +171,11 @@ struct ChatRecallTests {
         let found = ChatRecall.recall(for: "rainy day in Lindau", from: Self.history, excluding: Self.current, limit: 2)
         let timeZone = TimeZone(identifier: "UTC")!
         for (language, tier) in [(AppLanguage.english, PromptBuilder.Tier.standard), (.german, .compact), (.japanese, .large)] {
-            let template = PromptTemplates.standard.template(tier: tier, language: language)
+            // The shipped wording gives an exchange as "User: ... /
+            // Assistant: ..."; a wording with the chat's title and date
+            // gets them filled in.
+            var template = PromptTemplates.standard.template(tier: tier, language: language)
+            template.recallLine = "“{title}” ({date}): the user asked “{question}”; the answer was “{answer}”"
             let block = ChatRecall.block(for: found, template: template, language: language, tokens: 300, timeZone: timeZone)
             #expect(block.used == found)
             #expect(block.tokens == MemoryText.tokenCost(block.text))

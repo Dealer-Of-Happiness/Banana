@@ -29,6 +29,9 @@ nonisolated struct AppAnswer: Equatable, Sendable {
 
     /// Which of the app's answers this is.
     enum Kind: String, CaseIterable, Sendable {
+        /// What the app remembers: saved, forgotten or listed (see
+        /// `MemoryExtractor.command`, `MemoryAnswers`).
+        case memory
         /// A document's own text ("Sag mir, was da als reiner Text steht").
         case documentText
         /// The text of the web page an earlier answer wrote.
@@ -61,11 +64,16 @@ nonisolated struct AppAnswer: Equatable, Sendable {
         case nameCheck
         /// Where a place lies.
         case places
+        /// A sum, a date or a unit conversion worked out exactly (`Tools`).
+        case tool
         /// Today's date and the time.
         case today
         /// A message about the user or someone the model does not know
         /// (see `PeopleGuard`). Given after the model has loaded.
         case people
+        /// Why an online lookup the user asked for gave nothing (see
+        /// `OnlineLookup`). Given by the chat, not by a responder.
+        case lookup
     }
 
     /// What has to happen to the model's session after this answer: the
@@ -84,14 +92,17 @@ nonisolated struct AppAnswer: Equatable, Sendable {
     var text: String
     var kind: Kind
     var sessionReset: SessionReset
+    /// What the answer rests on, to be kept with it (`Message.sources`).
+    var sources: [SourceReference]
 
     /// Whether the model's session must be rebuilt before the next turn.
     var resetsSession: Bool { sessionReset != .none }
 
-    init(_ text: String, kind: Kind, sessionReset: SessionReset = .allSessions) {
+    init(_ text: String, kind: Kind, sessionReset: SessionReset = .allSessions, sources: [SourceReference] = []) {
         self.text = text
         self.kind = kind
         self.sessionReset = sessionReset
+        self.sources = sources
     }
 }
 
@@ -102,6 +113,9 @@ nonisolated enum AnswerPipeline {
     /// The app's own answers, in the order they are tried. A case may not
     /// move: each responder was written knowing which ones ran before it.
     enum Responder: String, CaseIterable, Sendable {
+        /// First: "Remember that ..." is an instruction to the app, said
+        /// in so many words, whatever else the chat holds.
+        case memory
         case documentText
         case logoName
         case textPresence
@@ -116,6 +130,10 @@ nonisolated enum AnswerPipeline {
         case documentAnswer
         case nameCheck
         case places
+        /// After the places ("Wie weit ist es von Lindau nach Bregenz?"
+        /// is theirs) and before the date: "Wie viele Tage bis
+        /// Weihnachten?" is a calculation, "Welcher Tag ist heute?" is not.
+        case tools
         case today
     }
 
@@ -149,6 +167,7 @@ nonisolated enum AnswerPipeline {
     static func respond(_ responder: Responder, to context: AnswerContext,
                         scratch: inout Scratch) async -> AppAnswer? {
         switch responder {
+        case .memory: return await memory(context)
         case .documentText: return await documentText(context)
         case .logoName: return await logoName(context, &scratch)
         case .textPresence: return await textPresence(context, &scratch)
@@ -163,6 +182,7 @@ nonisolated enum AnswerPipeline {
         case .documentAnswer: return documentAnswer(context)
         case .nameCheck: return nameCheck(context)
         case .places: return places(context)
+        case .tools: return tools(context)
         case .today: return today(context)
         }
     }
@@ -204,25 +224,33 @@ nonisolated enum AnswerPipeline {
         return PeopleResult(answer: answer, outcome: outcome)
     }
 
-    // MARK: - Tools (a seam, nothing behind it yet)
+    // MARK: - Tools
 
-    /// Material a tool worked out for the model before it is asked: a
-    /// calculation, a unit conversion, a lookup in the user's own data.
+    /// What a tool worked out for the model before it is asked: a sum, a
+    /// date or a unit conversion that is only a part of the request
+    /// ("Rechne 17 mal 23 und schreib mir dazu eine Notiz").
     struct ToolMaterial: Equatable, Sendable {
-        /// What the model is given in front of the question.
+        /// The result as a fact, in the answer's language
+        /// (`ToolResult.modelFact`). It goes to the model in the note in
+        /// front of the question (`TurnContext.note(toolFact:)`).
         var text: String
+        /// For the answer's sources.
+        var source: SourceReference
 
-        init(text: String) {
+        init(text: String, source: SourceReference) {
             self.text = text
+            self.source = source
         }
     }
 
     /// The step between the app's own answers and the model, for turns
-    /// the app did not answer. No tool exists yet, so this is nil for
-    /// every turn; 4.0's tools are tried here, in the order they are
-    /// registered, and the chat puts what the first one returns in front
-    /// of the question.
+    /// the app did not answer: the result of a tool that read a part of
+    /// the message. A message a tool reads completely was answered by the
+    /// `tools` responder and never gets here.
     static func toolMaterial(for context: AnswerContext) async -> ToolMaterial? {
-        nil
+        guard !context.hasImage, let result = toolResult(context), !result.answersWholeQuestion, !result.isError else {
+            return nil
+        }
+        return ToolMaterial(text: result.modelFact, source: source(of: result))
     }
 }

@@ -1404,7 +1404,12 @@ nonisolated enum DocumentCheck {
         let marks = DocumentFacts.birthMarkers.values.map { NSRegularExpression.escapedPattern(for: $0) }
         let verbs = ["geboren", "born", #"née?\b"#, "nacid[oa]", #"nat[oa]\b"#, "nascid[oa]", "родил", "народи",
                      "γεννήθηκ", "生まれ", "출생", "태어", "出生"]
-        return #"^\s*\**\s*[(\[]?\s*(?:"# + (marks + verbs).joined(separator: "|") + ")"
+        // "... wurde am 14.03.1981 in Lindau geboren": the place may stand
+        // between the date and the word. Without it the sentence held
+        // nothing the app could compare, and "Stimmen diese Angaben?"
+        // went to the model.
+        let place = #"(?:(?:in|im|à|au|a|en|em|nel|nella|в|у)\s+(?:[^\s,.;:()]+\s+){1,4}?)?"#
+        return #"^\s*\**\s*[(\[]?\s*"# + place + "(?:" + (marks + verbs).joined(separator: "|") + ")"
     }()
 
     /// Words that call something wrong.

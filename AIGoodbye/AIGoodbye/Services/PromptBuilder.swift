@@ -10,19 +10,26 @@
 //
 //  Two outputs, because they have two lifetimes:
 //
-//  - `system`: the same for the whole session (opening, language, persona,
-//    project instructions, pinned facts). A `ChatSession` gets its
-//    instructions once and keeps them, so the chat rebuilds the session
-//    only when `signature` changes.
-//  - `turnNote`: different for every message (the facts that fit the
-//    question, the summary, recalled exchanges, and for the smallest models
-//    one line of the project's instructions, because they lose sight of
-//    the system prompt). It goes in front of the question.
+//  - `system`: what the session is told (opening, language, persona,
+//    project instructions, the user's facts, exchanges from earlier chats
+//    that fit the question, the summary of older turns). A `ChatSession`
+//    gets its instructions once and keeps them, so the chat rebuilds the
+//    session when `signature` changes: a fact was saved, the project's
+//    instructions were edited, older turns were summarised, or other
+//    exchanges from earlier chats came along.
+//  - `turnNote`: different for every message (the project's instructions
+//    once more, because every model measured loses sight of the system
+//    prompt; facts picked for the question when there are too many for the
+//    system prompt). It goes in front of the question.
 //
-//  Pure: everything comes in through `Input`, nothing is read from a store,
-//  so the same input gives the same prompt and all of it can be tested.
-//  `liveInput` gathers the input from the app's stores. The wording is in
-//  `PromptBuilderTemplates.swift`.
+//  Where each part stands, and its words, are the ones measured in
+//  `evals/RESULTS.md`. Pure: everything comes in through `Input`, nothing
+//  is read from a store, so the same input gives the same prompt and all of
+//  it can be tested (and run on a Mac against the real models, see
+//  `evals/README.md`). `liveInput` (PromptBuilder+Live.swift) gathers the
+//  input from the app's stores; the wording is in
+//  `PromptBuilderTemplates.swift`; how a turn is put together around the
+//  note is in `PromptBuilderTurn.swift`.
 //
 
 import Foundation
@@ -33,27 +40,29 @@ nonisolated enum PromptBuilder {
 
     /// How much prompt a model can make use of.
     enum Tier: String, Sendable, CaseIterable {
-        /// The 0.8B models (`AIModel.prefersCompactPrompt`): short opening,
-        /// a note of one line, no fact that does not fit the question.
+        /// The 0.8B models (`AIModel.prefersCompactPrompt`): the short
+        /// opening, and the people guard in front of them.
         case compact
         /// Everything else that runs on a phone, and Apple Intelligence.
         case standard
         /// The 9B models and the Mac models.
         case large
 
-        @MainActor
-        static func tier(for model: AIModel?) -> Tier {
-            guard let model else { return .standard }
-            if model.prefersCompactPrompt { return .compact }
-            if model.isMacClass || model.sizeBytes >= 5_000_000_000 { return .large }
+        /// The tier of a model of `sizeBytes` with this Hugging Face id
+        /// (nil for Apple Intelligence). The same rule as
+        /// `AIModel.prefersCompactPrompt` and `AIModel.isMacClass`, on
+        /// plain values so that it runs outside the app.
+        static func tier(sizeBytes: Int64, huggingFaceId: String?, isMacClass: Bool = false) -> Tier {
+            if sizeBytes < 1_100_000_000, (huggingFaceId ?? "").localizedCaseInsensitiveContains("qwen3.5") { return .compact }
+            if isMacClass || sizeBytes >= 5_000_000_000 { return .large }
             return .standard
         }
     }
 
     /// The parts of a prompt, for costs and for what had to be cut.
     enum Part: String, Sendable, CaseIterable {
-        case opening, persona, projectInstructions, projectDocuments, pinnedFacts
-        case projectReminder, facts, summary, recall
+        case opening, persona, projectInstructions, projectDocuments, pinnedFacts, summary
+        case projectReminder, facts, recall
     }
 
     /// Token limits. Each part has its own, and the parts of the system
@@ -63,29 +72,47 @@ nonisolated enum PromptBuilder {
         var persona: Int
         var projectInstructions: Int
         var projectDocuments: Int
+        /// For the facts in the system prompt, pinned or not.
         var pinnedFacts: Int
+        var summary: Int
         /// For everything in the system prompt after the opening.
         var systemTotal: Int
 
         var projectReminder: Int
         var facts: Int
-        var summary: Int
         var recall: Int
         /// For the whole note.
         var noteTotal: Int
 
+        /// At most this many facts picked for a question, in the note.
         var maxFacts: Int
         /// See `MemorySelector.Limits.recentFill`.
         var recentFacts: Int
         var maxRecalled: Int
+        /// While the chat may use no more facts than this (and they fit
+        /// `pinnedFacts`), all of them stand in the system prompt, as in
+        /// the measurement: 8 facts there were used when needed 10 times
+        /// of 10 and left alone otherwise. With more, only the pinned ones
+        /// stay and the rest are picked for each question.
+        var standingFacts: Int
+        /// Exchanges from earlier chats stand in the system prompt, not in
+        /// the note. Measured with this code on the 2B model (four
+        /// questions about an earlier chat, three seeds): in the system
+        /// prompt the exchange was used 11 times of 12, in front of the
+        /// question 7 of 12 ("Ich weiß nicht, wer dein neuer Vermieter
+        /// heißt", with his name two lines above). The price is a new
+        /// session on the turns where the exchanges change.
+        var recallInSystem: Bool
     }
 
     /// What is served first when the system prompt is short of room. The
-    /// project's instructions outrank what the app remembers.
-    static let systemOrder: [Part] = [.projectInstructions, .persona, .pinnedFacts, .projectDocuments]
-    /// The same for the note: the project, then memory, then this
-    /// conversation's past, then other conversations.
-    static let noteOrder: [Part] = [.projectReminder, .facts, .summary, .recall]
+    /// project's instructions outrank what the app remembers, and what the
+    /// conversation was about outranks a list of file names.
+    static let systemOrder: [Part] = [.projectInstructions, .persona, .pinnedFacts, .summary, .recall, .projectDocuments]
+    /// The same for the note: the project, then memory, then other
+    /// conversations (when a tier keeps those in the note, see
+    /// `Budget.recallInSystem`).
+    static let noteOrder: [Part] = [.projectReminder, .facts, .recall]
 
     /// The budget of a tier in a window of `windowTokens`.
     ///
@@ -98,21 +125,24 @@ nonisolated enum PromptBuilder {
         var budget: Budget
         switch tier {
         case .compact:
-            // No exchanges from other chats for the smallest models: an old
-            // question next to the new one is what they are most likely to
-            // answer instead. Not measured yet; to try it, give `recall`
-            // and `maxRecalled` a value here.
-            budget = Budget(persona: 160, projectInstructions: 220, projectDocuments: 0, pinnedFacts: 90, systemTotal: 400,
-                            projectReminder: 45, facts: 90, summary: 110, recall: 0, noteTotal: 220,
-                            maxFacts: 3, recentFacts: 0, maxRecalled: 0)
+            // One exchange from another chat at most, and only when the
+            // user switched "Use earlier chats" on for this model: an old
+            // question next to the new one is what the smallest models are
+            // most likely to answer instead.
+            budget = Budget(persona: 160, projectInstructions: 220, projectDocuments: 0, pinnedFacts: 170, summary: 110,
+                            systemTotal: 520,
+                            projectReminder: 120, facts: 90, recall: 110, noteTotal: 260,
+                            maxFacts: 3, recentFacts: 0, maxRecalled: 1, standingFacts: 8, recallInSystem: true)
         case .standard:
-            budget = Budget(persona: 400, projectInstructions: 700, projectDocuments: 60, pinnedFacts: 220, systemTotal: 1200,
-                            projectReminder: 0, facts: 220, summary: 320, recall: 360, noteTotal: 800,
-                            maxFacts: 6, recentFacts: 3, maxRecalled: 2)
+            budget = Budget(persona: 400, projectInstructions: 700, projectDocuments: 60, pinnedFacts: 260, summary: 320,
+                            systemTotal: 1500,
+                            projectReminder: 220, facts: 220, recall: 360, noteTotal: 800,
+                            maxFacts: 6, recentFacts: 0, maxRecalled: 2, standingFacts: 8, recallInSystem: true)
         case .large:
-            budget = Budget(persona: 800, projectInstructions: 1600, projectDocuments: 120, pinnedFacts: 450, systemTotal: 2600,
-                            projectReminder: 0, facts: 450, summary: 600, recall: 800, noteTotal: 1700,
-                            maxFacts: 10, recentFacts: 6, maxRecalled: 3)
+            budget = Budget(persona: 800, projectInstructions: 1600, projectDocuments: 120, pinnedFacts: 450, summary: 600,
+                            systemTotal: 3200,
+                            projectReminder: 400, facts: 450, recall: 800, noteTotal: 1700,
+                            maxFacts: 10, recentFacts: 3, maxRecalled: 3, standingFacts: 12, recallInSystem: true)
         }
         budget.systemTotal = min(budget.systemTotal, max(150, windowTokens / 5))
         budget.noteTotal = min(budget.noteTotal, max(80, windowTokens / 10))
@@ -161,6 +191,9 @@ nonisolated enum PromptBuilder {
         var summary: String?
         /// From `ChatRecall`, best first.
         var recalled: [ChatRecall.Exchange]
+        /// Where they go: the system prompt or the note. Nil is the
+        /// tier's own (`Budget.recallInSystem`); set for measuring.
+        var recallInSystem: Bool?
         /// For the dates of recalled chats.
         var timeZone: TimeZone
 
@@ -206,15 +239,25 @@ nonisolated enum PromptBuilder {
         /// screen can say that the project's instructions are too long for
         /// this model.
         var cut: Set<Part>
-        /// Pinned facts in `system`.
+        /// Facts in `system`: the pinned ones, and all of them while they
+        /// are few (`Budget.standingFacts`).
         var pinnedFactIds: [UUID]
         /// Facts in `turnNote`.
         var noteFactIds: [UUID]
-        /// Chats the recalled exchanges in `turnNote` come from.
+        /// Of the facts the model reads with this message, the ones that
+        /// have to do with the question, best first: for "used 3 memories"
+        /// and `MemoryStore.markUsed`. Every fact of the note is one; of
+        /// the facts in the system prompt, the ones `MemorySelector` would
+        /// have picked for the question. (All eight of a user's facts are
+        /// in the system prompt of every chat; "used 8 memories" under the
+        /// boiling point of water would be true and useless.)
+        var relevantFactIds: [UUID]
+        /// Chats the recalled exchanges in the prompt come from.
         var recalledConversationIds: [UUID]
+        /// The project's instructions are in the prompt.
+        var hasProjectInstructions: Bool
 
-        /// Every fact the model reads with this message: for "used 3
-        /// memories" and `MemoryStore.markUsed`.
+        /// Every fact the model reads with this message.
         var usedFactIds: [UUID] { pinnedFactIds + noteFactIds }
         var systemTokens: Int { MemoryText.tokenCost(system) }
         var turnNoteTokens: Int { turnNote.map(MemoryText.tokenCost) ?? 0 }
@@ -223,8 +266,8 @@ nonisolated enum PromptBuilder {
         /// picture goes with the message (a note in front of a picture
         /// question leaks into the description, see `TurnContext.wrap`).
         ///
-        /// Pass what `TurnContext.wrap` returned, so that its short note
-        /// (language, date) stays next to the question.
+        /// The chat does not call this: it puts `TurnContext`'s own short
+        /// note first, then this one, as it was measured (`TurnPrompt`).
         func prompt(for prompt: String, hasImage: Bool = false) -> String {
             guard let turnNote else { return prompt }
             return hasImage ? prompt + "\n\n" + turnNote : turnNote + "\n\n" + prompt
@@ -242,11 +285,14 @@ nonisolated enum PromptBuilder {
         let language = input.noteLanguage
             ?? TurnContext.replyLanguage(for: input.question, appLanguage: input.appLanguage)
             ?? TurnContext.uiLanguage(input.appLanguage)
-        let template = templates.template(tier: input.tier, language: language)
+        var template = templates.template(tier: input.tier, language: language)
         let fill = PromptTemplate.fill
+        let speakers = PromptTemplates.speakers(in: language)
+        template.recallLine = fill(template.recallLine, ["user": speakers.user, "assistant": speakers.assistant])
         let project = input.project
         let projectName = project.map { MemoryText.oneLine($0.name) } ?? ""
         let instructions = project?.instructions.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let scope = input.facts.filter { $0.projectId == nil || $0.projectId == project?.id }
 
         var costs: [Part: Int] = [:]
         var cut = Set<Part>()
@@ -256,8 +302,10 @@ nonisolated enum PromptBuilder {
         costs[.opening] = MemoryText.tokenCost(opening)
         var systemParts: [Part: String] = [:]
         var systemLeft = budget.systemTotal
-        var pinnedIds: [UUID] = []
-        var pinnedTaken = Set<UUID>()
+        var standing: [MemoryFact] = []
+        var instructionsInSystem = false
+        var recalledIds: [UUID] = []
+        let recallInSystem = input.recallInSystem ?? budget.recallInSystem
 
         for part in systemOrder {
             switch part {
@@ -269,6 +317,7 @@ nonisolated enum PromptBuilder {
                 if clipped.wasCut { cut.insert(.projectInstructions) }
                 guard !clipped.text.isEmpty else { continue }
                 systemParts[part] = fill(template.projectInstructions, ["project": projectName, "instructions": clipped.text])
+                instructionsInSystem = true
             case .persona:
                 let persona = input.persona.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !persona.isEmpty else { continue }
@@ -279,14 +328,25 @@ nonisolated enum PromptBuilder {
             case .pinnedFacts:
                 let headers = MemoryText.tokenCost(template.pinnedHeader) + MemoryText.tokenCost(template.projectPinnedHeader)
                 let room = max(0, min(budget.pinnedFacts, systemLeft) - headers)
-                let pinned = MemorySelector.pinned(from: input.facts, projectId: project?.id, tokens: room)
+                let pinned = MemorySelector.pinned(from: scope, projectId: project?.id, tokens: room)
                 if pinned.overflow { cut.insert(.pinnedFacts) }
-                guard !pinned.facts.isEmpty else { continue }
-                pinnedIds = pinned.facts.map(\.id)
-                pinnedTaken = Set(pinnedIds)
+                standing = pinned.facts
+                // Few facts: all of them, in the order they were saved.
+                // All or none of the unpinned ones, and decided by what
+                // the facts are, not by when one was last used: the system
+                // prompt must stay the same from turn to turn.
+                let unpinned = scope.filter { !$0.isPinned }
+                let unpinnedCost = unpinned.reduce(0) { $0 + MemorySelector.cost(of: $1) }
+                if !pinned.overflow, !unpinned.isEmpty, scope.count <= budget.standingFacts,
+                   pinned.tokens + unpinnedCost <= room {
+                    standing = (pinned.facts + unpinned).sorted {
+                        $0.createdAt != $1.createdAt ? $0.createdAt < $1.createdAt : $0.id.uuidString < $1.id.uuidString
+                    }
+                }
+                guard !standing.isEmpty else { continue }
                 var blocks: [String] = []
-                let own = pinned.facts.filter { $0.projectId != nil }
-                let global = pinned.facts.filter { $0.projectId == nil }
+                let own = standing.filter { $0.projectId != nil }
+                let global = standing.filter { $0.projectId == nil }
                 if !own.isEmpty {
                     blocks.append(([fill(template.projectPinnedHeader, ["project": projectName])]
                         + own.map { fill(template.pinnedLine, ["fact": $0.text]) }).joined(separator: "\n"))
@@ -296,6 +356,26 @@ nonisolated enum PromptBuilder {
                         + global.map { fill(template.pinnedLine, ["fact": $0.text]) }).joined(separator: "\n"))
                 }
                 systemParts[part] = blocks.joined(separator: "\n\n")
+            case .summary:
+                guard let summary = input.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty,
+                      !template.summary.isEmpty else { continue }
+                let frame = fill(template.summary, ["summary": ""])
+                let room = min(budget.summary, systemLeft) - MemoryText.tokenCost(frame)
+                let clipped = MemoryText.clip(summary, toTokens: max(0, room))
+                if clipped.wasCut { cut.insert(.summary) }
+                guard !clipped.text.isEmpty else { continue }
+                systemParts[part] = fill(template.summary, ["summary": clipped.text])
+            case .recall:
+                guard recallInSystem, !input.recalled.isEmpty, !template.recallInSystem.isEmpty, budget.maxRecalled > 0 else { continue }
+                var framed = template
+                framed.recall = template.recallInSystem
+                let block = ChatRecall.block(
+                    for: Array(input.recalled.prefix(budget.maxRecalled)), template: framed, language: language,
+                    tokens: max(0, min(budget.recall, systemLeft)), timeZone: input.timeZone)
+                if block.used.count < min(input.recalled.count, budget.maxRecalled) { cut.insert(.recall) }
+                guard !block.text.isEmpty else { continue }
+                recalledIds = block.used.map(\.conversationId)
+                systemParts[part] = block.text
             case .projectDocuments:
                 guard let names = project?.documentNames, !names.isEmpty, !template.projectDocuments.isEmpty else { continue }
                 let quoted = names.map { "\"" + MemoryText.oneLine($0) + "\"" }.joined(separator: ", ")
@@ -314,15 +394,17 @@ nonisolated enum PromptBuilder {
             }
         }
         // In reading order, which is not the order of priority: persona
-        // first, as it always was, then the project, then memory.
-        let readingOrder: [Part] = [.persona, .projectInstructions, .projectDocuments, .pinnedFacts]
+        // first, as it always was, then the project, then memory, then
+        // earlier chats, then what this conversation has been about so far.
+        let readingOrder: [Part] = [.persona, .projectInstructions, .projectDocuments, .pinnedFacts, .recall, .summary]
         let system = ([opening] + readingOrder.compactMap { systemParts[$0] }).joined(separator: "\n\n")
+        let standingIds = Set(standing.map(\.id))
 
         // Turn note.
         var noteParts: [Part: String] = [:]
         var noteLeft = budget.noteTotal - MemoryText.tokenCost(template.noteOpen + template.noteClose)
-        var noteFactIds: [UUID] = []
-        var recalledIds: [UUID] = []
+        var noteFacts: [MemoryFact] = []
+        var instructionsInNote = false
 
         for part in noteOrder {
             switch part {
@@ -333,8 +415,13 @@ nonisolated enum PromptBuilder {
                 let line = MemoryText.clip(MemoryText.oneLine(instructions), toTokens: max(0, room)).text
                 guard !line.isEmpty else { continue }
                 noteParts[part] = fill(template.projectReminder, ["project": projectName, "instructions": line])
+                instructionsInNote = true
             case .facts:
-                // The headings cost room too, and are not the selector's
+                // Only what is not in the system prompt already: with few
+                // facts that is nothing, and the note has no facts at all.
+                let candidates = scope.filter { !standingIds.contains($0.id) }
+                guard !candidates.isEmpty else { continue }
+                // The frames cost room too, and are not the selector's
                 // business.
                 let room = min(budget.facts, noteLeft)
                 let frames = MemoryText.tokenCost(fill(template.facts, ["facts": ""]))
@@ -342,14 +429,19 @@ nonisolated enum PromptBuilder {
                 let limits = MemorySelector.Limits(
                     pinnedTokens: 0, relevantTokens: max(0, room - frames),
                     maxRelevant: budget.maxFacts, recentFill: budget.recentFacts)
-                // A pinned fact that found no room in the system prompt can
-                // still come along when it fits the question.
-                let candidates = input.facts.filter { !pinnedTaken.contains($0.id) }
                 var picked = MemorySelector.select(
-                    for: input.question, from: candidates, projectId: project?.id, limits: limits, embedder: embedder
+                    for: input.question, from: candidates.map { fact in
+                        // A pinned fact that found no room in the system
+                        // prompt can still come along when it fits the
+                        // question; the selector would set it aside.
+                        var fact = fact
+                        fact.isPinned = false
+                        return fact
+                    }, projectId: project?.id, limits: limits, embedder: embedder
                 ).relevant
                 func list(_ facts: [MemoryFact]) -> String {
-                    facts.map { fill(template.noteFactLine, ["fact": $0.text]) }.joined(separator: template.noteFactSeparator)
+                    facts.map { ended(fill(template.noteFactLine, ["fact": $0.text]), with: template.noteSentenceEnd) }
+                        .joined(separator: template.noteFactSeparator)
                 }
                 func written(_ facts: [MemoryFact]) -> String {
                     var blocks: [String] = []
@@ -361,27 +453,18 @@ nonisolated enum PromptBuilder {
                     if !global.isEmpty, !template.facts.isEmpty {
                         blocks.append(fill(template.facts, ["facts": list(global)]))
                     }
-                    return blocks.map { ended($0, with: template.noteSentenceEnd) }.joined(separator: template.noteSeparator)
+                    return blocks.joined(separator: template.noteSeparator)
                 }
                 // The selector counts a fact as a list line; a template may
-                // write it longer (in quotation marks). The least fitting
-                // fact goes until the part is within its room.
+                // write it longer. The least fitting fact goes until the
+                // part is within its room.
                 while !picked.isEmpty, MemoryText.tokenCost(written(picked)) > room { picked.removeLast() }
                 let text = written(picked)
                 guard !text.isEmpty else { continue }
-                noteFactIds = picked.filter { $0.projectId == nil ? !template.facts.isEmpty : !template.projectFacts.isEmpty }.map(\.id)
+                noteFacts = picked.filter { $0.projectId == nil ? !template.facts.isEmpty : !template.projectFacts.isEmpty }
                 noteParts[part] = text
-            case .summary:
-                guard let summary = input.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty,
-                      !template.summary.isEmpty else { continue }
-                let frame = fill(template.summary, ["summary": ""])
-                let room = min(budget.summary, noteLeft) - MemoryText.tokenCost(frame)
-                let clipped = MemoryText.clip(summary, toTokens: max(0, room))
-                if clipped.wasCut { cut.insert(.summary) }
-                guard !clipped.text.isEmpty else { continue }
-                noteParts[part] = fill(template.summary, ["summary": clipped.text])
             case .recall:
-                guard !input.recalled.isEmpty, !template.recall.isEmpty, budget.maxRecalled > 0 else { continue }
+                guard !recallInSystem, !input.recalled.isEmpty, !template.recall.isEmpty, budget.maxRecalled > 0 else { continue }
                 let block = ChatRecall.block(
                     for: Array(input.recalled.prefix(budget.maxRecalled)), template: template, language: language,
                     tokens: max(0, min(budget.recall, noteLeft)), timeZone: input.timeZone)
@@ -398,14 +481,19 @@ nonisolated enum PromptBuilder {
             }
         }
         var turnNote: String?
-        let sections = noteOrder.compactMap { noteParts[$0] }.map { ended($0, with: template.noteSentenceEnd) }
+        let sections = noteOrder.compactMap { noteParts[$0] }
         if !sections.isEmpty {
             turnNote = template.noteOpen + sections.joined(separator: template.noteSeparator) + template.noteClose
         }
 
+        // Which of the facts in front of the model the question is about.
+        let relevantStanding = MemorySelector.ranked(standing, for: input.question, projectId: project?.id, embedder: embedder)
+        let relevant = noteFacts.map(\.id) + relevantStanding.map(\.id)
+
         return Output(
             system: system, turnNote: turnNote, signature: signature(of: system), costs: costs, cut: cut,
-            pinnedFactIds: pinnedIds, noteFactIds: noteFactIds, recalledConversationIds: recalledIds)
+            pinnedFactIds: standing.map(\.id), noteFactIds: noteFacts.map(\.id), relevantFactIds: relevant,
+            recalledConversationIds: recalledIds, hasProjectInstructions: instructionsInSystem || instructionsInNote)
     }
 
     /// `text` closed with `mark` unless it already ends in a mark, with or
@@ -444,7 +532,8 @@ nonisolated enum PromptBuilder {
     }
 
     /// The prompt that asks a model to summarise `turns`, continuing
-    /// `previous` when there is one.
+    /// `previous` when there is one. Sent with `AssistantPrompt.summarizer`
+    /// as the system prompt.
     ///
     /// - Parameter transcriptTokens: room for the turns. Each is cut to an
     ///   equal share of it, so that every turn is represented rather than
@@ -466,6 +555,21 @@ nonisolated enum PromptBuilder {
             "previous": previousBlock,
             "transcript": transcript(turns, template: template, tokens: transcriptTokens),
         ])
+    }
+
+    /// A model's summary as the one paragraph `ChatContextStore` keeps:
+    /// the bullet points it was asked for become sentences. Joined as
+    /// they came, "- Flight on 9 May" and "- Leaves at 7:15" read "Flight
+    /// on 9 May Leaves at 7:15", and the date ran into the time.
+    static func summaryParagraph(fromModelAnswer answer: String) -> String {
+        answer.components(separatedBy: .newlines)
+            .map { line -> String in
+                line.replacingOccurrences(of: #"^\s*(?:[-*•+]|\d+[.)])\s+"#, with: "", options: .regularExpression)
+                    .trimmingCharacters(in: .whitespaces)
+            }
+            .filter { !$0.isEmpty }
+            .map { ended($0, with: ".") }
+            .joined(separator: " ")
     }
 
     /// The prompt for "what should I remember from this chat?". Read the
@@ -507,46 +611,5 @@ nonisolated enum PromptBuilder {
             let text = MemoryText.clip(MemoryText.oneLine(turn.text), toTokens: share).text
             return PromptTemplate.fill(turn.role == .user ? template.transcriptUser : template.transcriptAssistant, ["text": text])
         }.joined(separator: "\n")
-    }
-
-    // MARK: - From the app's stores
-
-    /// The input for a message in the running app: the persona (the
-    /// project's own when it has one, else the selected one), the project's
-    /// instructions and document names, and the facts the chat may use.
-    ///
-    /// - Parameter folder: the conversation's folder, when it is in one.
-    @MainActor
-    static func liveInput(
-        question: String,
-        appLanguage: AppLanguage,
-        model: AIModel?,
-        windowTokens: Int,
-        folder: (id: UUID, name: String)?,
-        summary: String? = nil,
-        recalled: [ChatRecall.Exchange] = [],
-        memory: MemoryStore? = nil,
-        projects: ProjectStore? = nil,
-        personas: PersonaStore? = nil
-    ) -> Input {
-        // Nil is the app's own store. Not a default value: this type is
-        // not on the main actor, and a default is evaluated outside it.
-        let memory = memory ?? .shared
-        let projects = projects ?? .shared
-        let personas = personas ?? .shared
-        var project: Project?
-        var persona = personas.activeInstructions
-        if let folder {
-            let settings = projects.settings(for: folder.id)
-            project = Project(id: folder.id, name: folder.name, instructions: settings.instructions,
-                              documentNames: settings.documents.map(\.name))
-            if let own = projects.persona(for: folder.id, among: personas.all) {
-                persona = own.instructions
-            }
-        }
-        return Input(
-            question: question, appLanguage: appLanguage, tier: Tier.tier(for: model), windowTokens: windowTokens,
-            persona: persona, project: project, facts: memory.factsVisible(inProject: folder?.id),
-            summary: summary, recalled: recalled)
     }
 }

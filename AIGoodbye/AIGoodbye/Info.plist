@@ -13,6 +13,21 @@
 	     on the Lock Screen and in the Dynamic Island (LiveActivityCenter). -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- Devices: a model on one of the user's own devices can answer for
+	     another, over the local network (see DeviceLink.swift). iOS only
+	     lets an app browse for and advertise the Bonjour services listed
+	     here, and shows the sentence below when it first asks for the
+	     Local Network permission, which is when the user switches the
+	     feature on in Settings > Devices and not before. An array cannot
+	     be a build setting, so both keys live in this file; the sentence
+	     is translated with the other usage descriptions, in
+	     InfoPlist.xcstrings. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_aigoodbye-link._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>AiGoodbye uses your local network only when you switch on Devices, so a model on one of your own devices can answer for another. Questions and answers travel encrypted between your paired devices and never go to the internet.</string>
 	<!-- Lets the share extension, widgets and Control Center open the app.
 	     Everything else in Info.plist is generated from build settings. -->
 	<key>CFBundleURLTypes</key>

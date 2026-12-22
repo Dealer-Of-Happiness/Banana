@@ -3,8 +3,10 @@
 //  AIGoodbye
 //
 //  Routes chat requests to the right backend: the built-in Apple Intelligence
-//  model (instant, text-only) or a downloaded MLX model (full vision support).
-//  Owns model selection, download consent, and engine status for the UI.
+//  model (instant, text-only), a downloaded MLX model (full vision support),
+//  or a model on another of the user's own devices, reached over the local
+//  network (`DeviceLink`). Owns model selection, download consent, and
+//  engine status for the UI.
 //
 
 import Foundation
@@ -45,6 +47,10 @@ final class ChatEngine: ObservableObject {
 
     let mlx: MLXService
     let appleIntelligence: AppleIntelligenceService
+    /// The link to the user's other devices: models on them that answer
+    /// for this one, and this device's models answering for them. Both
+    /// directions are off until switched on in Devices.
+    let link: DeviceLink
     private let settings: SettingsManager
 
     // MARK: - Selection & consent
@@ -59,15 +65,21 @@ final class ChatEngine: ObservableObject {
 
     // MARK: - Init
 
-    init(settings: SettingsManager) {
+    /// - Parameter link: the tests pass their own; the app has one.
+    init(settings: SettingsManager, link: DeviceLink? = nil) {
         self.settings = settings
         self.mlx = MLXService(settings: settings)
         let ai = AppleIntelligenceService()
         self.appleIntelligence = ai
+        let link = link ?? DeviceLink.shared
+        self.link = link
 
         // Restore selection, or pick a smart device-aware default.
         if let savedId = UserDefaults.standard.string(forKey: Self.selectedModelKey),
-           let saved = AIModel.model(withId: savedId) {
+           let saved = AIModel.model(withId: savedId) ?? link.model(withId: savedId) {
+            // A model on another device is restored as it was last
+            // offered; whether that device can be reached is found out
+            // when it is asked.
             self.selectedModel = saved
         } else if ai.isAvailable {
             // Instant chat out of the box; vision model can come later.
@@ -90,6 +102,10 @@ final class ChatEngine: ObservableObject {
         appleIntelligence.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        link.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        link.attach(engine: self)
 
         // Apple Intelligence can become available after launch - switched on
         // in Settings, or its assets finished downloading - and the default
@@ -126,10 +142,16 @@ final class ChatEngine: ObservableObject {
     func select(_ model: AIModel) {
         selectedModel = model
         UserDefaults.standard.set(model.id, forKey: Self.selectedModelKey)
+        // The offer to carry on with a model on this device has been
+        // taken, one way or another.
+        link.client.interruption = nil
 
         // Switching to the built-in engine frees the downloaded model's RAM
         // (up to ~7 GB for the Pro model) instead of keeping it resident.
-        if model.backend == .appleIntelligence {
+        // The same when another device does the answering - unless this
+        // device is sharing its models, and the loaded one is in use by
+        // someone else.
+        if model.backend == .appleIntelligence || (model.backend == .deviceLink && !link.server.isAnswering) {
             mlx.unload()
         }
         // Whatever session the other backend was holding is now stale: it
@@ -187,6 +209,18 @@ final class ChatEngine: ObservableObject {
     }
 
     private func routeAny(hasImage: Bool) throws -> AIModel {
+        if selectedModel.backend == .deviceLink {
+            if link.model(withId: selectedModel.id) == nil {
+                // Its device was unpaired, or no longer offers it: back
+                // to what this device has, as on a first launch.
+                select(localFallbackModel ?? AIModel.recommendedDownloadModel)
+            } else if !hasImage || selectedModel.supportsVision {
+                return selectedModel
+            }
+            // A picture, and the other device's model cannot see: a
+            // vision model on this device looks at it, as it does when
+            // Apple Intelligence is selected.
+        }
         if hasImage {
             // Vision always needs a downloaded model.
             if selectedModel.backend == .mlx && selectedModel.supportsVision {
@@ -277,6 +311,17 @@ final class ChatEngine: ObservableObject {
         history: [(role: String, content: String)],
         instructions: String? = nil
     ) async throws {
+        if model.backend == .deviceLink {
+            // The other device is told nothing it could look up itself:
+            // the whole system prompt is built here and sent with the chat.
+            let window = link.client.contextWindow(for: model) ?? settings.contextWindow
+            try await link.client.openSession(
+                for: model, history: history,
+                instructions: instructions ?? MLXService.systemPrompt(for: settings.appLanguage, memoryTokens: window / 8))
+            lastSessionInstructions = instructions
+            return
+        }
+        noteLocalUse()
         #if targetEnvironment(simulator)
         // Simulator: MLX cannot run; the echo engine needs no setup.
         if model.backend == .appleIntelligence {
@@ -308,6 +353,11 @@ final class ChatEngine: ObservableObject {
     /// The instructions the last `startConversation` was given.
     private(set) var lastSessionInstructions: String?
 
+    /// Set while the MLX session belongs to another device's chat (see
+    /// "Answering for another device"): which one, and for which model.
+    /// This device's own chat never continues that session.
+    fileprivate var linkSessionOwner: (owner: String, modelId: String)?
+
     /// One request to a model outside the chat's session: the summary of
     /// a long chat's older turns. Nil when the model could not answer;
     /// the caller then carries on without (see `ChatContextStore.prepare`).
@@ -315,6 +365,9 @@ final class ChatEngine: ObservableObject {
     /// Loads the model first when it is not in memory: the summary is
     /// needed before the session is built.
     func complete(model: AIModel, prompt: String, instructions: String, maxTokens: Int) async -> String? {
+        if model.backend == .deviceLink {
+            return await link.client.complete(model: model, prompt: prompt, instructions: instructions, maxTokens: maxTokens)
+        }
         #if targetEnvironment(simulator)
         #if DEBUG
         // UI tests of the "earlier messages summarized" marker: the echo
@@ -368,6 +421,7 @@ final class ChatEngine: ObservableObject {
     func claimUtility() -> Bool {
         guard !utilityInUse else { return false }
         utilityInUse = true
+        noteLocalUse()
         return true
     }
 
@@ -396,6 +450,11 @@ final class ChatEngine: ObservableObject {
         let plain: String = instructions ?? (languageInstruction
             ? MLXService.basePrompt(for: settings.appLanguage)
             : MLXService.basePrompt)
+        if model.backend == .deviceLink {
+            try await link.client.openSession(for: model, history: [], instructions: plain)
+            return
+        }
+        noteLocalUse()
         #if targetEnvironment(simulator)
         if model.backend == .appleIntelligence {
             appleIntelligence.startSession(history: [], instructions: plain)
@@ -434,9 +493,14 @@ final class ChatEngine: ObservableObject {
 
     /// Whether a live session exists (avoids rebuilding between turns).
     func hasSession(for model: AIModel) -> Bool {
-        model.backend == .appleIntelligence
-            ? appleIntelligence.hasSession
-            : mlx.hasSession(for: model)
+        switch model.backend {
+        case .appleIntelligence: return appleIntelligence.hasSession
+        case .deviceLink: return link.client.hasSession(for: model)
+        // Not the session another device's chat is being answered from
+        // (see "Answering for another device" below): that one holds
+        // someone else's conversation.
+        case .mlx: return linkSessionOwner == nil && mlx.hasSession(for: model)
+        }
     }
 
     /// Stream a response from the given routed model. Snapshot semantics.
@@ -456,6 +520,12 @@ final class ChatEngine: ObservableObject {
         // saying so: a note inside a translation would be a wrong
         // translation.
         let isChatAnswer = !utilityInUse
+        if model.backend == .deviceLink {
+            // The other device does the work and applies its own rules
+            // about heat; this one is only reading. Keeping the answer
+            // short "because this device is hot" would be wrong twice.
+            return rawStream(model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
+        }
         return HeatGovernor.stream(
             appliesNotes: isChatAnswer,
             phrases: ThermalPhrases.for(TurnContext.uiLanguage(settings.appLanguage)),
@@ -486,6 +556,8 @@ final class ChatEngine: ObservableObject {
     /// for the speed the model picker shows.
     private func noteAnswerEnded(_ outcome: HeatGovernor.Outcome, model: AIModel) {
         ThermalMonitor.shared.refresh()
+        // Another device's speed is not this device's to record.
+        guard model.backend != .deviceLink else { return }
         let counted = model.backend == .mlx ? mlx.takeLastGeneration() : nil
         if outcome.wasHot {
             // A throttled chip is not the model's speed, so a hot answer
@@ -515,6 +587,10 @@ final class ChatEngine: ObservableObject {
     /// The answer itself, from whichever backend the model runs on.
     private func rawStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool, blocksCyrillic: Bool,
                            temperature: Double?) -> AsyncThrowingStream<String, Error> {
+        if model.backend == .deviceLink {
+            return link.client.respondStream(
+                model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
+        }
         #if targetEnvironment(simulator)
         #if DEBUG
         // App Store preview video: the sample question gets its sample
@@ -614,12 +690,19 @@ final class ChatEngine: ObservableObject {
     /// erase conversation memory (the send path only seeds history when no
     /// session exists).
     func resetSessions() {
-        mlx.dropSession()
+        // Not while this device is answering for another one: Clear Chat
+        // here must not cut that answer off. Its session is dropped when
+        // it ends, or when this device's own chat next needs the model.
+        if !link.server.isAnswering {
+            mlx.dropSession()
+            linkSessionOwner = nil
+        }
         appleIntelligence.dropSession()
+        link.client.dropSession()
 
         // Refresh the stored model copy so localized descriptions follow
         // the current app language.
-        if let fresh = AIModel.model(withId: selectedModel.id) {
+        if let fresh = AIModel.model(withId: selectedModel.id) ?? link.model(withId: selectedModel.id) {
             selectedModel = fresh
         }
     }
@@ -684,6 +767,11 @@ final class ChatEngine: ObservableObject {
     var status: Status {
         if mlx.isDownloading { return .downloading(mlx.downloadProgress) }
         if mlx.isPreparingModel { return .preparing }
+        if selectedModel.backend == .deviceLink {
+            // Nothing to set up on this device. Whether the other one can
+            // be reached is said when it is asked, with a way on.
+            return .ready(selectedModel.name)
+        }
         if selectedModel.backend == .appleIntelligence {
             return appleIntelligence.isAvailable
                 ? .ready(selectedModel.name)
@@ -697,3 +785,178 @@ final class ChatEngine: ObservableObject {
     }
 }
 
+// MARK: - Carrying on without the other device
+
+extension ChatEngine {
+
+    /// The model on this device that takes over when another device
+    /// cannot answer: the built-in one where there is one, else the most
+    /// capable model already downloaded. Nil when this device has none.
+    var localFallbackModel: AIModel? {
+        if appleIntelligence.isAvailable { return .appleIntelligence }
+        return AIModel.builtInModels.first { $0.fitsThisDevice() && $0.isDownloaded }
+            ?? AIModel.allModels.first { $0.fitsThisDevice() && $0.isDownloaded }
+    }
+
+    /// Switches to `localFallbackModel` after an answer from another
+    /// device was interrupted. The chat goes on from what is saved,
+    /// the part of the answer that arrived included. False when this
+    /// device has no model to switch to.
+    @discardableResult
+    func continueOnLocalModel() -> Bool {
+        guard let model = localFallbackModel else { return false }
+        link.client.interruption = nil
+        select(model)
+        return true
+    }
+}
+
+// MARK: - Answering for another device
+
+extension ChatEngine: DeviceLinkEngine {
+
+    /// What this device offers its paired devices: the downloaded models
+    /// it can run. Never Apple Intelligence (the other device has its
+    /// own or cannot have it), and nothing that would start a download.
+    func linkOfferedModels() -> [DeviceLinkModelInfo] {
+        #if targetEnvironment(simulator)
+        // The Simulator's echo engine answers for any model; one stands
+        // in so the link can be exercised end to end there.
+        let models = [AIModel.recommendedDownloadModel]
+        #else
+        let models = AIModel.allModels.filter { $0.isDownloaded && $0.fitsThisDevice() }
+        #endif
+        return models.map { model in
+            DeviceLinkModelInfo(
+                id: model.id, name: model.name, sizeBytes: model.sizeBytes, supportsVision: model.supportsVision,
+                contextWindow: MLXService.effectiveContextWindow(for: model, requested: settings.contextWindow))
+        }
+    }
+
+    private func linkModel(_ id: String) -> AIModel? {
+        guard linkOfferedModels().contains(where: { $0.id == id }) else { return nil }
+        return AIModel.model(withId: id)
+    }
+
+    func linkRefusal(for request: DeviceLinkRequest) -> DeviceLinkFailureCode? {
+        guard let model = linkModel(request.modelId) else { return .modelUnavailable }
+        // Serious is where this device's own answers are already kept
+        // short; it does not take on someone else's then.
+        if ThermalPolicy.answerAction(for: ThermalMonitor.currentLevel) != .proceed { return .tooHot }
+        // Its own user comes first: a model loading, an answer being
+        // written, a translation or a summary in progress.
+        if utilityInUse || mlx.isBusy { return .busy }
+        if !model.fitsThisDevice() { return .modelDoesNotFit }
+        return nil
+    }
+
+    var linkLastAnswerReachedLimit: Bool {
+        mlx.lastAnswerReachedLimit
+    }
+
+    func linkAnswer(_ request: DeviceLinkRequest, owner: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let task = Task { @MainActor [weak self] in
+                guard let self, let model = self.linkModel(request.modelId) else {
+                    continuation.finish(throwing: DeviceLinkFailure(code: .modelUnavailable))
+                    return
+                }
+                do {
+                    if let oneShot = request.oneShot {
+                        // Outside any session: the chat's is untouched.
+                        guard let text = await self.complete(
+                            model: model, prompt: request.prompt, instructions: oneShot.instructions,
+                            maxTokens: min(max(oneShot.maxTokens, 16), 2_048)) else {
+                            throw DeviceLinkFailure(code: .failed)
+                        }
+                        continuation.yield(text)
+                        continuation.finish()
+                        return
+                    }
+                    if let seed = request.seed {
+                        try await self.startLinkSession(model: model, seed: seed, owner: owner)
+                    } else if !self.holdsLinkSession(owner: owner, model: model) {
+                        throw DeviceLinkFailure(code: .sessionExpired)
+                    }
+                    let image = request.image.flatMap { UIImage(data: $0) }
+                    let stream = self.rawStream(
+                        model: model, prompt: request.prompt, image: image,
+                        blocksCJK: request.blocksCJK, blocksCyrillic: request.blocksCyrillic)
+                    for try await snapshot in stream {
+                        if Task.isCancelled { break }
+                        // Critical in the middle of an answer: it ends
+                        // here. The asking device keeps what it has and
+                        // is told why.
+                        if ThermalPolicy.answerAction(for: ThermalMonitor.currentLevel) == .pause {
+                            throw DeviceLinkFailure(code: .tooHot)
+                        }
+                        continuation.yield(snapshot)
+                    }
+                    if Task.isCancelled {
+                        // Stopped mid-answer: the session's cache ends in
+                        // half a turn and is not continued.
+                        self.endLinkSession()
+                    }
+                    continuation.finish()
+                } catch let failure as DeviceLinkFailure {
+                    if failure.code != .sessionExpired { self.endLinkSession() }
+                    continuation.finish(throwing: failure)
+                } catch MLXError.modelDoesNotFit {
+                    self.endLinkSession()
+                    continuation.finish(throwing: DeviceLinkFailure(code: .modelDoesNotFit))
+                } catch is CancellationError {
+                    self.endLinkSession()
+                    continuation.finish(throwing: DeviceLinkFailure(code: .cancelled))
+                } catch {
+                    self.endLinkSession()
+                    continuation.finish(throwing: DeviceLinkFailure(code: .failed))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Loads the model if need be and starts a session from what the
+    /// asking device sent: its instructions and its chat, nothing of this
+    /// device's (no persona, no memory, no project).
+    private func startLinkSession(model: AIModel, seed: DeviceLinkSeed, owner: String) async throws {
+        #if !targetEnvironment(simulator)
+        try await load(model)
+        mlx.startSession(
+            model: model,
+            history: seed.history.map { (role: $0.role, content: $0.content) },
+            // Never this device's own prompt, which carries its user's
+            // remembered facts: an asker that sent none gets the plain one.
+            instructions: seed.instructions ?? MLXService.basePrompt)
+        #endif
+        linkSessionOwner = (owner, model.id)
+    }
+
+    private func holdsLinkSession(owner: String, model: AIModel) -> Bool {
+        guard let held = linkSessionOwner, held.owner == owner, held.modelId == model.id else { return false }
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return mlx.hasSession(for: model)
+        #endif
+    }
+
+    private func endLinkSession() {
+        guard linkSessionOwner != nil else { return }
+        linkSessionOwner = nil
+        mlx.dropSession()
+    }
+
+    func linkEndSession(ownerPrefix: String) {
+        guard let held = linkSessionOwner, held.owner.hasPrefix(ownerPrefix), !link.server.isAnswering else { return }
+        endLinkSession()
+    }
+
+    /// This device's own user is about to use the engine: an answer
+    /// being written for another device is given up, and the session it
+    /// held is no longer that device's.
+    fileprivate func noteLocalUse() {
+        link.server.localUseBegan()
+        linkSessionOwner = nil
+    }
+}

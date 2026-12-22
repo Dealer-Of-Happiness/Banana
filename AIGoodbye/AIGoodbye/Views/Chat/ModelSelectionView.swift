@@ -2,8 +2,9 @@
 //  ModelSelectionView.swift
 //  AIGoodbye
 //
-//  Sheet for choosing the AI engine: built-in Apple Intelligence or a
-//  downloadable on-device model.
+//  Sheet for choosing the AI engine: built-in Apple Intelligence, a
+//  downloadable on-device model, or a model on another of the user's own
+//  devices (see `DeviceLink`).
 //
 
 import SwiftUI
@@ -14,6 +15,9 @@ struct ModelSelectionView: View {
     /// Each model's measured speed on this device, shown once it has
     /// answered here.
     @ObservedObject private var speeds = ModelSpeedStore.shared
+    /// The user's other devices and what they offer, when "Use models
+    /// from my other devices" is on.
+    @ObservedObject private var link = DeviceLink.shared
     @Environment(\.dismiss) private var dismiss
     /// Bumped when the heat suggestion is answered, so it goes away.
     @State private var heatSuggestionAnswered = false
@@ -28,7 +32,9 @@ struct ModelSelectionView: View {
             List {
                 heatSuggestionSection
                 builtInSection
+                otherDevicesSections
                 downloadableSection
+                if link.servingDevices.isEmpty { otherDevicesInvitation }
             }
             .navigationTitle("Choose AI Model")
             .navigationBarTitleDisplayMode(.inline)
@@ -46,7 +52,12 @@ struct ModelSelectionView: View {
         // Settings; when they come back having done it, the row must say so.
         // (A flip to available also moves a selection that could not answer
         // yet - see `ChatEngine.adoptAppleIntelligenceIfNothingDownloaded`.)
-        .onAppear { appState.engine.appleIntelligence.refreshAvailability() }
+        .onAppear {
+            appState.engine.appleIntelligence.refreshAvailability()
+            // Bonjour's last word may be from before the app was put
+            // away; look again so "Connected" is true when it is shown.
+            link.client.refresh()
+        }
     }
 
     // MARK: - Sections
@@ -101,6 +112,104 @@ struct ModelSelectionView: View {
         } header: {
             Text("Built In")
         }
+    }
+
+    /// Models on the user's other devices: one section per device, under
+    /// its name, with the network symbol on every row so nobody takes
+    /// one for a model on this device.
+    private var otherDevicesSections: some View {
+        ForEach(link.servingDevices) { peer in
+            Section {
+                if peer.models.isEmpty {
+                    Text("\(peer.name) offers no model yet. Download one in AiGoodbye there.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(peer.models) { info in
+                    remoteRow(info, on: peer)
+                }
+            } header: {
+                Label(peer.name, systemImage: "network")
+                    .accessibilityLabel(Text(L10n.text("On \(peer.name)")))
+            } footer: {
+                Text("Answered on \(peer.name). Your question and the answer travel encrypted between your own devices on your local network. Memory, documents and the answers the app gives itself stay on this device.")
+            }
+        }
+    }
+
+    /// Where the feature is found by someone who has not set it up.
+    private var otherDevicesInvitation: some View {
+        Section {
+            NavigationLink {
+                DevicesView()
+            } label: {
+                Label("Use a model on another device of yours", systemImage: "network")
+            }
+        } footer: {
+            Text("A large model on your own Mac can answer for this device, over your local network.")
+        }
+    }
+
+    private func remoteRow(_ info: DeviceLinkModelInfo, on peer: DeviceLinkPeer) -> some View {
+        let model = DeviceLinkClient.model(for: info, peer: peer)
+        let isSelected = appState.engine.selectedModel.id == model.id
+        let isConnected = link.client.reach[peer.id] == .connected
+        let status = isConnected ? L10n.text("Connected") : L10n.text("Not found on this network right now")
+        return Button {
+            appState.engine.select(model)
+            dismiss()
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "checkmark")
+                    .font(.body.bold())
+                    .foregroundStyle(.blue)
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(info.name)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(model.shortDescription)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(model.size)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        // Told apart by shape as well as by color.
+                        Image(systemName: isConnected ? "network" : "network.slash")
+                            .foregroundStyle(isConnected ? Color.green : Color.orange)
+                        Text(status)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.caption)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "network")
+                    .foregroundStyle(.blue)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(remoteAccessibilityLabel(info, model: model, peer: peer, status: status, isSelected: isSelected)))
+    }
+
+    private func remoteAccessibilityLabel(
+        _ info: DeviceLinkModelInfo, model: AIModel, peer: DeviceLinkPeer, status: String, isSelected: Bool
+    ) -> String {
+        var parts = [info.name, model.shortDescription, model.size, status]
+        if info.supportsVision { parts.append(L10n.text("Can look at pictures")) }
+        if isSelected { parts.append(L10n.text("Currently selected")) }
+        return parts.joined(separator: ", ")
     }
 
     private var downloadableSection: some View {

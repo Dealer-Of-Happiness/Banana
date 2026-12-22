@@ -4,7 +4,7 @@
 //
 //  Pictures of the two Live Activities as the system draws them: a meeting
 //  being recorded (running and paused) and a model being downloaded
-//  (moving, waiting for Wi-Fi, finished). The app is launched with
+//  (moving, and waiting for Wi-Fi). The app is launched with
 //  AIG_DEMO_ACTIVITY, which puts the activity up without a meeting or a
 //  multi-gigabyte download; the app is then left, and the Lock Screen's
 //  list is pulled down, where Live Activities are shown on every iPhone
@@ -28,8 +28,11 @@ final class AIGoodbyeLiveActivityShots: XCTestCase {
         app.launchArguments += ["-hasAcceptedTerms", "YES", "-hasSeenSetup", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 20))
-        // The activity is asked for when storage is ready.
-        sleep(3)
+        // The activity is asked for when storage is ready, and the
+        // system only starts one for an app that is in front: on a busy
+        // Simulator a cold launch needs a moment longer than the first
+        // screen does.
+        sleep(8)
         XCUIDevice.shared.press(.home)
         sleep(1)
 

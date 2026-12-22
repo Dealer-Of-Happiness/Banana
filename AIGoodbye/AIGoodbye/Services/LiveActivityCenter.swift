@@ -309,6 +309,11 @@ final class LiveActivityCenter {
             .sink { [weak self, weak mlx] _ in
                 Task { @MainActor in
                     guard let self, let mlx else { return }
+                    #if DEBUG
+                    // The engine has no download; it must not end the
+                    // one put up for a screenshot.
+                    guard !self.isShowingDemoDownload else { return }
+                    #endif
                     self.downloadChanged(
                         isDownloading: mlx.isDownloading,
                         modelId: mlx.loadingModelId,
@@ -401,12 +406,16 @@ final class LiveActivityCenter {
     }
 
     #if DEBUG
+    /// True while the download activity on show is the demo's.
+    private var isShowingDemoDownload = false
+
     /// Layout checks and store screenshots from the command line: launch
-    /// with AIG_DEMO_ACTIVITY=recording (or paused, download, waiting,
-    /// finished) to put that Live Activity on the Lock Screen and in the
-    /// Dynamic Island without a meeting or a multi-gigabyte download.
+    /// with AIG_DEMO_ACTIVITY=recording (or paused, download, waiting) to
+    /// put that Live Activity on the Lock Screen and in the Dynamic
+    /// Island without a meeting or a multi-gigabyte download.
     private func showDemoActivityIfAsked() {
         guard let demo = ProcessInfo.processInfo.environment["AIG_DEMO_ACTIVITY"] else { return }
+        isShowingDemoDownload = ["download", "waiting"].contains(demo)
         switch demo {
         case "recording":
             recordingChanged(phase: .recording, elapsed: 754)
@@ -417,16 +426,6 @@ final class LiveActivityCenter {
                 isDownloading: true, modelId: AIModel.recommendedDownloadModel.id,
                 modelName: AIModel.recommendedDownloadModel.name, progress: 0.42, secondsRemaining: 190,
                 isWaitingForWiFi: demo == "waiting", isStalled: false, isInstalled: { _ in false }
-            )
-        case "finished":
-            downloadChanged(
-                isDownloading: true, modelId: AIModel.recommendedDownloadModel.id,
-                modelName: AIModel.recommendedDownloadModel.name, progress: 0.99, secondsRemaining: 10,
-                isWaitingForWiFi: false, isStalled: false, isInstalled: { _ in true }
-            )
-            downloadChanged(
-                isDownloading: false, modelId: nil, modelName: nil, progress: 1, secondsRemaining: nil,
-                isWaitingForWiFi: false, isStalled: false, isInstalled: { _ in true }
             )
         default:
             break

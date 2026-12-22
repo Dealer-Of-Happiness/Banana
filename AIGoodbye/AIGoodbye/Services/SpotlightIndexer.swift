@@ -230,12 +230,22 @@ final class SystemIntegration {
         LiveActivityCenter.shared.start(following: appState.engine.mlx)
     }
 
+    /// The names last offered to Siri's phrases.
+    private static var offeredNames: [String]?
+
     /// One pass over the index and over the names Siri's phrases offer.
     static func refreshNow() async {
         await SpotlightIndexer.shared.refresh { await SystemContent.current() }
         // "Open my chat <title>": the titles Siri listens for come from
         // the entity queries' suggestions, and are read again only when
-        // the app says they changed.
+        // the app says they changed. Said only when they did: every
+        // message changes a chat, and almost none changes a title.
+        let content = await SystemContent.current()
+        let names = IntentLookup.suggestedChats(in: content).map(\.title) + ["\u{1F}"]
+            + IntentLookup.suggestedProjects(in: content).map(\.name) + ["\u{1F}"]
+            + IntentLookup.suggestedRecordings(in: content).map(\.title)
+        guard names != offeredNames else { return }
+        offeredNames = names
         AiGoodbyeShortcuts.updateAppShortcutParameters()
     }
 }

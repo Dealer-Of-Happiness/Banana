@@ -9,7 +9,10 @@
 //  "A11Y|screen|type|description|element" lines and every screen is
 //  attached as a screenshot. Opt-in with AIG_A11Y_AUDIT=1; run it again
 //  with AIG_CONTENT_SIZE=UICTContentSizeCategoryAccessibilityXXXL and with
-//  the simulator in dark mode / Increase Contrast.
+//  the simulator in dark mode / Increase Contrast. AIG_A11Y_DEMO=1 fills
+//  the app with its sample content first, and adds a project and a chat
+//  with messages to the walk. AIG_REPORT_DIR gets the pictures and
+//  `a11y-report.txt`, rewritten after every screen.
 //
 
 import XCTest
@@ -32,6 +35,14 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
         let app = XCUIApplication()
         if ProcessInfo.processInfo.environment["AIG_FORCE_NO_AI"] == "1" {
             app.launchEnvironment["AIG_FORCE_NO_AI"] = "1"
+        }
+        // With the sample content (AIG_A11Y_DEMO=1) the screens have
+        // something on them: chats in the list, a project with notes,
+        // remembered facts, a recording. An empty app passes an audit of
+        // its empty states and says little about the rest.
+        let hasSampleContent = ProcessInfo.processInfo.environment["AIG_A11Y_DEMO"] == "1"
+        if hasSampleContent {
+            app.launchEnvironment["AIG_DEMO"] = "1"
         }
         if let size = ProcessInfo.processInfo.environment["AIG_CONTENT_SIZE"], !size.isEmpty {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", size]
@@ -66,6 +77,27 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
 
         openList(app)
         audit(app, "11-conversations")
+
+        // Search, and a project: both sheets over the list.
+        let search = app.buttons["Search chats"].firstMatch
+        if search.exists && search.isHittable {
+            search.tap()
+            sleep(1)
+            audit(app, "14-search")
+        }
+        if hasSampleContent {
+            fresh(app)
+            openList(app)
+            let project = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Travel")).firstMatch
+            if project.waitForExistence(timeout: 4), project.isHittable {
+                project.tap()
+                sleep(2)
+                audit(app, "15-project")
+            }
+            // A chat with an answer in it, as it opens.
+            fresh(app)
+            audit(app, "16-chat-with-messages")
+        }
 
         // Settings and its main pages, each from a fresh launch.
         if openSettings(app) {
@@ -260,6 +292,12 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
             report.append("A11Y-OK|\(screen)")
         } catch {
             report.append("A11Y-ERROR|\(screen)|\(error)")
+        }
+        // What has been found so far, after every screen: a run that is
+        // cut short (a busy Mac, a Simulator that stops answering) still
+        // leaves the screens it reached.
+        if let dir = ProcessInfo.processInfo.environment["AIG_REPORT_DIR"], !dir.isEmpty {
+            try? report.joined(separator: "\n").write(toFile: dir + "/a11y-report.txt", atomically: true, encoding: .utf8)
         }
     }
 

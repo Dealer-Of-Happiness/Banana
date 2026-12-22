@@ -228,9 +228,8 @@ struct VoiceModeView: View {
                 onApprove: { viewModel.approveConsentAndResend() },
                 onCancel: { viewModel.declineConsent() }
             )
-            // As in the chat: with larger text or on a landscape phone the
-            // medium detent hid the end of the copy under the buttons.
-            .presentationDetents(dynamicTypeSize > .large || verticalSizeClass == .compact ? [.large] : [.medium, .large])
+            // How tall it is, the sheet decides itself, here as in the
+            // chat (`ModelDownloadConsentSheet.detents`).
         }
     }
 

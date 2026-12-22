@@ -38,6 +38,33 @@ struct ModelDownloadConsentSheet: View {
     @State private var neededBytes: Int64 = 0
     /// Same key as `SettingsManager.wifiOnlyDownloads`.
     @AppStorage("wifi_only_downloads") private var wifiOnlyDownloads = true
+    /// How tall what the sheet says is, the buttons under it, and the
+    /// strip under those that belongs to the home indicator: together,
+    /// the height at which nothing is hidden (`detents`).
+    @State private var textHeight: CGFloat = 0
+    @State private var buttonsHeight: CGFloat = 0
+    @State private var bottomInset: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// As tall as its content, and no shorter.
+    ///
+    /// It used to open at half the screen. When the facts became rows
+    /// with a symbol each (4.0), half an iPhone showed the first two of
+    /// five: that it works offline afterwards, how much space is free and,
+    /// when there is not enough, why Download is switched off, all sat
+    /// under the buttons with nothing to say so.
+    ///
+    /// At accessibility sizes, and on a landscape phone, the whole screen:
+    /// there the text is taller than any part of it. (On an iPad and a Mac
+    /// the sheet is a form in the middle of the window and none of this
+    /// applies.)
+    private var detents: Set<PresentationDetent> {
+        if dynamicTypeSize > .large || verticalSizeClass == .compact { return [.large] }
+        // Before the first layout nothing is measured yet.
+        guard textHeight > 0, buttonsHeight > 0 else { return [.medium, .large] }
+        return [.height(textHeight + buttonsHeight + bottomInset + DS.Space.s), .large]
+    }
 
     private var lacksSpace: Bool {
         guard let freeBytes else { return false }
@@ -90,6 +117,11 @@ struct ModelDownloadConsentSheet: View {
                 .dsScreenMargin()
                 .padding(.bottom, DS.Space.l)
                 .dsReadableWidth()
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height.rounded(.up)
+                } action: { height in
+                    textHeight = height
+                }
             }
             // No rubber-band when everything fits, so a scroll that does
             // happen (accessibility sizes) reads as "there is more".
@@ -115,7 +147,18 @@ struct ModelDownloadConsentSheet: View {
             .dsScreenMargin()
             .padding(.bottom, DS.Space.m)
             .dsReadableWidth()
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height.rounded(.up)
+            } action: { height in
+                buttonsHeight = height
+            }
         }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.safeAreaInsets.bottom.rounded(.up)
+        } action: { inset in
+            bottomInset = inset
+        }
+        .presentationDetents(detents)
         // The sheet carries a decision and several lines to read. As
         // system glass at the medium detent, the composer's buttons and an
         // attached photo showed through the text.

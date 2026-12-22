@@ -190,17 +190,6 @@ struct ChatView: View {
             || showingSceneDescription || showingScanner || showingCamera || showingSetup
     }
 
-    /// The consent copy has four bullets App Review and privacy-minded users
-    /// actually read. At accessibility sizes, and on a landscape phone, the
-    /// medium detent showed two lines and hid the rest with no scroll hint.
-    /// Larger text too: on an iPhone SE at the largest standard size the
-    /// last sentence sat under the Download button.
-    private var consentDetents: Set<PresentationDetent> {
-        dynamicTypeSize > .large || verticalSizeClass == .compact
-            ? [.large]
-            : [.medium, .large]
-    }
-
     var body: some View {
         NavigationStack {
             // Two expressions, not one: the chain of presentations had grown
@@ -422,7 +411,6 @@ struct ChatView: View {
                         viewModel.declineConsent()
                     }
                 )
-                .presentationDetents(consentDetents)
             }
             let notices = chat5
             .alert("Camera Unavailable", isPresented: $showingCameraUnavailableAlert) {

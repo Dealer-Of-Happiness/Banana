@@ -672,6 +672,16 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Your chats are locked"].waitForExistence(timeout: 10),
                       "The lock screen must appear over the open Settings sheet")
+        // The lock screen cannot be opened by a launch argument, so its
+        // picture for the design tour is taken here (AIG_SHOTS_DIR).
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "lock-screen"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let directory = ProcessInfo.processInfo.environment["AIG_SHOTS_DIR"] {
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("lock-screen.png"))
+        }
         XCTAssertTrue(app.buttons["Unlock"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Manage Storage"].firstMatch.isHittable, "Settings must not be reachable while locked")
     }

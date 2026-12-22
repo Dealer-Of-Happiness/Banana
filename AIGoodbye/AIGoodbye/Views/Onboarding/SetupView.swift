@@ -33,6 +33,7 @@ struct SetupView: View {
     @ObservedObject private var modelManager = ModelManager.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// The pages after the first. The questions are the root; the
     /// suggestion and the list of models are pushed, so going back is the
@@ -134,10 +135,11 @@ struct SetupView: View {
     /// The page's main button and "Not Now" stay at the bottom of the
     /// sheet, where on a small iPhone they were below the fold: the six
     /// goals alone are taller than an iPhone SE. Not at accessibility text
-    /// sizes, where two pinned buttons would cover half the sheet: there
-    /// they are the last things on the page.
+    /// sizes, and not on a phone held on its side: there two pinned
+    /// buttons would cover half of what is left of the sheet, so they are
+    /// the last things on the page instead.
     private var pinsActions: Bool {
-        !dynamicTypeSize.isAccessibilitySize
+        !dynamicTypeSize.isAccessibilitySize && verticalSizeClass != .compact
     }
 
     /// One page of the sheet: a readable column on the grouped
@@ -311,15 +313,19 @@ struct SetupView: View {
     /// Under the headline: why the user is here. A model that is
     /// installed but failed to load gets told so. Someone who has never
     /// heard the word gets told what a model is, in one sentence, before
-    /// being asked to download one.
+    /// being asked to download one; where Apple Intelligence is the
+    /// suggestion, that sentence is on the card that offers the download.
     private var recommendationMessage: String? {
         if chosenIsInstalled {
             return L10n.text("\(chosen.name) is already on this device but couldn't be loaded last time. Try again, or choose another model.")
         }
-        if startsWithAppleIntelligence { return nil }
-        return appleIntelligenceReady
-            ? L10n.text("Apple Intelligence handles text. A downloaded model adds image understanding and works in every language the app supports.")
-            : L10n.text("A model is the AI itself: a file that is downloaded once and then answers on this device, without the internet.")
+        return startsWithAppleIntelligence ? nil : Self.whatAModelIs
+    }
+
+    /// The one sentence that makes the rest of the page readable for
+    /// someone who came to translate a menu.
+    private static var whatAModelIs: String {
+        L10n.text("A model is the AI itself: a file that is downloaded once and then answers on this device, without the internet.")
     }
 
     private func appleIntelligenceCard(isPrimary: Bool) -> some View {
@@ -390,6 +396,13 @@ struct SetupView: View {
                     .dsText(.sectionTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
+            }
+            // As an addition to Apple Intelligence the page's headline
+            // has not explained the word yet.
+            if !isPrimary, !chosenIsInstalled {
+                Text(Self.whatAModelIs)
+                    .dsText(.detail)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             chosenSummary
@@ -655,15 +668,16 @@ struct SetupView: View {
     #if DEBUG
     /// Opens the sheet on a later page, for the design pictures
     /// (`docs-internal/tools/design-quickshots-b.sh`): AIG_SETUP_STEP is
-    /// `suggestion` or `models`. Debug builds only.
+    /// `suggestion` (documents and pictures picked), `suggestion-text`
+    /// (only chatting picked) or `models`. Debug builds only.
     private func openForScreenshot() {
         guard let step = ProcessInfo.processInfo.environment["AIG_SETUP_STEP"], !choices.isEmpty else { return }
-        goals = [.chat, .documents, .pictures]
+        goals = step == "suggestion-text" ? [.chat] : [.chat, .documents, .pictures]
         let suggestion = AIModel.recommendation(for: goals, hasAppleIntelligence: appleIntelligenceReady)
         recommendedId = suggestion.modelId
         chosen = choices.first { $0.id == suggestion.modelId } ?? AIModel.recommendedDownloadModel
         switch step {
-        case "suggestion": path = [.recommendation]
+        case "suggestion", "suggestion-text": path = [.recommendation]
         case "models": path = [.recommendation, .models]
         default: break
         }

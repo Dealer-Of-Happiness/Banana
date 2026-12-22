@@ -143,7 +143,7 @@ extension ProjectView {
                     Button {
                         animate(.standard) { showsAllChats = true }
                     } label: {
-                        Text("Show all \(all.count) chats")
+                        Text("Show All \(all.count) Chats")
                             .font(DS.TextRole.body.font)
                             .foregroundStyle(DS.Palette.accent)
                     }
@@ -270,7 +270,7 @@ extension ProjectView {
                 Button {
                     animate(.standard) { showsAllFacts = true }
                 } label: {
-                    Text("Show all \(all.count) notes")
+                    Text("Show All \(all.count) Notes")
                         .font(DS.TextRole.body.font)
                         .foregroundStyle(DS.Palette.accent)
                 }
@@ -376,12 +376,17 @@ extension ProjectView {
     var personaSection: some View {
         Section {
             Picker(selection: personaSelection) {
-                Text("Same as in other chats").tag(UUID?.none)
+                Text("Same as in Other Chats").tag(UUID?.none)
                 ForEach(personas.all) { persona in
                     Label(persona.name, systemImage: persona.symbol).tag(UUID?.some(persona.id))
                 }
             } label: {
+                // As wide as its words and no wider: the row's own spacer
+                // took the width the chosen persona's name needs, which
+                // was then cut to "Same a...er chats". (At accessibility
+                // sizes the row stacks and has no spacer.)
                 DSSettingsRow("Persona", systemImage: "theatermasks")
+                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
             }
             .id(ProjectAnchor.persona)
         } footer: {

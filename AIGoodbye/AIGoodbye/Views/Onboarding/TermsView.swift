@@ -23,6 +23,7 @@ struct TermsView: View {
     @Binding var hasAcceptedTerms: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .largeTitle) private var scaledIconSize: CGFloat = 88
 
     /// The icon grows with the text, but only by half: at the largest
@@ -39,10 +40,13 @@ struct TermsView: View {
     /// two lines of text. And not where the window is wide (an iPad, a
     /// Mac): there the page is a short column in the middle of a large
     /// screen, and a button pinned to the bottom edge sat a hand's width
-    /// away from what it agrees to. In both cases it is the last thing on
-    /// the page instead.
+    /// away from what it agrees to. Nor on a phone held on its side, where
+    /// the screen is too low to give a third of it away. In all three
+    /// cases it is the last thing on the page instead.
     private var pinsAgreement: Bool {
-        !dynamicTypeSize.isAccessibilitySize && horizontalSizeClass == .compact
+        !dynamicTypeSize.isAccessibilitySize
+            && horizontalSizeClass == .compact
+            && verticalSizeClass != .compact
     }
 
     var body: some View {

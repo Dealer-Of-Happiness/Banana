@@ -397,7 +397,7 @@ struct MacPlainTintedButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundColor(configuration.role == .destructive ? .red : .accentColor)
+            .foregroundColor(configuration.role == .destructive ? DS.Palette.danger : DS.Palette.accent)
             .opacity(isEnabled ? (configuration.isPressed ? 0.5 : 1) : 0.4)
             .contentShape(Rectangle())
     }
@@ -436,10 +436,13 @@ private struct MacFileDropTarget: ViewModifier {
             }
             .overlay {
                 if isTargeted && isEnabled {
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
-                        .background(Color.accentColor.opacity(0.08).clipShape(RoundedRectangle(cornerRadius: 12)))
-                        .padding(6)
+                    // The design system's shape and colours: this was the
+                    // one place left that drew its own rounded rectangle
+                    // in the system's accent.
+                    DS.shape(DS.Radius.control)
+                        .strokeBorder(DS.Palette.accent, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
+                        .background(DS.Palette.accent.opacity(0.08).clipShape(DS.shape(DS.Radius.control)))
+                        .padding(DS.Space.s)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

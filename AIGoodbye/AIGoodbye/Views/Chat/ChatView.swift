@@ -137,6 +137,9 @@ struct ChatView: View {
         /// Somebody is moving the transcript, or it is still moving from
         /// their push: the answer being written does not scroll it then.
         var isBeingMoved = false
+        /// A piece of the answer arrived meanwhile and was not followed:
+        /// the transcript catches up when it comes to rest.
+        var followWasSkipped = false
     }
 
     /// The context meter, from the chat's menu: what was measured when
@@ -1138,9 +1141,14 @@ struct ChatView: View {
         // undid the first before it had gone far enough to count as
         // leaving. When it comes to rest and still follows, it catches
         // up with what was written meanwhile.
+        // (Only when something was held back: a scroll made every time
+        // the transcript comes to rest would be one made for nothing
+        // after each of its own.)
         .onScrollPhaseChange { _, phase in
             scrollFacts.isBeingMoved = phase != .idle
-            if phase == .idle, isPinnedToBottom, viewModel.isGenerating { scrollToEnd() }
+            guard phase == .idle, scrollFacts.followWasSkipped else { return }
+            scrollFacts.followWasSkipped = false
+            if isPinnedToBottom { scrollToEnd() }
         }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height > geometry.containerSize.height
@@ -1217,7 +1225,10 @@ struct ChatView: View {
             scrollToEnd()
         }
         .onChange(of: viewModel.streamingText) { _, newValue in
-            if newValue != nil, isPinnedToBottom, !scrollFacts.isBeingMoved {
+            guard newValue != nil, isPinnedToBottom else { return }
+            if scrollFacts.isBeingMoved {
+                scrollFacts.followWasSkipped = true
+            } else {
                 scrollToEnd()
             }
         }

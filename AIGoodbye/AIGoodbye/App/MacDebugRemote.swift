@@ -293,10 +293,10 @@ enum MacDebugRemote {
         ]
         var lines: [String] = []
         for style in [UIUserInterfaceStyle.light, .dark] {
-            let traits = UITraitCollection(traitsFrom: [
-                UITraitCollection(userInterfaceStyle: style),
-                UITraitCollection(userInterfaceIdiom: UIDevice.current.userInterfaceIdiom)
-            ])
+            let traits = UITraitCollection { mutable in
+                mutable.userInterfaceStyle = style
+                mutable.userInterfaceIdiom = UIDevice.current.userInterfaceIdiom
+            }
             lines.append(style == .dark ? "dark" : "light")
             for (label, front, back) in named {
                 let first = UIColor(front).resolvedColor(with: traits)

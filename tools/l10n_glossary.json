@@ -1,5 +1,5 @@
 {
- "_comment": "The product's terms and the word each language uses for them. docs-internal/GLOSSARY.md explains the choices; tools/l10n_check.py lists every translation whose English has the term but whose text lacks the expected word (as a warning: inflected forms and rephrasings exist). 'expect' values are regular expressions matched without regard to case.",
+ "_comment": "The product's terms and the word each language uses for them. docs-internal/GLOSSARY.md explains the choices; tools/l10n_check.py lists every translation whose English has the term but whose text lacks the expected word (as a warning: inflected forms and rephrasings exist). 'expect' values are regular expressions matched without regard to case. 'except' lists the keys looked at by hand whose translation is right although the expected word is not in it (a placeholder stands for the term, or the English word has another sense there).",
  "terms": [
   {
    "term": "project",
@@ -21,7 +21,7 @@
   },
   {
    "term": "chat",
-   "english": "\\bchats?\\b",
+   "english": "\\bchats?\\b|\\bconversations?\\b",
    "expect": {
     "de": "Chat",
     "el": "συνομιλ|συνομίλ",
@@ -36,21 +36,25 @@
     "zh-HK": "聊天",
     "zh-Hans": "聊天"
    },
-   "unless_english": "chat now|come back and chat|chat privately|Chat and write|Just Chat|multilingual chat|start chatting"
+   "unless_english": "chat now|come back and chat|chat privately|Chat and write|Just Chat|multilingual chat|start chatting|voice conversation|hands-free|Translate a conversation|track of a conversation|follows a conversation|multilingual",
+   "except": [
+    "Live camera needs the %@ vision model. Download it from the chat screen first.",
+    "Qwen3.5 2B (4-bit). The newest Qwen generation at about the size of Qwen3 Vision 2B: fast, good at following a conversation, and works in many languages. Requires a device with 6 GB of RAM or more."
+   ]
   },
   {
-   "term": "conversation",
-   "english": "\\bconversations?\\b",
+   "term": "voice conversation",
+   "english": "\\bvoice conversations?\\b|hands-free conversation",
    "expect": {
-    "de": "Unterhaltung|Gespräch|Chat",
-    "el": "συνομιλ|συνομίλ",
+    "de": "unterhaltung|Unterhaltung",
+    "el": "συνομιλ",
     "es": "conversaci",
     "fr": "conversation",
     "it": "conversazion",
     "ja": "会話",
     "ko": "대화",
     "pt-BR": "convers",
-    "ru": "бесед|разговор",
+    "ru": "бесед",
     "uk": "розмов",
     "zh-HK": "對話",
     "zh-Hans": "对话"
@@ -59,7 +63,7 @@
   {
    "term": "memory (the feature)",
    "english": "\\bmemory\\b",
-   "unless_english": "GB|RAM|more memory|out of memory|memory (than|iOS|while|right now)|needs.{0,40}memory|enough memory|memory pressure|free memory|low on memory|memory is tight|uses? .{0,20}memory|of memory",
+   "unless_english": "GB|RAM|more memory|out of memory|memory (than|iOS|while|right now)|needs.{0,40}memory|enough memory|memory pressure|free memory|low on memory|memory is tight|uses? .{0,20}memory|of memory|least memory|Memory needed|most of this device|heavy on memory|fit in the memory|Used \\d+ memor|Used 1 memory|Used %lld memor|these memories",
    "expect": {
     "de": "Gedächtnis",
     "el": "μνήμη|Μνήμη",
@@ -79,8 +83,8 @@
    "term": "note",
    "english": "\\bnotes?\\b",
    "expect": {
-    "de": "Notiz",
-    "el": "σημείωσ|σημειώσ",
+    "de": "Notiz|notier",
+    "el": "σημείωσ|σημειώσ|Σημείωσ|Σημειώσ",
     "es": "nota",
     "fr": "note",
     "it": "nota|note",
@@ -91,7 +95,15 @@
     "uk": "нотатк|нотаток",
     "zh-HK": "備註",
     "zh-Hans": "备注"
-   }
+   },
+   "except": [
+    "All remembered notes will be deleted from this device. This can't be undone.",
+    "No model with that name was found on Hugging Face. Check the spelling, and note that private and gated models can't be used.",
+    "When on, the AI can use the notes below in every chat. They are stored only on this device and are never sent anywhere.",
+    "Note: your question was longer than a message can be, so only the first %@ of %@ characters were read.",
+    "Remember ${note} in AiGoodbye",
+    "Note: this covers only the first %@ of %@ characters. A shortcut can summarize about %@ at a time, so split longer text into parts, or open it in AiGoodbye as a document."
+   ]
   },
   {
    "term": "private chat",
@@ -136,19 +148,27 @@
    "term": "recording",
    "english": "\\brecordings?\\b",
    "expect": {
-    "de": "Aufnahme|aufgenommen|aufnehm|Aufzeichn",
+    "de": "Aufnahme|aufgenommen|aufnehm|Aufzeichn|aufzeichn|aufzunehmen",
     "el": "ηχογράφ|ηχογραφ",
-    "es": "grabaci|grab",
+    "es": "grab",
     "fr": "enregistr",
     "it": "registr",
-    "ja": "録音",
+    "ja": "録音|録",
     "ko": "녹음",
     "pt-BR": "grava",
     "ru": "запис",
     "uk": "запис",
-    "zh-HK": "錄音",
-    "zh-Hans": "录音"
-   }
+    "zh-HK": "錄音|錄製",
+    "zh-Hans": "录音|录制"
+   },
+   "except": [
+    "Naming the recording",
+    "Transcription isn't available right now, so this recording will be audio only.",
+    "No recording is in progress in AiGoodbye.",
+    "Get the transcript of ${recording}",
+    "Summarize ${recording}",
+    "Recording"
+   ]
   },
   {
    "term": "Online lookup",
@@ -184,7 +204,13 @@
     "uk": "пар|спар",
     "zh-HK": "配對",
     "zh-Hans": "配对"
-   }
+   },
+   "except": [
+    "Close Pairing",
+    "Pairing code",
+    "The two devices will not connect again until you pair them once more.",
+    "The code works once and changes after every attempt. Pairing closes at %@."
+   ]
   },
   {
    "term": "backup",
@@ -246,12 +272,12 @@
    "expect": {
     "de": "Persona",
     "el": "χαρακτήρ|χαρακτηρ",
-    "es": "persona",
+    "es": "personalidad",
     "fr": "personnalité",
-    "it": "persona",
+    "it": "personalità",
     "ja": "ペルソナ",
     "ko": "페르소나",
-    "pt-BR": "persona",
+    "pt-BR": "personalidade",
     "ru": "рол",
     "uk": "рол",
     "zh-HK": "角色",
@@ -287,13 +313,16 @@
     "fr": "transcri",
     "it": "trascri",
     "ja": "文字起こし",
-    "ko": "텍스트",
+    "ko": "텍스트|전사",
     "pt-BR": "transcri",
     "ru": "расшифров",
     "uk": "розшифров",
-    "zh-HK": "文字記錄",
-    "zh-Hans": "文字记录"
-   }
+    "zh-HK": "文字記錄|轉寫",
+    "zh-Hans": "文字记录|转写"
+   },
+   "except": [
+    "The audio device changed, so only the transcript continues from here."
+   ]
   },
   {
    "term": "summary",
@@ -311,7 +340,11 @@
     "uk": "підсум|стисл",
     "zh-HK": "摘要|總結",
     "zh-Hans": "摘要|总结"
-   }
+   },
+   "except": [
+    "The exact text the AI is given in a chat of this project. Nothing here is a summary.",
+    "Note: this covers only the first %@ of %@ characters. A shortcut can summarize about %@ at a time, so split longer text into parts, or open it in AiGoodbye as a document."
+   ]
   },
   {
    "term": "Settings",
@@ -324,9 +357,9 @@
     "it": "Impostazioni|impostazioni",
     "ja": "設定",
     "ko": "설정",
-    "pt-BR": "Ajustes|ajustes",
+    "pt-BR": "Ajustes|ajustes|configura",
     "ru": "Настройк|настройк",
-    "uk": "Параметр|параметр",
+    "uk": "Налаштуван|налаштуван|Параметр|параметр",
     "zh-HK": "設定",
     "zh-Hans": "设置"
    }
@@ -335,27 +368,30 @@
    "term": "document",
    "english": "\\bdocuments?\\b",
    "expect": {
-    "de": "Dokument",
-    "el": "έγγραφ|εγγράφ|Έγγραφ",
+    "de": "Dokument|dokument",
+    "el": "έγγραφ|εγγράφ|Έγγραφ|εγγραφ",
     "es": "document",
     "fr": "document",
     "it": "document",
-    "ja": "書類",
+    "ja": "書類|文書",
     "ko": "문서",
     "pt-BR": "document",
     "ru": "документ",
     "uk": "документ",
     "zh-HK": "文件",
-    "zh-Hans": "文稿"
-   }
+    "zh-Hans": "文稿|文档|文件"
+   },
+   "except": [
+    "Get the text of ${document}"
+   ]
   },
   {
    "term": "download",
    "english": "\\bdownload",
    "expect": {
-    "de": "lade|Download|geladen|laden",
-    "el": "λήψη|λήψης|κατέβ|κατεβ|λήψεις|ληφθ",
-    "es": "descarg",
+    "de": "lade|Download|geladen|laden|herunterladbar|Herunterladbar",
+    "el": "λήψη|λήψης|κατέβ|κατεβ|λήψεις|ληφθ|Λήφθηκε|λαμβάν|Λαμβάν",
+    "es": "desc[aá]rg",
     "fr": "télécharg",
     "it": "scaric|download",
     "ja": "ダウンロード",

@@ -1273,7 +1273,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открывает AiGoodbye и начинает голосовой разговор."
+            "value": "Открывает AiGoodbye и начинает голосовую беседу."
           }
         },
         "uk": {
@@ -1909,7 +1909,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starte sofort eine private Unterhaltung."
+            "value": "Starte sofort einen privaten Chat."
           }
         },
         "el": {
@@ -1921,7 +1921,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empieza una conversación privada al instante."
+            "value": "Empieza un chat privado al instante."
           }
         },
         "fr": {
@@ -1933,19 +1933,19 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inizia subito una conversazione privata."
+            "value": "Inizia subito una chat privata."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プライベートな会話をすぐに始められます。"
+            "value": "プライベートなチャットをすぐに始められます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "비공개 대화를 바로 시작하세요."
+            "value": "비공개 채팅을 바로 시작하세요."
           }
         },
         "pt-BR": {
@@ -1957,25 +1957,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мгновенно начните приватный разговор."
+            "value": "Мгновенно начните приватный чат."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Миттєво почніть приватну розмову."
+            "value": "Миттєво почніть приватний чат."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "立即開始一段私密對話。"
+            "value": "立即開始一段私密聊天。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "立即开始一段私密对话。"
+            "value": "立即开始一段私密聊天。"
           }
         }
       }
@@ -2033,7 +2033,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начните приватный голосовой разговор."
+            "value": "Начните приватную голосовую беседу."
           }
         },
         "uk": {

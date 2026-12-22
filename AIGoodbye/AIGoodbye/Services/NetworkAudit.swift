@@ -119,6 +119,28 @@ final class NetworkAudit: ObservableObject {
         }
     }
 
+    /// Say on a request what it is for and what it carries, for the log.
+    ///
+    /// The online lookup the user can switch on (`OnlineLookup`,
+    /// `LinkReader`) talks to hosts the app cannot know in advance (the
+    /// site of a link) and sends words the user should be able to read
+    /// back (what was searched for). Neither can be told from the host
+    /// and path alone, so the request states it. The note travels with the
+    /// request inside the app only; it is not a header and never leaves
+    /// the device.
+    nonisolated static func describe(_ request: inout URLRequest, as purpose: String) {
+        guard let marked = (request as NSURLRequest).mutableCopy() as? NSMutableURLRequest else { return }
+        URLProtocol.setProperty(purpose, forKey: statedPurposeKey, in: marked)
+        request = marked as URLRequest
+    }
+
+    /// What `describe` said about a request, if anything.
+    nonisolated static func statedPurpose(of request: URLRequest) -> String? {
+        URLProtocol.property(forKey: statedPurposeKey, in: request) as? String
+    }
+
+    nonisolated private static let statedPurposeKey = "AIGoodbyeStatedPurpose"
+
     fileprivate func record(_ request: URLRequest) {
         guard let url = request.url, let host = url.host() else { return }
         let path = url.path().isEmpty ? "/" : url.path()
@@ -127,7 +149,8 @@ final class NetworkAudit: ObservableObject {
             path: path,
             date: Date(),
             method: request.httpMethod ?? "GET",
-            purpose: NetworkEvent.purpose(host: host, path: path, downloadingRepo: downloadingRepo)
+            purpose: Self.statedPurpose(of: request)
+                ?? NetworkEvent.purpose(host: host, path: path, downloadingRepo: downloadingRepo)
         )
         events.insert(event, at: 0)
         if events.count > Self.maxEvents { events.removeLast(events.count - Self.maxEvents) }

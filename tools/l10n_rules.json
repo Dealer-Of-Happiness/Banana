@@ -83,7 +83,14 @@
   "Turbo",
   "Whisper"
  ],
- "identical_ok": {},
+ "identical_ok": {
+  "%lldK tokens": [
+   "el"
+  ],
+  "%@ tokens": [
+   "el"
+  ]
+ },
  "banned": [
   {
    "why": "folders are called projects",
@@ -238,5 +245,9 @@
    "why": "folders are called projects (a string about a real folder in Files is fine: reword or drop this rule for it)",
    "pattern": "\\bfolders?\\b"
   }
- ]
+ ],
+ "english_wording_known": {
+  "This permanently deletes all your chats and folders. This cannot be undone.": "SettingsView.swift: the English still says folders; every translation already says projects",
+  "AiGoodbye is free. There are no subscriptions, no in-app purchases and no ads.": "LegalText.swift: states that there is nothing to buy; allowed"
+ }
 }

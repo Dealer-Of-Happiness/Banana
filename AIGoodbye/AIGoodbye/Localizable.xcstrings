@@ -4544,7 +4544,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Весь ИИ работает прямо на вашем устройстве, и ваши беседы никогда его не покидают. Нет серверов, аккаунтов, отслеживания и сбора данных. О чём вы говорите — остаётся вашим."
+            "value": "Весь ИИ работает прямо на вашем устройстве, и ваши беседы никогда его не покидают. Нет серверов, аккаунтов, отслеживания и сбора данных. То, о чём вы говорите, остаётся вашим."
           }
         },
         "uk": {
@@ -5493,13 +5493,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence ist auf %@ nicht verfügbar. Wechsle zu einem geladenen Modell – diese antworten in über 30 Sprachen."
+            "value": "Apple Intelligence ist auf %@ nicht verfügbar. Wechsle zu einem geladenen Modell: diese antworten in über 30 Sprachen."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Apple Intelligence δεν υποστηρίζει %@. Άλλαξε σε ένα μοντέλο που έχει ληφθεί – απαντούν σε πάνω από 30 γλώσσες."
+            "value": "Το Apple Intelligence δεν υποστηρίζει %@. Άλλαξε σε ένα μοντέλο που έχει ληφθεί: απαντούν σε πάνω από 30 γλώσσες."
           }
         },
         "es": {
@@ -5541,13 +5541,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence не поддерживает %@. Переключитесь на скачанную модель — они отвечают более чем на 30 языках."
+            "value": "Apple Intelligence не поддерживает %@. Переключитесь на скачанную модель: они отвечают более чем на 30 языках."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence не підтримує цю мову (%@). Перейдіть на завантажену модель — вони відповідають понад 30 мовами."
+            "value": "Apple Intelligence не підтримує цю мову (%@). Перейдіть на завантажену модель: вони відповідають понад 30 мовами."
           }
         },
         "zh-HK": {
@@ -5645,7 +5645,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence ist in dieses Gerät integriert – du kannst sofort loslegen, ganz ohne Download."
+            "value": "Apple Intelligence ist in dieses Gerät integriert: du kannst sofort loslegen, ganz ohne Download."
           }
         },
         "el": {
@@ -8229,13 +8229,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In dein Gerät integriert – sofort, ohne Download"
+            "value": "In dein Gerät integriert: sofort, ohne Download"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ενσωματωμένο στη συσκευή σου — άμεσο, χωρίς λήψη"
+            "value": "Ενσωματωμένο στη συσκευή σου: άμεσο, χωρίς λήψη"
           }
         },
         "es": {
@@ -8247,7 +8247,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intégré à votre appareil — instantané, sans téléchargement"
+            "value": "Intégré à votre appareil : instantané, sans téléchargement"
           }
         },
         "it": {
@@ -8259,7 +8259,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "デバイスに内蔵 — 即座に使え、ダウンロード不要"
+            "value": "デバイスに内蔵、即座に使え、ダウンロード不要"
           }
         },
         "ko": {
@@ -8277,25 +8277,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Встроено в ваше устройство — мгновенно, без загрузки"
+            "value": "Встроено в ваше устройство: мгновенно, без загрузки"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вбудовано у ваш пристрій — миттєво, без завантаження"
+            "value": "Вбудовано у ваш пристрій: миттєво, без завантаження"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "內置喺你部裝置——即刻用得，唔使下載"
+            "value": "內置喺你部裝置，即刻用得，唔使下載"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "内置于你的设备——即时可用，无需下载"
+            "value": "内置于你的设备，即时可用，无需下载"
           }
         }
       }
@@ -13562,170 +13562,6 @@
         }
       }
     },
-    "Delete Folder and Chats": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordner und Chats löschen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Διαγραφή φακέλου και συνομιλιών"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete Folder and Chats"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar carpeta y chats"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer le dossier et les discussions"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elimina cartella e chat"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダとチャットを削除"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더와 대화 삭제"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Excluir pasta e conversas"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить папку и чаты"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Видалити папку та чати"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刪除資料夾同對話"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除文件夹和聊天"
-          }
-        }
-      }
-    },
-    "Delete Folder, Keep Chats": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordner löschen, Chats behalten"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Διαγραφή φακέλου, διατήρηση συνομιλιών"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete Folder, Keep Chats"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar carpeta, conservar chats"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer le dossier, garder les discussions"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elimina cartella, conserva le chat"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダを削除、チャットは残す"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더만 삭제하고 대화 유지"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Excluir pasta, manter conversas"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить папку, оставить чаты"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Видалити папку, залишити чати"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刪除資料夾，保留對話"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除文件夹，保留聊天"
-          }
-        }
-      }
-    },
     "Delete Model?": {
       "localizations": {
         "de": {
@@ -14026,88 +13862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除所有录音？"
-          }
-        }
-      }
-    },
-    "Delete this folder?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diesen Ordner löschen?"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Διαγραφή αυτού του φακέλου;"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete this folder?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Eliminar esta carpeta?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer ce dossier ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminare questa cartella?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このフォルダを削除しますか？"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 폴더를 삭제할까요?"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Excluir esta pasta?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить эту папку?"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Видалити цю папку?"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刪除呢個資料夾？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除此文件夹？"
           }
         }
       }
@@ -16327,13 +16081,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download abgebrochen, deine Nachricht wurde daher nicht beantwortet. Das bereits Geladene bleibt erhalten – tippe auf „Erneut versuchen“."
+            "value": "Download abgebrochen, deine Nachricht wurde daher nicht beantwortet. Das bereits Geladene bleibt erhalten: tippe auf „Erneut versuchen“."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η λήψη ακυρώθηκε, οπότε το μήνυμά σου δεν απαντήθηκε. Ό,τι έχει ήδη κατέβει διατηρείται – πάτησε «Δοκιμή ξανά» για να συνεχίσεις."
+            "value": "Η λήψη ακυρώθηκε, οπότε το μήνυμά σου δεν απαντήθηκε. Ό,τι έχει ήδη κατέβει διατηρείται: πάτησε «Δοκιμή ξανά» για να συνεχίσεις."
           }
         },
         "es": {
@@ -16369,19 +16123,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download cancelado, então sua mensagem não foi respondida. O que já foi baixado é mantido — toque em “Tentar novamente” para continuar."
+            "value": "Download cancelado, então sua mensagem não foi respondida. O que já foi baixado é mantido: toque em “Tentar novamente” para continuar."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загрузка отменена, поэтому на сообщение не ответили. Уже загруженное сохранено — нажмите «Повторить»."
+            "value": "Загрузка отменена, поэтому на сообщение не ответили. Уже загруженное сохранено: нажмите «Повторить»."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завантаження скасовано, тому на повідомлення не відповіли. Уже завантажене збережено — натисніть «Повторити»."
+            "value": "Завантаження скасовано, тому на повідомлення не відповіли. Уже завантажене збережено: натисніть «Повторити»."
           }
         },
         "zh-HK": {
@@ -16393,7 +16147,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载已取消，因此未回答你的消息。已下载的部分会保留——点按“重试”以继续。"
+            "value": "下载已取消，因此未回答你的消息。已下载的部分会保留，点按“重试”以继续。"
           }
         }
       }
@@ -17287,13 +17041,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружается модель распознавания речи для этого языка — один раз."
+            "value": "Модель распознавания речи для этого языка загружается один раз."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завантажується модель розпізнавання мовлення для цієї мови — один раз."
+            "value": "Модель розпізнавання мовлення для цієї мови завантажується один раз."
           }
         },
         "zh-HK": {
@@ -17534,82 +17288,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "首次使用时下载"
-          }
-        }
-      }
-    },
-    "Drag chats here or use the context menu to move them": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zieh Chats hierher oder verwende das Kontextmenü, um sie zu verschieben"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Σύρε συνομιλίες εδώ ή χρησιμοποίησε το μενού συμφραζομένων για να τις μετακινήσεις"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrastra chats aquí o usa el menú contextual para moverlos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faites glisser des conversations ici ou utilisez le menu contextuel pour les déplacer"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascina qui le chat o usa il menu contestuale per spostarle"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "チャットをここにドラッグするか、コンテキストメニューで移動します"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "채팅을 여기로 드래그하거나 상황 메뉴를 사용하여 이동하세요"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arraste conversas para cá ou use o menu de contexto para movê-las"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перетащите чаты сюда или используйте контекстное меню, чтобы переместить их"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перетягніть чати сюди або перемістіть їх через контекстне меню"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "將聊天拖到此處，或使用快捷選單移動"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将聊天拖到此处，或使用上下文菜单移动"
           }
         }
       }
@@ -18066,82 +17744,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入此聊天的新名称"
-          }
-        }
-      }
-    },
-    "Enter a new name for this folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib einen neuen Namen für diesen Ordner ein"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Γράψε ένα νέο όνομα για αυτόν τον φάκελο"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribe un nuevo nombre para esta carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisissez un nouveau nom pour ce dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inserisci un nuovo nome per questa cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このフォルダの新しい名前を入力してください"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 폴더의 새로운 이름을 입력하세요"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Digite um novo nome para esta pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Введите новое название папки"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Введіть нову назву папки"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入此檔案夾的新名稱"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入此文件夹的新名称"
           }
         }
       }
@@ -18978,158 +18580,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻转相机"
-          }
-        }
-      }
-    },
-    "Folder name": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordnername"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Όνομα φακέλου"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre de la carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom du dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nome della cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダ名"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더 이름"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nome da pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Название папки"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Назва папки"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "檔案夾名稱"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件夹名称"
-          }
-        }
-      }
-    },
-    "Folders": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordner"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Φάκελοι"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carpetas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dossiers"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cartelle"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pastas"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Папки"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Папки"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "檔案夾"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件夹"
           }
         }
       }
@@ -20279,13 +19729,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chatte ruhig jetzt – die KI antwortet auch ganz ohne Verbindung."
+            "value": "Chatte ruhig jetzt: die KI antwortet auch ganz ohne Verbindung."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ξεκίνα συνομιλία τώρα — το AI απαντά κανονικά, χωρίς καμία σύνδεση."
+            "value": "Ξεκίνα συνομιλία τώρα: το AI απαντά κανονικά, χωρίς καμία σύνδεση."
           }
         },
         "es": {
@@ -20327,13 +19777,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пишите прямо сейчас — ИИ отвечает даже без всякого подключения."
+            "value": "Пишите прямо сейчас: ИИ отвечает даже без всякого подключения."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пишіть просто зараз — ШІ відповідає навіть без жодного з'єднання."
+            "value": "Пишіть просто зараз: ШІ відповідає навіть без жодного з'єднання."
           }
         },
         "zh-HK": {
@@ -20941,13 +20391,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сколько беседы ИИ перечитывает. Больше — лучше память, но выше расход памяти и медленнее на старых устройствах."
+            "value": "Сколько беседы ИИ перечитывает. Чем больше значение, тем лучше память, но выше расход памяти и медленнее работа на старых устройствах."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скільки розмови ШІ перечитує. Більше — краща пам'ять, але більше споживання пам'яті й повільніше на старіших пристроях."
+            "value": "Скільки розмови ШІ перечитує. Що більше значення, то краща пам'ять, але більше споживання пам'яті й повільніша робота на старіших пристроях."
           }
         },
         "zh-HK": {
@@ -23495,13 +22945,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ wird gestartet – die erste Antwort dauert einen Moment"
+            "value": "%@ wird gestartet: die erste Antwort dauert einen Moment"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Φόρτωση του %@ – η πρώτη απάντηση θέλει λίγο χρόνο"
+            "value": "Φόρτωση του %@: η πρώτη απάντηση θέλει λίγο χρόνο"
           }
         },
         "es": {
@@ -23513,7 +22963,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chargement de %@ – la première réponse prend un instant"
+            "value": "Chargement de %@ : la première réponse prend un instant"
           }
         },
         "it": {
@@ -23537,19 +22987,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carregando %@ – a primeira resposta leva um instante"
+            "value": "Carregando %@: a primeira resposta leva um instante"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запускаю %@ — первый ответ займёт немного времени"
+            "value": "Запускаю %@: первый ответ займёт немного времени"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запускаю %@ — перша відповідь займе трохи часу"
+            "value": "Запускаю %@: перша відповідь займе трохи часу"
           }
         },
         "zh-HK": {
@@ -23999,13 +23449,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ниже — точнее, выше — креативнее."
+            "value": "Чем ниже, тем точнее. Чем выше, тем креативнее."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нижче — точніше, вище — креативніше."
+            "value": "Що нижче, то точніше. Що вище, то креативніше."
           }
         },
         "zh-HK": {
@@ -24255,13 +23705,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Von iOS verwaltet – belegt keinen App-Speicher"
+            "value": "Von iOS verwaltet: belegt keinen App-Speicher"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Υπό τη διαχείριση του iOS – δεν χρησιμοποιεί χώρο της εφαρμογής"
+            "value": "Υπό τη διαχείριση του iOS: δεν χρησιμοποιεί χώρο της εφαρμογής"
           }
         },
         "es": {
@@ -24273,7 +23723,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Géré par iOS – n'utilise pas le stockage de l'app"
+            "value": "Géré par iOS : n'utilise pas le stockage de l'app"
           }
         },
         "it": {
@@ -24297,19 +23747,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gerenciado pelo iOS – não usa armazenamento do app"
+            "value": "Gerenciado pelo iOS: não usa armazenamento do app"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Управляется iOS — не использует хранилище приложения"
+            "value": "Управляется iOS, не занимает хранилище приложения"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Керується iOS — не використовує сховище застосунку"
+            "value": "Керується iOS, не займає сховище застосунку"
           }
         },
         "zh-HK": {
@@ -24939,13 +24389,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelle sind 1–6 GB groß, daher wird das Herunterladen über WLAN empfohlen."
+            "value": "Modelle sind 1-6 GB groß, daher wird das Herunterladen über WLAN empfohlen."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Τα μοντέλα είναι 1–6 GB, γι' αυτό συνιστάται λήψη μέσω Wi-Fi."
+            "value": "Τα μοντέλα είναι 1-6 GB, γι' αυτό συνιστάται λήψη μέσω Wi-Fi."
           }
         },
         "es": {
@@ -24987,25 +24437,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Модели занимают 1–6 ГБ, поэтому загружать их лучше по Wi-Fi."
+            "value": "Модели занимают 1-6 ГБ, поэтому загружать их лучше по Wi-Fi."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Моделі важать 1–6 ГБ, тому завантажувати їх краще через Wi-Fi."
+            "value": "Моделі важать 1-6 ГБ, тому завантажувати їх краще через Wi-Fi."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型有 1–6 GB 咁大，所以建議用 Wi-Fi 下載。"
+            "value": "模型有 1-6 GB 咁大，所以建議用 Wi-Fi 下載。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型大小为 1–6 GB，建议通过 Wi-Fi 下载。"
+            "value": "模型大小为 1-6 GB，建议通过 Wi-Fi 下载。"
           }
         }
       }
@@ -25082,82 +24532,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型只需下载一次，之后即可完全离线使用。你可以随时在设置中删除。"
-          }
-        }
-      }
-    },
-    "Move to Folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In Ordner bewegen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Μετακίνηση σε φάκελο"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mover a carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déplacer vers un dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sposta in cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダに移動"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더로 이동"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mover para pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переместить в папку"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перемістити в папку"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移至檔案夾"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移到文件夹"
           }
         }
       }
@@ -25614,158 +24988,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新建聊天"
-          }
-        }
-      }
-    },
-    "New Chat in Folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neuer Chat im Ordner"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Νέα συνομιλία στον φάκελο"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuevo chat en la carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouvelle conversation dans le dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuova chat nella cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダ内に新規チャット"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더에 새로운 채팅"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nova conversa na pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Новый чат в папке"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Новий чат у папці"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喺檔案夾新增聊天"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在文件夹中新建聊天"
-          }
-        }
-      }
-    },
-    "New Folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neuer Ordner"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Νέος φάκελος"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nueva carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveau dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuova cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新規フォルダ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "새로운 폴더"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nova pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Новая папка"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нова папка"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新增檔案夾"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新建文件夹"
           }
         }
       }
@@ -26298,158 +25520,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有文稿。"
-          }
-        }
-      }
-    },
-    "No folders yet": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Ordner"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Δεν υπάρχουν φάκελοι ακόμα"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay carpetas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun dossier pour l'instant"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まだフォルダがありません"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아직 폴더가 없음"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma pasta ainda"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока нет папок"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поки що немає папок"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仲未有檔案夾"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有文件夹"
-          }
-        }
-      }
-    },
-    "No folders yet. Create a folder first.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Ordner. Erstelle zuerst einen Ordner."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Δεν υπάρχουν φάκελοι ακόμα. Δημιούργησε πρώτα έναν φάκελο."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay carpetas. Crea una carpeta primero."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun dossier pour l'instant. Créez d'abord un dossier."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna cartella. Prima crea una cartella."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まだフォルダがありません。先にフォルダを作成してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아직 폴더가 없습니다. 먼저 폴더를 생성하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma pasta ainda. Crie uma pasta primeiro."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока нет папок. Сначала создайте папку."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поки що немає папок. Спочатку створіть папку."
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仲未有檔案夾。請先建立一個檔案夾。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有文件夹。请先创建一个文件夹。"
           }
         }
       }
@@ -33171,13 +32241,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nimm ein Meeting, eine Vorlesung oder einen Termin auf. Transkript, Zusammenfassung und Aufgaben entstehen alle auf diesem Gerät – nichts wird hochgeladen."
+            "value": "Nimm ein Meeting, eine Vorlesung oder einen Termin auf. Transkript, Zusammenfassung und Aufgaben entstehen alle auf diesem Gerät: nichts wird hochgeladen."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ηχογράφησε μια σύσκεψη, μια διάλεξη ή ένα ραντεβού. Η απομαγνητοφώνηση, η περίληψη και οι ενέργειες δημιουργούνται όλες σε αυτή τη συσκευή – τίποτα δεν ανεβαίνει."
+            "value": "Ηχογράφησε μια σύσκεψη, μια διάλεξη ή ένα ραντεβού. Η απομαγνητοφώνηση, η περίληψη και οι ενέργειες δημιουργούνται όλες σε αυτή τη συσκευή: τίποτα δεν ανεβαίνει."
           }
         },
         "es": {
@@ -33219,13 +32289,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записывайте встречи, лекции и приёмы. Расшифровка, резюме и задачи создаются на этом устройстве — ничего не загружается в интернет."
+            "value": "Записывайте встречи, лекции и приёмы. Расшифровка, резюме и задачи создаются на этом устройстве: ничего не загружается в интернет."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записуйте зустрічі, лекції та прийоми. Розшифровка, підсумок і завдання створюються на цьому пристрої — нічого не надсилається."
+            "value": "Записуйте зустрічі, лекції та прийоми. Розшифровка, підсумок і завдання створюються на цьому пристрої: нічого не надсилається."
           }
         },
         "zh-HK": {
@@ -34610,82 +33680,6 @@
         }
       }
     },
-    "Remove from Folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus Ordner entfernen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Αφαίρεση από φάκελο"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar de la carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer du dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rimuovi dalla cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダから削除"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더에서 제거"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remover da pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать из папки"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прибрати з папки"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "從檔案夾中移除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从文件夹中移除"
-          }
-        }
-      }
-    },
     "Rename": {
       "localizations": {
         "de": {
@@ -34834,82 +33828,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "重命名聊天"
-          }
-        }
-      }
-    },
-    "Rename Folder": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordner umbenennen"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Μετονομασία φακέλου"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambiar nombre de la carpeta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Renommer le dossier"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rinomina cartella"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダの名称変更"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더 이름 변경"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Renomear pasta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переименовать папку"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перейменувати папку"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新命名檔案夾"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重命名文件夹"
           }
         }
       }
@@ -41467,13 +40385,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Modell ist bereits integriert – wähle es in der Modellliste aus."
+            "value": "Dieses Modell ist bereits integriert: wähle es in der Modellliste aus."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτό το μοντέλο είναι ήδη ενσωματωμένο – διάλεξέ το από τη λίστα μοντέλων."
+            "value": "Αυτό το μοντέλο είναι ήδη ενσωματωμένο: διάλεξέ το από τη λίστα μοντέλων."
           }
         },
         "en": {
@@ -41521,13 +40439,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Эта модель уже встроена — выберите её в списке моделей."
+            "value": "Эта модель уже встроена: выберите её в списке моделей."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ця модель уже вбудована — виберіть її в списку моделей."
+            "value": "Ця модель уже вбудована: виберіть її в списку моделей."
           }
         },
         "zh-HK": {
@@ -42011,7 +40929,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die App fragt nur dann nach Kamera, Mikrofon und Spracherkennung, wenn du diese Funktionen nutzt – und funktioniert auch ganz ohne sie."
+            "value": "Die App fragt nur dann nach Kamera, Mikrofon und Spracherkennung, wenn du diese Funktionen nutzt, und funktioniert auch ganz ohne sie."
           }
         },
         "el": {
@@ -43070,88 +41988,6 @@
         }
       }
     },
-    "The chats inside can be kept and moved out of the folder, or deleted with it.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Chats darin können behalten und aus dem Ordner verschoben oder zusammen mit ihm gelöscht werden."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Οι συνομιλίες μέσα του μπορούν να διατηρηθούν και να μεταφερθούν εκτός φακέλου, ή να διαγραφούν μαζί του."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chats inside can be kept and moved out of the folder, or deleted with it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los chats que contiene pueden conservarse y sacarse de la carpeta, o eliminarse con ella."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les discussions qu'il contient peuvent être conservées et sorties du dossier, ou supprimées avec lui."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le chat al suo interno possono essere conservate e spostate fuori dalla cartella, oppure eliminate con essa."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中のチャットは残してフォルダの外に移動するか、フォルダと一緒に削除できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "폴더 안의 대화는 유지하여 폴더 밖으로 옮기거나, 폴더와 함께 삭제할 수 있습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas dentro dela podem ser mantidas e movidas para fora da pasta, ou excluídas junto com ela."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чаты внутри можно оставить, переместив их из папки, или удалить вместе с ней."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чати всередині можна залишити, перемістивши їх із папки, або видалити разом із нею."
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "入面嘅對話可以保留並移出資料夾，或者隨資料夾一齊刪除。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "其中的聊天可以保留并移出文件夹，也可以随文件夹一起删除。"
-          }
-        }
-      }
-    },
     "The connection timed out. Please try again.": {
       "localizations": {
         "de": {
@@ -43853,7 +42689,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Zusammenfassung konnte gerade nicht erstellt werden. Aufnahme und Transkript sind gesichert – du kannst später zusammenfassen."
+            "value": "Die Zusammenfassung konnte gerade nicht erstellt werden. Aufnahme und Transkript sind gesichert: du kannst später zusammenfassen."
           }
         },
         "el": {
@@ -43901,13 +42737,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сейчас не удалось составить резюме. Запись и расшифровка сохранены — резюме можно создать позже."
+            "value": "Сейчас не удалось составить резюме. Запись и расшифровка сохранены: резюме можно создать позже."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Зараз не вдалося створити підсумок. Запис і розшифровка збережені — підсумок можна створити пізніше."
+            "value": "Зараз не вдалося створити підсумок. Запис і розшифровка збережені: підсумок можна створити пізніше."
           }
         },
         "zh-HK": {
@@ -44461,13 +43297,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Gerät hat nicht genug freien Speicher für ein KI-Modell. Andere Apps zu schließen kann helfen – öffne AiGoodbye danach erneut."
+            "value": "Dieses Gerät hat nicht genug freien Speicher für ein KI-Modell. Andere Apps zu schließen kann helfen: öffne AiGoodbye danach erneut."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτή η συσκευή δεν έχει αρκετή ελεύθερη μνήμη για μοντέλο AI. Ίσως βοηθήσει να κλείσεις άλλες εφαρμογές – άνοιξε ξανά το AiGoodbye μετά."
+            "value": "Αυτή η συσκευή δεν έχει αρκετή ελεύθερη μνήμη για μοντέλο AI. Ίσως βοηθήσει να κλείσεις άλλες εφαρμογές: άνοιξε ξανά το AiGoodbye μετά."
           }
         },
         "es": {
@@ -44509,13 +43345,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На этом устройстве недостаточно свободной памяти для запуска модели ИИ. Может помочь закрытие других приложений — после этого откройте AiGoodbye снова."
+            "value": "На этом устройстве недостаточно свободной памяти для запуска модели ИИ. Может помочь закрытие других приложений. После этого откройте AiGoodbye снова."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "На цьому пристрої недостатньо вільної памʼяті для запуску моделі ШІ. Може допомогти закриття інших застосунків — після цього відкрийте AiGoodbye знову."
+            "value": "На цьому пристрої недостатньо вільної памʼяті для запуску моделі ШІ. Може допомогти закриття інших застосунків. Після цього відкрийте AiGoodbye знову."
           }
         },
         "zh-HK": {
@@ -44965,13 +43801,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Файл слишком большой для импорта. Лимит — %@."
+            "value": "Файл слишком большой для импорта. Лимит: %@."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Файл завеликий для імпорту. Ліміт — %@."
+            "value": "Файл завеликий для імпорту. Ліміт: %@."
           }
         },
         "zh-HK": {
@@ -44984,82 +43820,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件太大，无法导入。上限为 %@。"
-          }
-        }
-      }
-    },
-    "This folder is empty": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Ordner ist leer"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Αυτός ο φάκελος είναι κενός"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta carpeta está vacía"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce dossier est vide"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa cartella è vuota"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このフォルダは空です"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 폴더는 비어 있습니다"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta pasta está vazia"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Эта папка пуста"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ця папка порожня"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此檔案夾是空的"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此文件夹为空"
           }
         }
       }
@@ -45117,13 +43877,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это сразу освободит %1$@. %2$@ — ваша текущая модель, поэтому при следующем использовании она будет загружена заново."
+            "value": "Это сразу освободит %1$@. %2$@ сейчас выбрана как текущая модель, поэтому при следующем использовании она будет загружена заново."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Це одразу звільнить %1$@. %2$@ — ваша поточна модель, тому наступного разу її буде завантажено знову."
+            "value": "Це одразу звільнить %1$@. %2$@ зараз вибрано як поточну модель, тому наступного разу її буде завантажено знову."
           }
         },
         "zh-HK": {
@@ -45543,73 +44303,73 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden alle deine Chats und Ordner dauerhaft gelöscht. Dies kann nicht widerrufen werden."
+            "value": "Dadurch werden alle deine Chats und Projekte dauerhaft gelöscht. Dies kann nicht widerrufen werden."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτό διαγράφει οριστικά όλες τις συνομιλίες και τους φακέλους σου. Αυτό δεν μπορεί να αναιρεθεί."
+            "value": "Αυτό διαγράφει οριστικά όλες τις συνομιλίες και τα έργα σου. Αυτό δεν μπορεί να αναιρεθεί."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina permanentemente todos tus chats y carpetas. Esta acción no se puede deshacer."
+            "value": "Esto elimina permanentemente todos tus chats y proyectos. Esta acción no se puede deshacer."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime définitivement toutes vos conversations et tous vos dossiers. Cette action est irréversible."
+            "value": "Cela supprime définitivement toutes vos conversations et tous vos projets. Cette action est irréversible."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa azione elimina definitivamente tutte le tue chat e cartelle. Non può essere annullata."
+            "value": "Questa azione elimina definitivamente tutte le tue chat e i tuoi progetti. Non può essere annullata."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "すべてのチャットとフォルダが完全に削除されます。この操作は取り消せません。"
+            "value": "すべてのチャットとプロジェクトが完全に削除されます。この操作は取り消せません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모든 채팅과 폴더가 영구적으로 삭제됩니다. 이 동작은 실행 취소할 수 없습니다."
+            "value": "모든 채팅과 프로젝트가 영구적으로 삭제됩니다. 이 동작은 실행 취소할 수 없습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isso apaga permanentemente todas as suas conversas e pastas. Não é possível desfazer."
+            "value": "Isso apaga permanentemente todas as suas conversas e projetos. Não é possível desfazer."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это навсегда удалит все ваши чаты и папки. Это действие нельзя отменить."
+            "value": "Это навсегда удалит все ваши чаты и проекты. Это действие нельзя отменить."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Це назавжди видалить усі ваші чати й папки. Цю дію не можна скасувати."
+            "value": "Це назавжди видалить усі ваші чати й проєкти. Цю дію не можна скасувати."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這會永久刪除你的所有聊天和檔案夾。此操作無法復原。"
+            "value": "呢個操作會永久刪除你所有聊天同項目，而且無法還原。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这将永久删除你的所有聊天和文件夹。此操作无法撤销。"
+            "value": "这将永久删除你的所有聊天和项目。此操作无法撤销。"
           }
         }
       }
@@ -45999,13 +44759,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Repository ist kein MLX-Modell. Suche nach einer für MLX konvertierten Version – die Organisation mlx-community veröffentlicht Tausende davon."
+            "value": "Dieses Repository ist kein MLX-Modell. Suche nach einer für MLX konvertierten Version: die Organisation mlx-community veröffentlicht Tausende davon."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτό το αποθετήριο δεν είναι μοντέλο MLX. Ψάξε για έκδοση μετατρεμμένη για MLX – ο οργανισμός mlx-community δημοσιεύει χιλιάδες τέτοιες."
+            "value": "Αυτό το αποθετήριο δεν είναι μοντέλο MLX. Ψάξε για έκδοση μετατρεμμένη για MLX: ο οργανισμός mlx-community δημοσιεύει χιλιάδες τέτοιες."
           }
         },
         "es": {
@@ -46059,13 +44819,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "此儲存庫不是 MLX 模型。請尋找已轉換為 MLX 的版本——mlx-community 組織發布了數千個。"
+            "value": "此儲存庫不是 MLX 模型。請尋找已轉換為 MLX 的版本，mlx-community 組織發布了數千個。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此仓库不是 MLX 模型。请寻找已转换为 MLX 的版本——mlx-community 组织发布了数千个。"
+            "value": "此仓库不是 MLX 模型。请寻找已转换为 MLX 的版本，mlx-community 组织发布了数千个。"
           }
         }
       }
@@ -46075,7 +44835,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tipp: Du kannst in jedem Chat auch „Merk dir, dass ...“ schreiben – es wird dann hier gespeichert."
+            "value": "Tipp: Du kannst in jedem Chat auch „Merk dir, dass ...“ schreiben, dann wird es hier gespeichert."
           }
         },
         "el": {
@@ -46123,13 +44883,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Совет: в любом чате можно написать «Запомни, что ...» — и это сохранится здесь."
+            "value": "Совет: в любом чате можно написать «Запомни, что ...», и это сохранится здесь."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Порада: у будь-якому чаті можна написати «Запам'ятай, що ...» — і це збережеться тут."
+            "value": "Порада: у будь-якому чаті можна написати «Запам'ятай, що ...», і це збережеться тут."
           }
         },
         "zh-HK": {
@@ -50811,13 +49571,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du bist nicht im WLAN. Das ist ein großer Download – er wartet, bis du im WLAN bist, sofern du das nicht in den Einstellungen abschaltest."
+            "value": "Du bist nicht im WLAN. Das ist ein großer Download: er wartet, bis du im WLAN bist, sofern du das nicht in den Einstellungen abschaltest."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν είσαι σε Wi-Fi. Πρόκειται για μεγάλη λήψη – θα περιμένει μέχρι να συνδεθείς, εκτός αν το απενεργοποιήσεις στις Ρυθμίσεις."
+            "value": "Δεν είσαι σε Wi-Fi. Πρόκειται για μεγάλη λήψη: θα περιμένει μέχρι να συνδεθείς, εκτός αν το απενεργοποιήσεις στις Ρυθμίσεις."
           }
         },
         "es": {
@@ -50859,25 +49619,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вы не в сети Wi-Fi. Загрузка большая — она подождёт подключения, если вы не отключите это в настройках."
+            "value": "Вы не в сети Wi-Fi. Загрузка большая: она подождёт подключения, если вы не отключите это в настройках."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ви не в мережі Wi-Fi. Завантаження велике — воно зачекає на підключення, якщо ви не вимкнете це в параметрах."
+            "value": "Ви не в мережі Wi-Fi. Завантаження велике: воно зачекає на підключення, якщо ви не вимкнете це в параметрах."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你目前未連線 Wi-Fi。這是一個大檔案下載——除非你在「設定」中關閉該選項，否則會等到連上 Wi-Fi 再下載。"
+            "value": "你目前未連線 Wi-Fi。這是一個大檔案下載，除非你在「設定」中關閉該選項，否則會等到連上 Wi-Fi 再下載。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你当前未连接 Wi-Fi。这是一个大文件下载——除非你在“设置”中关闭该选项，否则会等到连上 Wi-Fi 再下载。"
+            "value": "你当前未连接 Wi-Fi。这是一个大文件下载，除非你在“设置”中关闭该选项，否则会等到连上 Wi-Fi 再下载。"
           }
         }
       }
@@ -51647,13 +50407,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Aufnahmen konnten nicht geöffnet werden. Es wurde nichts gelöscht – öffne die App erneut, und melde dich bitte, falls das weiterhin passiert."
+            "value": "Deine Aufnahmen konnten nicht geöffnet werden. Es wurde nichts gelöscht: öffne die App erneut, und melde dich bitte, falls das weiterhin passiert."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατό το άνοιγμα των ηχογραφήσεών σου. Δεν διαγράφηκε τίποτα – άνοιξε ξανά την εφαρμογή και, αν συνεχιστεί, επικοινώνησε μαζί μας."
+            "value": "Δεν ήταν δυνατό το άνοιγμα των ηχογραφήσεών σου. Δεν διαγράφηκε τίποτα: άνοιξε ξανά την εφαρμογή και, αν συνεχιστεί, επικοινώνησε μαζί μας."
           }
         },
         "es": {
@@ -51695,25 +50455,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось открыть ваши записи. Ничего не удалено — перезапустите приложение, и если это повторится, напишите нам."
+            "value": "Не удалось открыть ваши записи. Ничего не удалено: перезапустите приложение, и если это повторится, напишите нам."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося відкрити ваші записи. Нічого не видалено — перезапустіть застосунок, і якщо це повториться, напишіть нам."
+            "value": "Не вдалося відкрити ваші записи. Нічого не видалено: перезапустіть застосунок, і якщо це повториться, напишіть нам."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法開啟你的錄音。沒有任何內容被刪除——請重新開啟 App，如果仍然如此，請與我們聯絡。"
+            "value": "無法開啟你的錄音。沒有任何內容被刪除，請重新開啟 App，如果仍然如此，請與我們聯絡。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法打开你的录音。没有任何内容被删除——请重新打开 App，如果仍然如此，请与我们联系。"
+            "value": "无法打开你的录音。没有任何内容被删除，请重新打开 App，如果仍然如此，请与我们联系。"
           }
         }
       }
@@ -51958,158 +50718,6 @@
     "·": {
       "shouldTranslate": false
     },
-    "One-Time Purchase": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einmalkauf"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Εφάπαξ αγορά"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compra única"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Achat unique"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acquisto unico"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "買い切り"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "한 번 구입"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compra única"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разовая покупка"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разова покупка"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一次性購買"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一次性购买"
-          }
-        }
-      }
-    },
-    "AiGoodbye is a one-time purchase. There are no subscriptions, no in-app purchases and no ads.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye ist ein Einmalkauf. Keine Abos, keine In-App-Käufe und keine Werbung."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Το AiGoodbye είναι εφάπαξ αγορά. Χωρίς συνδρομές, χωρίς αγορές μέσα στην εφαρμογή και χωρίς διαφημίσεις."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye es una compra única. Sin suscripciones, sin compras dentro de la app y sin anuncios."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye est un achat unique. Pas d’abonnement, pas d’achats intégrés et pas de publicité."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye è un acquisto unico. Niente abbonamenti, niente acquisti in-app e niente pubblicità."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbyeは買い切りです。サブスクリプションも、App内課金も、広告もありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye는 한 번만 구입하면 됩니다. 구독도, 앱 내 구입도, 광고도 없습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O AiGoodbye é uma compra única. Sem assinaturas, sem compras no app e sem anúncios."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye покупается один раз. Никаких подписок, встроенных покупок и рекламы."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye купується один раз. Жодних підписок, вбудованих покупок і реклами."
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye 一次性購買，冇訂閱、冇 App 內購買，亦冇廣告。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye 一次性购买，没有订阅，没有 App 内购买，也没有广告。"
-          }
-        }
-      }
-    },
     "Previous-generation large model": {
       "localizations": {
         "de": {
@@ -52191,13 +50799,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 von Google – effizient und mehrsprachig"
+            "value": "Gemma 4 von Google: effizient und mehrsprachig"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 της Google – αποδοτικό και πολύγλωσσο"
+            "value": "Gemma 4 της Google: αποδοτικό και πολύγλωσσο"
           }
         },
         "es": {
@@ -52209,7 +50817,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 de Google – efficace et multilingue"
+            "value": "Gemma 4 de Google : efficace et multilingue"
           }
         },
         "it": {
@@ -52233,19 +50841,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 do Google – eficiente e multilíngue"
+            "value": "Gemma 4 do Google: eficiente e multilíngue"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 от Google — эффективная и многоязычная"
+            "value": "Gemma 4 от Google: эффективная и многоязычная"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 від Google — ефективна й багатомовна"
+            "value": "Gemma 4 від Google: ефективна й багатомовна"
           }
         },
         "zh-HK": {
@@ -52343,13 +50951,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schneller Allrounder – neueste Generation"
+            "value": "Schneller Allrounder: neueste Generation"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Γρήγορο και πολυχρηστικό – νεότερη γενιά"
+            "value": "Γρήγορο και πολυχρηστικό: νεότερη γενιά"
           }
         },
         "es": {
@@ -52361,7 +50969,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rapide et polyvalent – dernière génération"
+            "value": "Rapide et polyvalent : dernière génération"
           }
         },
         "it": {
@@ -52385,19 +50993,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rápido e versátil – geração mais recente"
+            "value": "Rápido e versátil: geração mais recente"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Быстрая и универсальная — новейшее поколение"
+            "value": "Быстрая и универсальная: новейшее поколение"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Швидка й універсальна — найновіше покоління"
+            "value": "Швидка й універсальна: найновіше покоління"
           }
         },
         "zh-HK": {
@@ -52419,13 +51027,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewährtes Vision-Modell – über 30 Sprachen"
+            "value": "Bewährtes Vision-Modell: über 30 Sprachen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δοκιμασμένο μοντέλο όρασης – 30+ γλώσσες"
+            "value": "Δοκιμασμένο μοντέλο όρασης: 30+ γλώσσες"
           }
         },
         "es": {
@@ -52437,7 +51045,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modèle de vision éprouvé – plus de 30 langues"
+            "value": "Modèle de vision éprouvé : plus de 30 langues"
           }
         },
         "it": {
@@ -52461,19 +51069,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelo de visão comprovado – mais de 30 idiomas"
+            "value": "Modelo de visão comprovado: mais de 30 idiomas"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверенная модель с анализом изображений — 30+ языков"
+            "value": "Проверенная модель с анализом изображений: 30+ языков"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перевірена модель з аналізом зображень — понад 30 мов"
+            "value": "Перевірена модель з аналізом зображень: понад 30 мов"
           }
         },
         "zh-HK": {
@@ -52543,13 +51151,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-VL 2B (4-bit). Проверенная небольшая модель с точным пониманием изображений и поддержкой многих языков. Более новая модель того же размера — Qwen3.5 Vision 2B."
+            "value": "Qwen3-VL 2B (4-bit). Проверенная небольшая модель с точным пониманием изображений и поддержкой многих языков. Более новая модель того же размера: Qwen3.5 Vision 2B."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-VL 2B (4-bit). Перевірена невелика модель із точним розумінням зображень і підтримкою багатьох мов. Новіша модель того самого розміру — Qwen3.5 Vision 2B."
+            "value": "Qwen3-VL 2B (4-bit). Перевірена невелика модель із точним розумінням зображень і підтримкою багатьох мов. Новіша модель того самого розміру: Qwen3.5 Vision 2B."
           }
         },
         "zh-HK": {
@@ -52951,13 +51559,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompaktes Vision-Modell – einfache Antworten"
+            "value": "Kompaktes Vision-Modell: einfache Antworten"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μικρό μοντέλο όρασης – απλές απαντήσεις"
+            "value": "Μικρό μοντέλο όρασης: απλές απαντήσεις"
           }
         },
         "es": {
@@ -52969,7 +51577,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modèle de vision compact – réponses simples"
+            "value": "Modèle de vision compact : réponses simples"
           }
         },
         "it": {
@@ -52993,19 +51601,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelo de visão compacto – respostas simples"
+            "value": "Modelo de visão compacto: respostas simples"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Компактная модель с анализом изображений — простые ответы"
+            "value": "Компактная модель с анализом изображений: простые ответы"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Компактна модель з аналізом зображень — прості відповіді"
+            "value": "Компактна модель з аналізом зображень: прості відповіді"
           }
         },
         "zh-HK": {
@@ -53103,13 +51711,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am klügsten auf dem iPhone – ab 8 GB"
+            "value": "Am klügsten auf dem iPhone: ab 8 GB"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το πιο έξυπνο για iPhone – από 8 GB"
+            "value": "Το πιο έξυπνο για iPhone: από 8 GB"
           }
         },
         "es": {
@@ -53121,7 +51729,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plus intelligent sur iPhone – dès 8 Go"
+            "value": "Le plus intelligent sur iPhone : dès 8 Go"
           }
         },
         "it": {
@@ -53145,19 +51753,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O mais inteligente para iPhone – a partir de 8 GB"
+            "value": "O mais inteligente para iPhone: a partir de 8 GB"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Самая умная для iPhone — от 8 ГБ"
+            "value": "Самая умная для iPhone: от 8 ГБ"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Найрозумніша для iPhone — від 8 ГБ"
+            "value": "Найрозумніша для iPhone: від 8 ГБ"
           }
         },
         "zh-HK": {
@@ -53255,13 +51863,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 von Google – ausführlichere Antworten, für iPad und Mac"
+            "value": "Gemma 4 von Google: ausführlichere Antworten, für iPad und Mac"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 της Google – πλουσιότερες απαντήσεις, για iPad και Mac"
+            "value": "Gemma 4 της Google: πλουσιότερες απαντήσεις, για iPad και Mac"
           }
         },
         "es": {
@@ -53273,7 +51881,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 de Google – réponses plus riches, pour iPad et Mac"
+            "value": "Gemma 4 de Google : réponses plus riches, pour iPad et Mac"
           }
         },
         "it": {
@@ -53297,19 +51905,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 do Google – respostas mais ricas, para iPad e Mac"
+            "value": "Gemma 4 do Google: respostas mais ricas, para iPad e Mac"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 от Google — более содержательные ответы, для iPad и Mac"
+            "value": "Gemma 4 от Google: более содержательные ответы, для iPad и Mac"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 від Google — змістовніші відповіді, для iPad і Mac"
+            "value": "Gemma 4 від Google: змістовніші відповіді, для iPad і Mac"
           }
         },
         "zh-HK": {
@@ -53379,13 +51987,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 E4B (4-bit) от Google. Более содержательные ответы и более точное понимание изображений, чем у E2B. Во время ответа ей нужно около 6,3 ГБ памяти — больше, чем iOS позволяет одному приложению на iPhone, поэтому AiGoodbye предлагает её на iPad и Mac, где она может работать. Gemma предоставляется на условиях Условий использования Gemma (ai.google.dev/gemma/terms)."
+            "value": "Gemma 4 E4B (4-bit) от Google. Более содержательные ответы и более точное понимание изображений, чем у E2B. Во время ответа ей нужно около 6,3 ГБ памяти: больше, чем iOS позволяет одному приложению на iPhone, поэтому AiGoodbye предлагает её на iPad и Mac, где она может работать. Gemma предоставляется на условиях Условий использования Gemma (ai.google.dev/gemma/terms)."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemma 4 E4B (4-bit) від Google. Змістовніші відповіді й точніше розуміння зображень, ніж у E2B. Під час відповіді їй потрібно близько 6,3 ГБ пам'яті — більше, ніж iOS дозволяє одному застосунку на iPhone, тож AiGoodbye пропонує її на iPad і Mac, де вона може працювати. Gemma надається на умовах Умов використання Gemma (ai.google.dev/gemma/terms)."
+            "value": "Gemma 4 E4B (4-bit) від Google. Змістовніші відповіді й точніше розуміння зображень, ніж у E2B. Під час відповіді їй потрібно близько 6,3 ГБ пам'яті: більше, ніж iOS дозволяє одному застосунку на iPhone, тож AiGoodbye пропонує її на iPad і Mac, де вона може працювати. Gemma надається на умовах Умов використання Gemma (ai.google.dev/gemma/terms)."
           }
         },
         "zh-HK": {
@@ -54319,31 +52927,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KI-Modelle werden einmalig von Hugging Face heruntergeladen (wo Hugging Face nicht erreichbar ist, als identische Dateien von ModelScope) – je nach Modell etwa 1 bis 6 GB, daher wird WLAN empfohlen. Nach dem Download funktioniert alles vollständig offline. Du kannst Modelle jederzeit in den Einstellungen löschen. Wenn du ein eigenes Modell über seinen Namen hinzufügst, holt die App zuerst die Dateiliste dieses öffentlichen Repositorys – ein paar Kilobyte –, um Größe und Eignung deines Geräts zu prüfen. Gesendet wird nur der Modellname, niemals deine Inhalte."
+            "value": "KI-Modelle werden einmalig von Hugging Face heruntergeladen (wo Hugging Face nicht erreichbar ist, als identische Dateien von ModelScope), je nach Modell etwa 1 bis 6 GB, daher wird WLAN empfohlen. Nach dem Download funktioniert alles vollständig offline. Du kannst Modelle jederzeit in den Einstellungen löschen. Wenn du ein eigenes Modell über seinen Namen hinzufügst, holt die App zuerst die Dateiliste dieses öffentlichen Repositorys: ein paar Kilobyte -, um Größe und Eignung deines Geräts zu prüfen. Gesendet wird nur der Modellname, niemals deine Inhalte."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Τα μοντέλα AI κατεβαίνουν μία φορά από το Hugging Face (ή, όπου δεν είναι προσβάσιμο, τα ίδια ακριβώς αρχεία από το ModelScope) – περίπου 1 έως 6 GB ανάλογα με το μοντέλο, οπότε συνιστάται Wi-Fi. Μετά τη λήψη όλα λειτουργούν εντελώς εκτός σύνδεσης. Μπορείς να διαγράψεις μοντέλα οποιαδήποτε στιγμή στις Ρυθμίσεις. Αν προσθέσεις δικό σου μοντέλο με το όνομά του, η εφαρμογή φέρνει πρώτα τη λίστα αρχείων αυτού του δημόσιου αποθετηρίου – λίγα kilobyte – για να ελέγξει το μέγεθος και αν το τρέχει η συσκευή σου. Στέλνεται μόνο το όνομα του μοντέλου, ποτέ το περιεχόμενό σου."
+            "value": "Τα μοντέλα AI κατεβαίνουν μία φορά από το Hugging Face (ή, όπου δεν είναι προσβάσιμο, τα ίδια ακριβώς αρχεία από το ModelScope), περίπου 1 έως 6 GB ανάλογα με το μοντέλο, οπότε συνιστάται Wi-Fi. Μετά τη λήψη όλα λειτουργούν εντελώς εκτός σύνδεσης. Μπορείς να διαγράψεις μοντέλα οποιαδήποτε στιγμή στις Ρυθμίσεις. Αν προσθέσεις δικό σου μοντέλο με το όνομά του, η εφαρμογή φέρνει πρώτα τη λίστα αρχείων αυτού του δημόσιου αποθετηρίου: λίγα kilobyte: για να ελέγξει το μέγεθος και αν το τρέχει η συσκευή σου. Στέλνεται μόνο το όνομα του μοντέλου, ποτέ το περιεχόμενό σου."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los modelos de IA se descargan una vez desde Hugging Face (o, donde no está disponible, los mismos archivos desde ModelScope): entre 1 y 6 GB según el modelo, así que se recomienda Wi-Fi. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
+            "value": "Los modelos de IA se descargan una vez desde Hugging Face (o, donde no está disponible, los mismos archivos desde ModelScope), entre 1 y 6 GB según el modelo, así que se recomienda Wi-Fi. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les modèles d'IA sont téléchargés une seule fois depuis Hugging Face (ou, là où il est inaccessible, les mêmes fichiers depuis ModelScope) : entre 1 et 6 Go selon le modèle, le Wi-Fi est donc recommandé. Après le téléchargement, tout fonctionne entièrement hors ligne. Vous pouvez supprimer des modèles à tout moment dans Réglages. Si vous ajoutez votre propre modèle par son nom, l'app récupère d'abord la liste des fichiers de ce dépôt public – quelques kilo-octets – pour vérifier la taille et si votre appareil peut l'exécuter. Seul le nom du modèle est envoyé, jamais votre contenu."
+            "value": "Les modèles d'IA sont téléchargés une seule fois depuis Hugging Face (ou, là où il est inaccessible, les mêmes fichiers depuis ModelScope), entre 1 et 6 Go selon le modèle, le Wi-Fi est donc recommandé. Après le téléchargement, tout fonctionne entièrement hors ligne. Vous pouvez supprimer des modèles à tout moment dans Réglages. Si vous ajoutez votre propre modèle par son nom, l'app récupère d'abord la liste des fichiers de ce dépôt public : quelques kilo-octets : pour vérifier la taille et si votre appareil peut l'exécuter. Seul le nom du modèle est envoyé, jamais votre contenu."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I modelli di IA vengono scaricati una sola volta da Hugging Face (oppure, dove non è raggiungibile, gli stessi identici file da ModelScope): da 1 a 6 GB a seconda del modello, quindi è consigliato il Wi-Fi. Dopo il download tutto funziona completamente offline. Puoi eliminare i modelli quando vuoi in Impostazioni. Se aggiungi un tuo modello indicandone il nome, l'app recupera prima l'elenco dei file di quel repository pubblico – pochi kilobyte – per verificarne le dimensioni e se il tuo dispositivo può eseguirlo. Viene inviato solo il nome del modello, mai i tuoi contenuti."
+            "value": "I modelli di IA vengono scaricati una sola volta da Hugging Face (oppure, dove non è raggiungibile, gli stessi identici file da ModelScope), da 1 a 6 GB a seconda del modello, quindi è consigliato il Wi-Fi. Dopo il download tutto funziona completamente offline. Puoi eliminare i modelli quando vuoi in Impostazioni. Se aggiungi un tuo modello indicandone il nome, l'app recupera prima l'elenco dei file di quel repository pubblico: pochi kilobyte: per verificarne le dimensioni e se il tuo dispositivo può eseguirlo. Viene inviato solo il nome del modello, mai i tuoi contenuti."
           }
         },
         "ja": {
@@ -54361,31 +52969,31 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os modelos de IA são baixados uma vez do Hugging Face (ou, onde ele não está acessível, os mesmos arquivos do ModelScope): cerca de 1 a 6 GB dependendo do modelo, então recomenda-se Wi-Fi. Após o download, tudo funciona totalmente off-line. Você pode apagar modelos quando quiser nos Ajustes. Se adicionar seu próprio modelo pelo nome, o app primeiro busca a lista de arquivos desse repositório público — alguns kilobytes — para verificar o tamanho e se o seu dispositivo consegue executá-lo. Só o nome do modelo é enviado; nunca o seu conteúdo."
+            "value": "Os modelos de IA são baixados uma vez do Hugging Face (ou, onde ele não está acessível, os mesmos arquivos do ModelScope), cerca de 1 a 6 GB dependendo do modelo, então recomenda-se Wi-Fi. Após o download, tudo funciona totalmente off-line. Você pode apagar modelos quando quiser nos Ajustes. Se adicionar seu próprio modelo pelo nome, o app primeiro busca a lista de arquivos desse repositório público: alguns kilobytes: para verificar o tamanho e se o seu dispositivo consegue executá-lo. Só o nome do modelo é enviado; nunca o seu conteúdo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Модели ИИ загружаются один раз с Hugging Face (или, если он недоступен, те же самые файлы с ModelScope) — от 1 до 6 ГБ в зависимости от модели, поэтому рекомендуется Wi-Fi. После загрузки всё работает полностью офлайн. Удалить модели можно в любой момент в настройках. Если вы добавляете свою модель по имени, приложение сначала получает список файлов этого публичного репозитория — несколько килобайт — чтобы проверить размер и потянет ли её ваше устройство. Отправляется только имя модели, никогда ваш контент."
+            "value": "Модели ИИ загружаются один раз с Hugging Face (или, если он недоступен, те же самые файлы с ModelScope), от 1 до 6 ГБ в зависимости от модели, поэтому рекомендуется Wi-Fi. После загрузки всё работает полностью офлайн. Удалить модели можно в любой момент в настройках. Если вы добавляете свою модель по имени, приложение сначала получает список файлов этого публичного репозитория: несколько килобайт: чтобы проверить размер и потянет ли её ваше устройство. Отправляется только имя модели, никогда ваш контент."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Моделі ШІ завантажуються один раз із Hugging Face (або, якщо він недоступний, ті самі файли з ModelScope) — від 1 до 6 ГБ залежно від моделі, тож рекомендовано Wi-Fi. Після завантаження все працює повністю офлайн. Видалити моделі можна будь-коли в параметрах. Якщо ви додаєте власну модель за іменем, застосунок спершу отримує список файлів цього публічного репозиторію — кілька кілобайтів — щоб перевірити розмір і чи потягне її ваш пристрій. Надсилається лише ім'я моделі, ніколи ваш вміст."
+            "value": "Моделі ШІ завантажуються один раз із Hugging Face (або, якщо він недоступний, ті самі файли з ModelScope), від 1 до 6 ГБ залежно від моделі, тож рекомендовано Wi-Fi. Після завантаження все працює повністю офлайн. Видалити моделі можна будь-коли в параметрах. Якщо ви додаєте власну модель за іменем, застосунок спершу отримує список файлів цього публічного репозиторію: кілька кілобайтів: щоб перевірити розмір і чи потягне її ваш пристрій. Надсилається лише ім'я моделі, ніколи ваш вміст."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 模型只需從 Hugging Face 下載一次（如無法連接 Hugging Face，則從 ModelScope 下載完全相同的檔案）——視模型而定約 1 到 6 GB，建議使用 Wi-Fi。下載完成後，一切都可完全離線運行。你可以隨時在「設定」中刪除模型。如果你按名稱加入自己的模型，App 會先取得該公開儲存庫的檔案清單（幾 KB），以檢查大小以及你的裝置能否運行。僅傳送模型名稱，絕不傳送你的內容。"
+            "value": "AI 模型只需從 Hugging Face 下載一次（如無法連接 Hugging Face，則從 ModelScope 下載完全相同的檔案），視模型而定約 1 到 6 GB，建議使用 Wi-Fi。下載完成後，一切都可完全離線運行。你可以隨時在「設定」中刪除模型。如果你按名稱加入自己的模型，App 會先取得該公開儲存庫的檔案清單（幾 KB），以檢查大小以及你的裝置能否運行。僅傳送模型名稱，絕不傳送你的內容。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 模型只需从 Hugging Face 下载一次（如无法连接 Hugging Face，则从 ModelScope 下载完全相同的文件）——视模型而定约 1 到 6 GB，建议使用 Wi-Fi。下载完成后，一切都可完全离线运行。你可以随时在“设置”中删除模型。如果你按名称添加自己的模型，App 会先获取该公开仓库的文件列表（几 KB），以检查大小以及你的设备能否运行。仅发送模型名称，绝不发送你的内容。"
+            "value": "AI 模型只需从 Hugging Face 下载一次（如无法连接 Hugging Face，则从 ModelScope 下载完全相同的文件），视模型而定约 1 到 6 GB，建议使用 Wi-Fi。下载完成后，一切都可完全离线运行。你可以随时在“设置”中删除模型。如果你按名称添加自己的模型，App 会先获取该公开仓库的文件列表（几 KB），以检查大小以及你的设备能否运行。仅发送模型名称，绝不发送你的内容。"
           }
         }
       }
@@ -54443,13 +53051,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запросы, которые делает приложение, записываются здесь, на вашем устройстве. Единственное, что вы должны видеть, — загрузки моделей с Hugging Face или, если он недоступен, с ModelScope."
+            "value": "Запросы, которые делает приложение, записываются здесь, на вашем устройстве. Вы должны видеть здесь только загрузки моделей с Hugging Face или, если он недоступен, с ModelScope."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запити, які робить застосунок, записуються тут, на вашому пристрої. Єдине, що ви маєте бачити, — завантаження моделей із Hugging Face або, якщо він недоступний, із ModelScope."
+            "value": "Запити, які робить застосунок, записуються тут, на вашому пристрої. Ви маєте бачити тут лише завантаження моделей із Hugging Face або, якщо він недоступний, із ModelScope."
           }
         },
         "zh-HK": {
@@ -54623,13 +53231,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klein und sorgfältig – für ältere iPhones"
+            "value": "Klein und sorgfältig: für ältere iPhones"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μικρό και προσεκτικό – για παλαιότερα iPhone"
+            "value": "Μικρό και προσεκτικό: για παλαιότερα iPhone"
           }
         },
         "es": {
@@ -54641,7 +53249,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Petit et soigneux – pour les iPhone plus anciens"
+            "value": "Petit et soigneux : pour les iPhone plus anciens"
           }
         },
         "it": {
@@ -54665,19 +53273,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pequeno e cuidadoso – para iPhones mais antigos"
+            "value": "Pequeno e cuidadoso: para iPhones mais antigos"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Маленькая и аккуратная — для старых iPhone"
+            "value": "Маленькая и аккуратная: для старых iPhone"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Маленька й уважна — для старіших iPhone"
+            "value": "Маленька й уважна: для старіших iPhone"
           }
         },
         "zh-HK": {
@@ -54699,7 +53307,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 0.8B (8-Bit). Das kleinste Qwen3.5 in voller Qualität: rechnet und liest Text in Fotos deutlich besser als die Lite-Version und versteht viele Sprachen. Wie jedes so kleine Modell liegt es bei Fakten oft falsch – prüfe also alles Wichtige."
+            "value": "Qwen3.5 0.8B (8-Bit). Das kleinste Qwen3.5 in voller Qualität: rechnet und liest Text in Fotos deutlich besser als die Lite-Version und versteht viele Sprachen. Wie jedes so kleine Modell liegt es bei Fakten oft falsch: prüfe also alles Wichtige."
           }
         },
         "el": {
@@ -54775,13 +53383,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am leichtesten – für iPhones mit wenig Speicher"
+            "value": "Am leichtesten: für iPhones mit wenig Speicher"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το πιο ελαφρύ – για iPhone με την ελάχιστη μνήμη"
+            "value": "Το πιο ελαφρύ: για iPhone με την ελάχιστη μνήμη"
           }
         },
         "es": {
@@ -54793,7 +53401,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le plus léger – pour les iPhone avec le moins de mémoire"
+            "value": "Le plus léger : pour les iPhone avec le moins de mémoire"
           }
         },
         "it": {
@@ -54817,19 +53425,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O mais leve – para iPhones com pouca memória"
+            "value": "O mais leve: para iPhones com pouca memória"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Самая лёгкая — для iPhone с минимумом памяти"
+            "value": "Самая лёгкая: для iPhone с минимумом памяти"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Найлегша — для iPhone з найменшою пам'яттю"
+            "value": "Найлегша: для iPhone з найменшою пам'яттю"
           }
         },
         "zh-HK": {
@@ -54899,13 +53507,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 0.8B (4 бит). Самая лёгкая версия самой маленькой Qwen3.5 — для устройств, на которых полная не запускается. Понимает фото и многие языки, но часто ошибается в вычислениях и фактах."
+            "value": "Qwen3.5 0.8B (4 бит). Самая лёгкая версия самой маленькой Qwen3.5: для устройств, на которых полная не запускается. Понимает фото и многие языки, но часто ошибается в вычислениях и фактах."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 0.8B (4 біт). Найлегша версія найменшої Qwen3.5 — для пристроїв, на яких повна не запускається. Розуміє фото й багато мов, але часто помиляється в обчисленнях і фактах."
+            "value": "Qwen3.5 0.8B (4 біт). Найлегша версія найменшої Qwen3.5: для пристроїв, на яких повна не запускається. Розуміє фото й багато мов, але часто помиляється в обчисленнях і фактах."
           }
         },
         "zh-HK": {
@@ -55623,7 +54231,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los modelos de IA se descargan una sola vez de Hugging Face (o, donde no se puede acceder, los archivos idénticos de ModelScope): desde aproximadamente 1 GB hasta mucho más de 100 GB en los modelos más grandes para Mac, así que se recomienda una conexión rápida. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
+            "value": "Los modelos de IA se descargan una sola vez de Hugging Face (o, donde no se puede acceder, los archivos idénticos de ModelScope), desde aproximadamente 1 GB hasta mucho más de 100 GB en los modelos más grandes para Mac, así que se recomienda una conexión rápida. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
           }
         },
         "fr": {
@@ -55659,13 +54267,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Модели ИИ загружаются один раз с Hugging Face (а там, где он недоступен, - идентичные файлы с ModelScope): от примерно 1 ГБ до гораздо больше 100 ГБ у самых больших моделей для Mac, поэтому рекомендуется быстрое подключение. После загрузки всё работает полностью офлайн. Модели можно удалить в любой момент в Настройках. Если вы добавляете свою модель по названию, приложение сначала получает список файлов этого открытого репозитория - несколько килобайт, - чтобы проверить размер и сможет ли устройство её запустить. Отправляется только название модели, никогда - ваше содержимое."
+            "value": "Модели ИИ загружаются один раз с Hugging Face (а там, где он недоступен, - идентичные файлы с ModelScope), от примерно 1 ГБ до гораздо больше 100 ГБ у самых больших моделей для Mac, поэтому рекомендуется быстрое подключение. После загрузки всё работает полностью офлайн. Модели можно удалить в любой момент в Настройках. Если вы добавляете свою модель по названию, приложение сначала получает список файлов этого открытого репозитория - несколько килобайт, - чтобы проверить размер и сможет ли устройство её запустить. Отправляется только название модели, никогда - ваше содержимое."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Моделі ШІ завантажуються один раз із Hugging Face (а там, де він недоступний, - ідентичні файли з ModelScope): від приблизно 1 ГБ до значно більше ніж 100 ГБ у найбільших моделей для Mac, тому рекомендуємо швидке з'єднання. Після завантаження все працює повністю офлайн. Моделі можна будь-коли видалити в Параметрах. Якщо ви додаєте власну модель за назвою, застосунок спершу отримує список файлів цього відкритого репозиторію - кілька кілобайтів, - щоб перевірити розмір і чи зможе пристрій її запустити. Надсилається лише назва моделі, ніколи - ваш вміст."
+            "value": "Моделі ШІ завантажуються один раз із Hugging Face (а там, де він недоступний, - ідентичні файли з ModelScope), від приблизно 1 ГБ до значно більше ніж 100 ГБ у найбільших моделей для Mac, тому рекомендуємо швидке з'єднання. Після завантаження все працює повністю офлайн. Моделі можна будь-коли видалити в Параметрах. Якщо ви додаєте власну модель за назвою, застосунок спершу отримує список файлів цього відкритого репозиторію - кілька кілобайтів, - щоб перевірити розмір і чи зможе пристрій її запустити. Надсилається лише назва моделі, ніколи - ваш вміст."
           }
         },
         "zh-HK": {
@@ -113438,6 +112046,161 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取你发送的链接：%@"
+          }
+        }
+      }
+    },
+    "%@": {
+      "shouldTranslate": false
+    },
+    "This file is larger than 25 MB, which is the most AiGoodbye can take in. Nothing was shared.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist größer als 25 MB, mehr kann AiGoodbye nicht übernehmen. Es wurde nichts geteilt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτό το αρχείο ξεπερνά τα 25 MB, που είναι το μέγιστο που μπορεί να δεχτεί το AiGoodbye. Δεν κοινοποιήθηκε τίποτα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo supera los 25 MB, que es lo máximo que AiGoodbye puede recibir. No se ha compartido nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier dépasse 25 Mo, le maximum qu'AiGoodbye peut recevoir. Rien n'a été partagé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo file supera i 25 MB, il massimo che AiGoodbye può ricevere. Non è stato condiviso nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルは25 MBを超えており、AiGoodbyeが受け取れる上限を上回っています。何も共有されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일은 AiGoodbye가 받을 수 있는 최대 크기인 25MB를 넘습니다. 공유된 내용이 없습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este arquivo tem mais de 25 MB, que é o máximo que o AiGoodbye consegue receber. Nada foi compartilhado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот файл больше 25 МБ, а это максимум, который может принять AiGoodbye. Ничего не отправлено."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей файл більший за 25 МБ, а це максимум, який може прийняти AiGoodbye. Нічого не надіслано."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呢個檔案超過 25 MB，即係 AiGoodbye 收得落嘅上限。乜都冇分享到。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件超过了 25 MB，这是 AiGoodbye 能接收的上限。没有分享任何内容。"
+          }
+        }
+      }
+    },
+    "AiGoodbye couldn't save what you shared. Check that the device has free space, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye konnte das Geteilte nicht sichern. Prüfe, ob auf dem Gerät Speicherplatz frei ist, und versuche es dann noch einmal."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το AiGoodbye δεν μπόρεσε να αποθηκεύσει αυτό που κοινοποίησες. Έλεγξε ότι η συσκευή έχει ελεύθερο χώρο και δοκίμασε ξανά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye no ha podido guardar lo que has compartido. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye n'a pas pu enregistrer ce que vous avez partagé. Vérifiez que l'appareil dispose d'espace libre, puis réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye non è riuscito a salvare ciò che hai condiviso. Controlla che il dispositivo abbia spazio libero, poi riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有された内容をAiGoodbyeが保存できませんでした。デバイスに空き容量があることを確認して、もう一度試してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유한 내용을 AiGoodbye가 저장하지 못했습니다. 기기에 여유 공간이 있는지 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O AiGoodbye não conseguiu salvar o que você compartilhou. Verifique se o dispositivo tem espaço livre e tente de novo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye не удалось сохранить то, чем вы поделились. Проверьте, что на устройстве есть свободное место, и попробуйте ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye не вдалося зберегти те, чим ви поділилися. Перевірте, що на пристрої є вільне місце, і спробуйте ще раз."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 儲存唔到你分享嘅嘢。請確認部裝置有可用空間，然後再試。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 无法保存你分享的内容。请确认设备有可用空间，然后再试。"
           }
         }
       }

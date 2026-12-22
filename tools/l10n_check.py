@@ -333,7 +333,11 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
                               f'{tag} [{lang}] {term["term"]}: "{short(key, 50)}": {short(texts[0], 90)}')
     for rule in rules.get("banned_english", []):
         if re.search(rule["pattern"], reference, re.IGNORECASE):
-            findings.error("glossary rules", f'{tag} [en] "{short(key)}": {rule["why"]}')
+            known = rules.get("english_wording_known", {}).get(key)
+            if known:
+                findings.warn("English wording (decided or reported, change in the code)", f'"{short(key)}": {known}')
+            else:
+                findings.error("glossary rules", f'{tag} [en] "{short(key)}": {rule["why"]}')
 
 
 def check_infoplist(findings: Findings, catalogs):

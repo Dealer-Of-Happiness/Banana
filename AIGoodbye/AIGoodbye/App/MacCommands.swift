@@ -160,7 +160,13 @@ final class MacCommandCenter: ObservableObject {
             .sink { [weak self] _ in self?.refreshModalState() }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: UIScene.didActivateNotification)
-            .sink { [weak self] _ in self?.refreshModalState() }
+            .sink { [weak self] _ in
+                self?.refreshModalState()
+                // The Mac's window exists by now. At launch the first
+                // title was set before it did, and the subtitle, which
+                // goes to that window directly, was lost.
+                if let subtitle = self?.windowSubtitle { Self.showInTitleBar(subtitle: subtitle) }
+            }
             .store(in: &cancellables)
         refreshModels()
         refreshChatFacts()
@@ -260,13 +266,36 @@ final class MacCommandCenter: ObservableObject {
             scene.title = title
             scene.subtitle = subtitle
         }
+        Self.showInTitleBar(subtitle: subtitle)
+    }
+
+    /// The line under the window's title. UIKit has a subtitle for a
+    /// scene and keeps it, but does not hand it to the Mac's window
+    /// (measured on macOS 27: the scene had the model's name, the title
+    /// bar and the Window menu did not). The window itself has had a
+    /// subtitle since macOS 11, so it is set there, reached by name
+    /// because this app is built against UIKit. Nothing happens if a
+    /// later macOS has no such window or property.
+    private static func showInTitleBar(subtitle: String) {
+        guard let application = NSClassFromString("NSApplication") as? NSObject.Type,
+              let shared = application.value(forKey: "sharedApplication") as? NSObject,
+              let macWindows = shared.value(forKey: "windows") as? [NSObject] else { return }
+        let setter = NSSelectorFromString("setSubtitle:")
+        for macWindow in macWindows where macWindow.responds(to: setter) {
+            // The app's own window, not a panel the system put up.
+            guard NSStringFromClass(type(of: macWindow)) == "UINSWindow" else { continue }
+            macWindow.setValue(subtitle, forKey: "subtitle")
+        }
     }
 
     /// A window that has just opened (the first, or one reopened from the
     /// Dock after it was closed) takes the title the last one had.
     func applyWindowTitle(to scene: UIWindowScene) {
         if let windowTitle { scene.title = windowTitle }
-        if let windowSubtitle { scene.subtitle = windowSubtitle }
+        guard let windowSubtitle else { return }
+        scene.subtitle = windowSubtitle
+        // Once the Mac's window for this scene exists.
+        Task { @MainActor in Self.showInTitleBar(subtitle: windowSubtitle) }
     }
 
     /// Down the list (`forward`) or up, round the ends.

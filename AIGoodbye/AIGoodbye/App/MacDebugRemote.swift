@@ -25,9 +25,9 @@
 //      sleep 2                   wait, in seconds
 //      textsize bigger           View > Bigger (or smaller, reset)
 //      appear dark               the window in dark (or light, system)
-//      resize 700x600            the window's size, in points
 //      close                     the window's close button
 //      drop /path/to/file        a file dropped onto the window
+//      dropchat /path/to/file    a file dropped onto the chat itself
 //      export markdown           an export written (or pdf); path and
 //                                size go into export.txt
 //      ask Why is the sky blue?  type, send, and wait for the answer
@@ -142,12 +142,6 @@ enum MacDebugRemote {
         case "appear":
             let style: UIUserInterfaceStyle = argument == "dark" ? .dark : (argument == "light" ? .light : .unspecified)
             for window in windows { window.overrideUserInterfaceStyle = style }
-        case "resize":
-            let parts = argument.split(separator: "x").compactMap { Double($0) }
-            if parts.count == 2, let scene = windows.first?.windowScene {
-                let origin = scene.effectiveGeometry.systemFrame.origin
-                scene.requestGeometryUpdate(.Mac(systemFrame: CGRect(x: origin.x, y: origin.y, width: parts[0], height: parts[1])))
-            }
         case "close":
             // Through AppKit by name, as for minimize.
             if let appClass = NSClassFromString("NSApplication") as? NSObject.Type,
@@ -167,6 +161,12 @@ enum MacDebugRemote {
                 _ = MacDropLoader.load([provider], accepting: [.image, .document]) { copy, _ in
                     await chat.processSharedFile(copy, displayName: copy.lastPathComponent)
                 }
+            }
+        case "dropchat":
+            // The chat's own drop: what a file dragged from the Finder
+            // onto the transcript or the composer ends in.
+            if let provider = NSItemProvider(contentsOf: URL(fileURLWithPath: argument)) {
+                _ = await chat.importItems([provider])
             }
         case "export":
             var line = "no conversation"
@@ -423,6 +423,9 @@ enum MacDebugRemote {
                 if let host = current.view.window, !seen.contains(host) { seen.append(host) }
                 controller = current.presentedViewController
             }
+        }
+        if let scene = windows.first?.windowScene {
+            lines.append("scene: title '\(scene.title ?? "")' subtitle '\(scene.subtitle)'")
         }
         if let scene = windows.first?.windowScene, let titlebar = scene.titlebar {
             let items = titlebar.toolbar?.items.map { "\($0.itemIdentifier.rawValue)|\($0.label)|\($0.title)" } ?? []

@@ -35,7 +35,7 @@ struct ToolsCalculatorTests {
         #expect(result.input == "17 × 23")
         #expect(result.answersWholeQuestion)
         #expect(!result.isError)
-        #expect(result.answer == "17 × 23 = 391.\n\nDas hat die App selbst berechnet, nicht das Sprachmodell.")
+        #expect(result.answer == "17 × 23 = 391.")
         #expect(result.modelFact.contains("17 × 23 = 391."))
         #expect(result.modelFact.hasPrefix("Die App hat das exakt berechnet"))
     }

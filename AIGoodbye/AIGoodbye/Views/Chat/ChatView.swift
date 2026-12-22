@@ -65,6 +65,10 @@ struct ChatView: View {
     /// "Delete Chat" and "Move to Project..." from the chat's menu.
     @State private var showingDeleteConfirmation = false
     @State private var showingMoveToProject = false
+    /// "New Project..." in the Move to Project sheet: the name sheet opens
+    /// once that sheet has gone (two sheets cannot change places at once).
+    @State private var createsProjectAfterMove = false
+    @State private var showingNewProjectName = false
     @State private var showingModelPicker = false
     @State private var showingVoiceMode = false
     /// Voice mode opened by Siri, a shortcut or Control Center listens at once.
@@ -193,7 +197,9 @@ struct ChatView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            // Two expressions, not one: the chain of presentations had grown
+            // past what the compiler type-checks in reasonable time.
+            let chat = VStack(spacing: 0) {
                 chatHeader
                 if viewModel.messages.isEmpty && viewModel.streamingText == nil {
                     emptyStateView
@@ -250,6 +256,7 @@ struct ChatView: View {
             .toolbarBackground(DS.Palette.background, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar { toolbarContent }
+            let chat1 = chat
             .photosPicker(
                 isPresented: $showingPhotoPicker,
                 selection: $selectedPhotoItems,
@@ -294,6 +301,7 @@ struct ChatView: View {
                 SceneDescriptionView()
                     .environmentObject(appState)
             }
+            let chat2 = chat1
             .fullScreenCover(isPresented: $showingScanner) {
                 DocumentScannerView(
                     onFinish: { scan in
@@ -326,6 +334,7 @@ struct ChatView: View {
                     showingDocumentPicker = false
                 }
             }
+            let chat3 = chat2
             .sheet(isPresented: $showingModelPicker) {
                 ModelSelectionView()
                     .environmentObject(appState)
@@ -359,6 +368,7 @@ struct ChatView: View {
             // Quick Look (QLPreviewController, presented by the system):
             // zoom, share and markup come with it, and a photographed form
             // or label is read full size.
+            let chat4 = chat3
             .quickLookPreview($previewURL)
             .onChange(of: previewURL) { old, new in
                 // The composer's copy was only for this preview.
@@ -392,6 +402,7 @@ struct ChatView: View {
             // Suppressed while voice mode is up: that screen presents this
             // same sheet itself, and two presentations of one binding means
             // UIKit silently drops one and both onDismiss handlers run.
+            let chat5 = chat4
             .sheet(item: showingVoiceMode ? .constant(nil) : $viewModel.consentRequest, onDismiss: {
                 viewModel.consentSheetDismissed()
             }) { request in
@@ -407,6 +418,7 @@ struct ChatView: View {
                 )
                 .presentationDetents(consentDetents)
             }
+            let notices = chat5
             .alert("Camera Unavailable", isPresented: $showingCameraUnavailableAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -415,7 +427,7 @@ struct ChatView: View {
             .alert("Couldn't Add Attachment", isPresented: $viewModel.showingImportError) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(viewModel.importErrorMessage)
+                Text(verbatim: viewModel.importErrorMessage)
             }
             // Separate from the error alert above: the scan succeeded, it
             // just didn't include everything, and "Couldn't Add Attachment"
@@ -429,11 +441,12 @@ struct ChatView: View {
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(viewModel.scanNotice ?? "")
+                Text(verbatim: viewModel.scanNotice ?? "")
             }
             .sheet(item: $shownMeter) { shown in
                 ContextMeterSheet(meter: shown.meter, isSummarized: shown.isSummarized)
             }
+            notices
             // A failure to save or delete, said once (see
             // `ConversationManager.lastIssue`): silence here meant a chat
             // that looked saved and was gone after a restart.
@@ -446,7 +459,7 @@ struct ChatView: View {
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(appState.conversationManager.lastIssue?.message ?? "")
+                Text(verbatim: appState.conversationManager.lastIssue?.message ?? "")
             }
             .alert(
                 "Clear this chat?",
@@ -469,7 +482,27 @@ struct ChatView: View {
             } message: {
                 Text("This chat will be permanently deleted.")
             }
-            .sheet(isPresented: $showingMoveToProject) {
+            .sheet(isPresented: $showingNewProjectName) {
+                TextEntrySheet(
+                    title: "New Project",
+                    message: "A project keeps chats together and gives the AI instructions, notes and files that apply only there.",
+                    placeholder: "Project name",
+                    actionTitle: "Create"
+                ) { name in
+                    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty, let conversation = appState.currentConversation else { return }
+                    let folder = appState.conversationManager.createFolder(name: trimmed)
+                    appState.conversationManager.moveConversation(conversation, to: folder)
+                    appState.objectWillChange.send()
+                    appState.engine.resetSessions()
+                }
+            }
+            .sheet(isPresented: $showingMoveToProject, onDismiss: {
+                if createsProjectAfterMove {
+                    createsProjectAfterMove = false
+                    showingNewProjectName = true
+                }
+            }) {
                 MoveToFolderSheet(
                     conversation: appState.currentConversation,
                     folders: appState.conversationManager.folders,
@@ -481,6 +514,10 @@ struct ChatView: View {
                             // instructions, or none.
                             appState.engine.resetSessions()
                         }
+                        showingMoveToProject = false
+                    },
+                    onNewProject: {
+                        createsProjectAfterMove = true
                         showingMoveToProject = false
                     },
                     onCancel: { showingMoveToProject = false }

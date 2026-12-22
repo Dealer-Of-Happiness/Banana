@@ -341,6 +341,9 @@ private struct DownloadLockScreenView: View {
                         .foregroundStyle(ActivityPalette.accent)
                 }
                 .font(.headline)
+                // The name first: beside the flexible percentage it was
+                // drawn at its smallest allowed size with room to spare.
+                .layoutPriority(1)
                 Spacer(minLength: 8)
                 Text(ActivityText.percent(state.fraction))
                     .font(.title3.weight(.medium))

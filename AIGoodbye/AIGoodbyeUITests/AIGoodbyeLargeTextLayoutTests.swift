@@ -129,7 +129,11 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
         // lines made the menu about 70 pt tall.
         XCTAssertLessThan(mine.frame.height, 60, "your language's name wraps (\(mine.frame.height) pt)")
         XCTAssertLessThan(theirs.frame.height, 60, "their language's name wraps (\(theirs.frame.height) pt)")
-        XCTAssertTrue(app.buttons["Freihändiges Gespräch"].isHittable, "hands-free button not reachable")
+        // By its German name, or by the English one for as long as the
+        // title-case string waits in l10n-pending for its translations.
+        let handsFree = app.buttons["Freihändiges Gespräch"].exists
+            ? app.buttons["Freihändiges Gespräch"] : app.buttons["Hands-Free Conversation"]
+        XCTAssertTrue(handsFree.isHittable, "hands-free button not reachable")
     }
 }
 

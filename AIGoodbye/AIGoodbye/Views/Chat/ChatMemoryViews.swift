@@ -3,9 +3,9 @@
 //  AIGoodbye
 //
 //  The small things the transcript shows around a message about memory
-//  and context: the offer to remember something the user said, the line
-//  that says which memories an answer used, the marker where the summary
-//  of a long chat ends, and the context meter.
+//  and context: the offer to remember something the user said, the marker
+//  where the summary of a long chat ends, and the context meter. (Which
+//  memories an answer used is one of the chips under it: SourceChipsView.)
 //
 
 import SwiftUI
@@ -34,80 +34,36 @@ struct MemorySuggestionRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
+                // Plain buttons with their own colours. Left to the
+                // button's tint, "Not now" in secondary style came out as
+                // a pale lilac on white, about 1.5:1: there, but not
+                // readable.
                 HStack(spacing: 4) {
                     Button(action: onSave) {
                         Text("Save")
                             .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.tintedBlue)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(Text("Save to memory: \(suggestion.text)"))
 
                     Button(action: onDismiss) {
                         Text("Not now")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color.secondary)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(Text("Don't remember: \(suggestion.text)"))
                 }
             }
         }
         .accessibilityElement(children: .contain)
-    }
-}
-
-// MARK: - "Used 2 memories"
-
-/// Under an answer the model wrote with remembered facts in front of it
-/// that have to do with the question. Tapping lists them, so the user can
-/// see why an answer knew where they live.
-struct UsedMemoriesButton: View {
-    let facts: [String]
-    @State private var showingList = false
-
-    var body: some View {
-        HStack {
-            Button {
-                showingList = true
-            } label: {
-                Label {
-                    facts.count == 1 ? Text("Used 1 memory") : Text("Used \(facts.count) memories")
-                } icon: {
-                    Image(systemName: "brain.head.profile")
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                // The label is small; the place to tap is not.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Shows what the app remembered for this answer"))
-            Spacer(minLength: 60)
-        }
-        .sheet(isPresented: $showingList) {
-            NavigationStack {
-                List {
-                    Section {
-                        ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                            Text(verbatim: fact)
-                        }
-                    } footer: {
-                        Text("The app gave the model these memories with your question. You can change or delete them under Memory in Settings.")
-                    }
-                }
-                .navigationTitle("Memories used")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showingList = false }
-                    }
-                }
-            }
-            .presentationDetents([.medium, .large])
-        }
     }
 }
 
@@ -125,6 +81,10 @@ struct SummaryMarker: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                // The words first, the rules with what is left: sharing
+                // the width equally broke three words over two lines
+                // between two long rules.
+                .layoutPriority(1)
             line
         }
         .padding(.vertical, 4)
@@ -135,6 +95,7 @@ struct SummaryMarker: View {
     private var line: some View {
         Rectangle()
             .fill(Color.secondary.opacity(0.3))
+            .frame(minWidth: 12, maxWidth: .infinity)
             .frame(height: 1)
             .accessibilityHidden(true)
     }

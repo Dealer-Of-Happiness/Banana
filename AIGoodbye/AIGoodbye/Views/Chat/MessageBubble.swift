@@ -12,7 +12,7 @@ import UIKit
 // MARK: - Message Bubble
 
 /// SF Symbol for an attached file, by extension.
-func documentSymbol(for filename: String) -> String {
+nonisolated func documentSymbol(for filename: String) -> String {
     let ext = (filename as NSString).pathExtension.lowercased()
     switch ext {
     case "pdf": return "doc.fill"
@@ -25,10 +25,22 @@ func documentSymbol(for filename: String) -> String {
 
 struct MessageBubble: View {
     let message: Message
-    var image: UIImage? = nil
-    /// Opens the attached image full screen; nil when there is none.
-    var onTapImage: (() -> Void)? = nil
+    /// The message's pictures, loaded, in the order they were attached.
+    var pictures: [AttachedPicture] = []
+    /// Opens one of the pictures full screen.
+    var onOpenPicture: ((UUID) -> Void)? = nil
+    /// Opens an attached document's text.
+    var onOpenDocument: ((MessageAttachment) -> Void)? = nil
+    /// How fast the answer was written ("23 tok/s"), shown beside the
+    /// time when the user asked for it in Settings.
+    var speed: String? = nil
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
+    /// The documents of a message: the stored list, which for a message
+    /// saved before 4.0 is the one file its text names.
+    nonisolated static func documents(of message: Message) -> [MessageAttachment] {
+        message.attachments.filter { $0.type == .document }
+    }
 
     /// The user's text, with lines of code in a monospaced font (see
     /// `UserCode`): two spaces at the start of a line then look like two.
@@ -59,29 +71,22 @@ struct MessageBubble: View {
     }
 
     var body: some View {
-        let parts = Self.displayParts(of: message.content, isDocument: message.attachmentType == .document)
+        let documents = Self.documents(of: message)
+        let parts = Self.displayParts(of: message.content, isDocument: !documents.isEmpty)
+        let isUser = message.role == .user
 
         HStack {
-            if message.role == .user { Spacer(minLength: 60) }
+            if isUser { Spacer(minLength: 60) }
 
-            VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 4) {
-                if let image = image {
-                    attachedImage(image)
-                }
-
-                if message.attachmentType == .document {
-                    HStack(spacing: 4) {
-                        Image(systemName: documentSymbol(for: parts.documentName ?? ""))
-                        if let name = parts.documentName {
-                            Text(verbatim: name)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        } else {
-                            Text("Document")
-                        }
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: isUser ? .trailing : .leading, spacing: 4) {
+                if !pictures.isEmpty || !documents.isEmpty {
+                    MessageAttachmentsView(
+                        pictures: pictures,
+                        documents: documents,
+                        alignment: isUser ? .trailing : .leading,
+                        onOpenPicture: onOpenPicture,
+                        onOpenDocument: onOpenDocument
+                    )
                 }
 
                 Group {
@@ -97,41 +102,27 @@ struct MessageBubble: View {
                 .foregroundStyle(foregroundColor)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                Text(message.timestamp.aigFormatted(date: .omitted, time: .shortened))
+                Text(footnote)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    // Tertiary on the chat's background is under 3:1; the
+                    // time and the speed are meant to be read.
+                    .foregroundStyle(.secondary)
             }
 
-            if message.role != .user { Spacer(minLength: 60) }
+            if !isUser { Spacer(minLength: 60) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(spokenLabel(text: parts.text)))
+        .accessibilityLabel(Text(spokenLabel(text: parts.text, documents: documents)))
+        // Shown beside the time, so heard after it: whoever switched the
+        // speed on wants it with VoiceOver too.
+        .accessibilityValue(Text(verbatim: message.role == .assistant ? speed ?? "" : ""))
     }
 
-    @ViewBuilder
-    private func attachedImage(_ image: UIImage) -> some View {
-        let picture = Image(uiImage: image)
-            .resizable()
-            .scaledToFit()
-            .frame(maxWidth: 250, maxHeight: 200)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.blue.opacity(0.3), lineWidth: 1)
-            )
-        if let onTapImage {
-            // A photo of a form or a label has to be readable again later;
-            // 250 x 200 is not that.
-            Button(action: onTapImage) {
-                picture
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Attached image"))
-            .accessibilityHint(Text("Double-tap to view full screen"))
-        } else {
-            picture
-                .accessibilityLabel(Text("Attached image"))
-        }
+    /// The time, and beside it the answer's speed when that is shown.
+    private var footnote: String {
+        let time = message.timestamp.aigFormatted(date: .omitted, time: .shortened)
+        guard let speed, message.role == .assistant else { return time }
+        return time + " · " + speed
     }
 
     /// What VoiceOver reads for the whole bubble. The Markdown is stripped
@@ -139,19 +130,28 @@ struct MessageBubble: View {
     /// and the transcript re-evaluates bubbles while an answer streams.
     /// Stripped, because "asterisk asterisk important asterisk asterisk" and
     /// code blocks read as character soup were the top complaint.
-    private func spokenLabel(text: String) -> String {
+    private func spokenLabel(text: String, documents: [MessageAttachment]) -> String {
         let spoken = voiceOverEnabled ? VoiceService.plainSpeech(from: text) : text
         var label = message.role == .user
             ? L10n.text("You said: \(spoken)")
             : L10n.text("Assistant said: \(spoken)")
-        // The attachment is part of what was said; the combined element
-        // otherwise hides it.
-        if image != nil || message.attachmentType == .image {
-            label += L10n.text(", with image")
-        } else if message.attachmentType == .document {
-            label += L10n.text(", with document")
-        }
+        // The attachments are part of what was said; the combined element
+        // otherwise hides them.
+        label += Self.spokenAttachments(pictures: max(pictures.count, message.attachmentType == .image ? 1 : 0),
+                                        documents: documents.count)
         return label + " " + message.timestamp.aigFormatted(date: .omitted, time: .shortened)
+    }
+
+    /// ", with image", ", with 3 images and 2 documents".
+    nonisolated static func spokenAttachments(pictures: Int, documents: Int) -> String {
+        switch (pictures, documents) {
+        case (0, 0): return ""
+        case (1, 0): return L10n.text(", with image")
+        case (0, 1): return L10n.text(", with document")
+        case (_, 0): return L10n.text(", with \(pictures) images")
+        case (0, _): return L10n.text(", with \(documents) documents")
+        default: return L10n.text(", with \(pictures + documents) attachments")
+        }
     }
 
     private var backgroundColor: Color {
@@ -202,7 +202,6 @@ struct TypingIndicator: View {
     /// explains that wait, so no "reading the conversation" caption.
     var modelIsLoading = false
 
-    @State private var animating = false
     /// 0 at first, 1 after 4 s, 2 after 15 s without a first token.
     @State private var waitStage = 0
     /// An infinite repeating animation is exactly what Reduce Motion asks
@@ -221,23 +220,31 @@ struct TypingIndicator: View {
         }
     }
 
+    /// How large dot `index` is at `date`: each swells from half size to
+    /// full and back in 1.2 seconds, the next one a fifth of a second
+    /// behind. Half size and still with Reduce Motion.
+    nonisolated static func dotScale(at date: Date, index: Int, still: Bool) -> CGFloat {
+        guard !still else { return 0.5 }
+        let phase = (date.timeIntervalSinceReferenceDate - Double(index) * 0.2) / 1.2
+        return 0.75 - 0.25 * CGFloat(cos(phase * 2 * .pi))
+    }
+
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 4) {
-                    ForEach(0..<3) { i in
-                        Circle()
-                            .fill(.gray)
-                            .frame(width: 8, height: 8)
-                            .scaleEffect(animating && !reduceMotion ? 1 : 0.5)
-                            .animation(
-                                reduceMotion
-                                    ? nil
-                                    : .easeInOut(duration: 0.6)
-                                        .repeatForever()
-                                        .delay(Double(i) * 0.2),
-                                value: animating
-                            )
+                // Drawn from the clock, not with a repeating animation.
+                // The transcript's rows do not animate (`ChatView`), and
+                // an implicit `repeatForever` animation set as the dots
+                // appear was one more animation in the very update that
+                // places them. Drawn like this there is none.
+                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { timeline in
+                    HStack(spacing: 4) {
+                        ForEach(0..<3) { i in
+                            Circle()
+                                .fill(.gray)
+                                .frame(width: 8, height: 8)
+                                .scaleEffect(Self.dotScale(at: timeline.date, index: i, still: reduceMotion))
+                        }
                     }
                 }
                 .padding(12)
@@ -254,7 +261,6 @@ struct TypingIndicator: View {
 
             Spacer()
         }
-        .onAppear { animating = true }
         // Restarted when loading ends: the wait that matters is the one
         // after the model is ready.
         .task(id: modelIsLoading) {

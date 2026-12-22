@@ -13,6 +13,9 @@ import UniformTypeIdentifiers
 // MARK: - Document Picker View
 
 struct DocumentPickerView: UIViewControllerRepresentable {
+    /// Several files at once for a chat message; one at a time for the
+    /// Knowledge Library, which asks about each.
+    var allowsMultipleSelection = false
     let onDocumentsPicked: ([URL]) -> Void
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
@@ -30,7 +33,7 @@ struct DocumentPickerView: UIViewControllerRepresentable {
 
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: supportedTypes)
         picker.delegate = context.coordinator
-        picker.allowsMultipleSelection = false
+        picker.allowsMultipleSelection = allowsMultipleSelection
         return picker
     }
 

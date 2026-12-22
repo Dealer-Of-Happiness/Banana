@@ -147,7 +147,9 @@ struct ChatSearchView: View {
         // Back to the main context's objects, in the list's own order (most
         // recent first), as before.
         return manager.conversations.compactMap { conversation in
-            guard let match = byConversation[conversation.persistentModelID] else { return nil }
+            // feat/chat-ui: a private chat is never found by search.
+            guard !conversation.isIncognito,
+                  let match = byConversation[conversation.persistentModelID] else { return nil }
             return Hit(
                 id: conversation.id,
                 conversation: conversation,

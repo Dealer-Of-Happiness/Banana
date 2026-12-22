@@ -14,6 +14,11 @@
 //    ChatViewModel+Documents.swift    documents and scans
 //    ChatViewModel+Downloads.swift    download consent, pause and resume
 //    ChatViewModel+Retry.swift        stop, retry, regenerate, background
+//    ChatViewModel+Composer.swift     several attachments in one message
+//    ChatViewModel+Editing.swift      edit and resend, versions of a message
+//    ChatViewModel+Variants.swift     versions of an answer
+//    ChatViewModel+Details.swift      sources, details, speed
+//    ChatViewModel+Incognito.swift    private chats
 //
 //  Members those files share are internal rather than private for that
 //  reason alone; nothing outside the view model should write them.
@@ -101,6 +106,9 @@ class ChatViewModel: ObservableObject {
     @Published var summaryMarkerMessageId: UUID?
     /// The globe in the composer: the next message is looked up online.
     @Published var lookUpNextMessage = false
+    // feat/chat-ui: several attachments, the message being edited and the
+    // composer's notices (ChatViewModel+Composer.swift, +Editing.swift).
+    @Published var composer = ChatComposerState()
     /// What the model's session for this chat was started with: the
     /// system prompt's signature, the model, and where its history
     /// begins. A turn whose prompt differs starts a new session.
@@ -176,6 +184,11 @@ class ChatViewModel: ObservableObject {
             adoptDraftIfNeeded()
             return
         }
+
+        // feat/chat-ui: an edit in progress, extra attachments and a
+        // private chat end with the chat (ChatViewModel+Incognito.swift).
+        // Before the draft is saved: an edit must not be kept as one.
+        leaveConversation(currentConversationId)
 
         // The half-written message belongs to the chat it was typed in.
         // Carried along, it was sent to whichever chat was opened next.
@@ -370,6 +383,8 @@ class ChatViewModel: ObservableObject {
             ChatContextStore.shared.remove(conversation.id)
         }
         clearPendingDocument()
+        // feat/chat-ui: the edit and the extra attachments go with it.
+        chatWasCleared()
 
         messages.removeAll()
         pendingImage = nil

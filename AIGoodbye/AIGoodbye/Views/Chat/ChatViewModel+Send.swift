@@ -162,6 +162,7 @@ extension ChatViewModel {
                 hiddenContext: request.hiddenContext
             )
             messages.append(userMessage)
+            adoptOutgoingAttachments(for: userMessage, in: conv) // feat/chat-ui hook: ChatViewModel+Composer.swift
             // Something in it worth remembering is offered under it (or
             // saved, or left alone: the user's choice in Settings).
             offerMemory(from: request.prompt, for: userMessage, in: conv)

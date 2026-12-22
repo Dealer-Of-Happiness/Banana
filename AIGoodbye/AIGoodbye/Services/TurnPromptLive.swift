@@ -92,6 +92,7 @@ struct LiveTurn {
             hasImage: hasImage,
             pictureFollowUp: pictureFollowUp,
             toolFact: toolFact,
+            onlineLookup: input.onlineLookup,
             now: now,
             timeZone: timeZone
         )

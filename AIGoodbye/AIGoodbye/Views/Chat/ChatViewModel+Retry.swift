@@ -106,7 +106,9 @@ extension ChatViewModel {
         regenerateResponse(for: lastAssistant)
     }
 
-    func regenerateResponse(for message: Message) {
+    /// - Parameter model: the model that writes this one new answer
+    ///   ("Try Again with Another Model"); nil is the chat's own.
+    func regenerateResponse(for message: Message, answeredBy model: AIModel? = nil) {
         guard !isGenerating, message.role == .assistant else { return }
         guard let messageIndex = messages.firstIndex(where: { $0.id == message.id }) else { return }
 
@@ -124,7 +126,34 @@ extension ChatViewModel {
         // is rebuilt from the history without it.
         errorBanner = nil
         appState?.engine.resetSessions()
-        let retry = reaskRequest(for: userMessage, replacing: message.id)
+        var retry = reaskRequest(for: userMessage, replacing: message.id)
+        retry.answeringModel = model
         Task { await perform(retry) }
+    }
+
+    // MARK: - Which model answers
+
+    /// The model for `request`: the chat's own, as the engine routes it,
+    /// or the one "Try Again with Another Model" named for this request
+    /// alone. That one is asked for its download like any other, and a
+    /// picture it cannot see still goes to a model that can.
+    func route(_ request: PendingRequest, engine: ChatEngine) throws -> AIModel {
+        let hasImage = request.image != nil
+        guard let model = request.answeringModel, !hasImage || model.supportsVision else {
+            return try engine.route(hasImage: hasImage)
+        }
+        switch model.backend {
+        case .mlx:
+            if !model.isDownloaded, !engine.hasApprovedDownload(for: model) {
+                throw ChatEngine.RouteError.needsDownloadConsent(model)
+            }
+            return model
+        case .appleIntelligence:
+            // Switched off in Settings since the menu was opened: the
+            // chat's own model answers instead of nobody.
+            return engine.appleIntelligence.isAvailable ? model : try engine.route(hasImage: hasImage)
+        case .deviceLink:
+            return engine.link.model(withId: model.id) == nil ? try engine.route(hasImage: hasImage) : model
+        }
     }
 }

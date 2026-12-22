@@ -61,13 +61,16 @@ extension ChatViewModel {
         return engine.availableChoices.filter { $0.id != engine.selectedModel.id }
     }
 
-    /// Switches the chat to `model` and asks the question again. The
-    /// earlier answer stays as a version, with the name of the model that
-    /// wrote it. A model not yet on the device asks for its download the
-    /// way the first message to it would.
+    /// Asks the question again, once, with `model`. The earlier answer
+    /// stays as a version, with the name of the model that wrote it. A
+    /// model not yet on the device asks for its download the way the
+    /// first message to it would.
+    ///
+    /// The chat's own model stays selected: this is a second opinion,
+    /// and it used to switch the whole chat (and every other chat, the
+    /// selection being the app's) to the model that was only being tried.
     func regenerate(_ message: Message, with model: AIModel) {
-        guard !isGenerating, message.role == .assistant, let appState else { return }
-        appState.engine.select(model)
-        regenerateResponse(for: message)
+        guard !isGenerating, message.role == .assistant, appState != nil else { return }
+        regenerateResponse(for: message, answeredBy: model)
     }
 }

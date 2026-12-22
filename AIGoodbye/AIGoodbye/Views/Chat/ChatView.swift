@@ -8,6 +8,12 @@
 //  honest error bubbles with Retry, download consent, fixed Clear Chat,
 //  fixed document regeneration, and full accessibility labels.
 //
+//  v4.0: the design system's look (docs-internal/DESIGN_GUIDE.md). The
+//  composer is a panel of glass that floats over the end of the
+//  transcript, with what belongs to the message inside it and what the
+//  app has to say (a download, an error, a notice) in one place above
+//  it; answers are set on the page, not in a bubble.
+//
 
 import SwiftUI
 import GameController
@@ -56,6 +62,9 @@ struct ChatView: View {
     @AppStorage(SettingsManager.showAnswerSpeedKey) private var showAnswerSpeed = false
     @State private var showingCameraUnavailableAlert = false
     @State private var showingClearConfirmation = false
+    /// "Delete Chat" and "Move to Project..." from the chat's menu.
+    @State private var showingDeleteConfirmation = false
+    @State private var showingMoveToProject = false
     @State private var showingModelPicker = false
     @State private var showingVoiceMode = false
     /// Voice mode opened by Siri, a shortcut or Control Center listens at once.
@@ -116,6 +125,8 @@ struct ChatView: View {
         /// A scroll to the end is waiting for the current update to
         /// finish (`scrollToEnd`).
         var followIsScheduled = false
+        /// How far the transcript can be scrolled, for `TranscriptProbe`.
+        var scrollableDistance: CGFloat = 0
     }
 
     /// The context meter, from the chat's menu: what was measured when
@@ -146,7 +157,11 @@ struct ChatView: View {
     }
     @State private var showingSetup = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// What the empty chat may say about staying on the device, as the
+    /// Online lookup and iCloud sync switches stand (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.requestReview) private var requestReview
     /// Drawer or sidebar, decided by `MainView` for this window.
@@ -176,137 +191,22 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // A chat inside a project says so, and opens the project.
-                ProjectChatChip(folderId: appState.currentConversation?.folderId)
-                // A private chat says so for as long as it is one.
-                if appState.isInPrivateChat {
-                    PrivateChatHeader { viewModel.keepPrivateChat() }
-                }
+                chatHeader
                 if viewModel.messages.isEmpty && viewModel.streamingText == nil {
                     emptyStateView
                 } else {
                     messagesScrollView
                 }
-
-                // Inline error banner with Retry
-                if let error = viewModel.errorBanner {
-                    errorBanner(error)
-                }
-
-                // The strips between the transcript and the composer come
-                // and go without animation: each changes the transcript's
-                // height, and the transcript does not animate (see the
-                // `transaction` on its scroll view).
-
-                // Confirmation that something was saved to private memory.
-                if let notice = viewModel.memoryNotice {
-                    HStack(spacing: 10) {
-                        Image(systemName: "brain.head.profile")
-                            .foregroundStyle(.blue)
-                        Text(notice)
-                            .font(.caption)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                        Button {
-                            viewModel.memoryNotice = nil
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel(Text("Dismiss"))
-                    }
-                    .padding(.horizontal, 10)
-                    .background(Color.blue.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .padding(.horizontal)
-                    // Keyed to the text: a second fact saved within six
-                    // seconds otherwise inherited the first one's timer.
-                    .task(id: notice) {
-                        try? await Task.sleep(nanoseconds: 6_000_000_000)
-                        viewModel.memoryNotice = nil
-                    }
-                }
-
-                // A document the last answer had to do without.
-                if let warning = viewModel.composer.documentWarning {
-                    ComposerNotice(text: warning, tone: .warning) {
-                        viewModel.composer.documentWarning = nil
-                    }
-                    .accessibilityIdentifier("document-warning")
-                }
-
-                // The attachment limit, or a private chat that was kept.
-                if let notice = viewModel.composer.notice {
-                    ComposerNotice(text: notice) {
-                        viewModel.composer.notice = nil
-                    }
-                    // No timer: it stays until it is dismissed, the
-                    // message is sent or room is made. A notice that goes
-                    // by itself is gone before a slow reader, or VoiceOver,
-                    // has got to it.
-                    .accessibilityIdentifier("composer-notice")
-                }
-
-                // Storage failure warning: conversations aren't being saved.
-                if let storageError = appState.conversationManager.storageError {
-                    HStack(spacing: 10) {
-                        Image(systemName: "externaldrive.badge.exclamationmark")
-                            .foregroundStyle(.red)
-                        Text(storageError)
-                            .font(.caption)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.red.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .padding(.horizontal)
-                }
-
-                Divider()
-
-                // Engine status chip (download progress, preparing, etc.)
-                engineStatusChip
-
-                if viewModel.composer.editingMessageId != nil {
-                    EditingMessageBar {
-                        viewModel.cancelEditing()
-                    }
-                }
-
-                // Everything attached to the message being written.
-                let attachments = viewModel.composerAttachments
-                if !attachments.isEmpty || viewModel.composer.importsInFlight > 0 {
-                    ComposerAttachmentStrip(
-                        attachments: attachments,
-                        isImporting: viewModel.composer.importsInFlight > 0,
-                        onOpenImage: { previewPendingImage($0) },
-                        onRemove: { viewModel.removeAttachment($0) }
-                    )
-                }
-
-                if viewModel.isRecognizingText {
-                    HStack(spacing: 8) {
-                        if viewModel.scanProgress > 0 {
-                            ProgressView(value: viewModel.scanProgress)
-                                .frame(width: 90)
-                        } else {
-                            ProgressView()
-                        }
-                        Text("Reading the text on this device...")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
-                    .padding(.vertical, 6)
-                    .accessibilityElement(children: .combine)
-                }
-
-                inputArea
             }
+            // The composer and what the app has to say above it float
+            // over the end of the chat: the transcript scrolls under
+            // them, as it does under the bar at the top. (Until 4.0 they
+            // were rows of a stack under the transcript, on a bar of
+            // their own with a divider.)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                composerDock
+            }
+            .background(DS.Palette.background)
             .background { keyboardShortcutButtons }
             // Pictures and files dragged in from Photos or Files on an
             // iPad or a Mac. A dragged selection of text lands in the
@@ -327,6 +227,15 @@ struct ChatView: View {
             // translation, so it is named here too.
             .navigationSubtitle(chatSubtitle)
             .navigationBarTitleDisplayMode(.inline)
+            // The bar is the page's colour, not glass. Whatever scrolls
+            // under a glass bar shows through it: the user's bubble was a
+            // bright blurred slab behind the title, and at the largest
+            // text sizes an answer's words stayed legible behind the
+            // chat's name and the clock (an iPhone SE with Larger Text,
+            // reported by a tester; the hard scroll edge that was first
+            // set against it dims on iOS 27 and no longer hides).
+            .toolbarBackground(DS.Palette.background, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar { toolbarContent }
             .photosPicker(
                 isPresented: $showingPhotoPicker,
@@ -350,7 +259,9 @@ struct ChatView: View {
                 LiveCameraView()
                     .environmentObject(appState)
             }
-            .sheet(isPresented: $showingTranslate, onDismiss: maybeRequestReviewAfterFeature) {
+            // Full screen like voice and the recorder: a tool two people
+            // look at together was a small card in the middle of an iPad.
+            .fullScreenCover(isPresented: $showingTranslate, onDismiss: maybeRequestReviewAfterFeature) {
                 TranslateModeView()
                     .environmentObject(appState)
             }
@@ -533,7 +444,34 @@ struct ChatView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("All messages in this conversation will be deleted. This can't be undone.")
+                Text("All messages in this chat will be deleted. This can't be undone.")
+            }
+            .alert("Delete Chat?", isPresented: $showingDeleteConfirmation) {
+                Button("Delete", role: .destructive) {
+                    if let conversation = appState.currentConversation {
+                        ProjectActions.deleteChat(conversation, appState: appState)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This chat will be permanently deleted.")
+            }
+            .sheet(isPresented: $showingMoveToProject) {
+                MoveToFolderSheet(
+                    conversation: appState.currentConversation,
+                    folders: appState.conversationManager.folders,
+                    onMove: { folder in
+                        if let conversation = appState.currentConversation {
+                            appState.conversationManager.moveConversation(conversation, to: folder)
+                            appState.objectWillChange.send()
+                            // The chat now follows another project's
+                            // instructions, or none.
+                            appState.engine.resetSessions()
+                        }
+                        showingMoveToProject = false
+                    },
+                    onCancel: { showingMoveToProject = false }
+                )
             }
         }
         .onAppear {
@@ -548,6 +486,7 @@ struct ChatView: View {
             // system pickers (AIG_TEST_CHAT_UI_ATTACH), and the notices
             // no test can stage (AIG_TEST_CHAT_UI_WARNING).
             Task { await ChatUITestContent.fillComposerIfAsked(viewModel) }
+            Task { await TranscriptProbe.shared.runIfAsked(viewModel) }
             if ChatUITestContent.focusesComposer {
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(2))
@@ -715,27 +654,28 @@ struct ChatView: View {
     /// these out vertically beside the display when the device is closed,
     /// and only items with a symbol make it into that bar; an item that is
     /// a custom view simply disappears. Titles feed the overflow menu.
+    ///
+    /// New Chat has the bar's one place beside the menu: it is the most
+    /// frequent thing done from a chat, and until 4.0 it took opening the
+    /// chat list to find it. The model, which had that place, is the first
+    /// item of the menu and shows there which one is in use.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button("Conversations", systemImage: "line.3.horizontal") {
+            Button("Chats", systemImage: "line.3.horizontal") {
                 appState.toggleSideMenu(twoPane: listStyle == .sidebar)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
-            .accessibilityLabel(Text("Conversations menu"))
+            .accessibilityLabel(Text("Chats menu"))
         }
 
         if #available(iOS 27, *) {
-            // Kept out of the overflow menu: switching models is the one
-            // thing people do from this bar. (When the bar is too narrow
+            // Kept out of the overflow menu. (When the bar is too narrow
             // for the title the system hides the title rather than fold
             // items away, so priority is not what keeps the title on
             // screen; `MainView` leaves the chat wide enough instead.)
             ToolbarItem(placement: .primaryAction) {
-                Button("Choose Model", systemImage: "cpu") {
-                    showingModelPicker = true
-                }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
+                newChatButton
             }
             .visibilityPriority(.high)
 
@@ -743,23 +683,35 @@ struct ChatView: View {
             // one place when space is tight, rather than an app-specific
             // ellipsis beside the system's.
             ToolbarOverflowMenu {
-                chatMenuItems(includeModelPicker: false)
+                chatMenuItems
             }
         } else {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("Chat Options", systemImage: "ellipsis.circle") {
-                    chatMenuItems(includeModelPicker: true)
+                newChatButton
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Chat Options", systemImage: "ellipsis") {
+                    chatMenuItems
                 }
                 .accessibilityLabel(Text("Chat options"))
             }
         }
     }
 
+    /// Command-N is the app's own command (`AppCommands`); this is the
+    /// same thing within reach of a thumb.
+    private var newChatButton: some View {
+        Button("New Chat", systemImage: "square.and.pencil") {
+            appState.createNewConversation()
+        }
+        .accessibilityIdentifier("chat-new-chat")
+    }
+
     /// Hardware-keyboard shortcuts for commands that otherwise sit inside a
     /// menu. On iPadOS a shortcut on a button in a closed `Menu` does not
     /// fire, so these are zero-size buttons that are always in the view
     /// tree; their titles are what the Command-key overlay lists. (Send,
-    /// Stop, Conversations and the iOS 27 Choose Model button carry theirs.)
+    /// Stop and Chats carry theirs.)
     @ViewBuilder
     private var keyboardShortcutButtons: some View {
         // Each button is hidden from accessibility on its own: hiding only
@@ -773,15 +725,11 @@ struct ChatView: View {
             .disabled(viewModel.isGenerating || viewModel.messages.isEmpty)
             .accessibilityHidden(true)
 
-            if #available(iOS 27, *) {
-                EmptyView()
-            } else {
-                Button("Choose Model") {
-                    showingModelPicker = true
-                }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
-                .accessibilityHidden(true)
+            Button("Choose Model") {
+                showingModelPicker = true
             }
+            .keyboardShortcut("m", modifiers: [.command, .shift])
+            .accessibilityHidden(true)
 
             // Escape is on the Stop button itself; Command-period is the
             // other "stop" every Mac and iPad user knows.
@@ -799,93 +747,118 @@ struct ChatView: View {
         .accessibilityHidden(true)
     }
 
-    /// One list for both overflow menus (iOS 27's system menu and the
-    /// pre-27 ellipsis), so they can never drift apart.
-    @ViewBuilder
-    private func chatMenuItems(includeModelPicker: Bool) -> some View {
-        // Keyboard shortcuts for these two live in `keyboardShortcutButtons`:
-        // inside a closed menu they never fire.
-        Button("Regenerate", systemImage: "arrow.clockwise") {
-            viewModel.regenerateLastResponse()
-        }
-        .disabled(viewModel.isGenerating)
+    /// The persona this chat answers as, by name: the menu's subtitle.
+    private var currentPersonaName: String {
+        (personaStore.selected ?? personaStore.all.first(where: isDefaultPersona))?.name ?? ""
+    }
 
-        if includeModelPicker {
-            Button("Choose Model", systemImage: "cpu") {
+    /// One list for both overflow menus (iOS 27's system menu and the
+    /// pre-27 ellipsis), so they can never drift apart. Three groups: how
+    /// this chat answers, what can be done with the chat, and the two
+    /// commands that delete. Regenerate, which acts on one answer, is on
+    /// that answer (`AnswerActionRow`) and keeps its shortcut.
+    @ViewBuilder
+    private var chatMenuItems: some View {
+        Section {
+            // The current value as the item's second line: the menu is
+            // where the chat says which model and persona answer it.
+            Button {
                 showingModelPicker = true
+            } label: {
+                Label("Model", systemImage: "cube")
+                Text(verbatim: appState.engine.selectedModel.name)
+            }
+            .accessibilityIdentifier("chat-menu-model")
+
+            // A submenu with checkmarks: the persona applies to every answer,
+            // and it used to be visible only three taps deep in Settings.
+            Menu {
+                Picker("Persona", selection: personaSelection) {
+                    ForEach(personaStore.all) { persona in
+                        Label(persona.name, systemImage: persona.symbol)
+                            .tag(Optional(persona.id))
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label("Persona", systemImage: "person.crop.circle")
+                Text(verbatim: currentPersonaName)
             }
         }
 
-        // A submenu with checkmarks: the persona applies to every answer,
-        // and it used to be visible only three taps deep in Settings.
-        Menu("Persona", systemImage: "person.crop.circle") {
-            Picker("Persona", selection: personaSelection) {
-                ForEach(personaStore.all) { persona in
-                    Label(persona.name, systemImage: persona.symbol)
-                        .tag(Optional(persona.id))
+        Section {
+            Button("Rename", systemImage: "pencil") {
+                renameRequest = SelectableText(text: appState.currentConversation?.displayTitle ?? "")
+            }
+            .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
+
+            // Filing a chat was possible from the chat list only.
+            Button("Move to Project...", systemImage: "folder") {
+                showingMoveToProject = true
+            }
+            .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
+
+            Menu("Share", systemImage: "square.and.arrow.up") {
+                // For the "paste it into Notes" case, where a file is one step too many.
+                Button("Copy as Text", systemImage: "doc.on.doc") {
+                    guard let conversation = appState.currentConversation else { return }
+                    UIPasteboard.general.string = ConversationExporter.markdown(for: conversation)
+                    viewModel.confirmCopy()
+                }
+
+                Button("Export as Markdown", systemImage: "doc.text") {
+                    guard let conversation = appState.currentConversation else { return }
+                    if let url = ConversationExporter.markdownFile(for: conversation) {
+                        exportURL = url
+                    } else {
+                        exportFailed = true
+                    }
+                }
+
+                Button("Export as PDF", systemImage: "doc.richtext") {
+                    guard let conversation = appState.currentConversation else { return }
+                    if let url = ConversationExporter.pdfFile(for: conversation) {
+                        exportURL = url
+                    } else {
+                        exportFailed = true
+                    }
                 }
             }
-            .pickerStyle(.inline)
-        }
+            .disabled(viewModel.messages.isEmpty)
 
-        Button("Rename", systemImage: "pencil") {
-            renameRequest = SelectableText(text: appState.currentConversation?.displayTitle ?? "")
-        }
-        .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
-
-        // A chat that leaves nothing behind. Also in the New Chat
-        // button's menu in the chat list.
-        if appState.isInPrivateChat {
-            Button("Keep This Chat", systemImage: "tray.and.arrow.down") {
-                viewModel.keepPrivateChat()
+            // How much of the model's window this chat fills.
+            Button("Chat Length", systemImage: "chart.bar") {
+                shownMeter = ShownContextMeter(
+                    meter: viewModel.contextMeter(), isSummarized: viewModel.summaryMarkerMessageId != nil)
             }
-        } else {
-            Button("New Private Chat", systemImage: "eye.slash") {
-                appState.startPrivateChat()
-                isInputFocused = true
-            }
-        }
 
-        // How much of the model's window this chat fills.
-        Button("Context", systemImage: "gauge.with.needle") {
-            shownMeter = ShownContextMeter(
-                meter: viewModel.contextMeter(), isSummarized: viewModel.summaryMarkerMessageId != nil)
-        }
-
-        Divider()
-
-        Button("Export as Markdown", systemImage: "doc.text") {
-            guard let conversation = appState.currentConversation else { return }
-            if let url = ConversationExporter.markdownFile(for: conversation) {
-                exportURL = url
+            // A chat that leaves nothing behind. Also in the New Chat
+            // button's menu in the chat list.
+            if appState.isInPrivateChat {
+                Button("Keep This Chat", systemImage: "tray.and.arrow.down") {
+                    viewModel.keepPrivateChat()
+                }
             } else {
-                exportFailed = true
+                Button("New Private Chat", systemImage: "eye.slash") {
+                    appState.startPrivateChat()
+                    isInputFocused = true
+                }
             }
         }
-        .disabled(viewModel.messages.isEmpty)
 
-        Button("Export as PDF", systemImage: "doc.richtext") {
-            guard let conversation = appState.currentConversation else { return }
-            if let url = ConversationExporter.pdfFile(for: conversation) {
-                exportURL = url
-            } else {
-                exportFailed = true
+        Section {
+            Button("Clear Chat", systemImage: "eraser", role: .destructive) {
+                showingClearConfirmation = true
             }
-        }
-        .disabled(viewModel.messages.isEmpty)
+            .disabled(viewModel.messages.isEmpty)
 
-        // For the "paste it into Notes" case, where a file is one step too many.
-        Button("Copy Conversation", systemImage: "doc.on.doc") {
-            guard let conversation = appState.currentConversation else { return }
-            UIPasteboard.general.string = ConversationExporter.markdown(for: conversation)
-            viewModel.confirmCopy()
-        }
-        .disabled(viewModel.messages.isEmpty)
-
-        Divider()
-
-        Button("Clear Chat", systemImage: "trash", role: .destructive) {
-            showingClearConfirmation = true
+            // A chat could be emptied from here but only deleted from the
+            // chat list.
+            Button("Delete Chat", systemImage: "trash", role: .destructive) {
+                showingDeleteConfirmation = true
+            }
+            // A private chat is deleted by leaving it.
+            .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
         }
     }
 
@@ -926,6 +899,9 @@ struct ChatView: View {
     /// So: no lazy stack in the transcript. A long chat is windowed
     /// instead (`transcriptWindow`).
     private func scrollToEnd() {
+        #if DEBUG
+        if TranscriptProbe.variant == "free" { return }
+        #endif
         guard !scrollFacts.followIsScheduled else { return }
         scrollFacts.followIsScheduled = true
         DispatchQueue.main.async {
@@ -944,26 +920,25 @@ struct ChatView: View {
             // bubble is ~200 characters per line, which is unreadable.
             // Every other screen already caps; the chat did not.
             // A plain stack, never a lazy one: see `scrollToEnd`.
-            VStack(spacing: 16) {
+            TranscriptStack {
+                let shown = viewModel.messages.suffix(transcriptWindow)
                 let lastMessageId = viewModel.messages.last?.id
                 // Which messages have other versions: asked once for
                 // the whole transcript, not once per row.
                 let versions = viewModel.versionPositions()
                 let projectInstructions = currentProjectInstructions
+                // Which messages have the time above them: the first of
+                // a day, and the first after a pause in the chat.
+                let timed = TranscriptTimes.headed(shown.map { ($0.id, $0.timestamp) })
                 // A long chat shows its newest messages and a way to the
                 // ones before: every row on screen is built, and several
                 // hundred at once would be a slow way to open a chat.
                 if viewModel.messages.count > transcriptWindow {
-                    Button {
-                        transcriptWindow += Self.transcriptPage
-                    } label: {
-                        Label("Show earlier messages", systemImage: "chevron.up")
-                            .font(.subheadline.weight(.medium))
-                            .frame(minHeight: 44)
+                    ShowEarlierMessagesButton {
+                        showEarlierMessages()
                     }
-                    .accessibilityIdentifier("show-earlier-messages")
                 }
-                ForEach(viewModel.messages.suffix(transcriptWindow), id: \.id) { message in
+                ForEach(shown, id: \.id) { message in
                     messageRow(
                         message,
                         // Only an answer that ends the chat: with an
@@ -971,6 +946,11 @@ struct ChatView: View {
                         // would land under the wrong question.
                         canRegenerate: message.role == .assistant && !viewModel.isGenerating
                             && message.id == lastMessageId,
+                        // A question that ends the chat with nothing
+                        // under way and nothing said about it.
+                        isUnanswered: message.role == .user && message.id == lastMessageId
+                            && nothingIsAnsweringIt,
+                        showsTime: timed.contains(message.id),
                         version: versions[message.id],
                         projectInstructions: projectInstructions
                     )
@@ -989,9 +969,9 @@ struct ChatView: View {
                         .id("typing")
                 }
             }
-            .padding()
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
+            .dsScreenMargin()
+            .padding(.vertical, DS.Space.m)
+            .dsReadableWidth(DS.Size.chatWidth)
         }
         // Nothing in the transcript animates with the rest of the
         // screen, neither a row coming or going nor the transcript's
@@ -1002,12 +982,6 @@ struct ChatView: View {
         // Messages; before this there was no gesture to get it out of
         // the way once Send stopped dismissing it.
         .scrollDismissesKeyboard(.interactively)
-        // A firm edge under the title bar. With the soft default, an
-        // answer scrolled under the bar stayed readable through it, so
-        // at large text sizes the chat name, the model and even the
-        // status bar clock sat on top of the answer's lines (an iPhone
-        // SE with Larger Text, reported by a tester).
-        .scrollEdgeEffectStyle(.hard, for: .top)
         // Scrolling up while an answer streams used to be impossible:
         // every token yanked the view back down. Follow the answer only
         // while the user is still at the bottom.
@@ -1031,6 +1005,21 @@ struct ChatView: View {
             // Not view state: see `scrollFacts`.
             scrollFacts.isScrollable = scrollable
         }
+        #if DEBUG
+        // For `TranscriptProbe`, which scrolls the transcript by itself
+        // and shows a long chat in full to measure both.
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            max(0, geometry.contentSize.height - geometry.containerSize.height).rounded()
+        } action: { _, distance in
+            scrollFacts.scrollableDistance = distance
+        }
+        .onReceive(NotificationCenter.default.publisher(for: TranscriptProbe.scrollRequest)) { request in
+            probeScroll(toTop: request.object as? String == "top")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: TranscriptProbe.showAllRequest)) { _ in
+            transcriptWindow = viewModel.messages.count
+        }
+        #endif
         .onScrollGeometryChange(for: Bool.self) { geometry in
             let bottom = geometry.contentOffset.y + geometry.containerSize.height
             return bottom >= geometry.contentSize.height - 120
@@ -1046,8 +1035,7 @@ struct ChatView: View {
         // fired on a cold launch or when coming back from an empty New
         // Chat: the scroll view was created in the same update the
         // messages arrived, so there was no change to observe.
-        .defaultScrollAnchor(demoOpensAtTop ? .top : .bottom)
-        .scrollPosition($transcriptPosition)
+        .modifier(TranscriptAnchoring(position: $transcriptPosition, opensAtTop: demoOpensAtTop))
         .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
             transcriptWindow = Self.transcriptPage
             isPinnedToBottom = true
@@ -1097,34 +1085,55 @@ struct ChatView: View {
                 if isPinnedToBottom { scrollToEnd() }
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if !isPinnedToBottom, viewModel.isGenerating {
-                Button {
-                    isPinnedToBottom = true
-                    scrollToEnd()
-                } label: {
-                    Label("Jump to latest", systemImage: "arrow.down")
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(.ultraThinMaterial))
-                }
-                .padding(.trailing, 14)
-                .padding(.bottom, 8)
+    }
+
+    #if DEBUG
+    /// Scrolls from one end of the transcript to the other in three
+    /// seconds, a step a frame, for `TranscriptProbe` to time the frames.
+    private func probeScroll(toTop: Bool) {
+        Task { @MainActor in
+            let start = CACurrentMediaTime()
+            while true {
+                let progress = min(1, (CACurrentMediaTime() - start) / 3)
+                // Read each step: a lazy stack corrects its height as it goes.
+                let distance = scrollFacts.scrollableDistance
+                transcriptPosition.scrollTo(y: toTop ? distance * (1 - progress) : distance * progress)
+                if progress >= 1 { break }
+                try? await Task.sleep(for: .milliseconds(8))
             }
+            isPinnedToBottom = !toTop
         }
+    }
+    #endif
+
+    /// No answer is being written, fetched or waited for, and no banner
+    /// is offering a way on: an unanswered question may offer its own.
+    private var nothingIsAnsweringIt: Bool {
+        !viewModel.isGenerating && viewModel.errorBanner == nil && viewModel.consentRequest == nil
+            && viewModel.pausedDownload == nil && viewModel.composer.editingMessageId == nil
+    }
+
+    /// A page more of the chat's past. What is on screen stays where it
+    /// is: the transcript is anchored to its end (`defaultScrollAnchor`),
+    /// so the earlier messages arrive above the top edge, the way they
+    /// would have been there all along, and are scrolled to by hand.
+    private func showEarlierMessages() {
+        transcriptWindow += Self.transcriptPage
     }
 
     // MARK: - One message
 
     /// A message with everything that belongs to it in the transcript:
-    /// the summary marker above it, the bubble with its menu, the
-    /// versions of an edited message or a regenerated answer, an offer to
-    /// remember, and what the answer rests on.
+    /// the time and the summary marker above it, the bubble with its
+    /// menu, the versions of an edited message or a regenerated answer,
+    /// an offer to remember, what the answer rests on, and under the
+    /// newest answer what can be done with it.
     @ViewBuilder
     private func messageRow(
         _ message: Message,
         canRegenerate: Bool,
+        isUnanswered: Bool,
+        showsTime: Bool,
         version: VersionPosition?,
         projectInstructions: String?
     ) -> some View {
@@ -1133,7 +1142,12 @@ struct ChatView: View {
         let documents = MessageBubble.documents(of: message).filter(\.hasFileId)
         let canEdit = viewModel.canEdit(message)
 
-        VStack(spacing: 6) {
+        VStack(spacing: DS.Space.s) {
+            // Once for a group of messages, as in Messages: above the
+            // first of a day and after a pause.
+            if showsTime {
+                TranscriptTimeHeader(date: message.timestamp)
+            }
             // Above the first message the model still reads word for
             // word in a long chat.
             if message.id == viewModel.summaryMarkerMessageId {
@@ -1148,6 +1162,9 @@ struct ChatView: View {
             )
             .accessibilityFocused($focusedMessage, equals: message.id)
             .contextMenu {
+                // When it was sent, as the heading of the menu: the time
+                // is no longer under every message.
+                Section(message.timestamp.aigFormatted(date: .abbreviated, time: .shortened)) {
                 Button {
                     UIPasteboard.general.string = visibleText(of: message)
                     viewModel.confirmCopy()
@@ -1197,6 +1214,7 @@ struct ChatView: View {
                     shownDetails = ChatViewModel.details(for: message)
                 } label: {
                     Label("Details", systemImage: "info.circle")
+                }
                 }
             }
             // The bubble is one combined element, so its context menu is
@@ -1260,16 +1278,21 @@ struct ChatView: View {
                 }
             }
 
-            // "Remember: ...? Save / Not now" under a message that says
+            // The chat ends in a question nobody is answering (Stop
+            // before the first word, the app closed mid-answer): asking
+            // it again is one tap, here. It was in the chat's menu.
+            if isUnanswered {
+                UnansweredQuestionRow { viewModel.regenerateLastResponse() }
+            }
+
+            // "Remember this? Save / Not Now" under a message that says
             // something worth remembering.
-            if isUser, let offers = viewModel.memorySuggestions[message.id] {
-                ForEach(offers) { offer in
-                    MemorySuggestionRow(
-                        suggestion: offer,
-                        onSave: { viewModel.acceptSuggestion(offer, for: message.id) },
-                        onDismiss: { viewModel.dismissSuggestion(offer, for: message.id) }
-                    )
-                }
+            if isUser, let offers = viewModel.memorySuggestions[message.id], !offers.isEmpty {
+                MemorySuggestionCard(
+                    suggestions: offers,
+                    onSave: { viewModel.acceptSuggestion($0, for: message.id) },
+                    onDismiss: { viewModel.dismissSuggestion($0, for: message.id) }
+                )
             }
 
             if message.role == .assistant {
@@ -1300,6 +1323,18 @@ struct ChatView: View {
                         )
                         Spacer(minLength: 0)
                     }
+                }
+                // Under the newest answer, in sight: copying it and
+                // asking again. Both were only in the menu a long press
+                // brings up, which nobody finds without being told.
+                if canRegenerate {
+                    AnswerActionRow(
+                        onCopy: {
+                            UIPasteboard.general.string = visibleText(of: message)
+                            viewModel.confirmCopy()
+                        },
+                        onRegenerate: { viewModel.regenerateResponse(for: message) }
+                    )
                 }
             }
         }
@@ -1378,91 +1413,239 @@ struct ChatView: View {
         }
     }
 
-    // MARK: - Engine status chip
+    // MARK: - Above the transcript
+
+    /// What a chat says about itself above its messages: the project it
+    /// belongs to, the device that answers it, and that it is private.
+    private var chatHeader: some View {
+        VStack(spacing: 0) {
+            // Side by side while they fit; at the accessibility text
+            // sizes one above the other.
+            let chips = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 0))
+                : AnyLayout(HStackLayout(spacing: DS.Space.s))
+            chips {
+                // A chat inside a project says so, and opens the project.
+                ProjectChatChip(folderId: appState.currentConversation?.folderId)
+                // A model on another of the user's devices answers.
+                DeviceLinkHeaderIndicator()
+            }
+            .dsScreenMargin()
+            // Labels above the chat: larger with the text up to a point,
+            // like the notices under it. At the largest sizes a project's
+            // name alone was a quarter of the screen.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            // A private chat says so for as long as it is one.
+            if appState.isInPrivateChat {
+                PrivateChatHeader { viewModel.keepPrivateChat() }
+            }
+        }
+    }
+
+    // MARK: - The dock: status and composer
+
+    /// What floats over the end of the chat: the composer's panel and,
+    /// above it, whatever the app has to say just now.
+    private var composerDock: some View {
+        VStack(spacing: DS.Space.s) {
+            jumpToLatestButton
+            statusSlot
+            composerPanel
+        }
+        .dsScreenMargin()
+        .padding(.top, DS.Space.xs)
+        .padding(.bottom, DS.Space.s)
+        // Same reading width as the transcript, so the composer sits
+        // under the messages rather than stretching across a wide display.
+        .dsReadableWidth(DS.Size.chatWidth)
+        // The dock grew or shrank (a notice came, the message ran to a
+        // second line): the end of the transcript is somewhere else now,
+        // and a reader who was there stays there.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height.rounded()
+        } action: { _ in
+            if isPinnedToBottom { scrollToEnd() }
+        }
+    }
+
+    /// Scrolling up while an answer streams stops the transcript from
+    /// following it; this is the way back.
+    @ViewBuilder
+    private var jumpToLatestButton: some View {
+        if !isPinnedToBottom, viewModel.isGenerating {
+            Button {
+                isPinnedToBottom = true
+                scrollToEnd()
+            } label: {
+                Label("Jump to Latest", systemImage: "arrow.down")
+                    .font(DS.TextRole.support.font.weight(.medium))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .padding(.horizontal, DS.Space.l)
+                    .frame(minHeight: DS.Size.touchTarget)
+                    .dsGlass(interactive: true)
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    /// The one place above the composer for what the app has to say: an
+    /// error with a way on, a notice, a download. Until 4.0 these were
+    /// eight strips, each in its own colour, radius and type size, and
+    /// each as wide as the screen.
+    ///
+    /// They come and go without animation: each changes how much of the
+    /// transcript shows, and the transcript does not animate (see the
+    /// `transaction` on its scroll view).
+    @ViewBuilder
+    private var statusSlot: some View {
+        Group {
+            // Inline error with Try Again.
+            if let error = viewModel.errorBanner {
+                errorBanner(error)
+            }
+
+            // An answer from another device that did not arrive, or not
+            // all of it: what this device can do instead.
+            DeviceLinkInterruptionBanner()
+
+            // Confirmation that something was saved to private memory.
+            if let notice = viewModel.memoryNotice {
+                DSBanner(.success, message: Text(verbatim: notice), onDismiss: { viewModel.memoryNotice = nil })
+                    .chatDockSurface()
+                    // Keyed to the text: a second fact saved within six
+                    // seconds otherwise inherited the first one's timer.
+                    .task(id: notice) {
+                        try? await Task.sleep(nanoseconds: 6_000_000_000)
+                        viewModel.memoryNotice = nil
+                    }
+            }
+
+            // A document the last answer had to do without.
+            if let warning = viewModel.composer.documentWarning {
+                ComposerNotice(text: warning, tone: .warning) {
+                    viewModel.composer.documentWarning = nil
+                }
+                .accessibilityIdentifier("document-warning")
+            }
+
+            // The attachment limit, or a private chat that was kept.
+            if let notice = viewModel.composer.notice {
+                ComposerNotice(text: notice) {
+                    viewModel.composer.notice = nil
+                }
+                // No timer: it stays until it is dismissed, the
+                // message is sent or room is made. A notice that goes
+                // by itself is gone before a slow reader, or VoiceOver,
+                // has got to it.
+                .accessibilityIdentifier("composer-notice")
+            }
+
+            // Storage failure warning: chats aren't being saved.
+            if let storageError = appState.conversationManager.storageError {
+                DSBanner(.error, message: Text(verbatim: storageError))
+                    .chatDockSurface()
+            }
+
+            // Download progress, preparing, needs setup.
+            engineStatusChip
+
+            if viewModel.isRecognizingText {
+                Group {
+                    if viewModel.scanProgress > 0 {
+                        DSProgressRow(
+                            title: Text("Reading the text on this device..."), progress: viewModel.scanProgress)
+                    } else {
+                        DSLoadingRow("Reading the text on this device...")
+                    }
+                }
+                .dsCard(padding: DS.Space.m)
+            }
+        }
+        // Larger with the text up to a point: at the largest sizes one
+        // notice filled the screen and pushed the chat off it. VoiceOver
+        // reads all of it either way.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    // MARK: - Engine status
 
     @ViewBuilder
     private var engineStatusChip: some View {
         if let paused = viewModel.pausedDownload, !appState.engine.mlx.isDownloading {
-            pausedDownloadChip(paused)
+            pausedDownloadCard(paused)
         } else {
-            activeEngineStatusChip
+            activeEngineStatus
         }
     }
 
-    /// A download paused from the chip. The partial files are kept, so
+    /// A download paused from its card. The partial files are kept, so
     /// Resume continues rather than starting over.
-    private func pausedDownloadChip(_ model: AIModel) -> some View {
-        HStack(spacing: 8) {
+    private func pausedDownloadCard(_ model: AIModel) -> some View {
+        HStack(spacing: DS.Space.m) {
             Image(systemName: "pause.circle.fill")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Palette.textSecondary)
                 .accessibilityHidden(true)
             Text(L10n.text("\(model.name) · \(L10n.text("Paused"))"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button {
                 viewModel.resumeDownload()
             } label: {
-                Label("Resume", systemImage: "play.circle")
-                    .font(.caption.weight(.medium))
-                    .frame(minHeight: 44)
+                Text("Resume")
             }
+            .buttonStyle(.dsSecondary(.compact))
         }
-        .padding(.horizontal)
-        .frame(maxWidth: .infinity)
-        .background(Color(.systemGray6))
+        .dsCard(padding: DS.Space.m)
+    }
+
+    /// What a stalled or parked download has to say, under its bar.
+    private var downloadWarning: (symbol: String, text: String)? {
+        if appState.engine.mlx.isWaitingForWiFi {
+            // Parked, not stalled: the Wi-Fi-only setting is doing its
+            // job on cellular, and the system waits silently.
+            return ("wifi.slash", L10n.text("Waiting for Wi-Fi. Connect to Wi-Fi, or turn off \"Download over Wi-Fi only\" in Settings."))
+        }
+        if appState.engine.mlx.isDownloadStalled {
+            return ("exclamationmark.triangle.fill", L10n.text("Download stalled. Check your internet connection."))
+        }
+        return nil
     }
 
     @ViewBuilder
-    private var activeEngineStatusChip: some View {
+    private var activeEngineStatus: some View {
         switch appState.engine.status {
         case .downloading(let progress):
-            HStack(spacing: 4) {
-                VStack(alignment: .leading, spacing: 4) {
-                    // Three steady lines: the model's name (it does not change
-                    // while the bytes tick), the bar, and the figures on one
-                    // line that shrinks rather than wraps. Name, bar and
-                    // figures used to share one line; with large text the
-                    // figures re-wrapped on every update and the whole chip
-                    // jumped up and down for the length of the download.
-                    Text(L10n.text("Downloading \(loadingModelName)"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ProgressView(value: progress)
-                    Text(downloadDetailText(progress: progress))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    // Orange on the icon only: orange caption text on gray is
-                    // about 2:1, unreadable for the people who most need it.
-                    if appState.engine.mlx.isWaitingForWiFi {
-                        // Parked, not stalled: the Wi-Fi-only setting is doing
-                        // its job on cellular, and the system waits silently.
+            HStack(spacing: DS.Space.s) {
+                VStack(alignment: .leading, spacing: DS.Space.s) {
+                    // Three steady lines (`DSProgressRow`): the model's
+                    // name (it does not change while the bytes tick), the
+                    // bar, and the figures on one line that shrinks rather
+                    // than wraps. Name, bar and figures used to share one
+                    // line; with large text the figures re-wrapped on
+                    // every update and the whole strip jumped up and down
+                    // for the length of the download.
+                    DSProgressRow(
+                        title: Text(L10n.text("Downloading \(loadingModelName)")),
+                        detail: Text(verbatim: downloadDetailText(progress: progress)),
+                        progress: progress)
+                    // The warning colour on the symbol only: as text on
+                    // a card it is too light for the people who most
+                    // need to read it.
+                    if let warning = downloadWarning {
                         Label {
-                            Text("Waiting for Wi-Fi. Connect to Wi-Fi, or turn off \"Download over Wi-Fi only\" in Settings.")
-                                .foregroundStyle(.secondary)
+                            Text(verbatim: warning.text)
+                                .dsText(.support)
                                 .fixedSize(horizontal: false, vertical: true)
                         } icon: {
-                            Image(systemName: "wifi.slash")
-                                .foregroundStyle(.orange)
+                            Image(systemName: warning.symbol)
+                                .foregroundStyle(DS.Palette.warning)
                         }
-                        .font(.caption2)
-                    } else if appState.engine.mlx.isDownloadStalled {
-                        Label {
-                            Text("Download stalled. Check your internet connection.")
-                                .foregroundStyle(.secondary)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                        }
-                        .font(.caption2)
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 // One element with its own label: `.combine` kept only the
                 // model's name once the bar sat between it and the figures,
                 // so VoiceOver never heard how far the download had got.
@@ -1476,49 +1659,26 @@ struct ChatView: View {
                 Button {
                     viewModel.pauseDownload()
                 } label: {
-                    Image(systemName: "pause.circle")
-                        .font(.title3)
-                        .frame(minWidth: 44, minHeight: 44)
+                    Image(systemName: "pause.fill")
                 }
+                .buttonStyle(.dsIcon(.soft))
                 .accessibilityLabel(Text("Pause"))
             }
-            .padding(.horizontal)
-            .padding(.vertical, 2)
-            .frame(maxWidth: .infinity)
-            .background(Color(.systemGray6))
+            .dsCard(padding: DS.Space.m)
         case .preparing:
-            HStack(spacing: 8) {
-                ProgressView()
-                    .controlSize(.small)
-                Text("Preparing \(loadingModelName)...")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(Color(.systemGray6))
+            DSLoadingRow(text: Text("Preparing \(loadingModelName)..."))
+                .dsCard(padding: DS.Space.m)
         case .needsSetup:
             // This state was computed and never rendered, so on a device
             // without Apple Intelligence the app looked completely ready and
             // only demanded a 1.8 GB download after the user's first message.
-            Button {
-                showingSetup = true
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .foregroundStyle(.blue)
-                    Text("Set up your AI model to start chatting")
-                        .font(.caption.weight(.medium))
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Color.blue.opacity(0.1))
-            }
-            .buttonStyle(.plain)
+            DSBanner(
+                .info,
+                message: Text("Set up your AI model to start chatting"),
+                actionTitle: Text("Set Up"),
+                action: { showingSetup = true }
+            )
+            .chatDockSurface()
         default:
             EmptyView()
         }
@@ -1591,145 +1751,92 @@ struct ChatView: View {
     // MARK: - Error banner
 
     private func errorBanner(_ error: ChatViewModel.ErrorBanner) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            DSBanner(
+                // Something failed and can be tried again, or something
+                // the app wants known (an answer that will come when a
+                // download has finished).
+                error.canRetry ? .error : .warning,
+                message: Text(verbatim: error.message),
+                actionTitle: error.canRetry ? Text("Try Again") : nil,
+                action: error.canRetry ? { viewModel.retryLastRequest() } : nil,
+                onDismiss: { viewModel.errorBanner = nil }
+            )
+            .chatDockSurface()
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(error.message)
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if error.canRetry {
-                    Button {
-                        viewModel.retryLastRequest()
-                    } label: {
-                        Text("Try Again")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(minHeight: 44)
-                    }
+            // The model did not fit in memory: the way on is the
+            // next smaller one, one tap away, not a trip to the
+            // model list to guess which that is.
+            if let smaller = viewModel.smallerModelOffer {
+                Button {
+                    viewModel.useSmallerModel(smaller)
+                } label: {
+                    // The model's name is the point: the button's label
+                    // wraps rather than end in "Use Q...".
+                    Label("Use \(smaller.name) Instead", systemImage: "arrow.down.right.circle")
                 }
-
-                // The model did not fit in memory: the way on is the
-                // next smaller one, one tap away, not a trip to the
-                // model list to guess which that is.
-                if let smaller = viewModel.smallerModelOffer {
-                    Button {
-                        viewModel.useSmallerModel(smaller)
-                    } label: {
-                        Label("Use \(smaller.name) instead", systemImage: "arrow.down.right.circle")
-                            .font(.subheadline.weight(.semibold))
-                            .multilineTextAlignment(.leading)
-                            // The model's name is the point: it wraps
-                            // rather than end in "Use Q...".
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(minHeight: 44)
-                    }
-                    .accessibilityIdentifier("use-smaller-model")
-                }
+                .buttonStyle(.dsSecondary(.compact))
+                .background(DS.Palette.background, in: Capsule())
+                .accessibilityIdentifier("use-smaller-model")
             }
-            // With large text and a second notice the bottom of the screen
-            // runs out of room. The transcript gives way then, not this
-            // column: squeezed, its two buttons were drawn over each other.
-            .fixedSize(horizontal: false, vertical: true)
-            .layoutPriority(1)
-
-            Spacer()
-
-            Button {
-                viewModel.errorBanner = nil
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel(Text("Dismiss error"))
         }
-        .padding(12)
-        .background(Color.orange.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .padding(.horizontal)
-        .padding(.bottom, 4)
-        // As for the notices under it (`ComposerNotice`): larger with
-        // the text up to a point, so the chat stays on screen.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     // MARK: - Empty State View
 
+    /// How many quick actions stand side by side: one at the
+    /// accessibility text sizes, where a card needs the width for its
+    /// words; three where there is room (an iPad, a phone on its side);
+    /// two on a phone. On an iPhone Duo folded like a book, two columns
+    /// put the gutter on the hinge rather than every card across it.
+    private var quickActionColumns: [GridItem] {
+        let count: Int
+        if dynamicTypeSize.isAccessibilitySize {
+            count = 1
+        } else if horizontalSizeClass == .regular || verticalSizeClass == .compact {
+            count = 3
+        } else {
+            count = 2
+        }
+        return Array(repeating: GridItem(.flexible(), spacing: DS.Space.m, alignment: .top), count: count)
+    }
+
     private var emptyStateView: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                // A landscape phone has about 350 pt to work with; the
-                // generous top space of the portrait layout would push the
-                // quick actions out of view.
-                Spacer(minLength: verticalSizeClass == .compact ? 12 : 60)
-
-                ZStack {
-                    Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .font(.system(size: 60))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.blue, .purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-
-                    Image(systemName: "eye.circle.fill")
-                        .font(.system(size: 24))
-                        .foregroundStyle(.white, .blue)
-                        .offset(x: 35, y: -25)
-                }
-                .accessibilityHidden(true)
-
-                Text("Start a Conversation")
-                    .font(.title2.bold())
-
-                Text("Ask questions, analyze images, or discuss documents. Everything stays on your device.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-
-                // The smallest models answer with the same confidence whether
-                // they are right or not (a tester was told the German flag is
-                // white, red and green). Say so where a chat begins, not in a
-                // terms screen nobody reads.
-                if appState.engine.selectedModel.prefersCompactPrompt {
-                    Label {
-                        Text("Small models like \(appState.engine.selectedModel.name) often get facts wrong. Check anything important.")
-                    } icon: {
-                        Image(systemName: "info.circle")
+            VStack(spacing: DS.Space.xl) {
+                VStack(spacing: DS.Space.s) {
+                    // A landscape phone has about 350 pt to work with: the
+                    // hero is the title alone there, so the quick actions
+                    // are on screen.
+                    // Nor at the accessibility text sizes, where the
+                    // room belongs to the words.
+                    if verticalSizeClass != .compact, !dynamicTypeSize.isAccessibilitySize {
+                        EmptyChatHero()
+                            .padding(.bottom, DS.Space.xs)
                     }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal)
-                    .accessibilityElement(children: .combine)
+
+                    Text("Start a Chat")
+                        .dsText(.title)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+
+                    // True whatever switches are on: "everything stays on
+                    // your device" is left out when Online lookup or
+                    // iCloud sync is switched on.
+                    Text(verbatim: ScreenTruth.emptyChat(truth))
+                        .dsText(.detail)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 // These are the app's actual capabilities, not just
                 // "attach something". Nine features had been living behind a
                 // "+" button labelled "Add photo or document", where nobody
                 // would ever find them.
-                //
-                // An adaptive grid: one column on a phone, two on a wide
-                // window. On an iPhone Duo folded like a book, two columns
-                // put the gutter on the hinge rather than every row across it.
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12)], spacing: 12) {
-                    QuickActionButton(
-                        icon: "text.bubble.fill",
-                        title: L10n.text("Just Chat"),
-                        subtitle: L10n.text("Ask anything")
-                    ) {
-                        isInputFocused = true
-                    }
-
+                LazyVGrid(columns: quickActionColumns, spacing: DS.Space.m) {
                     QuickActionButton(
                         icon: "waveform",
-                        title: L10n.text("Talk out loud"),
+                        title: L10n.text("Talk Out Loud"),
                         subtitle: L10n.text("A hands-free voice conversation")
                     ) {
                         voiceModeListensOnOpen = false
@@ -1738,7 +1845,7 @@ struct ChatView: View {
 
                     QuickActionButton(
                         icon: "waveform.badge.mic",
-                        title: L10n.text("Record a meeting"),
+                        title: L10n.text("Record a Meeting"),
                         subtitle: L10n.text("Transcript, summary and action items")
                     ) {
                         showingRecorder = true
@@ -1746,7 +1853,7 @@ struct ChatView: View {
 
                     QuickActionButton(
                         icon: "character.bubble",
-                        title: L10n.text("Translate a conversation"),
+                        title: L10n.text("Translate a Conversation"),
                         subtitle: L10n.text("Two-way, out loud, with no internet")
                     ) {
                         showingTranslate = true
@@ -1768,7 +1875,7 @@ struct ChatView: View {
                     #endif
 
                     QuickActionButton(
-                        icon: "photo.fill",
+                        icon: "photo",
                         title: L10n.text("Analyze an Image"),
                         subtitle: L10n.text("Add a photo and ask about it")
                     ) {
@@ -1776,224 +1883,263 @@ struct ChatView: View {
                     }
 
                     QuickActionButton(
-                        icon: "doc.text.fill",
+                        icon: "doc.text",
                         title: L10n.text("Read a Document"),
                         subtitle: L10n.text("Upload PDF or text files")
                     ) {
                         showingDocumentPicker = true
                     }
                 }
-                .padding(.top, 8)
 
-                Spacer()
+                // The smallest models answer with the same confidence whether
+                // they are right or not (a tester was told the German flag is
+                // white, red and green). Say so where a chat begins, not in a
+                // terms screen nobody reads.
+                if appState.engine.selectedModel.prefersCompactPrompt {
+                    DSBanner(
+                        .info,
+                        message: Text("Small models like \(appState.engine.selectedModel.name) often get facts wrong. Check anything important."))
+                }
             }
-            .padding()
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
+            .dsScreenMargin()
+            .padding(.top, verticalSizeClass == .compact ? DS.Space.m : DS.Space.xxl)
+            .padding(.bottom, DS.Space.l)
+            .dsReadableWidth()
         }
-        // As for the transcript: nothing readable under the title bar.
-        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
-    // MARK: - Input Area
+    // MARK: - Composer
 
-    private var inputArea: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Menu {
-                    Button {
-                        showingPhotoPicker = true
-                    } label: {
-                        Label("Photo Library", systemImage: "photo.on.rectangle")
-                    }
+    /// The panel the message is written in: what belongs to the message
+    /// above the field, the tools menu before it, and one button after
+    /// it, which is Send, Stop or voice.
+    private var composerPanel: some View {
+        ComposerPanel {
+            composerAccessory
+        } leading: {
+            toolsMenu
+        } field: {
+            composerField
+        } trailing: {
+            trailingButton
+        }
+    }
 
-                    Button {
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                            showingCamera = true
-                        } else {
-                            showingCameraUnavailableAlert = true
-                        }
-                    } label: {
-                        Label("Take Photo", systemImage: "camera")
-                    }
+    @ViewBuilder
+    private var composerAccessory: some View {
+        if viewModel.composer.editingMessageId != nil {
+            EditingMessageBar {
+                viewModel.cancelEditing()
+            }
+        }
 
-                    Button {
-                        showingDocumentPicker = true
-                    } label: {
-                        Label("Document", systemImage: "doc")
-                    }
+        // Everything attached to the message being written.
+        let attachments = viewModel.composerAttachments
+        if !attachments.isEmpty || viewModel.composer.importsInFlight > 0 {
+            ComposerAttachmentStrip(
+                attachments: attachments,
+                isImporting: viewModel.composer.importsInFlight > 0,
+                onOpenImage: { previewPendingImage($0) },
+                onRemove: { viewModel.removeAttachment($0) }
+            )
+        }
 
-                    // A screenshot copied in Safari or Messages, without a
-                    // detour through Photos. `hasImages` does not read the
-                    // pasteboard, so the system paste notice appears only on
-                    // tap, where it is expected.
-                    // Several screenshots copied in Photos, or a PDF
-                    // copied in Files, come along too.
-                    if ChatViewModel.clipboardHasAttachments {
-                        Button {
-                            Task { await viewModel.pasteAttachments() }
-                        } label: {
-                            if UIPasteboard.general.hasImages, UIPasteboard.general.numberOfItems <= 1 {
-                                Label("Paste Image", systemImage: "doc.on.clipboard")
-                            } else {
-                                Label("Paste Attachments", systemImage: "doc.on.clipboard")
-                            }
-                        }
-                    }
+        // The next message is looked up online (the switch is in the
+        // tools menu): said in words, with a way to change one's mind.
+        if onlineLookupEnabled, viewModel.lookUpNextMessage {
+            LookupChip {
+                viewModel.lookUpNextMessage = false
+            }
+        }
+    }
 
-                    if DocumentScannerView.isAvailable {
-                        Button {
-                            showingScanner = true
-                        } label: {
-                            Label("Scan Document", systemImage: "doc.viewfinder")
-                        }
-                    }
+    /// Three groups, named: what to add to this message, what applies to
+    /// it, and the other modes of the app. (In a menu that opens upwards
+    /// the first item is the one nearest the button.)
+    private var toolsMenu: some View {
+        Menu {
+            Section("Attach") {
+                Button {
+                    showingPhotoPicker = true
+                } label: {
+                    Label("Photo Library", systemImage: "photo.on.rectangle")
+                }
 
-                    #if !targetEnvironment(simulator)
+                Button {
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button {
-                            showingLiveCamera = true
-                        } label: {
-                            Label("Live Camera", systemImage: "camera.viewfinder")
-                        }
-
-                        Button {
-                            showingSceneDescription = true
-                        } label: {
-                            Label("Describe Surroundings", systemImage: "eye")
-                        }
-                    }
-                    #endif
-
-                    Divider()
-
-                    Button {
-                        showingTranslate = true
-                    } label: {
-                        Label("Translate", systemImage: "character.bubble")
-                    }
-
-                    Button {
-                        showingRecorder = true
-                    } label: {
-                        Label("Record", systemImage: "waveform.badge.mic")
+                        showingCamera = true
+                    } else {
+                        showingCameraUnavailableAlert = true
                     }
                 } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(attachmentsMenuDisabled ? .gray : .blue)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                // An edit keeps the attachments of the message it edits.
-                .disabled(attachmentsMenuDisabled)
-                // Not "Add photo or document": this menu is where voice,
-                // live camera, Describe Surroundings, translate, record and
-                // scan live. A blind user looking for Describe Surroundings
-                // has to be able to find it from its name.
-                .accessibilityLabel(Text("Tools and attachments"))
-                .accessibilityHint(Text("Photos, documents, scanning, live camera, describe surroundings, translate and record"))
-
-                // Only with the online lookup switched on in Settings: look
-                // this one message up on Wikipedia. Off again after Send.
-                if onlineLookupEnabled {
-                    Button {
-                        viewModel.lookUpNextMessage.toggle()
-                    } label: {
-                        Image(systemName: "globe")
-                            .font(.title3)
-                            .foregroundStyle(viewModel.lookUpNextMessage ? Color.white : Color.blue)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(viewModel.lookUpNextMessage ? Color.blue : Color.clear))
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .disabled(viewModel.isGenerating)
-                    .accessibilityLabel(Text("Look up online"))
-                    .accessibilityValue(viewModel.lookUpNextMessage ? Text("On") : Text("Off"))
-                    .accessibilityHint(Text("Looks this message up on Wikipedia"))
-                    .accessibilityAddTraits(viewModel.lookUpNextMessage ? .isSelected : [])
+                    Label("Take Photo", systemImage: "camera")
                 }
 
-                TextField(
-                    composerPlaceholder,
-                    text: $viewModel.inputText,
-                    axis: .vertical
-                )
-                .textFieldStyle(.plain)
-                // Two lines when the window is short: a five-line composer
-                // over the keyboard on a landscape phone leaves no room to
-                // read the answer being typed about.
-                .lineLimit(verticalSizeClass == .compact ? 1...2 : 1...5)
-                .focused($isInputFocused)
-                // On a Mac, Return sends, as in Messages; Shift-Return or
-                // Option-Return makes a new line. Judged from the text
-                // rather than the key alone, so Return that only confirms
-                // a Japanese or Chinese input candidate, which adds no
-                // line, never sends half a sentence. (The field keeps
-                // Return to itself, so the modifier is read from the
-                // keyboard.)
-                .onChange(of: viewModel.inputText) { old, new in
-                    guard DeviceCapability.isMac, !Self.newLineModifierHeld,
-                          let typed = Self.singleInsertedNewline(from: old, to: new) else { return }
-                    viewModel.inputText = typed
-                    if canSend { Task { await viewModel.sendFromComposer() } }
+                // "Choose File", not "Document": beside "Scan Document"
+                // that read as the same thing twice.
+                Button {
+                    showingDocumentPicker = true
+                } label: {
+                    Label("Choose File", systemImage: "doc")
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color(.systemGray6))
-                .clipShape(RoundedRectangle(cornerRadius: 20))
 
-                if viewModel.isGenerating {
-                    // Stop button while generating
+                if DocumentScannerView.isAvailable {
                     Button {
-                        viewModel.stopGeneration()
+                        showingScanner = true
                     } label: {
-                        Image(systemName: "stop.circle.fill")
-                            .font(.title)
-                            .foregroundStyle(.red)
-                            .frame(minWidth: 44, minHeight: 44)
+                        Label("Scan Document", systemImage: "doc.viewfinder")
                     }
-                    .keyboardShortcut(.escape, modifiers: [])
-                    .accessibilityLabel(Text("Stop generating"))
-                } else if canSend {
+                }
+
+                // A screenshot copied in Safari or Messages, without a
+                // detour through Photos. `hasImages` does not read the
+                // pasteboard, so the system paste notice appears only on
+                // tap, where it is expected.
+                // Several screenshots copied in Photos, or a PDF
+                // copied in Files, come along too.
+                if ChatViewModel.clipboardHasAttachments {
                     Button {
-                        // Focus is left alone: the next message usually
-                        // follows the answer, as in Messages. A drag on the
-                        // transcript puts the keyboard away.
-                        Task { await viewModel.sendFromComposer() }
+                        Task { await viewModel.pasteAttachments() }
                     } label: {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.title)
-                            .foregroundStyle(.blue)
-                            .frame(minWidth: 44, minHeight: 44)
+                        if UIPasteboard.general.hasImages, UIPasteboard.general.numberOfItems <= 1 {
+                            Label("Paste Image", systemImage: "doc.on.clipboard")
+                        } else {
+                            Label("Paste Attachments", systemImage: "doc.on.clipboard")
+                        }
                     }
-                    // Return inserts a newline in a multi-line field, so a
-                    // hardware keyboard had no way to send at all.
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .accessibilityLabel(viewModel.composer.editingMessageId == nil
-                        ? Text("Send message") : Text("Send edited message"))
-                } else {
-                    // Empty composer: offer hands-free voice conversation.
-                    Button {
-                        isInputFocused = false
-                        voiceModeListensOnOpen = false
-                        showingVoiceMode = true
-                    } label: {
-                        Image(systemName: "waveform.circle.fill")
-                            .font(.title)
-                            .foregroundStyle(.blue)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel(Text("Start a voice conversation"))
                 }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            // Same reading width as the transcript, so the composer sits
-            // under the bubbles rather than stretching across a wide display.
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
+
+            // Only with the online lookup switched on in Settings: look
+            // this one message up on Wikipedia. Off again after Send.
+            if onlineLookupEnabled {
+                Section("For This Message") {
+                    Toggle(isOn: $viewModel.lookUpNextMessage) {
+                        Label("Look Up Online", systemImage: "globe")
+                    }
+                }
+            }
+
+            Section("Open") {
+                // The app's best-known mode, findable by its name and not
+                // only as the waveform that goes when a letter is typed.
+                Button {
+                    isInputFocused = false
+                    voiceModeListensOnOpen = false
+                    showingVoiceMode = true
+                } label: {
+                    Label("Voice Conversation", systemImage: "waveform")
+                }
+
+                Button {
+                    showingTranslate = true
+                } label: {
+                    Label("Translate", systemImage: "character.bubble")
+                }
+
+                Button {
+                    showingRecorder = true
+                } label: {
+                    Label("Record", systemImage: "waveform.badge.mic")
+                }
+
+                #if !targetEnvironment(simulator)
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button {
+                        showingLiveCamera = true
+                    } label: {
+                        Label("Live Camera", systemImage: "camera.viewfinder")
+                    }
+
+                    Button {
+                        showingSceneDescription = true
+                    } label: {
+                        Label("Describe Surroundings", systemImage: "eye")
+                    }
+                }
+                #endif
+            }
+        } label: {
+            DSIconGlyph("plus")
         }
-        .background(.bar)
+        // An edit keeps the attachments of the message it edits.
+        .disabled(attachmentsMenuDisabled)
+        // Not "Add photo or document": this menu is where voice,
+        // live camera, Describe Surroundings, translate, record and
+        // scan live. A blind user looking for Describe Surroundings
+        // has to be able to find it from its name.
+        .accessibilityLabel(Text("Tools and attachments"))
+        .accessibilityHint(Text("Photos, documents, scanning, live camera, describe surroundings, translate and record"))
+    }
+
+    private var composerField: some View {
+        TextField(
+            composerPlaceholder,
+            text: $viewModel.inputText,
+            axis: .vertical
+        )
+        .textFieldStyle(.plain)
+        .font(DS.TextRole.body.font)
+        .foregroundStyle(DS.Palette.textPrimary)
+        // Two lines when the window is short: a five-line composer
+        // over the keyboard on a landscape phone leaves no room to
+        // read the answer being typed about.
+        .lineLimit(verticalSizeClass == .compact ? 1...2 : 1...5)
+        .focused($isInputFocused)
+        // On a Mac, Return sends, as in Messages; Shift-Return or
+        // Option-Return makes a new line. Judged from the text
+        // rather than the key alone, so Return that only confirms
+        // a Japanese or Chinese input candidate, which adds no
+        // line, never sends half a sentence. (The field keeps
+        // Return to itself, so the modifier is read from the
+        // keyboard.)
+        .onChange(of: viewModel.inputText) { old, new in
+            guard DeviceCapability.isMac, !Self.newLineModifierHeld,
+                  let typed = Self.singleInsertedNewline(from: old, to: new) else { return }
+            viewModel.inputText = typed
+            if canSend { Task { await viewModel.sendFromComposer() } }
+        }
+    }
+
+    @ViewBuilder
+    private var trailingButton: some View {
+        if viewModel.isGenerating {
+            // Stop button while generating
+            Button {
+                viewModel.stopGeneration()
+            } label: {
+                Image(systemName: "stop.fill")
+            }
+            .buttonStyle(.dsIcon(.danger))
+            .keyboardShortcut(.escape, modifiers: [])
+            .accessibilityLabel(Text("Stop generating"))
+        } else if canSend {
+            Button {
+                // Focus is left alone: the next message usually
+                // follows the answer, as in Messages. A drag on the
+                // transcript puts the keyboard away.
+                Task { await viewModel.sendFromComposer() }
+            } label: {
+                Image(systemName: "arrow.up")
+            }
+            .buttonStyle(.dsIcon(.filled))
+            // Return inserts a newline in a multi-line field, so a
+            // hardware keyboard had no way to send at all.
+            .keyboardShortcut(.return, modifiers: .command)
+            .accessibilityLabel(viewModel.composer.editingMessageId == nil
+                ? Text("Send message") : Text("Send edited message"))
+        } else {
+            // Empty composer: offer hands-free voice conversation.
+            Button {
+                isInputFocused = false
+                voiceModeListensOnOpen = false
+                showingVoiceMode = true
+            } label: {
+                Image(systemName: "waveform")
+            }
+            .buttonStyle(.dsIcon(.soft))
+            .accessibilityLabel(Text("Start a voice conversation"))
+        }
     }
 
     /// Says what Send will do with what is attached.
@@ -2002,6 +2148,7 @@ struct ChatView: View {
         if viewModel.composerAttachments.count > 1 { return L10n.text("Ask about these attachments...") }
         if viewModel.pendingImage != nil { return L10n.text("Ask about this image...") }
         if viewModel.pendingDocumentName != nil { return L10n.text("Ask about this document...") }
+        if onlineLookupEnabled, viewModel.lookUpNextMessage { return L10n.text("Ask, and look it up online...") }
         return L10n.text("Message...")
     }
 

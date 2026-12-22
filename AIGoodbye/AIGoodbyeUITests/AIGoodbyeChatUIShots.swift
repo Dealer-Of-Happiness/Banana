@@ -70,7 +70,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
                 break
             }
         }
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 20))
         sleep(1)
         return app
     }
@@ -122,7 +122,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
     private func openList(_ app: XCUIApplication) {
         let newChat = app.buttons["New Chat"].firstMatch
         if newChat.exists && newChat.frame.minX >= 0 { return }
-        app.buttons["Conversations menu"].firstMatch.tap()
+        app.buttons["Chats menu"].firstMatch.tap()
         _ = newChat.waitForExistence(timeout: 5)
         sleep(1)
     }
@@ -148,7 +148,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
         let tool = app.buttons["source-chip-tool"].firstMatch
         if tool.waitForExistence(timeout: 5) {
             tool.tap()
-            _ = app.navigationBars["Worked out by the app"].waitForExistence(timeout: 5)
+            _ = app.navigationBars["Worked Out by the App"].waitForExistence(timeout: 5)
             snap(prefix + "02-tool-note")
             done(app)
         }
@@ -159,7 +159,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
             let details = app.buttons["Details"].firstMatch
             if details.waitForExistence(timeout: 5) {
                 details.tap()
-                _ = app.navigationBars["Answer details"].waitForExistence(timeout: 5)
+                _ = app.navigationBars["Answer Details"].waitForExistence(timeout: 5)
                 snap(prefix + "04-details-app-answer")
                 done(app)
             } else {
@@ -199,7 +199,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
         let memory = app.buttons["source-chip-memory"].firstMatch
         if memory.exists {
             memory.tap()
-            _ = app.navigationBars["Memories used"].waitForExistence(timeout: 5)
+            _ = app.navigationBars["Memories Used"].waitForExistence(timeout: 5)
             snap(prefix + "09-memories-used")
             done(app)
         }
@@ -225,7 +225,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
             let details = app.buttons["Details"].firstMatch
             if details.waitForExistence(timeout: 5) {
                 details.tap()
-                _ = app.navigationBars["Answer details"].waitForExistence(timeout: 5)
+                _ = app.navigationBars["Answer Details"].waitForExistence(timeout: 5)
                 snap(prefix + "11-details-model-answer")
                 done(app)
             } else {
@@ -235,7 +235,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
         let options = app.buttons["answer-version-options"].firstMatch
         if options.exists {
             options.tap()
-            let delete = app.buttons["Delete this version"].firstMatch
+            let delete = app.buttons["Delete This Version"].firstMatch
             if delete.waitForExistence(timeout: 5) {
                 delete.tap()
                 sleep(1)
@@ -244,7 +244,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
                 if cancel.exists { cancel.tap() } else { dismissMenu(app) }
                 // At the largest text sizes the question fills the screen
                 // down from the status bar; its free edge is at the side.
-                if app.buttons["Delete this version"].firstMatch.exists {
+                if app.buttons["Delete This Version"].firstMatch.exists {
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
                     usleep(900_000)
                 }
@@ -298,7 +298,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
         send(app, "I live in Bregenz and I need a packing list for a hike.")
         app.swipeDown()
         snap(prefix + "32-private-chat")
-        let keep = app.buttons["Keep this chat"].firstMatch
+        let keep = app.buttons["Keep This Chat"].firstMatch
         if keep.exists {
             keep.tap()
             snap(prefix + "33-private-chat-kept")
@@ -319,10 +319,10 @@ final class AIGoodbyeChatUIShots: XCTestCase {
             options.tap()
             sleep(1)
             snap(prefix + "42-chat-menu")
-            let context = app.buttons["Context"].firstMatch
+            let context = app.buttons["Chat Length"].firstMatch
             if context.waitForExistence(timeout: 5) {
                 context.tap()
-                _ = app.navigationBars["Context"].waitForExistence(timeout: 5)
+                _ = app.navigationBars["Chat Length"].waitForExistence(timeout: 5)
                 snap(prefix + "43-context-meter")
                 done(app)
             }

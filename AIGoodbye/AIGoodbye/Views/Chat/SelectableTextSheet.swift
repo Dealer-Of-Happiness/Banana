@@ -2,8 +2,7 @@
 //  SelectableTextSheet.swift
 //  AIGoodbye
 //
-//  The Select Text sheet of a message. Moved out of ChatView.swift
-//  unchanged.
+//  The Select Text sheet of a message.
 //
 
 import SwiftUI
@@ -29,12 +28,9 @@ struct SelectableTextSheet: View {
                 .ignoresSafeArea(edges: .bottom)
                 .navigationTitle(Text("Select Text"))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done", systemImage: "checkmark") { dismiss() }
-                    }
-                }
+                .toolbar { DSCloseToolbarItem { dismiss() } }
         }
+        .macControlStyles()
     }
 }
 
@@ -49,7 +45,7 @@ private struct SelectableTextView: UIViewRepresentable {
         view.adjustsFontForContentSizeCategory = true
         view.textColor = .label
         view.backgroundColor = .systemBackground
-        view.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+        view.textContainerInset = UIEdgeInsets(top: DS.Space.l, left: DS.Space.l, bottom: DS.Space.l, right: DS.Space.l)
         view.alwaysBounceVertical = true
         view.text = text
         return view

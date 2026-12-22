@@ -43,7 +43,7 @@ final class AIGoodbyeProjectsTests: XCTestCase {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", contentSize]
         }
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 15))
         return app
     }
 
@@ -58,7 +58,7 @@ final class AIGoodbyeProjectsTests: XCTestCase {
     @MainActor
     private func openList(_ app: XCUIApplication) {
         if listIsOpen(app) { return }
-        app.buttons["Conversations menu"].firstMatch.tap()
+        app.buttons["Chats menu"].firstMatch.tap()
         XCTAssertTrue(app.buttons["New Chat"].firstMatch.waitForExistence(timeout: 5))
         sleep(1)
         XCTAssertTrue(listIsOpen(app), "The list should be open")

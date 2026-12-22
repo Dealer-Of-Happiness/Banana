@@ -137,18 +137,19 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
 
         // Model picker.
         fresh(app)
-        var chooseModel = app.buttons["Choose Model"].firstMatch
-        if !(chooseModel.exists && chooseModel.isHittable) {
-            let options = app.buttons["Chat options"].firstMatch
-            if options.exists && options.isHittable {
-                options.tap()
-                sleep(1)
-                audit(app, "40-chat-options")
-                chooseModel = app.buttons["Choose Model"].firstMatch
+        let options = app.chatMenuButton
+        var pickerIsOpen = false
+        if options.waitForExistence(timeout: 3), options.isHittable {
+            options.tap()
+            sleep(1)
+            audit(app, "40-chat-options")
+            let model = app.chatMenuModelItem
+            if model.waitForExistence(timeout: 3) {
+                model.tap()
+                pickerIsOpen = true
             }
         }
-        if chooseModel.waitForExistence(timeout: 3) && chooseModel.isHittable {
-            chooseModel.tap()
+        if pickerIsOpen {
             sleep(1)
             audit(app, "41-model-picker")
         }
@@ -217,7 +218,7 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
     private func fresh(_ app: XCUIApplication) {
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 10))
         sleep(1)
     }
 
@@ -225,7 +226,7 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
     private func openList(_ app: XCUIApplication) {
         let newChat = app.buttons["New Chat"].firstMatch
         if newChat.exists && newChat.isHittable { return }
-        app.buttons["Conversations menu"].firstMatch.tap()
+        app.buttons["Chats menu"].firstMatch.tap()
         _ = newChat.waitForExistence(timeout: 3)
         sleep(1)
     }

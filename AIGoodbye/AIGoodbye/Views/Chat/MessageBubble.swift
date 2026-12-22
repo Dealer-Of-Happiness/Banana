@@ -3,7 +3,13 @@
 //  AIGoodbye
 //
 //  A saved message, the answer being streamed and the typing dots.
-//  Moved out of ChatView.swift unchanged.
+//
+//  The user's message is a bubble at the trailing edge; the assistant's
+//  answer is set directly on the page at the transcript's full width.
+//  Until 4.0 both were bubbles, the answer a grey one with 60 pt kept
+//  free beside it: a long structured answer was a tall grey slab with a
+//  narrow column, and code and tables need the width. With one filled
+//  shape per exchange the turns are easier to tell apart, too.
 //
 
 import SwiftUI
@@ -35,6 +41,7 @@ struct MessageBubble: View {
     /// time when the user asked for it in Settings.
     var speed: String? = nil
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The documents of a message: the stored list, which for a message
     /// saved before 4.0 is the one file its text names.
@@ -75,10 +82,14 @@ struct MessageBubble: View {
         let parts = Self.displayParts(of: message.content, isDocument: !documents.isEmpty)
         let isUser = message.role == .user
 
-        HStack {
-            if isUser { Spacer(minLength: 60) }
+        HStack(spacing: 0) {
+            // The room kept free beside the user's bubble says whose turn
+            // it is. Not at the accessibility text sizes: there it left
+            // a message two words wide, and the colour and the trailing
+            // edge say it as well.
+            if isUser { Spacer(minLength: dynamicTypeSize.isAccessibilitySize ? 0 : DS.Space.xxxl) }
 
-            VStack(alignment: isUser ? .trailing : .leading, spacing: 4) {
+            VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Space.s) {
                 if !pictures.isEmpty || !documents.isEmpty {
                     MessageAttachmentsView(
                         pictures: pictures,
@@ -89,40 +100,49 @@ struct MessageBubble: View {
                     )
                 }
 
-                Group {
-                    if message.role == .assistant {
-                        MarkdownText(content: message.content)
-                    } else {
+                switch message.role {
+                case .assistant:
+                    MarkdownText(content: message.content)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                case .user:
+                    // Pictures or files sent without a word have no
+                    // bubble: an empty one was a blue lozenge under them.
+                    if !parts.text.isEmpty {
                         Text(Self.userAttributed(parts.text))
                             .textSelection(.enabled)
+                            .foregroundStyle(DS.Palette.onBubbleUser)
+                            .padding(.horizontal, DS.Space.m + DS.Space.xxs)
+                            .padding(.vertical, DS.Space.s + DS.Space.xxs)
+                            .background(DS.Palette.bubbleUser, in: DS.shape(DS.Radius.card))
                     }
+                case .system:
+                    Text(message.content)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .padding(DS.Space.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(DS.Palette.warningSoft, in: DS.shape(DS.Radius.control))
                 }
-                .padding(12)
-                .background(backgroundColor)
-                .foregroundStyle(foregroundColor)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                Text(footnote)
-                    .font(.caption2)
-                    // Tertiary on the chat's background is under 3:1; the
-                    // time and the speed are meant to be read.
-                    .foregroundStyle(.secondary)
+                // The time of a message is in the header of its group
+                // (`TranscriptTimeHeader`), in its menu and in what
+                // VoiceOver reads; under every bubble it was the same
+                // minute twice an exchange. The speed is here for whoever
+                // switched it on.
+                if let speed, message.role == .assistant {
+                    Text(verbatim: speed)
+                        .dsText(.meta)
+                        .monospacedDigit()
+                }
             }
 
-            if !isUser { Spacer(minLength: 60) }
+            if !isUser { Spacer(minLength: 0) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(spokenLabel(text: parts.text, documents: documents)))
         // Shown beside the time, so heard after it: whoever switched the
         // speed on wants it with VoiceOver too.
         .accessibilityValue(Text(verbatim: message.role == .assistant ? speed ?? "" : ""))
-    }
-
-    /// The time, and beside it the answer's speed when that is shown.
-    private var footnote: String {
-        let time = message.timestamp.aigFormatted(date: .omitted, time: .shortened)
-        guard let speed, message.role == .assistant else { return time }
-        return time + " · " + speed
     }
 
     /// What VoiceOver reads for the whole bubble. The Markdown is stripped
@@ -153,18 +173,6 @@ struct MessageBubble: View {
         default: return L10n.text(", with \(pictures + documents) attachments")
         }
     }
-
-    private var backgroundColor: Color {
-        switch message.role {
-        case .user: return .blue
-        case .assistant: return Color(.systemGray5)
-        case .system: return .orange.opacity(0.15)
-        }
-    }
-
-    private var foregroundColor: Color {
-        message.role == .user ? .white : .primary
-    }
 }
 
 // MARK: - Streaming Bubble
@@ -174,15 +182,11 @@ struct StreamingBubble: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                MarkdownText(content: text)
-                    .padding(12)
-                    .background(Color(.systemGray5))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            Spacer(minLength: 60)
-        }
+        // On the page like the finished answer it becomes: a bubble that
+        // lost its background when the last word arrived would jump.
+        MarkdownText(content: text)
+            .foregroundStyle(DS.Palette.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
         // Spoken without its Markdown: VoiceOver reading "asterisk asterisk
         // important asterisk asterisk" is the single most reported complaint
         // about AI chat apps from screen reader users. Stripped only while
@@ -207,6 +211,8 @@ struct TypingIndicator: View {
     /// An infinite repeating animation is exactly what Reduce Motion asks
     /// apps not to do.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The dots follow the text size, like the words they stand in for.
+    @ScaledMetric(relativeTo: .body) private var dot: CGFloat = 10
 
     /// Rebuilding a session for a long chat on a 2B vision model takes tens
     /// of seconds before the first token, and three dots alone for that long
@@ -216,7 +222,9 @@ struct TypingIndicator: View {
         switch waitStage {
         case 1: return "Reading the conversation..."
         case 2: return "Long conversations take a while to start"
-        default: return nil
+        // Three dots that stand still say nothing: with Reduce Motion
+        // the wait is named from the start.
+        default: return reduceMotion ? "Thinking..." : nil
         }
     }
 
@@ -230,37 +238,39 @@ struct TypingIndicator: View {
     }
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                // Drawn from the clock, not with a repeating animation.
-                // The transcript's rows do not animate (`ChatView`), and
-                // an implicit `repeatForever` animation set as the dots
-                // appear was one more animation in the very update that
-                // places them. Drawn like this there is none.
-                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { timeline in
-                    HStack(spacing: 4) {
-                        ForEach(0..<3) { i in
-                            Circle()
-                                .fill(.gray)
-                                .frame(width: 8, height: 8)
-                                .scaleEffect(Self.dotScale(at: timeline.date, index: i, still: reduceMotion))
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            // Drawn from the clock, not with a repeating animation.
+            // The transcript's rows do not animate (`ChatView`), and
+            // an implicit `repeatForever` animation set as the dots
+            // appear was one more animation in the very update that
+            // places them. Drawn like this there is none.
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { timeline in
+                // The icon's neon across the three dots together (one of
+                // the few places it shows, like the voice ring): each dot
+                // is a hole in a mask over one gradient.
+                DS.Palette.brandGradient
+                    .mask {
+                        HStack(spacing: dot * 0.5) {
+                            ForEach(0..<3) { index in
+                                Circle()
+                                    .frame(width: dot, height: dot)
+                                    .scaleEffect(reduceMotion
+                                        ? 0.8 : Self.dotScale(at: timeline.date, index: index, still: false))
+                            }
                         }
                     }
-                }
-                .padding(12)
-                .background(Color(.systemGray5))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                if let caption {
-                    Text(caption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                    .frame(width: dot * 4, height: dot)
             }
+            // The height of a line of the answer that takes its place.
+            .frame(minHeight: DS.Size.touchTarget - DS.Space.l, alignment: .leading)
 
-            Spacer()
+            if let caption {
+                Text(caption)
+                    .dsText(.support)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         // Restarted when loading ends: the wait that matters is the one
         // after the model is ready.
         .task(id: modelIsLoading) {

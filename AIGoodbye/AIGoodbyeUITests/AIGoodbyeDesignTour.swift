@@ -158,7 +158,7 @@ final class AIGoodbyeDesignTour: XCTestCase {
         }
         app = tourLaunch(conversation: sunday)
         waitForChat(app)
-        if openChatMenu(app), app.tourTap("Context", timeout: 2) {
+        if openChatMenu(app), app.tourTap("Chat Length", timeout: 2) {
             sleep(1)
             tourSnap("chat-07-context-meter")
         }
@@ -224,13 +224,17 @@ final class AIGoodbyeDesignTour: XCTestCase {
             tourSnap("composer-04-tools-menu")
         }
 
-        // The globe of the online lookup, off and on.
+        // "Look Up Online" for one message: its switch in the tools
+        // menu, and the chip in the composer once it is on.
         app = tourLaunch(conversation: sunday, arguments: ["-online_lookup_enabled", "YES"])
         waitForChat(app)
-        tourSnap("composer-05-lookup-off")
-        if app.tourTap("Look up online", timeout: 2) {
-            usleep(500_000)
-            tourSnap("composer-06-lookup-on")
+        if app.tourTap("Tools and attachments") {
+            sleep(1)
+            tourSnap("composer-05-lookup-off")
+            if app.tourTap("Look Up Online", timeout: 2) {
+                sleep(1)
+                tourSnap("composer-06-lookup-on")
+            }
         }
 
         // A document waiting in the composer, then its question answered.

@@ -160,7 +160,7 @@ enum ChatUITestContent {
         let conversation = manager.createConversation()
         conversation.id = longChatId
         var messages: [Message] = []
-        for round in 1...7 {
+        for round in 1...longChatRounds {
             messages.append(manager.addMessage(
                 to: conversation, role: .user,
                 content: "Part \(round) of the plan for the move to Lindau: what should be done in week \(round), and what can wait until the week after? Please list the steps in order and say which of them need an appointment."))
@@ -178,6 +178,13 @@ enum ChatUITestContent {
         ) { _ in
             "The user is planning a move to Lindau in March 2027 and is going through it week by week: giving notice, booking the van, registering the new address."
         }
+    }
+
+    /// How many exchanges the long chat has: seven, or as many as
+    /// AIG_TEST_CHAT_UI_ROUNDS says (250 makes the 500 messages the
+    /// transcript is measured with, see `TranscriptProbe`).
+    static var longChatRounds: Int {
+        ProcessInfo.processInfo.environment["AIG_TEST_CHAT_UI_ROUNDS"].flatMap(Int.init).map { max(1, $0) } ?? 7
     }
 
     private static func longAnswer(round: Int) -> String {
@@ -241,7 +248,7 @@ enum ChatUITestContent {
     /// A line for whoever is watching the probe from outside, in the
     /// file AIG_TEST_CHAT_UI_LOG names (the Simulator shares the Mac's
     /// file system).
-    private static func probeLog(_ line: String) {
+    nonisolated static func probeLog(_ line: String) {
         guard let path = ProcessInfo.processInfo.environment["AIG_TEST_CHAT_UI_LOG"] else { return }
         let entry = Date().formatted(.iso8601) + " " + line + "\n"
         if let handle = FileHandle(forWritingAtPath: path) {

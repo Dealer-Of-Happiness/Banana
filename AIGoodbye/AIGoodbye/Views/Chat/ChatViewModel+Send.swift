@@ -113,6 +113,10 @@ extension ChatViewModel {
         // concurrent run that orphans the first one's task.
         guard !isGenerating else { return }
         isGenerating = true
+        // From here to the answer's first word is the wait the message
+        // details show ("Time to first word").
+        let waitClock = ContinuousClock()
+        let askedAt = waitClock.now
         // This run's identity. Switching chats releases the composer at once
         // (see `loadConversation`); the cancelled run then finishes on its
         // own time and must not touch the state of the chat now on screen.
@@ -188,7 +192,7 @@ extension ChatViewModel {
         // Route to a backend; may require download consent.
         let routedModel: AIModel
         do {
-            routedModel = try appState.engine.route(hasImage: request.image != nil)
+            routedModel = try route(request, engine: appState.engine)
         } catch let error as ChatEngine.RouteError {
             isGenerating = false
             generationToken = nil
@@ -698,6 +702,7 @@ extension ChatViewModel {
                         let clock = ContinuousClock()
                         var lastShown: ContinuousClock.Instant?
                         var firstSnapshot: ContinuousClock.Instant?
+                        var firstWordAt: ContinuousClock.Instant?
                         var modelText = ""
                         var checkedLength = 0
                         for try await snapshot in stream {
@@ -717,6 +722,7 @@ extension ChatViewModel {
                             finalText = shown.text
                             let now = clock.now
                             if firstSnapshot == nil { firstSnapshot = now }
+                            if firstWordAt == nil, !snapshot.isEmpty { firstWordAt = waitClock.now }
                             if stoppedLooping || lastShown.map({ now - $0 >= .milliseconds(80) }) ?? true,
                                generationToken == token {
                                 streamingText = finalText
@@ -789,7 +795,11 @@ extension ChatViewModel {
                         }
                         stats = Self.generationStats(
                             engine: routedModel.backend == .mlx ? appState.engine.mlx.lastGenerationStats : nil,
-                            characters: modelText.count, elapsed: firstSnapshot.map { clock.now - $0 })
+                            characters: modelText.count, elapsed: firstSnapshot.map { clock.now - $0 },
+                            // Not after a download: half an hour of
+                            // fetching a model is not how long the model
+                            // takes to start answering.
+                            firstWordAfter: wasDownloading ? nil : firstWordAt.map { $0 - askedAt })
                         // Final flush, so the last tokens are never skipped.
                         if generationToken == token, !finalText.isEmpty {
                             streamingText = finalText
@@ -938,12 +948,27 @@ extension ChatViewModel {
     /// How an answer was generated: what the engine counted (tokens), or
     /// for an engine that does not report (Apple Intelligence) the
     /// characters shown and the time from the first to the last of them.
-    static func generationStats(engine: GenerationStats?, characters: Int, elapsed: Duration?) -> GenerationStats? {
-        if let engine { return engine }
+    ///
+    /// - Parameter firstWordAfter: how long the user waited from Send to
+    ///   the answer's first word; kept with either kind of measurement.
+    static func generationStats(
+        engine: GenerationStats?, characters: Int, elapsed: Duration?, firstWordAfter: Duration? = nil
+    ) -> GenerationStats? {
+        let wait = firstWordAfter.map(seconds(of:)).flatMap { $0 > 0 ? $0 : nil }
+        if var engine {
+            if engine.secondsToFirstWord == nil { engine.secondsToFirstWord = wait }
+            return engine
+        }
         guard let elapsed, characters > 0 else { return nil }
-        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        let seconds = seconds(of: elapsed)
         guard seconds > 0 else { return nil }
-        return GenerationStats(duration: seconds, rate: Double(characters) / seconds, unit: .characters, count: characters)
+        return GenerationStats(
+            duration: seconds, rate: Double(characters) / seconds, unit: .characters, count: characters,
+            secondsToFirstWord: wait)
+    }
+
+    private static func seconds(of duration: Duration) -> Double {
+        Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
     }
 
     /// An answer being regenerated: hidden while the new one is produced,

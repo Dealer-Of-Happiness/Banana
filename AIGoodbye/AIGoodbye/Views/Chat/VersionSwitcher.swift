@@ -34,9 +34,9 @@ struct VersionSwitcher: View {
                 .accessibilityIdentifier(subject == .message ? "message-version-previous" : "answer-version-previous")
 
             Text(verbatim: position.label)
-                .font(.caption.weight(.medium))
+                .dsText(.meta)
+                .fontWeight(.medium)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .accessibilityLabel(Text("Version \(position.index + 1) of \(position.count)"))
                 .accessibilityIdentifier(subject == .message ? "message-version" : "answer-version")
@@ -48,14 +48,13 @@ struct VersionSwitcher: View {
                 Button(role: .destructive) {
                     confirmingDelete = true
                 } label: {
-                    Label("Delete this version", systemImage: "trash")
+                    Label("Delete This Version", systemImage: "trash")
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                    .font(.footnote.weight(DS.Symbol.accessory))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .dsTouchTarget()
             }
             .disabled(!isEnabled)
             .accessibilityLabel(Text("Version options"))
@@ -67,7 +66,7 @@ struct VersionSwitcher: View {
             isPresented: $confirmingDelete,
             titleVisibility: .visible
         ) {
-            Button("Delete this version", role: .destructive, action: onDelete)
+            Button("Delete This Version", role: .destructive, action: onDelete)
             Button("Cancel", role: .cancel) {}
         } message: {
             subject == .message
@@ -79,12 +78,13 @@ struct VersionSwitcher: View {
     private func arrow(_ symbol: String, label: Text, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.caption.weight(.semibold))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .font(.footnote.weight(DS.Symbol.accessory))
+                .dsTouchTarget()
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isOn && isEnabled ? Color.tintedBlue : Color.secondary.opacity(0.5))
+        // The placeholder colour is for controls that are switched off,
+        // which an arrow with nothing further that way is.
+        .foregroundStyle(isOn && isEnabled ? DS.Palette.accent : DS.Palette.textPlaceholder)
         .disabled(!isOn || !isEnabled)
         .accessibilityLabel(label)
     }
@@ -112,7 +112,7 @@ struct OtherModelsMenu: View {
                     }
                 }
             } label: {
-                Label("Try Again with Another Model", systemImage: "cpu")
+                Label("Try Again with Another Model", systemImage: "arrow.triangle.branch")
             }
         }
     }

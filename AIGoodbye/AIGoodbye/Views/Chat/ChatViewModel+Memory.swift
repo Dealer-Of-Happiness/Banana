@@ -23,9 +23,14 @@ extension ChatViewModel {
     /// The window the model really gets. Apple Intelligence works in
     /// 4,096 tokens for instructions, transcript and answer together; a
     /// downloaded model in the Settings value, capped by what its cache
-    /// may cost on this device.
+    /// may cost on this device. A model on another of the user's devices
+    /// works in the window that device said it gives it: this device's
+    /// Settings value and memory say nothing about a Mac's.
     func windowTokens(for model: AIModel) -> Int {
-        LiveTurn.windowTokens(for: model, requested: appState?.settings.contextWindow ?? 8192)
+        if model.backend == .deviceLink {
+            return appState?.engine.link.client.contextWindow(for: model) ?? 8192
+        }
+        return LiveTurn.windowTokens(for: model, requested: appState?.settings.contextWindow ?? 8192)
     }
 
     /// The history the model's session really holds word for word, when

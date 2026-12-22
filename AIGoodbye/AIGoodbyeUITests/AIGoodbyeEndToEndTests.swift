@@ -37,7 +37,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
             return false
         }
         acceptTermsIfNeeded(app)
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 10))
         // Every test starts in a chat of its own: the app restores the last
         // conversation, and a document attached by an earlier test changes
         // how the echo engine quotes the prompt.
@@ -93,7 +93,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
     @MainActor
     private func openList(_ app: XCUIApplication) {
         if listIsOpen(app) { return }
-        app.buttons["Conversations menu"].firstMatch.tap()
+        app.buttons["Chats menu"].firstMatch.tap()
         let newChat = app.buttons["New Chat"].firstMatch
         XCTAssertTrue(newChat.waitForExistence(timeout: 5))
         sleep(1)
@@ -232,20 +232,21 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["No answer was produced. Tap Try Again, or rephrase the question."].exists,
                        "A deliberate Stop must not show the no-answer banner")
 
-        // Regenerate from the overflow menu.
-        // iOS 27's system overflow menu, or the app's own menu on iOS 26.
-        let options = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "More", "Chat options", "Chat Options")).firstMatch
-        XCTAssertTrue(options.waitForExistence(timeout: 5), "Overflow menu should exist")
-        options.tap()
-        let regenerate = app.buttons["Regenerate"].firstMatch
+        // Regenerate, from the button under the answer (or under the
+        // question, when Stop came before the answer's first word).
+        let regenerate = app.regenerateButton
         XCTAssertTrue(regenerate.waitForExistence(timeout: 5))
         regenerate.tap()
         waitForAnswer(app)
 
+        // iOS 27's system overflow menu, or the app's own menu on iOS 26.
+        let options = app.chatMenuButton
+        XCTAssertTrue(options.waitForExistence(timeout: 5), "Overflow menu should exist")
+
         // Persisted across a relaunch, and opened at the newest message.
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 10))
         let reply = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Simulator test mode")).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 10), "The conversation should be restored")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "Composer stays reachable after restore")
@@ -262,15 +263,13 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         // with its last reply as the preview.
         let bubble = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Assistant said:")).firstMatch
         XCTAssertTrue(bubble.waitForNonExistence(timeout: 10), "Messages should be gone")
-        XCTAssertTrue(app.staticTexts["Start a Conversation"].waitForExistence(timeout: 5), "Empty state returns")
+        XCTAssertTrue(app.staticTexts["Start a Chat"].waitForExistence(timeout: 5), "Empty state returns")
     }
 
     @MainActor
     func testModelPickerSelectsAndShowsInSubtitle() throws {
         let app = launch()
-        let choose = app.buttons["Choose Model"].firstMatch
-        XCTAssertTrue(choose.waitForExistence(timeout: 5))
-        choose.tap()
+        XCTAssertTrue(app.openModelPicker(), "The model picker is the first item of the chat's menu")
         XCTAssertTrue(app.navigationBars["Choose AI Model"].waitForExistence(timeout: 5))
         // Pick the smallest model.
         // Near the end of a longer list since the 0.8B models were added:

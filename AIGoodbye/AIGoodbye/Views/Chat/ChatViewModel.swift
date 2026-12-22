@@ -66,6 +66,10 @@ class ChatViewModel: ObservableObject {
         /// it asks about up online (only ever with the online lookup
         /// switched on in Settings, see `OnlineLookup`).
         var lookUp: Bool = false
+        /// "Try Again with Another Model": the model that answers this
+        /// one request, whatever is selected for the chat. Nil is the
+        /// chat's own model (`ChatEngine.route`).
+        var answeringModel: AIModel? = nil
     }
 
     /// What each chat has learned about the people in it (see `PeopleGuard`).

@@ -82,12 +82,28 @@ extension DS {
         /// Behind a form or a screen made of cards.
         static let backgroundGrouped = Color(uiColor: .systemGroupedBackground)
         /// A card, a row with a background or the assistant's bubble on `background`.
-        static let surface = Color(uiColor: .secondarySystemBackground)
+        static let surface = DeviceCapability.isMac
+            ? dynamic(light: 0xF0F0F2, dark: 0x2C2C2E)
+            : Color(uiColor: .secondarySystemBackground)
         /// A card on `backgroundGrouped` (the colour of the system's form sections).
-        static let surfaceGrouped = Color(uiColor: .secondarySystemGroupedBackground)
+        static let surfaceGrouped = DeviceCapability.isMac
+            ? dynamic(light: 0xFFFFFF, dark: 0x2C2C2E)
+            : Color(uiColor: .secondarySystemGroupedBackground)
         /// Something set into a surface: a text field, a code block, a
         /// row inside a card.
-        static let surfaceInset = Color(uiColor: .tertiarySystemGroupedBackground)
+        ///
+        /// On a Mac the three surfaces have values of their own. The
+        /// system's are made for the Mac's own controls and sit much
+        /// further from the window's background: its inset grey is
+        /// #D5D5D5 in Light Mode and #464646 in Dark Mode, darker still
+        /// with Increase Contrast, and secondary text measured 4.0:1 on
+        /// it, the accent 3.3:1, the brand colours under 2:1. These keep
+        /// the steps an iPhone has (a card a shade off the background, an
+        /// inset a shade off the card) on the Mac's lighter dark
+        /// background, and pass the same contrast tests there.
+        static let surfaceInset = DeviceCapability.isMac
+            ? dynamic(light: 0xE6E6EA, dark: 0x3A3A3C)
+            : Color(uiColor: .tertiarySystemGroupedBackground)
         /// Hairlines.
         static let separator = Color(uiColor: .separator)
 

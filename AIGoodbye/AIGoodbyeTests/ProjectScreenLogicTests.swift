@@ -164,6 +164,22 @@ struct ProjectScreenLogicTests {
         #expect(none.isEmpty)
     }
 
+    @Test func aSearchForAProjectsNameShowsAllOfItsNotes() {
+        let kitchen = UUID()
+        let garden = UUID()
+        let facts = [
+            MemoryFact(text: "We decided on oak", projectId: kitchen),
+            MemoryFact(text: "The carpenter starts in March", projectId: kitchen),
+            MemoryFact(text: "Roses along the fence", projectId: garden),
+            MemoryFact(text: "I live in Lindau", category: .aboutMe)
+        ]
+        let sections = MemoryList.sections(
+            of: facts, query: "küchen",
+            projects: [(id: garden, name: "Garden"), (id: kitchen, name: "Küchenumbau")], unnamedProject: "Project")
+        #expect(sections.map(\.kind) == [.project(kitchen)])
+        #expect(sections.first?.facts.count == 2)
+    }
+
     @Test func aRowSaysWhereANoteCameFromAndWhenItWasUsed() {
         let unused = MemoryFact(text: "I like green tea", source: .chat)
         let caption = MemoryList.caption(for: unused)

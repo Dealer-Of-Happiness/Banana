@@ -119,6 +119,7 @@ struct ProjectPromptPreviewView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.footnote.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(text)
                 .font(.footnote)

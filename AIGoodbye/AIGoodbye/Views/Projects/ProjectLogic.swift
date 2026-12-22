@@ -154,9 +154,14 @@ nonisolated enum MemoryList {
             result.append(Section(kind: .category(category), title: category.title, facts: ordered(own)))
         }
 
+        // A search for a project's name shows all of its notes: "kitchen"
+        // is how its owner thinks of them, whatever words they are in.
+        let queryWords = MemoryText.fold(query).split(whereSeparator: { $0.isWhitespace })
         var listed = Set<UUID>()
         for project in projects where listed.insert(project.id).inserted {
-            let own = shown.filter { $0.projectId == project.id }
+            let name = MemoryText.fold(project.name)
+            let named = !queryWords.isEmpty && queryWords.allSatisfy { name.contains($0) }
+            let own = (named ? facts : shown).filter { $0.projectId == project.id }
             guard !own.isEmpty else { continue }
             result.append(Section(kind: .project(project.id), title: project.name, facts: ordered(own)))
         }

@@ -230,10 +230,10 @@ struct MemoryFactEditor: View {
                         onDelete()
                         dismiss()
                     } label: {
+                        // The role colors the title only; the icon follows.
                         Label("Delete", systemImage: "trash")
+                            .foregroundStyle(.red)
                     }
-                    // The role colors the title only; the icon follows.
-                    .tint(.red)
                 }
             }
             .navigationTitle("Edit Note")

@@ -109,7 +109,7 @@ extension ProjectView {
                 Text(chat.displayTitle)
                     .font(.body)
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
 
                 Text(chat.previewText)
                     .font(.caption)
@@ -166,7 +166,7 @@ extension ProjectView {
                         .foregroundStyle(Color.tintedBlue)
                 } else {
                     Text(settings.instructions)
-                        .lineLimit(4)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 8 : 4)
                         .accessibilityIdentifier("project-instructions-summary")
                 }
             }
@@ -246,11 +246,16 @@ extension ProjectView {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
+                        // Two lines hold any sensible file name; at the
+                        // accessibility sizes two lines are two words, so
+                        // there the name takes what it needs.
                         Text(document.name)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(ProjectFiles.caption(for: document))
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -374,7 +379,7 @@ extension ProjectView {
                         .accessibilityHidden(true)
                 }
             }
-            .accessibilityValue(Text(showsPreview ? "Expanded" : "Collapsed"))
+            .accessibilityValue(Text(showsPreview ? L10n.text("Expanded") : L10n.text("Collapsed")))
 
             if showsPreview {
                 ProjectPromptPreviewView(folderId: folderId, projectName: name)
@@ -397,10 +402,10 @@ extension ProjectView {
             Button(role: .destructive) {
                 showDeleteProject = true
             } label: {
+                // The role colors the title only; the icon follows.
                 Label("Delete Project", systemImage: "trash")
+                    .foregroundStyle(.red)
             }
-            // The role colors the title only; the icon follows.
-            .tint(.red)
             .confirmationDialog("Delete this project?", isPresented: $showDeleteProject, titleVisibility: .visible) {
                 Button("Delete Project, Keep Chats") {
                     deleteProject(withChats: false)

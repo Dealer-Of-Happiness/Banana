@@ -14,7 +14,9 @@
 //
 //  `testScreenshots` is opt-in: it writes a picture of every screen to the
 //  directory named by AIG_SHOTS_DIR (pass it to xcodebuild as
-//  TEST_RUNNER_AIG_SHOTS_DIR), with AIG_SHOTS_TAG in the file names.
+//  TEST_RUNNER_AIG_SHOTS_DIR), with AIG_SHOTS_TAG in the file names, and
+//  with AIG_A11Y_AUDIT=1 the findings of Xcode's accessibility audit of
+//  each of them.
 //
 
 import XCTest
@@ -141,24 +143,32 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 8), "The new project's screen should open")
     }
 
+    /// Open the instructions editor and tap the first example.
+    ///
+    /// - Parameter strict: also check what the editor shows. Off for the
+    ///   screenshots at the largest text sizes, where the editor is taller
+    ///   than the screen.
     @MainActor
-    private func writeInstructions(_ app: XCUIApplication) {
+    private func writeInstructions(_ app: XCUIApplication, strict: Bool = true) {
         let add = element(app, containing: "Add Instructions")
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(scroll(app, to: add), "Add Instructions should be reachable")
         add.tap()
         XCTAssertTrue(app.navigationBars["Instructions"].waitForExistence(timeout: 5), "The editor should open")
 
-        // The whole box takes a tap, not only its first line: a tap near
-        // its lower edge brings up the keyboard.
-        let box = element(app, id: "project-instructions-editor")
-        XCTAssertTrue(box.waitForExistence(timeout: 5))
-        box.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "A tap anywhere in the editor starts typing")
+        if strict {
+            // The whole box takes a tap, not only its first line: a tap
+            // near its lower edge brings up the keyboard.
+            let box = element(app, id: "project-instructions-editor")
+            XCTAssertTrue(box.waitForExistence(timeout: 5))
+            box.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "A tap anywhere in the editor starts typing")
+        }
 
         // An example, tapped, is written into the editor.
         let example = app.buttons[Self.instructionsExample].firstMatch
-        XCTAssertTrue(example.waitForExistence(timeout: 5), "Examples are offered")
+        XCTAssertTrue(scroll(app, to: example), "Examples are offered")
         example.tap()
+        guard strict else { return }
         let editor = element(app, id: "project-instructions-editor")
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         XCTAssertTrue(((editor.value as? String) ?? "").contains("formal German"), "The example is in the editor")
@@ -360,10 +370,28 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         attachment.name = name + tag
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let directory = environment["AIG_SHOTS_DIR"] {
-            let url = URL(fileURLWithPath: directory).appendingPathComponent(name + tag + ".png")
-            try? screenshot.pngRepresentation.write(to: url)
+        guard let directory = environment["AIG_SHOTS_DIR"] else { return }
+        let url = URL(fileURLWithPath: directory).appendingPathComponent(name + tag + ".png")
+        try? screenshot.pngRepresentation.write(to: url)
+
+        // With AIG_A11Y_AUDIT=1, Xcode's accessibility audit of the screen
+        // too (contrast, clipped text, labels, hit regions, traits), one
+        // line per finding in a11y<tag>.txt beside the pictures.
+        guard environment["AIG_A11Y_AUDIT"] == "1" else { return }
+        var lines: [String] = []
+        do {
+            try app.performAccessibilityAudit(for: .all) { issue in
+                let element = issue.element.map { "\($0.elementType.rawValue)|\($0.label)|\($0.identifier)" } ?? "-"
+                lines.append("A11Y|\(name)|\(issue.auditType.rawValue)|\(issue.compactDescription)|\(element)")
+                return true
+            }
+            if lines.isEmpty { lines.append("A11Y-OK|\(name)") }
+        } catch {
+            lines.append("A11Y-ERROR|\(name)|\(error)")
         }
+        let report = URL(fileURLWithPath: directory).appendingPathComponent("a11y" + tag + ".txt")
+        let earlier = (try? String(contentsOf: report, encoding: .utf8)) ?? ""
+        try? (earlier + lines.joined(separator: "\n") + "\n").write(to: report, atomically: true, encoding: .utf8)
     }
 
     /// Every new screen, for looking at. Run on a fresh install, so that
@@ -386,7 +414,9 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let second = launch(contentSize: environment["AIG_CONTENT_SIZE"])
         openList(second)
         snap(second, "02-menu-no-projects")
-        second.buttons["New Project"].firstMatch.tap()
+        let newProject = second.buttons["New Project"].firstMatch
+        scroll(second, to: newProject)
+        newProject.tap()
         let field = second.textFields["Project name"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText(name)
@@ -395,14 +425,24 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         XCTAssertTrue(second.navigationBars[name].waitForExistence(timeout: 8))
         snap(second, "04-project-empty")
 
-        writeInstructions(second)
-        second.buttons["You are helping me plan a kitchen renovation. My budget is ..."].firstMatch.tap()
+        writeInstructions(second, strict: false)
+        let secondExample = second.buttons["You are helping me plan a kitchen renovation. My budget is ..."].firstMatch
+        scroll(second, to: secondExample)
+        secondExample.tap()
         snap(second, "05-instructions-editor")
+        scrollBack(second, to: element(second, id: "project-instructions-editor"))
+        snap(second, "05b-instructions-editor-top")
         second.navigationBars["Instructions"].buttons["Done"].firstMatch.tap()
         XCTAssertTrue(second.navigationBars[name].waitForExistence(timeout: 5))
 
         addNote(second, Self.note)
         addNote(second, "The carpenter starts in March")
+        second.staticTexts[Self.note].firstMatch.tap()
+        if second.navigationBars["Edit Note"].waitForExistence(timeout: 5) {
+            snap(second, "11-note-editor")
+            second.navigationBars["Edit Note"].buttons["Cancel"].firstMatch.tap()
+            _ = second.navigationBars["Edit Note"].waitForNonExistence(timeout: 5)
+        }
         addFile(second)
         scrollBack(second, to: element(second, id: "project-explanation"))
         snap(second, "06-project-filled")
@@ -425,14 +465,6 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         scroll(second, to: delete, swipes: 14)
         snap(second, "10-project-bottom")
 
-        // A note's editor.
-        let noteRow = second.staticTexts[Self.note].firstMatch
-        scrollBack(second, to: noteRow, swipes: 14)
-        noteRow.tap()
-        if second.navigationBars["Edit Note"].waitForExistence(timeout: 5) {
-            snap(second, "11-note-editor")
-            second.navigationBars["Edit Note"].buttons["Cancel"].firstMatch.tap()
-        }
         second.navigationBars[name].buttons["Done"].firstMatch.tap()
         _ = second.navigationBars[name].waitForNonExistence(timeout: 5)
 
@@ -443,6 +475,9 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         openMemory(second)
         let memoryField = element(second, id: "memory-add-field")
         for text in ["I am vegetarian", "My daughter is called Mara", "I work night shifts as a nurse"] {
+            // At the largest text sizes the field starts below the fold, and
+            // each note added pushes the list along.
+            if !scroll(second, to: memoryField, swipes: 4) { scrollBack(second, to: memoryField, swipes: 8) }
             memoryField.tap()
             memoryField.typeText(text)
             second.buttons["Add memory"].firstMatch.tap()
@@ -463,6 +498,20 @@ final class AIGoodbyeProjectsTests: XCTestCase {
             second.buttons["Delete"].firstMatch.tap()
             _ = second.buttons["Undo"].firstMatch.waitForExistence(timeout: 5)
             snap(second, "16-memory-undo")
+        }
+        second.terminate()
+
+        // A chat of the project, with the project named at its top.
+        let third = launch(contentSize: environment["AIG_CONTENT_SIZE"])
+        openList(third)
+        third.staticTexts[name].firstMatch.tap()
+        if third.navigationBars[name].waitForExistence(timeout: 5) {
+            let newChat = third.buttons["New Chat in This Project"].firstMatch
+            scroll(third, to: newChat)
+            newChat.tap()
+            _ = third.navigationBars[name].waitForNonExistence(timeout: 5)
+            sleep(1)
+            snap(third, "17-chat-in-project")
         }
     }
 }

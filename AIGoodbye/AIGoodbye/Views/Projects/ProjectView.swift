@@ -32,6 +32,7 @@ struct ProjectView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     /// Shown in the title. Kept here, not read from the folder: see
     /// `ProjectRef`.

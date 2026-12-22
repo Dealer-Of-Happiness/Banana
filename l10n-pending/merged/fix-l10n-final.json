@@ -1,0 +1,44 @@
+{
+ "Read more": {
+  "de": "Weiterlesen",
+  "el": "Διάβασε περισσότερα",
+  "es": "Leer más",
+  "fr": "En savoir plus",
+  "it": "Leggi di più",
+  "ja": "詳しく読む",
+  "ko": "자세히 보기",
+  "pt-BR": "Leia mais",
+  "ru": "Подробнее",
+  "uk": "Докладніше",
+  "zh-HK": "睇多啲",
+  "zh-Hans": "阅读更多"
+ },
+ "Talk out loud": {
+  "de": "Laut sprechen",
+  "el": "Συνομιλία με φωνή",
+  "es": "Hablar en voz alta",
+  "fr": "Parler à voix haute",
+  "it": "Parlare ad alta voce",
+  "ja": "声で会話",
+  "ko": "소리 내어 대화하기",
+  "pt-BR": "Falar em voz alta",
+  "ru": "Говорить вслух",
+  "uk": "Говорити вголос",
+  "zh-HK": "開口講嘢",
+  "zh-Hans": "开口说话"
+ },
+ "Use %@ instead": {
+  "de": "Stattdessen %@ verwenden",
+  "el": "Χρήση του %@ στη θέση του",
+  "es": "Usar %@ en su lugar",
+  "fr": "Utiliser %@ à la place",
+  "it": "Usa %@ al suo posto",
+  "ja": "代わりに%@を使う",
+  "ko": "대신 %@ 사용",
+  "pt-BR": "Usar %@ no lugar",
+  "ru": "Использовать %@ вместо неё",
+  "uk": "Використати %@ замість неї",
+  "zh-HK": "改用 %@",
+  "zh-Hans": "改用 %@"
+ }
+}

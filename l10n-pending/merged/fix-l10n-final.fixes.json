@@ -1,0 +1,782 @@
+{
+ "%@ can't run on this engine.": {
+  "zh-HK": "呢個引擎行唔到 %@。"
+ },
+ "%@, added by you from Hugging Face. Community models are not tested by us: quality, speed and language support vary, and some may not load at all.": {
+  "zh-HK": "%@，係你由 Hugging Face 加入嘅。社群模型未經我哋測試：質素、速度同語言支援都各有不同，有啲甚至載入唔到。"
+ },
+ "All messages in this conversation will be deleted. This can't be undone.": {
+  "zh-HK": "呢個聊天入面嘅所有訊息都會被刪除。呢個動作冇得還原。"
+ },
+ "All messages in this chat will be deleted. This can't be undone.": {
+  "zh-HK": "呢個聊天入面嘅所有訊息都會被刪除。呢個動作冇得還原。"
+ },
+ "Apple Intelligence declined this request. Try rephrasing, or switch to a downloaded model in Settings.": {
+  "zh-HK": "Apple Intelligence 拒絕咗呢個請求。請試吓換個講法，或者喺設定入面改用已下載嘅模型。"
+ },
+ "Apple Intelligence is still preparing on this device. Try again in a few minutes.": {
+  "zh-HK": "Apple Intelligence 仲喺呢部裝置度準備緊。請過幾分鐘再試。"
+ },
+ "Apple Intelligence is turned off. Enable it in Settings to use the built-in model.": {
+  "zh-HK": "Apple Intelligence 已關閉。請喺設定入面開啟，先可以用內置模型。"
+ },
+ "Apple Intelligence isn't ready. Choose a downloaded model in Settings.": {
+  "zh-HK": "Apple Intelligence 未準備好。請喺設定入面揀一個已下載嘅模型。"
+ },
+ "The AI model isn't ready yet. Download or select a model in Settings.": {
+  "zh-HK": "AI 模型未準備好。請喺設定入面下載或者揀一個模型。"
+ },
+ "Checking a model you asked to add": {
+  "zh-HK": "檢查緊你要加入嘅模型"
+ },
+ "Community models aren't tested by us: quality, speed and language support vary, and some won't load at all. You can remove it again at any time. The one-time download comes from Hugging Face; after that the model runs offline like every other.": {
+  "zh-HK": "社群模型未經我哋測試：質素、速度同語言支援都各有不同，有啲甚至載入唔到。你可以隨時移除佢。只需由 Hugging Face 下載一次，之後呢個模型就同其他模型一樣，完全離線運行。"
+ },
+ "Every transcript, summary and audio file will be permanently deleted.": {
+  "zh-HK": "所有文字記錄、摘要同音訊檔案都會永久刪除。"
+ },
+ "No model with that name was found on Hugging Face. Check the spelling, and note that private and gated models can't be used.": {
+  "zh-HK": "喺 Hugging Face 搵唔到呢個名稱嘅模型。請檢查拼寫；私人模型同受限模型用唔到。"
+ },
+ "No readable text was found in %@.": {
+  "zh-HK": "喺 %@ 入面搵唔到讀得到嘅文字。"
+ },
+ "No readable text was found in this scan. Try again with more light, or hold the camera steady.": {
+  "zh-HK": "今次掃描搵唔到辨識得到嘅文字。請喺光啲嘅地方再試，或者拎穩部相機。"
+ },
+ "Not Now": {
+  "zh-HK": "遲啲先"
+ },
+ "Nothing to describe yet.": {
+  "zh-HK": "暫時冇嘢可以描述。"
+ },
+ "Photos and documents you attach": {
+  "zh-HK": "你附加嘅相片同文件"
+ },
+ "Photos, documents, scanning, live camera, describe surroundings, translate and record": {
+  "zh-HK": "相片、文件、掃描、即時相機、描述環境、翻譯同錄音"
+ },
+ "Reading the text on this device...": {
+  "zh-HK": "喺呢部裝置辨識緊文字…"
+ },
+ "Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded.": {
+  "zh-HK": "錄低會議、講座或者預約。文字記錄、摘要同待辦事項全部喺呢部裝置上產生，唔會上載任何內容。"
+ },
+ "Recordings stay on this device and are excluded from backups.": {
+  "zh-HK": "錄音會留喺呢部裝置，唔會包括喺備份入面。"
+ },
+ "Summarizing on this device...": {
+  "zh-HK": "喺呢部裝置整緊摘要…"
+ },
+ "That took too long to answer. Try a shorter question, or ask in the app.": {
+  "zh-HK": "回答用咗太耐。請問個短啲嘅問題，或者喺 App 入面問。"
+ },
+ "The AI runs on this device. Nothing you type is ever uploaded.": {
+  "zh-HK": "AI 喺呢部裝置上執行。你打嘅任何內容都唔會上載。"
+ },
+ "The AI runs on this device.": {
+  "zh-HK": "AI 喺呢部裝置上執行。"
+ },
+ "The audio couldn't be saved to the end (the device may be out of space), but the transcript is complete.": {
+  "zh-HK": "音訊未能儲存到最後（裝置可能空間唔夠），但文字記錄係完整嘅。"
+ },
+ "The audio couldn't be saved to the end. The device may be out of space.": {
+  "zh-HK": "音訊未能儲存到最後。裝置可能空間唔夠。"
+ },
+ "The audio for this recording is missing.": {
+  "zh-HK": "呢段錄音嘅音訊唔見咗。"
+ },
+ "The camera isn't sending any pictures. Close this screen and open it again.": {
+  "zh-HK": "相機冇畫面傳返嚟。請閂咗呢個畫面再開過。"
+ },
+ "The summary couldn't be made right now. The recording and transcript are safe.": {
+  "zh-HK": "而家整唔到摘要。錄音同文字記錄都已經儲存好。"
+ },
+ "The summary couldn't be made right now. The recording and transcript are saved, and you can summarize it later.": {
+  "zh-HK": "而家整唔到摘要。錄音同文字記錄已經儲存，你可以遲啲再整摘要。"
+ },
+ "There isn't enough free space to record. Free up some space and try again.": {
+  "zh-HK": "可用空間唔夠，錄唔到音。請騰出一啲空間再試。"
+ },
+ "This conversation is too long for Apple Intelligence. Start a new chat or switch to a downloaded model.": {
+  "zh-HK": "呢個聊天對 Apple Intelligence 嚟講太長。請開個新聊天，或者改用已下載嘅模型。"
+ },
+ "This repository isn't an MLX model. Look for a version converted for MLX - the mlx-community organization publishes thousands of them.": {
+  "zh-HK": "呢個儲存庫唔係 MLX 模型。請搵已經轉換做 MLX 嘅版本，mlx-community 組織發布咗幾千個。"
+ },
+ "Transcribing on this device": {
+  "zh-HK": "喺呢部裝置轉寫緊"
+ },
+ "You're not on Wi-Fi. This is a large download - it will wait until you are, unless you turn that off in Settings.": {
+  "zh-HK": "你而家未連接 Wi-Fi。呢個下載好大，除非你喺「設定」入面關閉嗰個選項，否則會等到連上 Wi-Fi 先下載。"
+ },
+ "Your recordings couldn't be saved. The device may be out of space.": {
+  "zh-HK": "儲存唔到你嘅錄音。裝置可能空間唔夠。"
+ },
+ "AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - about 1 to 6 GB depending on the model, so Wi-Fi is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.": {
+  "zh-HK": "AI 模型只需由 Hugging Face 下載一次（如果連唔到 Hugging Face，就由 ModelScope 下載完全相同嘅檔案），視乎模型大約 1 到 6 GB，建議用 Wi-Fi。下載完成後，一切都可以完全離線運行。你可以隨時喺「設定」入面刪除模型。如果你按名稱加入自己嘅模型，App 會先攞嗰個公開儲存庫嘅檔案清單（幾 KB），用嚟檢查大小同你部裝置行唔行到。只會傳送模型名稱，絕對唔會傳送你嘅內容。"
+ },
+ "Your conversations couldn't be loaded. Nothing has been deleted. Restart the app, and if this keeps happening please get in touch.": {
+  "zh-HK": "載入唔到你嘅聊天。冇任何嘢被刪除。請重新開啟 App；如果仲係咁，請聯絡我哋。"
+ },
+ "A picture couldn't be saved. The device may be out of space.": {
+  "zh-HK": "儲存唔到圖片。裝置可能空間唔夠。"
+ },
+ "Some attached files couldn't be deleted yet. The app will try again the next time it starts.": {
+  "zh-HK": "部分附件暫時刪除唔到。App 下次啟動嘅時候會再試。"
+ },
+ "This update couldn't carry over all of your conversations. A copy of your earlier conversations is kept on this device. Please get in touch so we can help.": {
+  "zh-HK": "今次更新未能保留你嘅全部聊天。之前聊天嘅副本仲儲存喺呢部裝置上。請聯絡我哋，我哋會幫你處理。"
+ },
+ "Unpair %@?": {
+  "zh-HK": "取消同 %@ 嘅配對？"
+ },
+ "No model is downloaded on this device yet, so there is nothing to share. Download one in the model picker.": {
+  "zh-HK": "呢部裝置仲未下載任何模型，所以冇嘢可以共享。請喺模型選擇器入面下載一個。"
+ },
+ "No device is connected right now": {
+  "zh-HK": "而家冇裝置連接緊"
+ },
+ "Being answered now": {
+  "zh-HK": "而家答緊佢"
+ },
+ "The code works once and changes after every attempt. Pairing closes at %@.": {
+  "zh-HK": "呢個代碼只可以用一次，每次嘗試之後都會換過。配對會喺 %@ 關閉。"
+ },
+ "Pairing closed after several wrong codes. Choose Pair a Device to show a new one.": {
+  "zh-HK": "輸入錯誤代碼太多次，配對已關閉。請揀「配對裝置」顯示新嘅代碼。"
+ },
+ "Sharing could not start. In the Settings app, allow AiGoodbye to use the local network, then switch this on again.": {
+  "zh-HK": "開始唔到共享。請喺「設定」App 入面允許 AiGoodbye 使用本機網絡，然後再開啟呢個開關。",
+  "uk": "Не вдалося ввімкнути спільний доступ. У застосунку «Параметри» дозвольте AiGoodbye використовувати локальну мережу та ввімкніть його знову."
+ },
+ "A paired device gets the model's answer to the prompt it sends, and nothing else: it cannot read this device's chats, memory, documents or files. Your own questions on this device always come first.": {
+  "zh-HK": "已配對嘅裝置只會收到模型對佢所傳提示嘅回答，其他乜都冇：佢讀唔到呢部裝置上嘅聊天、記憶、文件或者檔案。你喺呢部裝置自己嘅提問永遠優先。"
+ },
+ "Models on a paired device appear in the model picker under that device's name. Memory, documents and the answers the app gives itself stay on this device.": {
+  "zh-HK": "已配對裝置上嘅模型會喺模型選擇器入面，列喺嗰部裝置嘅名稱下面。記憶、文件同 App 自己畀嘅回答都留喺呢部裝置上。"
+ },
+ "Not found on this network right now": {
+  "zh-HK": "而家喺呢個網絡搵唔到"
+ },
+ "Looking for a device that is sharing. On the other device, open Settings > Devices and switch sharing on.": {
+  "zh-HK": "搵緊開咗共享嘅裝置。請喺另一部裝置開啟「設定」>「裝置」，再開啟共享。"
+ },
+ "Each pairing has its own key, kept in this device's Keychain. Unpairing on either device ends it on both the next time they meet.": {
+  "zh-HK": "每個配對都有自己嘅密鑰，儲存喺呢部裝置嘅鑰匙圈入面。喺任何一部裝置取消配對之後，兩部裝置下次遇到嘅時候，雙方嘅配對都會結束。"
+ },
+ "What travels between the two devices: the question as the app prepares it for the model (its instructions, the chat so far, a picture if you attached one) and the answer.": {
+  "zh-HK": "喺兩部裝置之間傳輸嘅內容：App 為模型準備好嘅問題（佢嘅指示、到而家為止嘅聊天、你附加嘅圖片）同埋回答。"
+ },
+ "The device that answers does not keep the question or the answer, and the other device cannot read its chats, memory, documents or files.": {
+  "zh-HK": "負責回答嘅裝置唔會保留問題或者回答，另一部裝置亦都讀唔到佢嘅聊天、記憶、文件或者檔案。"
+ },
+ "%@ cannot be reached. Open AiGoodbye there with sharing switched on, and put both devices on the same Wi-Fi.": {
+  "zh-HK": "連接唔到 %@。請喺嗰部裝置開啟 AiGoodbye 同共享，並將兩部裝置連接同一個 Wi-Fi。"
+ },
+ "%@ is too hot to answer right now. Let it cool down, or use a model on this device.": {
+  "zh-HK": "%@ 太熱，暫時答唔到。請等佢涼返，或者用呢部裝置上嘅模型。"
+ },
+ "%@ no longer offers that model. Choose another one.": {
+  "zh-HK": "%@ 已經冇再提供嗰個模型。請揀另一個。"
+ },
+ "%@ offers no model yet. Download one in AiGoodbye there.": {
+  "zh-HK": "%@ 仲未提供任何模型。請喺嗰部裝置嘅 AiGoodbye 入面下載一個。"
+ },
+ "%@ stopped answering. The part of the answer that arrived is kept.": {
+  "zh-HK": "%@ 停咗回答。已經收到嗰部分回答會保留。"
+ },
+ "Now using %@ on this device": {
+  "zh-HK": "而家用緊呢部裝置上嘅 %@"
+ },
+ "This device has no model of its own yet. Choose one to carry on here.": {
+  "zh-HK": "呢部裝置仲未有自己嘅模型。請揀一個，喺呢度繼續。"
+ },
+ "Nothing has gone to the internet but AI model downloads in the last %@ days": {
+  "zh-HK": "過去 %@ 日內，除咗下載 AI 模型，冇任何內容傳到互聯網"
+ },
+ "Nothing has gone to the internet but AI model downloads since %@": {
+  "zh-HK": "由 %@ 到而家，除咗下載 AI 模型，冇任何內容傳到互聯網"
+ },
+ "That code does not match. Check the code on the other device and type it again.": {
+  "zh-HK": "代碼唔啱。請睇吓另一部裝置上嘅代碼，再輸入一次。"
+ },
+ "That is more than can be sent to %@ at once. Try a shorter message or a smaller picture.": {
+  "zh-HK": "呢個超出咗一次可以傳送畀 %@ 嘅份量。請試吓短啲嘅訊息或者細啲嘅圖片。"
+ },
+ "That model does not fit in the memory %@ has free right now.": {
+  "zh-HK": "嗰個模型放唔落 %@ 而家可用嘅記憶體。"
+ },
+ "The connection to %@ was lost. The answer so far is kept.": {
+  "zh-HK": "同 %@ 嘅連接斷咗。到而家為止收到嘅回答會保留。"
+ },
+ "The other device no longer knows this one. Pair them again in Devices.": {
+  "zh-HK": "另一部裝置已經唔認得呢部裝置。請喺「裝置」入面重新配對。"
+ },
+ "The other device sent something AiGoodbye could not read, so the connection was closed.": {
+  "zh-HK": "另一部裝置傳咗一啲 AiGoodbye 讀唔到嘅內容過嚟，所以連接已關閉。"
+ },
+ "This model runs on %@. Your question and its answer travel encrypted between your two devices on your local network. Memory, documents and the answers the app gives itself stay on this device.": {
+  "zh-HK": "呢個模型喺 %@ 上運行。你嘅問題同佢嘅回答會喺本機網絡上，經加密喺你兩部裝置之間傳輸。記憶、文件同 App 自己畀嘅回答都留喺呢部裝置上。"
+ },
+ "Answered on %@. Your question and the answer travel encrypted between your own devices on your local network. Memory, documents and the answers the app gives itself stay on this device.": {
+  "zh-HK": "由 %@ 回答。你嘅問題同回答會喺本機網絡上，經加密喺你自己嘅裝置之間傳輸。記憶、文件同 App 自己畀嘅回答都留喺呢部裝置上。"
+ },
+ "Your local network: a model on this device answered for your other device. The questions and the answers travelled, encrypted.": {
+  "zh-HK": "你嘅本機網絡：呢部裝置上嘅模型替你另一部裝置回答咗。傳輸嘅係問題同回答，全部經過加密。"
+ },
+ "Your local network: a model on your other device answered for this one. The questions and the answers travelled, encrypted.": {
+  "zh-HK": "你嘅本機網絡：你另一部裝置上嘅模型替呢部裝置回答咗。傳輸嘅係問題同回答，全部經過加密。"
+ },
+ "Your recordings couldn't be opened. Nothing has been deleted. Try again, and if this keeps happening please get in touch.": {
+  "zh-HK": "開唔到你嘅錄音。冇任何嘢被刪除。請再試一次；如果仲係咁，請聯絡我哋。"
+ },
+ "This recording can't be backed up while it runs (the device may be out of space). Stop and save it soon.": {
+  "zh-HK": "呢段錄音錄緊嘅時候備份唔到（裝置空間可能唔夠）。請盡快停止並儲存。"
+ },
+ "Speech recognition is turned off for AiGoodbye. You can turn it on in the Settings app, then try again.": {
+  "zh-HK": "AiGoodbye 嘅語音辨識已關閉。你可以喺「設定」App 入面開啟，然後再試一次。"
+ },
+ "Offline transcription isn't available for this language on this device. The audio is kept.": {
+  "zh-HK": "呢部裝置做唔到呢種語言嘅離線轉寫。音訊已保留。"
+ },
+ "No words could be recognized in this audio. It is kept, and you can try again.": {
+  "zh-HK": "呢段音訊入面辨識唔到任何字詞。音訊已保留，你可以再試一次。"
+ },
+ "The audio couldn't be transcribed right now. It is kept, and you can try again.": {
+  "zh-HK": "暫時轉寫唔到呢段音訊。音訊已保留，你可以再試一次。"
+ },
+ "The times are approximate: this recording was saved without the time of each word.": {
+  "zh-HK": "時間只係大約：呢段錄音儲存嘅時候冇記低每個字詞嘅時間。"
+ },
+ "Recordings that couldn't be read: %lld. The file they are in has been kept on this device.": {
+  "zh-HK": "讀唔到嘅錄音：%lld 段。裝住佢哋嘅檔案已保留喺呢部裝置上。"
+ },
+ "That didn't work": {
+  "zh-HK": "今次唔得"
+ },
+ "Transcribing the audio on this device...": {
+  "zh-HK": "喺呢部裝置轉寫緊音訊..."
+ },
+ "Transcription stopped partway through this recording. The audio has all of it.": {
+  "zh-HK": "轉寫去到呢段錄音中途就停咗。音訊入面有齊全部內容。"
+ },
+ "No words were recognized in this recording. The audio is saved.": {
+  "zh-HK": "呢段錄音入面辨識唔到任何字詞。音訊已儲存。"
+ },
+ "The transcript couldn't be added to the Knowledge Library. The device may be out of space.": {
+  "zh-HK": "文字記錄加唔到入知識庫。裝置空間可能唔夠。"
+ },
+ "It couldn't be saved to your recordings right now (the device may be out of space). It is still kept, and you'll be asked again.": {
+  "zh-HK": "暫時儲存唔到去你嘅錄音（裝置空間可能唔夠）。佢仲保留住，遲啲會再問你。"
+ },
+ "Ask something that was said in a recording. The answer comes from your transcripts only, on this device, and shows the passages it is based on.": {
+  "zh-HK": "問吓錄音入面講過嘅嘢。答案淨係嚟自你嘅文字記錄，喺呢部裝置上產生，仲會顯示佢所根據嘅片段。"
+ },
+ "Looking through your recordings...": {
+  "zh-HK": "搵緊你嘅錄音..."
+ },
+ "Ask about your recordings": {
+  "zh-HK": "問吓你嘅錄音"
+ },
+ "The answer couldn't be made right now. Your recordings are untouched.": {
+  "zh-HK": "暫時整唔到答案。你嘅錄音冇受影響。"
+ },
+ "On supported devices, the app can also use Apple's built-in on-device model. It starts instantly with no download at all, and it runs fully offline too.": {
+  "zh-HK": "喺支援嘅裝置上，App 仲可以用 Apple 內置嘅裝置端模型。佢完全唔使下載，即開即用，同樣完全離線運作。"
+ },
+ "%@ is already on this device but couldn't be loaded last time. Try again, or choose another model.": {
+  "zh-HK": "%@ 已經喺呢部裝置上，但上次載入唔到。請再試一次，或者揀另一個模型。"
+ },
+ "About & Legal": {
+  "zh-HK": "關於同法律資訊"
+ },
+ "Analyze this document": {
+  "zh-HK": "分析呢份文件"
+ },
+ "Apple Intelligence is not available on this device.": {
+  "zh-HK": "呢部裝置用唔到 Apple Intelligence。"
+ },
+ "Apple Intelligence is not available right now.": {
+  "zh-HK": "Apple Intelligence 而家用唔到。"
+ },
+ "Apple Intelligence is not available.": {
+  "zh-HK": "Apple Intelligence 用唔到。"
+ },
+ "Assistant said: %@": {
+  "zh-HK": "助手講：%@"
+ },
+ "You said: %@": {
+  "zh-HK": "你講：%@"
+ },
+ "Camera Unavailable": {
+  "zh-HK": "用唔到相機"
+ },
+ "Camera Not Available": {
+  "zh-HK": "用唔到相機"
+ },
+ "Camera is not available on this device. Please use Photo Library instead.": {
+  "zh-HK": "呢部裝置用唔到相機。請改用相片圖庫。"
+ },
+ "Clear this chat?": {
+  "zh-HK": "清空呢個聊天？"
+ },
+ "Couldn't Add Attachment": {
+  "zh-HK": "加唔到附件"
+ },
+ "Couldn't Add Document": {
+  "zh-HK": "加唔到文件"
+ },
+ "Couldn't export this recording": {
+  "zh-HK": "匯出唔到呢段錄音"
+ },
+ "Couldn't generate a response: %@": {
+  "zh-HK": "產生唔到回覆：%@"
+ },
+ "Couldn't load the model: %@": {
+  "zh-HK": "載入唔到模型：%@"
+ },
+ "Couldn't load the photo: %@": {
+  "zh-HK": "載入唔到相片：%@"
+ },
+ "Couldn't reach Hugging Face. Check your connection and try again.": {
+  "zh-HK": "連唔到 Hugging Face。請檢查網絡連線再試。"
+ },
+ "Couldn't read %@: %@": {
+  "zh-HK": "讀唔到 %1$@：%2$@"
+ },
+ "Couldn't save the photo: %@": {
+  "zh-HK": "儲存唔到相片：%@"
+ },
+ "Couldn't save the scan: %@": {
+  "zh-HK": "儲存唔到掃描：%@"
+ },
+ "Couldn't save this recording": {
+  "zh-HK": "儲存唔到呢段錄音"
+ },
+ "Couldn't unlock. Try again.": {
+  "zh-HK": "解鎖唔到，請再試一次。"
+ },
+ "Couldn't delete": {
+  "zh-HK": "刪除唔到"
+ },
+ "Couldn't recover the recording": {
+  "zh-HK": "復原唔到錄音"
+ },
+ "Drop here": {
+  "zh-HK": "放喺呢度"
+ },
+ "Every document in your library will be deleted from this device. This can't be undone.": {
+  "zh-HK": "知識庫入面嘅所有文件都會喺呢部裝置刪除。呢個動作冇得還原。"
+ },
+ "Found it": {
+  "zh-HK": "搵到喇"
+ },
+ "Kept with the chat on this device, never uploaded": {
+  "zh-HK": "同聊天一齊儲存喺呢部裝置，絕對唔會上載"
+ },
+ "Looks like %@.": {
+  "zh-HK": "睇落似係%@。"
+ },
+ "Memory and library": {
+  "zh-HK": "記憶同知識庫"
+ },
+ "Offline transcription isn't available for this language, so this recording will be audio only. Adding the language under Settings > General > Keyboard > Dictation Languages usually enables it.": {
+  "zh-HK": "呢種語言唔支援離線轉寫，所以今次錄音只會儲存音訊。喺「設定」>「一般」>「鍵盤」>「聽寫語言」加入呢種語言，通常就可以用。"
+ },
+ "Siri & Shortcuts": {
+  "zh-HK": "Siri 同捷徑"
+ },
+ "Tools and attachments": {
+  "zh-HK": "工具同附件"
+ },
+ "The audio file couldn't be created, so only the transcript will be saved.": {
+  "zh-HK": "建立唔到音訊檔案，所以只會儲存文字記錄。"
+ },
+ "The library index couldn't be read, so nothing can be added until it is repaired. Restart the app and try again.": {
+  "zh-HK": "讀唔到知識庫索引，修復之前加唔到任何內容。請重新啟動 App 再試。"
+ },
+ "The scanner couldn't start: %@": {
+  "zh-HK": "掃描器開唔到：%@"
+ },
+ "This model is gated or private and can't be downloaded.": {
+  "zh-HK": "呢個模型受限或者係私人模型，下載唔到。"
+ },
+ "This model needs %@ and only %@ is free.": {
+  "zh-HK": "呢個模型需要 %@，但只剩 %@ 可用空間。"
+ },
+ "This photo couldn't be loaded. Try a different one.": {
+  "zh-HK": "載入唔到呢張相片。請試吓另一張。"
+ },
+ "This photo couldn't be read. Try a different one.": {
+  "zh-HK": "讀唔到呢張相片。請試吓另一張。"
+ },
+ "This recording is no longer available.": {
+  "zh-HK": "呢段錄音已經用唔到。"
+ },
+ "What text should I summarize?": {
+  "zh-HK": "要幫邊段文字整摘要？"
+ },
+ "What would you like to ask?": {
+  "zh-HK": "你想問乜嘢？"
+ },
+ "Your downloaded model answers inside AiGoodbye. Continue there?": {
+  "zh-HK": "你下載嘅模型喺 AiGoodbye 入面回答。喺嗰度繼續？"
+ },
+ "Couldn't download the model from Hugging Face or ModelScope. Check your connection and try again.": {
+  "zh-HK": "由 Hugging Face 同 ModelScope 都下載唔到模型。請檢查網絡連線再試。"
+ },
+ "Turn off iCloud sync?": {
+  "zh-HK": "關閉 iCloud 同步？"
+ },
+ "Replace everything on this device?": {
+  "zh-HK": "取代呢部裝置上面所有嘢？"
+ },
+ "Remember: %@?": {
+  "zh-HK": "要唔要記住：%@"
+ },
+ "Delete this version of the answer?": {
+  "zh-HK": "刪除回答嘅呢個版本？"
+ },
+ "Delete this version of your message?": {
+  "zh-HK": "刪除你訊息嘅呢個版本？"
+ },
+ "Pair with %@": {
+  "zh-HK": "同 %@ 配對"
+ },
+ "Paired with %@": {
+  "zh-HK": "已同 %@ 配對"
+ },
+ "%@ is busy with another answer. Try again in a moment.": {
+  "zh-HK": "%@ 答緊另一個問題。請等陣再試。"
+ },
+ "Remove this file from the project?": {
+  "zh-HK": "喺項目度移除呢個檔案？"
+ },
+ "Delete this project?": {
+  "zh-HK": "刪除呢個項目？"
+ },
+ "Remember this?": {
+  "zh-HK": "記住呢個？"
+ },
+ "Remember these?": {
+  "zh-HK": "記住呢啲？"
+ },
+ "This chat will be permanently deleted.": {
+  "zh-HK": "呢個聊天會永久刪除。"
+ },
+ "Add and Use This Model": {
+  "zh-HK": "加入並使用呢個模型"
+ },
+ "Apple's on-device model, built into the system. Starts instantly with no download and handles everyday questions well. Image analysis uses a downloaded vision model.": {
+  "zh-HK": "Apple 嘅裝置端模型，內置喺系統入面。唔使下載，即刻用得，日常問題都應付得好好。圖像分析會用已下載嘅視覺模型。",
+  "pt-BR": "O modelo da Apple integrado ao sistema, que roda no próprio dispositivo. Inicia na hora, sem download, e lida bem com perguntas do dia a dia. A análise de imagens usa um modelo de visão baixado.",
+  "ru": "Модель Apple, встроенная в систему и работающая прямо на устройстве. Запускается мгновенно без скачивания и хорошо справляется с повседневными вопросами. Для анализа изображений используется скачанная модель компьютерного зрения.",
+  "uk": "Модель Apple, вбудована в систему, працює прямо на пристрої. Запускається миттєво без завантаження і добре справляється з повсякденними запитаннями. Для аналізу зображень використовується завантажена модель комп'ютерного зору."
+ },
+ "Finds chats in AiGoodbye by their title or by what was said in them. Private chats are never included.": {
+  "zh-HK": "用標題或者聊天內容嚟搵 AiGoodbye 入面嘅聊天。私密聊天永遠唔會包括在內。"
+ },
+ "Keeps your chats, projects, memory, personas and library the same on all your devices, end-to-end encrypted. Off unless you turn it on.": {
+  "zh-HK": "令你嘅聊天、項目、記憶、角色同知識庫喺你所有裝置上面保持一樣，並以端對端加密。你唔開啟，佢就一直關閉。",
+  "ru": "Держит ваши чаты, проекты, память, роли и базу знаний одинаковыми на всех ваших устройствах, со сквозным шифрованием. Выключена, пока вы её не включите.",
+  "uk": "Тримає ваші чати, проєкти, пам'ять, ролі та базу знань однаковими на всіх ваших пристроях, із наскрізним шифруванням. Вимкнена, доки ви її не ввімкнете.",
+  "zh-Hans": "让你的聊天、项目、记忆、角色和知识库在你所有的设备上保持一致，并采用端到端加密。除非你打开，否则保持关闭。"
+ },
+ "Names and Words": {
+  "zh-HK": "名稱同詞語"
+ },
+ "Privacy & Data": {
+  "zh-HK": "私隱同資料"
+ },
+ "Siri & Search": {
+  "zh-HK": "Siri 同搜尋"
+ },
+ "Voice & Sound": {
+  "zh-HK": "語音同聲音"
+ },
+ "Add the names of people, places and products you talk about.": {
+  "zh-HK": "加入你會講到嘅人名、地名同產品名稱。"
+ },
+ "Fast on this device": {
+  "zh-HK": "喺呢部裝置上速度快"
+ },
+ "Good speed on this device": {
+  "zh-HK": "喺呢部裝置上速度唔錯"
+ },
+ "Slow on this device": {
+  "zh-HK": "喺呢部裝置上速度慢"
+ },
+ "Models on this device use %@.": {
+  "zh-HK": "呢部裝置上嘅模型佔用 %@。"
+ },
+ "Names and unusual words are where transcription goes wrong most. What you add here is given to the recognizer before each recording and never leaves this device.": {
+  "zh-HK": "轉寫最常出錯嘅係人名同少見嘅字詞。你喺呢度加入嘅內容，每次錄音之前都會交畀語音辨識，而且唔會離開呢部裝置。",
+  "ko": "전사가 가장 자주 틀리는 것은 이름과 흔하지 않은 단어입니다. 여기에 추가한 내용은 녹음할 때마다 미리 음성 인식에 전달되며, 이 기기 밖으로 나가지 않습니다.",
+  "zh-Hans": "转写最常出错的是人名和不常见的词。你在这里添加的内容会在每次录音前交给语音识别，并且不会离开此设备。"
+ },
+ "Sees pictures": {
+  "zh-HK": "睇得到圖片"
+ },
+ "Shown text": {
+  "zh-HK": "顯示嘅文字"
+ },
+ "Share with My Devices…": {
+  "zh-HK": "同我嘅裝置共享…"
+ },
+ "On your iPhone or iPad, open AiGoodbye, then Settings > Devices, and switch on Use models from my other devices.": {
+  "zh-HK": "喺 iPhone 或 iPad 開 AiGoodbye，去「設定」>「裝置」，開啟「使用我其他裝置上嘅模型」。",
+  "it": "Sul tuo iPhone o iPad apri AiGoodbye, poi Impostazioni > Dispositivi, e attiva «Usa i modelli degli altri miei dispositivi»."
+ },
+ "Talk Out Loud": {
+  "zh-HK": "開口講嘢"
+ },
+ "Delete Everything?": {
+  "zh-HK": "刪除全部嘢？"
+ },
+ "The AI can read the notes below. They are kept on this device.": {
+  "zh-HK": "AI 可以睇下面嘅備註。佢哋儲存喺呢部裝置。",
+  "zh-Hans": "AI 可以读取下面的备注。它们保存在这台设备上。"
+ },
+ "Your chats, projects, memory, personas and library are encrypted on this device, with a key kept in your iCloud Keychain, and only then stored in your iCloud Drive. Apple cannot read them, and neither can we. Private chats, recordings and settings are not synced.": {
+  "zh-HK": "你嘅聊天、項目、記憶、角色同知識庫會先喺呢部裝置加密，條密鑰放喺你嘅 iCloud 鑰匙圈，之後先會儲存喺你嘅 iCloud 雲碟。Apple 睇唔到，我哋都睇唔到。私密聊天、錄音同設定唔會同步。",
+  "ru": "Ваши чаты, проекты, память, роли и база знаний шифруются на этом устройстве ключом, который хранится в вашей Связке ключей iCloud, и только потом сохраняются в вашем iCloud Drive. Apple не может их прочитать, и мы тоже. Приватные чаты, записи и настройки не синхронизируются.",
+  "uk": "Ваші чати, проєкти, пам'ять, ролі та база знань шифруються на цьому пристрої ключем, який зберігається у вашій В'язці iCloud, і лише потім зберігаються у вашому iCloud Drive. Apple не може їх прочитати, і ми теж. Приватні чати, записи та налаштування не синхронізуються.",
+  "zh-Hans": "你的聊天、项目、记忆、角色和知识库会先在这台设备上加密，密钥保存在你的 iCloud 钥匙串中，然后才存入你的 iCloud 云盘。Apple 读不到，我们也读不到。私密聊天、录音和设置不会同步。"
+ },
+ "Ask a question, summarize or translate a text, start a recording or open a chat by voice or from the Shortcuts app.": {
+  "zh-HK": "可以用語音或者喺「捷徑」App 入面發問、總結或者翻譯文字、開始錄音或者打開聊天。"
+ },
+ "Find chats, projects, recordings and library documents from system search, Siri and Shortcuts. Only their titles and one line of each are given to the system, never a private chat, and nothing leaves this device.": {
+  "zh-HK": "用系統搜尋、Siri 同捷徑嚟搵聊天、項目、錄音同知識庫文件。只會畀系統標題同每樣一行內容，永遠唔包括私密聊天，亦都冇嘢會離開呢部裝置。"
+ },
+ "Set up your AI model to start chatting": {
+  "zh-HK": "設定 AI 模型就可以開始聊天"
+ },
+ "Start Chatting": {
+  "zh-HK": "開始聊天"
+ },
+ "No recordings yet": {
+  "zh-HK": "仲未有錄音"
+ },
+ "No Names or Words Yet": {
+  "zh-HK": "仲未有名稱或者詞語"
+ },
+ "Describes what the camera is pointed at right now": {
+  "zh-HK": "描述相機而家對住嘅內容"
+ },
+ "A hands-free voice conversation": {
+  "zh-HK": "免提語音對話",
+  "uk": "Голосова розмова без натискань"
+ },
+ "AiGoodbye stopped while a recording was in progress. What was captured up to that point can be saved.": {
+  "zh-HK": "AiGoodbye 喺錄音途中停咗。之前錄到嘅內容可以儲存。"
+ },
+ "This recording reached the four hour limit and was saved.": {
+  "zh-HK": "今次錄音已經到四小時上限，已儲存。"
+ },
+ "Transcription stopped, but recording is continuing. The audio is being saved.": {
+  "zh-HK": "文字轉寫停咗，但錄音繼續，聲音會儲存低。"
+ },
+ "Audio was interrupted, so recording paused. Tap resume to continue.": {
+  "zh-HK": "音訊被中斷，錄音已暫停。撳「繼續」就可以繼續錄音。",
+  "pt-BR": "O áudio foi interrompido, então a gravação foi pausada. Toque em “Retomar” para continuar."
+ },
+ "The audio device changed, so recording paused. Tap resume to continue.": {
+  "zh-HK": "音訊裝置已變更，錄音已暫停。撳「繼續」就可以繼續錄音。",
+  "pt-BR": "O dispositivo de áudio mudou, então a gravação foi pausada. Toque em “Retomar”."
+ },
+ "The answer was stopped because the app went to the background. Tap Try Again to continue.": {
+  "zh-HK": "App 轉入背景，回答已停止。撳「再試一次」繼續。"
+ },
+ "Sharing nearby · Tap to pair": {
+  "zh-HK": "附近正在共享 · 撳一下配對"
+ },
+ "Double tap to edit": {
+  "zh-HK": "撳兩下就可以改"
+ },
+ "Double tap to interrupt and speak": {
+  "zh-HK": "撳兩下打斷再講嘢"
+ },
+ "Tap one to start with it, then change it to fit. Short and concrete works best.": {
+  "zh-HK": "撳一個嚟做開頭，再改到啱你用。簡短、具體嘅效果最好。"
+ },
+ "Tap an example and change it to what is true for you. Leave out passwords and card or account numbers.": {
+  "zh-HK": "撳一個例子，改成啱你實際情況嘅內容。唔好寫密碼、信用卡號碼或者戶口號碼。"
+ },
+ "No answer was produced. Tap Try Again, or rephrase the question.": {
+  "zh-HK": "冇產生到答案。撳「再試一次」，或者換個方式問。"
+ },
+ "Speech recognition stopped before anything was heard. Tap to try again.": {
+  "zh-HK": "語音辨識喺聽到任何嘢之前就停咗。撳一下再試。"
+ },
+ "The restore couldn't be finished. A safety copy of your earlier data is kept on this device and will be put back the next time the app starts.": {
+  "zh-HK": "還原完成唔到。你之前資料嘅安全副本會留喺呢部裝置，下次開 App 嗰陣會放返落去。"
+ },
+ "Accepts the terms and opens the app": {
+  "zh-HK": "接受條款並開啟 App"
+ },
+ "Changes the app and the AI's answers. With Automatic, the app follows your device language and the AI replies in whatever language you write in.": {
+  "zh-HK": "更改 App 同 AI 回覆嘅語言。揀「自動」時，App 會跟裝置語言，AI 會用你打嘅語言回覆。"
+ },
+ "Conversations can't be saved right now. Restart the app; if this keeps happening, free up storage space.": {
+  "zh-HK": "而家儲存唔到聊天。請重新開 App；如果持續發生，請清出儲存空間。"
+ },
+ "The app asks for the camera, microphone and speech recognition only when you use those features, and works fully without them.": {
+  "zh-HK": "只有喺你用相機、麥克風同語音辨識嘅時候，App 先會要求權限；冇咗佢哋，一樣用得晒。"
+ },
+ "The camera isn't available. Check camera permission in the Settings app.": {
+  "zh-HK": "用唔到相機。請喺「設定」App 度檢查相機權限。",
+  "uk": "Камера недоступна. Перевірте дозвіл камери в застосунку «Параметри».",
+  "zh-Hans": "相机不可用。请在“设置”App 中检查相机权限。"
+ },
+ "The microphone couldn't be started. Check that another app isn't using it.": {
+  "zh-HK": "開唔到麥克風。請檢查係咪有其他 App 用緊。"
+ },
+ "Some of your data on this device couldn't be read, so nothing was synced. Restart the app and try again.": {
+  "zh-HK": "呢部裝置上面有部分資料讀唔到，所以乜都冇同步。請重新啟動 App 再試。"
+ },
+ "This permanently deletes all chats, pictures, documents, projects, memory, personas, your library and recordings from this device. iCloud sync is turned off first, so your other devices keep their data. This cannot be undone.": {
+  "zh-HK": "呢個操作會由呢部裝置永久刪除所有聊天、圖片、文件、項目、記憶、角色、你嘅知識庫同錄音。會先關閉 iCloud 同步，所以你其他裝置嘅資料會保留。呢個動作冇得還原。"
+ },
+ "This permanently deletes all chats, pictures, documents, projects, memory, personas, your library and recordings from this device. Settings and downloaded AI models stay. This cannot be undone.": {
+  "zh-HK": "呢個操作會由呢部裝置永久刪除所有聊天、圖片、文件、項目、記憶、角色、你嘅知識庫同錄音。設定同已下載嘅 AI 模型會保留。呢個動作冇得還原。"
+ },
+ "Creating the backup. Keep the app open.": {
+  "zh-HK": "建立緊備份。請保持 App 開住。"
+ },
+ "App version": {
+  "zh-HK": "App 版本"
+ },
+ "Restoring. Keep the app open.": {
+  "zh-HK": "還原緊。請保持 App 開住。"
+ },
+ "This backup was made by a newer version of AiGoodbye (%@). Update the app, then restore it.": {
+  "zh-HK": "呢個備份係由更新版本嘅 AiGoodbye（%@）建立。請先更新 App，再還原。"
+ },
+ "Shows what the app remembered for this answer": {
+  "zh-HK": "顯示 App 為呢個回答記起嘅內容"
+ },
+ "The app gave the model these memories with your question. You can change or delete them under Memory in Settings.": {
+  "zh-HK": "App 將呢啲記憶連同你嘅問題一齊交咗畀模型。你可以喺設定嘅「記憶」入面更改或者刪除。"
+ },
+ "This is how much of the model's window this chat fills: its instructions, what the app remembers, and the messages the model reads word for word.": {
+  "zh-HK": "呢個係呢個聊天佔用模型視窗嘅份量：佢嘅指示、App 記住嘅嘢，同埋模型逐字讀嘅訊息。"
+ },
+ "When a chat no longer fits, the app summarizes its earliest messages for the model. They stay in the chat for you.": {
+  "zh-HK": "聊天放唔落嘅時候，App 會將最早嘅訊息總結畀模型。佢哋仍然留喺聊天入面。"
+ },
+ "Suggested by the app": {
+  "zh-HK": "App 建議"
+ },
+ "The project settings couldn't be read, so nothing can be changed until they are repaired. Restart the app and try again.": {
+  "zh-HK": "讀取唔到項目設定，修復之前改唔到任何嘢。請重新啟動 App 再試。"
+ },
+ "This permanently deletes all your chats and projects, with their pictures, documents and notes. Memory, personas, your library and recordings stay. This cannot be undone.": {
+  "zh-HK": "呢個動作會永久刪除你所有聊天同項目，連同入面嘅圖片、文件同備註。記憶、角色、你嘅知識庫同錄音會保留。呢個動作冇得還原。",
+  "ru": "Это навсегда удалит все ваши чаты и проекты вместе с их изображениями, документами и заметками. Память, роли, ваша база знаний и записи останутся. Это действие нельзя отменить.",
+  "uk": "Це назавжди видалить усі ваші чати та проєкти разом з їхніми зображеннями, документами й нотатками. Пам'ять, ролі, ваша база знань та записи залишаться. Цю дію не можна скасувати.",
+  "zh-Hans": "这会永久删除你所有的聊天和项目，连同其中的图片、文稿和备注。记忆、角色、你的知识库和录音会保留。此操作无法撤销。"
+ },
+ "This permanently deletes all your chats and projects, with their pictures, documents and notes. Memory, personas, your library and recordings stay. iCloud sync is on, so they are deleted on your other devices too. This cannot be undone.": {
+  "zh-HK": "呢個動作會永久刪除你所有聊天同項目，連同入面嘅圖片、文件同備註。記憶、角色、你嘅知識庫同錄音會保留。「iCloud 同步」已開啟，所以佢哋喺你其他裝置上面都會被刪除。呢個動作冇得還原。",
+  "ru": "Это навсегда удалит все ваши чаты и проекты вместе с их изображениями, документами и заметками. Память, роли, ваша база знаний и записи останутся. «Синхронизация iCloud» включена, поэтому они будут удалены и на других ваших устройствах. Это действие нельзя отменить.",
+  "uk": "Це назавжди видалить усі ваші чати та проєкти разом з їхніми зображеннями, документами й нотатками. Пам'ять, ролі, ваша база знань та записи залишаться. «Синхронізацію iCloud» увімкнено, тому їх буде видалено і на інших ваших пристроях. Цю дію не можна скасувати.",
+  "zh-Hans": "这会永久删除你所有的聊天和项目，连同其中的图片、文稿和备注。记忆、角色、你的知识库和录音会保留。“iCloud 同步”已打开，因此它们在你的其他设备上也会被删除。此操作无法撤销。"
+ },
+ "Opens an email with your device and app version filled in. Your chats are never included.": {
+  "zh-HK": "會開啟一封寄畀開發者嘅電郵，已填好你嘅裝置、App 版本同模型。絕對唔會附上你嘅聊天。"
+ },
+ "When locked, your chats are hidden until you unlock the app.": {
+  "zh-HK": "鎖定咗之後，你嘅聊天會一直收埋，直到你解鎖 App 為止。"
+ },
+ "Ask, and look it up online...": {
+  "fr": "Posez votre question, avec recherche en ligne...",
+  "ru": "Спросите, и поищем в интернете...",
+  "uk": "Запитайте, і пошукаємо в інтернеті..."
+ },
+ "Start a Chat": {
+  "fr": "Commencez une conversation"
+ },
+ "No mail app is set up on this device. Write to %@ from any email account.": {
+  "el": "Δεν έχει ρυθμιστεί εφαρμογή email σε αυτή τη συσκευή. Γράψε στο %@ από οποιονδήποτε λογαριασμό email."
+ },
+ "Works offline after one download": {
+  "ko": "한 번만 다운로드하면 오프라인에서 작동"
+ },
+ "The AI model is downloaded once. After that, no internet is needed.": {
+  "ko": "AI 모델은 한 번만 다운로드합니다. 그 후에는 인터넷이 필요하지 않습니다."
+ },
+ "A model is the AI itself: a file that is downloaded once and then answers on this device, without the internet.": {
+  "ko": "모델은 AI 그 자체입니다. 한 번 다운로드하면 인터넷 없이 이 기기에서 답하는 파일입니다."
+ },
+ "The link between your devices is on: a question as the app prepares it for the model, and its answer, travel encrypted between your paired devices on your local network, never over the internet. You can switch it off under Devices.": {
+  "ru": "Связь между вашими устройствами включена: вопрос в том виде, в каком приложение готовит его для модели, и ответ на него передаются в зашифрованном виде между вашими сопряжёнными устройствами по локальной сети и никогда через интернет. Выключить её можно в разделе «Устройства».",
+  "uk": "Зв'язок між вашими пристроями ввімкнено: запитання в тому вигляді, в якому застосунок готує його для моделі, і відповідь на нього передаються зашифрованими між вашими спареними пристроями локальною мережею і ніколи через інтернет. Вимкнути його можна в розділі «Пристрої».",
+  "zh-HK": "你啲裝置之間嘅連接已開啟：App 為模型準備好嘅問題同埋佢嘅回答，會喺你已配對嘅裝置之間經本機網絡加密傳送，永遠唔會經互聯網。可以喺「裝置」度熄咗佢。"
+ },
+ "Hands-Free Conversation": {
+  "de": "Freihändige Unterhaltung",
+  "ru": "Непрерывная беседа"
+ },
+ "Start Recording": {
+  "el": "Έναρξη ηχογράφησης"
+ },
+ "Stop summarizing": {
+  "it": "Interrompi il riassunto"
+ },
+ "Open Settings": {
+  "uk": "Відкрити Параметри"
+ },
+ "Bigger": {
+  "ru": "Увеличить",
+  "uk": "Збільшити"
+ },
+ "Smaller": {
+  "ru": "Уменьшить",
+  "uk": "Зменшити"
+ },
+ "No Project": {
+  "zh-HK": "冇項目"
+ },
+ "Find any message or chat. Nothing is sent anywhere.": {
+  "zh-HK": "任何訊息或者聊天都搵得到。冇任何嘢會傳送出去。"
+ },
+ "Add a Model from Hugging Face": {
+  "zh-HK": "由 Hugging Face 加入模型"
+ },
+ "Summarize any text privately, on-device. Great after 'Get Text from Input' in a shortcut.": {
+  "pt-BR": "Resuma qualquer texto de forma privada, no dispositivo. Ótimo depois de “Obter texto da entrada” em um atalho."
+ },
+ "Tip: in any chat you can also write \"Remember that ...\" and it will be saved here.": {
+  "ko": "팁: 어떤 채팅에서든 ‘기억해 줘: ...’라고 쓰면 여기에 저장됩니다."
+ },
+ "iCloud Drive isn't available to AiGoodbye on this device, so sync can't be turned on. Check that iCloud Drive is on in the Settings app.": {
+  "zh-HK": "呢部裝置上面 AiGoodbye 用唔到 iCloud 雲碟，所以開唔到同步。請喺「設定」App 睇吓 iCloud 雲碟 有冇開。",
+  "zh-Hans": "这台设备上 AiGoodbye 无法使用 iCloud 云盘，所以无法打开同步。请在“设置”App 中确认 iCloud 云盘 已打开。"
+ },
+ "AiGoodbye is not allowed to use the local network, so it cannot find your other devices. In the Settings app, open AiGoodbye and switch Local Network on.": {
+  "uk": "AiGoodbye не дозволено використовувати локальну мережу, тому він не може знайти інші ваші пристрої. У застосунку «Параметри» відкрийте AiGoodbye та ввімкніть «Локальна мережа»."
+ },
+ "Sharing is on, but your other devices cannot find this one. Allow AiGoodbye to use the local network: on an iPhone or iPad in the Settings app under AiGoodbye, on a Mac in System Settings under Privacy & Security, Local Network.": {
+  "uk": "Спільний доступ увімкнено, але інші ваші пристрої не знаходять цей. Дозвольте AiGoodbye використовувати локальну мережу: на iPhone або iPad у застосунку «Параметри», у розділі AiGoodbye; на Mac у «Системних параметрах», у розділі «Приватність і безпека», «Локальна мережа»."
+ },
+ "What the project is about and how the AI should answer in it. For example: \"Always answer in formal German.\"": {
+  "ko": "프로젝트가 무엇에 관한 것인지, AI가 어떻게 답해야 하는지 적습니다. 예: ‘항상 격식 있는 독일어로 답해 줘.’"
+ },
+ "Things that are true only in this project. For example: \"The kitchen is 3 by 4 meters\" or \"We decided on oak\". They are not used in other chats.": {
+  "ko": "이 프로젝트에서만 해당하는 내용입니다. 예: ‘주방은 3×4미터’ 또는 ‘오크로 결정함’. 다른 채팅에서는 사용되지 않습니다."
+ },
+ "%@ requests fetched or checked AI models. Nothing you typed, said, photographed or recorded has left this device.": {
+  "ko": "AI 모델을 다운로드하거나 확인한 요청이 %@건 있었습니다. 입력하거나 말하거나 촬영하거나 녹음한 내용은 이 기기 밖으로 나가지 않았습니다."
+ },
+ "You switched online lookup on. Each request carried the search words or the link shown in the list below, and nothing else of yours. %@ other requests fetched or checked AI models.": {
+  "ko": "온라인 검색을 켰습니다. 각 요청에는 아래 목록에 표시된 검색어나 링크만 담겼고, 그 밖의 내용은 전송되지 않았습니다. 이 외에 AI 모델을 다운로드하거나 확인한 요청이 %@건 있었습니다."
+ },
+ "Every answer is produced by a model on this device or, when you choose one, by a model on another device of yours over your local network. The app connects to the internet only to download a model you asked for, to check one you asked to add, for an online lookup if you switch it on below, and, because iCloud sync is on, to keep the encrypted copy in your iCloud up to date.": {
+  "zh-HK": "每個回答都係由呢部裝置上面嘅模型產生；如果你揀咗其他裝置嘅模型，就由你另一部裝置上面嘅模型經本機網絡產生。App 只會喺以下情況連接互聯網：下載你要求嘅模型、檢查你想加入嘅模型、喺下面開咗之後做網上查詢，同埋因為「iCloud 同步」已開啟而更新你 iCloud 入面嘅加密副本。"
+ },
+ "Choose Share This Mac's Models below.": {
+  "it": "Scegli «Condividi i modelli di questo Mac» qui sotto."
+ }
+}

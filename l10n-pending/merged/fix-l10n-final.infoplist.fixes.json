@@ -1,0 +1,11 @@
+{
+ "NSFaceIDUsageDescription": {
+  "zh-HK": "AiGoodbye 使用 Face ID 解鎖你嘅私人聊天。有關你面容嘅任何資訊都唔會離開呢部裝置。"
+ },
+ "NSCameraUsageDescription": {
+  "zh-HK": "AiGoodbye 使用相機，等你可以影相、掃描文件，同埋查詢相機見到嘅嘢，包括「描述周遭環境」功能。影像會喺你嘅裝置上分析，絕對唔會錄低或者上載。"
+ },
+ "NSLocalNetworkUsageDescription": {
+  "zh-HK": "只有喺你開啟「裝置」時，AiGoodbye 先會使用你嘅本機網絡，令你一部裝置上嘅模型可以替另一部裝置回答。問題同回答會經加密喺你已配對嘅裝置之間傳輸，絕對唔會傳到互聯網。"
+ }
+}

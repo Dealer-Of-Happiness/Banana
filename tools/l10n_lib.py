@@ -51,6 +51,19 @@ PENDING_SUFFIXES = [
     (".json", "app"),
 ]
 
+# What a pending file holds, said by the last part of its name before
+# ".json". The part before that still names the catalog, so
+# "feat-x.widgets.renames.json" renames keys of the widgets' catalog.
+#   translations  {"English": {"de": "...", ...}}             <branch>.json
+#   renames       {"Old English key": "New English key"}      <branch>.renames.json
+#   mac-variants  {"English": {"en": "...", "de": "..."}}     <branch>.mac-variants.json
+#                 the wording a Mac shows instead, for the languages named
+#   fixes         {"English": {"ko": "..."}}                  <branch>.fixes.json
+#                 a better wording for the languages named; replaces
+#                 what the catalog has
+#   remove        {"English": ""} keys no code uses any more  <branch>.remove.json
+PENDING_KINDS = ["renames", "mac-variants", "fixes", "remove"]
+
 # Where each target's Swift lives, and which catalog its "Localizable" table is.
 TARGETS = {
     "app": {"sources": APP_DIR / "AIGoodbye", "build": "AIGoodbye", "catalog": "app"},
@@ -82,11 +95,49 @@ def plural_required(lang: str) -> list[str]:
     return PLURAL_REQUIRED.get(lang, PLURAL_DEFAULT)
 
 
+def pending_kind(name: str) -> str:
+    """ "translations", "renames", "mac-variants" or "remove", from the file name."""
+    for kind in PENDING_KINDS:
+        if name.endswith(f".{kind}.json"):
+            return kind
+    return "translations"
+
+
 def catalog_for_pending(name: str) -> str | None:
+    kind = pending_kind(name)
+    if kind != "translations":
+        name = name[:-len(f".{kind}.json")] + ".json"
     for suffix, catalog in PENDING_SUFFIXES:
         if name.endswith(suffix):
             return catalog
     return None
+
+
+def pending_files(kind: str | None = None, folder: Path | None = None) -> list[Path]:
+    """The files waiting in l10n-pending, all of them or those of one kind."""
+    files = sorted((folder or PENDING_DIR).glob("*.json"))
+    return [f for f in files if kind is None or pending_kind(f.name) == kind]
+
+
+def removed_dir() -> Path:
+    return PENDING_DIR / "removed"
+
+
+def removed_entries() -> dict:
+    """{catalog id: {key: the entry as it stood in the catalog}} of every
+    key the merge removed as unused (l10n-pending/removed/*.json). Kept so
+    that a key another branch started to use again can come back with its
+    translations instead of being translated a second time."""
+    out: dict = {}
+    for path in sorted(removed_dir().glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for cid, entries in data.items():
+            if isinstance(entries, dict):
+                out.setdefault(cid, {}).update(entries)
+    return out
 
 
 # ---------------------------------------------------------------- catalogs
@@ -123,8 +174,9 @@ class Catalog:
         return self.strings.get(key, {}).get("shouldTranslate", True) is not False
 
     def value(self, key: str, lang: str):
-        """The stored translation: a str, a {plural category: str} dict, or
-        None when there is none. Second result is the review state."""
+        """The stored translation and its review state. The translation is
+        a str, a {plural category: str} dict, a ByDevice of those (the Mac
+        has a wording of its own), or None when there is none."""
         loc = self.strings.get(key, {}).get("localizations", {}).get(lang)
         return decode(loc) if loc else (None, None)
 
@@ -135,6 +187,52 @@ class Catalog:
         # Languages stay in code order, as Xcode writes them.
         entry["localizations"] = {l: locs[l] for l in sorted(locs)}
 
+    def rename(self, old: str, new: str) -> None:
+        """Move an entry to a new key without moving it in the file."""
+        self.strings = {(new if k == old else k): v for k, v in self.strings.items()}
+        self.data["strings"] = self.strings
+
+
+# A catalog can vary a string by device, and a Mac Catalyst app is given the
+# "mac" variant: that is how "Tap to talk" reads "Click to talk" on a Mac
+# with no code at all. "other" is what every device without a wording of its
+# own shows, so it is the iPhone's and the iPad's text.
+DEVICES = ["appletv", "applevision", "applewatch", "ipad", "iphone", "ipod", "mac", "other"]
+
+
+class ByDevice(dict):
+    """A translation that varies by device: {"mac": ..., "other": ...}, each
+    a str or a {plural category: str} dict. A class of its own because a
+    plural is a plain dict too, and "other" is a word in both."""
+
+
+def base(value):
+    """The wording of every device that has none of its own (the iPhone's)."""
+    return value.get("other") if isinstance(value, ByDevice) else value
+
+
+def on_mac(value):
+    """What a Mac shows."""
+    if isinstance(value, ByDevice):
+        return value["mac"] if value.get("mac") is not None else value.get("other")
+    return value
+
+
+def with_mac(value, mac_value) -> ByDevice:
+    """`value` with this wording for the Mac; its other devices keep theirs."""
+    out = ByDevice(value) if isinstance(value, ByDevice) else ByDevice(other=value)
+    out["mac"] = mac_value
+    return out
+
+
+def with_base(value, new_base):
+    """`value` with a new wording for every other device; a Mac wording stays."""
+    if isinstance(value, ByDevice):
+        out = ByDevice(value)
+        out["other"] = new_base
+        return out
+    return new_base
+
 
 def unit(value: str) -> dict:
     return {"stringUnit": {"state": "translated", "value": value}}
@@ -143,6 +241,8 @@ def unit(value: str) -> dict:
 def encode(value) -> dict:
     if isinstance(value, str):
         return unit(value)
+    if isinstance(value, ByDevice):
+        return {"variations": {"device": {d: encode(value[d]) for d in sorted(value)}}}
     return {"variations": {"plural": {c: unit(value[c]) for c in sorted(value)}}}
 
 
@@ -150,21 +250,47 @@ def decode(loc: dict):
     if "stringUnit" in loc:
         su = loc["stringUnit"]
         return su.get("value"), su.get("state")
-    plural = loc.get("variations", {}).get("plural")
+    variations = loc.get("variations", {})
+    if "device" in variations:
+        # A device's wording may itself be a plural, never another device.
+        values, states = ByDevice(), set()
+        for device, inner in variations["device"].items():
+            value, state = (None, None) if "device" in inner.get("variations", {}) else decode(inner)
+            values[device] = value
+            states.add(state)
+        return values, ("translated" if states == {"translated"} else "new")
+    plural = variations.get("plural")
     if plural:
         values = {c: v.get("stringUnit", {}).get("value") for c, v in plural.items()}
         states = {v.get("stringUnit", {}).get("state") for v in plural.values()}
         return values, ("translated" if states == {"translated"} else "new")
-    return None, None  # a shape these tools do not write (device variations)
+    return None, None  # a shape these tools do not write (substitutions, width)
+
+
+def texts(value) -> list[tuple[str, str, bool]]:
+    """Every text of a translation as (label, text, is a plural form): one
+    for a plain string, one per category for a plural ("few"), one per
+    device for a device variation ("mac", or "mac few" for a plural)."""
+    if isinstance(value, str):
+        return [("", value, False)]
+    if isinstance(value, ByDevice):
+        return [(f"{device} {label}".strip(), text, plural)
+                for device, inner in value.items() for label, text, plural in texts(inner)]
+    if isinstance(value, dict):
+        return [(category, text, True) for category, text in value.items()]
+    return []
 
 
 def forms(value) -> list[tuple[str, str]]:
-    """Every text of a translation with a label: one for a plain string, one
-    per category for a plural."""
-    if isinstance(value, str):
-        return [("", value)]
+    return [(label, text) for label, text, _ in texts(value)]
+
+
+def plurals(value) -> list[tuple[str, dict]]:
+    """The plural dicts inside a translation, each with the device it is for."""
+    if isinstance(value, ByDevice):
+        return [(device, inner) for device, inner in value.items() if isinstance(inner, dict)]
     if isinstance(value, dict):
-        return [(c, v) for c, v in value.items() if isinstance(v, str)]
+        return [("", value)]
     return []
 
 
@@ -413,9 +539,19 @@ def _strip_multiline(segments):
     return out
 
 
+_SCANNED: dict = {}
+
+
 def scan_swift(path) -> list[Literal]:
-    """Every string literal of a Swift file, comments skipped."""
-    return scan_source(Path(path).read_text(encoding="utf-8"), path)
+    """Every string literal of a Swift file, comments skipped. Remembered
+    per file for the length of a run: the merge asks three times."""
+    path = str(path)
+    stamp = os.path.getmtime(path)
+    hit = _SCANNED.get(path)
+    if hit is None or hit[0] != stamp:
+        hit = (stamp, scan_source(Path(path).read_text(encoding="utf-8"), path))
+        _SCANNED[path] = hit
+    return hit[1]
 
 
 def scan_source(src: str, path="") -> list[Literal]:

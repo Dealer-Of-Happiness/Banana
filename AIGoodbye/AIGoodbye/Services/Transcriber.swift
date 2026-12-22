@@ -25,6 +25,7 @@ import Foundation
 @preconcurrency import AVFoundation
 import CoreMedia
 import Speech
+import os
 
 @MainActor
 final class Transcriber {
@@ -110,6 +111,95 @@ final class Transcriber {
     /// the word timings SpeechAnalyzer attaches (`.audioTimeRange`).
     private var lastFinalEnd: TimeInterval?
 
+    /// The finished part of the transcript in subtitle-sized pieces with
+    /// their place in the audio. Empty on the older recognizer, which is
+    /// restarted every 45 seconds and reports no usable times.
+    private(set) var segments: [TranscriptSegment] = []
+
+    /// One recognized word (or piece of one) and when it was said.
+    nonisolated struct TimedWord: Equatable, Sendable {
+        var text: String
+        var start: TimeInterval
+        var end: TimeInterval
+    }
+
+    /// The words of a finished result with the times the engine attached.
+    /// Pieces without a time (punctuation, mostly) join the word before.
+    nonisolated static func timedWords(of text: AttributedString) -> [TimedWord] {
+        var words: [TimedWord] = []
+        for run in text.runs {
+            let piece = String(text[run.range].characters)
+            guard !piece.isEmpty else { continue }
+            if let range = run.audioTimeRange, range.start.seconds.isFinite, range.end.seconds.isFinite {
+                words.append(TimedWord(text: piece, start: range.start.seconds, end: range.end.seconds))
+            } else if !words.isEmpty {
+                words[words.count - 1].text += piece
+            }
+        }
+        return words
+    }
+
+    /// Words grouped into pieces a subtitle can show: at most two lines of
+    /// text and a few seconds each, ending with the sentence where one ends
+    /// in reach.
+    nonisolated static func cues(from words: [TimedWord],
+                                 maxCharacters: Int = 84,
+                                 maxSeconds: TimeInterval = 7) -> [TranscriptSegment] {
+        var cues: [TranscriptSegment] = []
+        var pending: [TimedWord] = []
+
+        /// Close the first `count` pending words as one piece.
+        func close(_ count: Int) {
+            let part = pending.prefix(count)
+            let text = joined(part)
+            if !text.isEmpty, let first = part.first, let last = part.last {
+                cues.append(TranscriptSegment(start: first.start, end: max(last.end, first.start), text: text))
+            }
+            pending.removeFirst(min(count, pending.count))
+        }
+
+        for word in words {
+            // Make room first; breaking at the end of a sentence inside the
+            // pending words leaves a remainder that may itself need closing.
+            while !pending.isEmpty {
+                let text = joined(pending[...])
+                let tooLong = text.count + word.text.count > maxCharacters
+                let tooSlow = word.end - pending[0].start > maxSeconds
+                if tooLong || tooSlow {
+                    let sentenceEnd = pending.dropLast().lastIndex { endsSentence($0.text) }
+                    close(sentenceEnd.map { $0 + 1 } ?? pending.count)
+                } else {
+                    if text.count >= 24, let last = pending.last, endsSentence(last.text) { close(pending.count) }
+                    break
+                }
+            }
+            pending.append(word)
+        }
+        close(pending.count)
+        return cues
+    }
+
+    nonisolated private static func endsSentence(_ piece: String) -> Bool {
+        piece.trimmingCharacters(in: .whitespacesAndNewlines).last.map { ".!?。！？…".contains($0) } ?? false
+    }
+
+    /// The words as one line of text. Engines differ in whether a piece
+    /// carries its own space: SpeechAnalyzer's do, the older recognizer's
+    /// are bare words.
+    nonisolated private static func joined(_ words: ArraySlice<TimedWord>) -> String {
+        var text = ""
+        for word in words {
+            if let last = text.last, !last.isWhitespace, let first = word.text.first, !first.isWhitespace,
+               !closingPunctuation.contains(first), !"!?;:)".contains(first),
+               // No spaces between Chinese or Japanese characters.
+               !(first.unicodeScalars.first.map { $0.value >= 0x2E80 && $0.value < 0xAC00 } ?? false) {
+                text += " "
+            }
+            text += word.text
+        }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     // MARK: - Setup
 
     /// Pick an engine for this language and make sure its model is installed.
@@ -191,7 +281,11 @@ final class Transcriber {
         // Reserved, so the system doesn't reclaim the asset between
         // recordings and hand us a module that quietly produces nothing.
         // Best effort: the reservation limit is small and shared.
-        _ = try? await AssetInventory.reserve(locale: locale)
+        do {
+            _ = try await AssetInventory.reserve(locale: locale)
+        } catch {
+            RecorderLog.log.info("Speech model reservation was not granted: \(error.localizedDescription, privacy: .public)")
+        }
 
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             let progress = request.progress
@@ -215,6 +309,7 @@ final class Transcriber {
         volatileText = ""
         lastVolatilePublish = .distantPast
         lastFinalEnd = nil
+        segments = []
 
         switch engine {
         case .analyzer:
@@ -292,7 +387,11 @@ final class Transcriber {
             let context = AnalysisContext()
             context.contextualStrings = [.general: customVocabulary]
             // Best effort: a rejected vocabulary must not stop the recording.
-            try? await analyzer.setContext(context)
+            do {
+                try await analyzer.setContext(context)
+            } catch {
+                RecorderLog.log.error("The word list was not accepted by the speech engine: \(error.localizedDescription, privacy: .public)")
+            }
         }
 
         analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
@@ -336,17 +435,19 @@ final class Transcriber {
                     // is what decides a paragraph break.
                     var speechStart: TimeInterval?
                     var speechEnd: TimeInterval?
+                    // The same word times, kept: they are what puts a
+                    // subtitle at the right second of the audio.
+                    var words: [TimedWord] = []
                     if isFinal {
-                        for run in result.text.runs {
-                            guard let range = run.audioTimeRange else { continue }
-                            if speechStart == nil { speechStart = range.start.seconds }
-                            speechEnd = range.end.seconds
-                        }
+                        words = Self.timedWords(of: result.text)
+                        speechStart = words.first?.start
+                        speechEnd = words.last?.end
                     }
+                    let cues = Self.cues(from: words)
                     await MainActor.run {
                         self.apply(text: text, isFinal: isFinal,
                                    speechStart: speechStart, speechEnd: speechEnd,
-                                   generation: generation)
+                                   cues: cues, generation: generation)
                     }
                 }
             } catch {
@@ -367,6 +468,7 @@ final class Transcriber {
     /// word, when the engine reported them.
     private func apply(text: String, isFinal: Bool,
                        speechStart: TimeInterval? = nil, speechEnd: TimeInterval? = nil,
+                       cues: [TranscriptSegment] = [],
                        generation: UUID) {
         // A result that arrives after cancel() must not resurrect a
         // transcript the caller discarded.
@@ -377,6 +479,7 @@ final class Transcriber {
             if !trimmed.isEmpty {
                 finalizedText = Self.joining(finalizedText, trimmed, separator: separator(beforeSpeechAt: speechStart))
                 if let speechEnd { lastFinalEnd = speechEnd }
+                segments.append(contentsOf: cues)
             }
             volatileText = ""
             lastVolatilePublish = .distantPast
@@ -473,7 +576,12 @@ final class Transcriber {
             // but killing the app, which for a meeting recording is worse
             // than losing the last sentence.
             await Timeout.run(seconds: limit) {
-                try? await analyzer?.finalizeAndFinishThroughEndOfInput()
+                do {
+                    try await analyzer?.finalizeAndFinishThroughEndOfInput()
+                } catch {
+                    // The words already reported stay; only the tail may be missing.
+                    RecorderLog.log.error("The speech session did not finish cleanly: \(error.localizedDescription, privacy: .public)")
+                }
             }
             await Timeout.join(resultsTask, seconds: min(3, limit))
             resultsTask?.cancel()
@@ -496,6 +604,7 @@ final class Transcriber {
         finalizedText = ""
         volatileText = ""
         lastFinalEnd = nil
+        segments = []
     }
 
     /// Tear the modern session down without waiting for it. Whatever it was

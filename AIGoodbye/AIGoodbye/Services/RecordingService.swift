@@ -18,6 +18,8 @@
 import Foundation
 import AVFoundation
 import Combine
+import UIKit
+import os
 
 /// Shared with the real-time audio thread, so every access is lock-guarded
 /// and nothing here may touch main-actor state.
@@ -266,6 +268,26 @@ final class RecordingService: NSObject, ObservableObject {
     /// Whether the microphone delivered any sound at all during the last
     /// recording, so the screen can tell "silence" from "words not recognized".
     private(set) var heardAudio = true
+    /// Recognition gave up while this recording was running.
+    private var recognitionStopped = false
+    /// The last crash checkpoint could not be written; said once per recording.
+    private var checkpointFailureNoticed = false
+    private var log: Logger { RecorderLog.log }
+
+    /// What `finish()` hands over: everything the screen needs to store the
+    /// recording.
+    struct Finished {
+        var id: UUID
+        var transcript: String
+        var duration: TimeInterval
+        /// The finished audio file, when one was kept.
+        var audioFileName: String?
+        /// The transcript in timed pieces, when the engine reported times.
+        var segments: [TranscriptSegment]?
+        /// Set when the transcript is missing or ends early (the audio is
+        /// kept then, and can be transcribed again).
+        var issue: Recording.Issue?
+    }
 
     override init() {
         super.init()
@@ -276,9 +298,15 @@ final class RecordingService: NSObject, ObservableObject {
 
     static func hasRoomToRecord() -> Bool {
         let url = RecordingStore.directory
-        guard let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
-              let available = values.volumeAvailableCapacityForImportantUsage else { return true }
-        return available > requiredFreeBytes
+        do {
+            let values = try url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            guard let available = values.volumeAvailableCapacityForImportantUsage else { return true }
+            return available > requiredFreeBytes
+        } catch {
+            // Not knowing is no reason to refuse a recording.
+            RecorderLog.log.error("Free space could not be read: \(error.localizedDescription, privacy: .public)")
+            return true
+        }
     }
 
     // MARK: - Lifecycle
@@ -316,6 +344,8 @@ final class RecordingService: NSObject, ObservableObject {
         audioFileName = nil
         audioFileURL = nil
         audioFormat = nil
+        recognitionStopped = false
+        checkpointFailureNoticed = false
 
         // Pick the best engine this language has, and install its model if
         // needed. On iOS 26 that is SpeechTranscriber, which is far more
@@ -344,12 +374,15 @@ final class RecordingService: NSObject, ObservableObject {
         }
 
         do {
-            try activateSession()
-
-            // Checked now so a dead microphone fails fast, before a speech
-            // engine start that can take seconds; checked again when the tap
-            // is installed below.
-            _ = try currentInputFormat()
+            // Also checks that the microphone has a usable format, so a
+            // dead one fails fast, before a speech engine start that can
+            // take seconds; checked again when the tap is installed below.
+            try await activateSessionWhenReady()
+            guard phase == .preparing else {
+                transcriber.cancel()
+                deactivateSession()
+                return false
+            }
 
             // Recognition is started before the tap and the file are created.
             // Partly because whether the file is needed depends on whether
@@ -376,6 +409,7 @@ final class RecordingService: NSObject, ObservableObject {
                     engine = transcriber.engine
                     sink.setTranscriber(transcriber)
                 } catch {
+                    log.error("The speech engine did not start: \(error.localizedDescription, privacy: .public)")
                     // A speech engine that won't start is no reason to refuse
                     // to record. Degrade to audio only and say so - telling
                     // someone about to record a consultation that the
@@ -408,6 +442,7 @@ final class RecordingService: NSObject, ObservableObject {
             audioEngine.prepare()
             try audioEngine.start()
         } catch {
+            log.error("Recording could not start: \(String(describing: error), privacy: .public)")
             sink.setTranscriber(nil)
             transcriber.cancel()
             discardAudioFile()
@@ -447,8 +482,55 @@ final class RecordingService: NSObject, ObservableObject {
         phase = .recording
         preparingProgress = 0
         startTimers()
+        // The first snapshot at once, not after ten seconds: from this moment
+        // the audio file is spoken for, so the next launch's sweep of
+        // unreferenced audio cannot take a recording that died young.
+        writeCheckpoint()
         startCheckpointing()
         return true
+    }
+
+    /// Take the audio session, making sure the microphone answers.
+    ///
+    /// Tried more than once, and only when the app is active again. The
+    /// first recording ever goes through one or two permission alerts, and
+    /// the answer to the last one arrives while that alert is still on its
+    /// way out: the app is not active yet, and the session (or the engine
+    /// built on it) refuses to record. That showed "The microphone couldn't
+    /// be started. Check that another app isn't using it." to someone who
+    /// had just tapped Allow, with nothing using the microphone.
+    private func activateSessionWhenReady() async throws {
+        await Self.waitUntilActive(for: 3)
+        var lastError: Error = RecordingError.noMicrophone
+        for attempt in 0..<4 {
+            guard phase == .preparing else { return }
+            do {
+                try activateSession()
+                _ = try currentInputFormat()
+                return
+            } catch {
+                lastError = error
+                log.error("Audio session attempt \(attempt + 1) failed: \(String(describing: error), privacy: .public)")
+                deactivateSession()
+                // An engine that looked at the microphone before it was
+                // available keeps reporting an empty format; a new one asks
+                // again.
+                audioEngine = AVAudioEngine()
+                didInstallTap = false
+                tapFormat = nil
+                try? await Task.sleep(nanoseconds: UInt64(300_000_000 * (attempt + 1)))
+            }
+        }
+        throw lastError
+    }
+
+    /// Wait, briefly, for the app to be frontmost and active (a system
+    /// alert in front of it makes it inactive).
+    private static func waitUntilActive(for seconds: TimeInterval) async {
+        let deadline = Date().addingTimeInterval(seconds)
+        while UIApplication.shared.applicationState != .active, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
     }
 
     // MARK: - Crash recovery
@@ -474,7 +556,8 @@ final class RecordingService: NSObject, ObservableObject {
 
     private func writeCheckpoint() {
         guard let id = recordingId, let startedAtWallClock = recordingStartedAtWallClock else { return }
-        RecordingStore.shared.writeCheckpoint(
+        let segments = transcriber.segments
+        let written = RecordingStore.shared.writeCheckpoint(
             RecordingCheckpoint(
                 id: id,
                 startedAt: startedAtWallClock,
@@ -482,9 +565,19 @@ final class RecordingService: NSObject, ObservableObject {
                 duration: elapsed,
                 audioFileName: audioFileName,
                 languageCode: language.rawValue,
-                keepAudio: userWantsAudio
+                keepAudio: userWantsAudio,
+                segments: segments.isEmpty ? nil : segments,
+                transcriptionStopped: recognitionStopped ? true : nil
             )
         )
+        // Said once: without snapshots a crash loses the transcript so far.
+        // The recording itself carries on, and Stop still saves it.
+        if !written, !checkpointFailureNoticed, phase == .recording || phase == .paused {
+            checkpointFailureNoticed = true
+            notice = L10n.text("This recording can't be backed up while it runs (the device may be out of space). Stop and save it soon.")
+        } else if written {
+            checkpointFailureNoticed = false
+        }
     }
 
     private func stopCheckpointing() {
@@ -499,6 +592,8 @@ final class RecordingService: NSObject, ObservableObject {
         guard phase == .recording || phase == .paused else { return }
         guard transcribes else { return }
         transcribes = false
+        recognitionStopped = true
+        log.error("Speech recognition stopped during a recording")
         // Audio is already being captured (it always is), so this is now
         // purely about being honest with the user.
         userWantsAudio = true
@@ -577,9 +672,10 @@ final class RecordingService: NSObject, ObservableObject {
     /// Ownership of the audio file passes to the caller. `id` identifies the
     /// recording's crash checkpoint, which the caller clears once the
     /// recording is safely stored.
-    func finish() async -> (id: UUID, transcript: String, duration: TimeInterval, audioFileName: String?) {
+    func finish() async -> Finished {
         guard !isFinishing else {
-            return (recordingId ?? UUID(), transcript, accumulated, audioFileName)
+            return Finished(id: recordingId ?? UUID(), transcript: transcript, duration: accumulated,
+                            audioFileName: audioFileName, segments: nil, issue: nil)
         }
         isFinishing = true
         systemResumeTask?.cancel()
@@ -655,18 +751,46 @@ final class RecordingService: NSObject, ObservableObject {
         } else if text.isEmpty, audioFileName != nil, notice == nil {
             notice = L10n.text("No words were recognized, so the audio was saved instead.")
         }
-        let fileName = audioFileName
+
+        // What is wrong with this recording that the user can still put
+        // right: the audio is there, the words (or the rest of them) are not.
+        var issue: Recording.Issue?
+        if audioFileName != nil {
+            if text.isEmpty {
+                issue = .transcriptionFailed
+            } else if recognitionStopped {
+                issue = .transcriptionIncomplete
+            }
+        }
+        let vocabulary = NameHints.savedVocabulary()
+        let segments = transcriber.segments.map {
+            TranscriptSegment(start: $0.start, end: $0.end, text: NameHints.mendAll($0.text, using: vocabulary))
+        }
 
         // One last checkpoint, deliberately left on disk. If the save that
         // follows fails, this is the only remaining copy of the transcript,
         // and the caller clears it once the recording is safely stored.
         writeCheckpoint()
 
+        // The capture is a stream that survives a crash (see
+        // `RecordingAudio`); closed properly, it becomes an ordinary audio
+        // file. After the checkpoint on purpose: until this very line the
+        // checkpoint names the capture, which is the file that exists.
+        var fileName = audioFileName
+        if let captured = audioFileName {
+            fileName = RecordingAudio.finishCapture(named: captured, in: RecordingStore.directory)
+            if fileName != captured {
+                audioFileName = fileName
+                writeCheckpoint()
+            }
+        }
+
         // The caller owns the file now; this service must never delete it.
         audioFileName = nil
         audioFileURL = nil
         isFinishing = false
-        return (recordingId ?? UUID(), text, duration, fileName)
+        return Finished(id: recordingId ?? UUID(), transcript: text, duration: duration,
+                        audioFileName: fileName, segments: segments.isEmpty ? nil : segments, issue: issue)
     }
 
     /// Throw the recording away without saving anything. Refused while
@@ -781,7 +905,9 @@ final class RecordingService: NSObject, ObservableObject {
     private enum RecordingError: Error { case noMicrophone }
 
     private func prepareAudioFile(format: AVAudioFormat) {
-        let name = "\(UUID().uuidString).m4a"
+        // An AAC stream, not an MPEG-4 file: it has to be readable after a
+        // crash that never closed it (see `RecordingAudio`).
+        let name = "\(UUID().uuidString).\(RecordingAudio.captureExtension)"
         let url = RecordingStore.audioURL(named: name)
         let settings: [String: Any] = [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -792,12 +918,19 @@ final class RecordingService: NSObject, ObservableObject {
         // Built with the tap's own common format and interleaving so the
         // file's processing format matches the buffers by construction,
         // rather than by luck.
-        guard let file = try? AVAudioFile(
-            forWriting: url,
-            settings: settings,
-            commonFormat: format.commonFormat,
-            interleaved: format.isInterleaved
-        ) else { return }
+        let file: AVAudioFile
+        do {
+            file = try AVAudioFile(
+                forWriting: url,
+                settings: settings,
+                commonFormat: format.commonFormat,
+                interleaved: format.isInterleaved
+            )
+        } catch {
+            // The caller says so on screen; the transcript still records.
+            log.error("The audio file could not be created: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         sink.setFile(file)
         audioFileName = name
         audioFileURL = url
@@ -805,15 +938,18 @@ final class RecordingService: NSObject, ObservableObject {
         // `.completeUnlessOpen` and not `.complete`: the whole point of this
         // feature is recording while the screen is locked, and `.complete`
         // invalidates the open file handle seconds after the device locks.
-        try? FileManager.default.setAttributes(
-            [.protectionKey: FileProtectionType.completeUnlessOpen], ofItemAtPath: url.path
-        )
+        RecordingAudio.protect(url)
     }
 
     private func discardAudioFile() {
         sink.setFile(nil)
-        if let audioFileURL {
-            try? FileManager.default.removeItem(at: audioFileURL)
+        if let audioFileURL, FileManager.default.fileExists(atPath: audioFileURL.path) {
+            do {
+                try FileManager.default.removeItem(at: audioFileURL)
+            } catch {
+                // Unreferenced audio is removed by the next launch's sweep.
+                log.error("The audio file could not be deleted: \(error.localizedDescription, privacy: .public)")
+            }
         }
         audioFileURL = nil
         audioFileName = nil
@@ -841,7 +977,13 @@ final class RecordingService: NSObject, ObservableObject {
     private func deactivateSession() {
         guard sessionIsActive else { return }
         sessionIsActive = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            // Harmless for the recording (it is over or paused); other
+            // apps' audio may stay ducked a moment longer.
+            log.info("The audio session was not released: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: - Interruptions and hardware changes

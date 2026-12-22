@@ -484,17 +484,52 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
     func testRecorderRecordsAndSaves() throws {
         let app = launch()
         openList(app)
-        app.buttons["Recordings"].firstMatch.tap()
+        // The row reads "Recordings" in an empty library and "Recordings, 2"
+        // once something has been saved, which every earlier run of this
+        // test has done.
+        let recordings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recordings'")).firstMatch
+        XCTAssertTrue(recordings.waitForExistence(timeout: 5))
+        recordings.tap()
+        // The recorder opens from the toolbar, or from the empty library's
+        // own button.
         let newRecording = app.buttons["New recording"].firstMatch
         XCTAssertTrue(newRecording.waitForExistence(timeout: 5))
         newRecording.tap()
 
+        // A run that was killed mid-recording leaves its checkpoint behind,
+        // and the recorder then opens with "Recover the interrupted
+        // recording?" in front of the Start button.
+        let recovery = app.alerts.buttons["Delete"].firstMatch
+        if recovery.waitForExistence(timeout: 2) { recovery.tap() }
+
         let start = app.buttons["Start recording"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
-        allowPermissionAlerts()
+
+        // Up to two permission alerts (microphone, and speech recognition
+        // where the older recognizer is used) come up after the tap, each
+        // when the system gets round to it: on a busy machine later than
+        // any fixed wait. So keep answering them until the recording runs.
+        // Waiting for the Stop button alone never dismissed an alert that
+        // came late, and the test failed with "Recording should start".
         let stop = app.buttons["Stop and save"].firstMatch
-        XCTAssertTrue(stop.waitForExistence(timeout: 20), "Recording should start")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let deadline = Date().addingTimeInterval(60)
+        while !stop.exists, Date() < deadline {
+            let alert = springboard.alerts.firstMatch
+            if alert.waitForExistence(timeout: 1) {
+                for label in ["Allow While Using App", "Allow", "OK"] {
+                    let button = alert.buttons[label]
+                    if button.exists { button.tap(); break }
+                }
+            } else if !stop.waitForExistence(timeout: 1), start.exists, start.isEnabled,
+                      app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'microphone'")).firstMatch.exists {
+                // The start gave up (the app says why on screen); the
+                // button is there to try again.
+                start.tap()
+            }
+        }
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "Recording should start")
         sleep(4)
         stop.tap()
 

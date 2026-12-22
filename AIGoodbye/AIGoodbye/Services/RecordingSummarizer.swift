@@ -325,7 +325,25 @@ enum RecordingSummarizer {
         }
 
         progress(1.0, L10n.text("Done"))
-        return Result(title: title, summary: summary.trimmingCharacters(in: .whitespacesAndNewlines))
+        return Result(title: title, summary: checked(summary: summary, against: transcript))
+    }
+
+    /// The summary with a note under it when it states numbers that are
+    /// nowhere in the transcript.
+    ///
+    /// The prompts ask for nothing invented, and the evaluation
+    /// (`evals/RESULTS.md`) scores summaries on exactly this: no number,
+    /// date or name that is not in the text. A prompt is a request, though;
+    /// this is the check after the fact. It can only say "please check", not
+    /// "wrong": a transcript may spell out a number ("three thousand two
+    /// hundred") that the summary writes in digits.
+    nonisolated static func checked(summary: String, against transcript: String) -> String {
+        let text = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return text }
+        let missing = RecordingAsk.unsupportedNumbers(in: text, context: transcript, question: "")
+        guard !missing.isEmpty else { return text }
+        let list = missing.prefix(8).joined(separator: ", ")
+        return text + "\n\n_" + L10n.text("Not found in the transcript as written, please check: \(list)") + "_"
     }
 
     /// The model that will write the summary, which must already be on disk.

@@ -13,6 +13,7 @@ import Combine
 import MediaPlayer
 import UIKit
 import UniformTypeIdentifiers
+import os
 
 struct RecordingsView: View {
     @EnvironmentObject var appState: AppState
@@ -22,32 +23,56 @@ struct RecordingsView: View {
     @State private var query = ""
     @State private var showingRecorder = false
     @State private var confirmDeleteAll = false
+    /// A delete (or delete all) that could not be written; the recordings
+    /// are still there, and the alert says why.
+    @State private var deleteFailed = false
 
-    private var results: [Recording] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return store.recordings }
-        return store.recordings.filter { recording in
-            let haystack = [recording.title, recording.transcript, recording.summary ?? ""]
-            return haystack.contains { field in
-                field.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The recordings to list, each with the passage the search found in it.
+    /// Every word of the query has to be somewhere in the title, the
+    /// transcript or the summary.
+    private var results: [(recording: Recording, hit: RecordingSearch.Hit?)] {
+        guard isSearching else { return store.recordings.map { ($0, nil) } }
+        let hits = RecordingSearch.search(query, in: store.recordings.map(\.searchEntry))
+        return hits.compactMap { hit in
+            store.recordings.first { $0.id == hit.id }.map { ($0, hit) }
         }
+    }
+
+    /// Asking needs words to answer from.
+    private var hasTranscripts: Bool {
+        store.recordings.contains { !$0.transcript.isEmpty }
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if let problem = store.storageError {
+                if store.problem == .unreadable {
                     // Never show "no recordings yet" when the truth is that
-                    // they couldn't be read.
+                    // they couldn't be read. And never leave it at that: the
+                    // usual cause (the app was started while the device was
+                    // locked) is over by the time anyone reads this.
                     VStack(spacing: 14) {
                         Image(systemName: "externaldrive.badge.exclamationmark")
                             .font(.system(size: 42))
                             .foregroundStyle(.orange)
-                        Text(problem)
+                            .accessibilityHidden(true)
+                        Text(store.storageError ?? "")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
+                        Button {
+                            store.reload()
+                        } label: {
+                            Label("Try again", systemImage: "arrow.clockwise")
+                                .font(.headline)
+                                .frame(minHeight: 44)
+                                .padding(.horizontal, 20)
+                        }
+                        .buttonStyle(.bordered)
                     }
                     .padding(32)
                 } else if store.recordings.isEmpty {
@@ -86,6 +111,19 @@ struct RecordingsView: View {
                 RecorderView()
                     .environmentObject(appState)
             }
+            .alert("Couldn't delete", isPresented: $deleteFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(store.storageError ?? L10n.text("Your recordings couldn't be saved. The device may be out of space."))
+            }
+            .onAppear { store.reload() }
+            // The files are encrypted until the device is first unlocked;
+            // a library that could not be read then can be read now.
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIApplication.protectedDataDidBecomeAvailableNotification
+            )) { _ in
+                store.reload()
+            }
         }
     }
 
@@ -120,28 +158,67 @@ struct RecordingsView: View {
 
     /// A search that matched nothing, as opposed to an empty library.
     private var searchCameUpEmpty: Bool {
-        results.isEmpty && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        results.isEmpty && isSearching
     }
 
     private var list: some View {
         List {
-            Section {
-                ForEach(results) { recording in
+            if store.problem == .saveFailed, let problem = store.storageError {
+                // The recordings are all here and readable; it is the last
+                // change that did not reach the disk. Said above the list,
+                // not instead of it.
+                Section {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.primary)
+                }
+            }
+
+            if hasTranscripts && !isSearching {
+                Section {
                     NavigationLink {
-                        RecordingDetailView(recordingId: recording.id)
+                        RecordingsAskView()
                             .environmentObject(appState)
                     } label: {
-                        row(for: recording)
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Ask your recordings")
+                                Text("Answers from all transcripts, with the passages they come from.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "sparkle.magnifyingglass")
+                        }
+                    }
+                }
+            }
+
+            Section {
+                ForEach(results, id: \.recording.id) { result in
+                    NavigationLink {
+                        RecordingDetailView(recordingId: result.recording.id)
+                            .environmentObject(appState)
+                    } label: {
+                        row(for: result.recording, hit: result.hit)
                     }
                 }
                 .onDelete { offsets in
                     // Map first: the offsets index the filtered results.
-                    let doomed = offsets.map { results[$0] }
-                    for recording in doomed { store.delete(recording) }
+                    let doomed = offsets.map { results[$0].recording }
+                    for recording in doomed where !store.delete(recording) {
+                        deleteFailed = true
+                    }
                 }
             } footer: {
-                if !store.recordings.isEmpty {
-                    Text("Recordings stay on this device and are excluded from backups.")
+                VStack(alignment: .leading, spacing: 6) {
+                    if store.unreadableCount > 0 {
+                        // One key with plural variations in every language.
+                        Text("\(store.unreadableCount) recordings couldn't be read. The file they are in has been kept on this device.")
+                    }
+                    if !store.recordings.isEmpty {
+                        Text("Recordings stay on this device and are excluded from backups.")
+                    }
                 }
             }
 
@@ -176,24 +253,38 @@ struct RecordingsView: View {
         }
         .alert("Delete all recordings?", isPresented: $confirmDeleteAll) {
             Button("Cancel", role: .cancel) {}
-            Button("Delete All", role: .destructive) { store.deleteAll() }
+            Button("Delete All", role: .destructive) {
+                if !store.deleteAll() { deleteFailed = true }
+            }
         } message: {
             Text("Every transcript, summary and audio file will be permanently deleted.")
         }
     }
 
-    private func row(for recording: Recording) -> some View {
+    private func row(for recording: Recording, hit: RecordingSearch.Hit? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(recording.title)
                 .font(.body)
                 .lineLimit(2)
+            if let snippet = hit?.snippet {
+                // The passage the search found, so the row says why it is
+                // in the results.
+                Text(verbatim: snippet)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+            }
             HStack(spacing: 6) {
                 Text(recording.createdAt.aigFormatted(date: .abbreviated, time: .shortened))
                 Text("·")
                     .accessibilityHidden(true)
                 Text(ConversationExporter.durationText(recording.duration))
                     .accessibilityLabel(Text(verbatim: Recording.spokenDuration(recording.duration)))
-                if recording.summary == nil {
+                if recording.issue == .transcriptionFailed {
+                    Text("·")
+                        .accessibilityHidden(true)
+                    Text("No transcript yet")
+                } else if recording.summary == nil {
                     Text("·")
                         .accessibilityHidden(true)
                     Text("No summary yet")
@@ -239,6 +330,13 @@ struct RecordingDetailView: View {
     /// Where the playback slider's thumb is while a finger drags it.
     @State private var scrubPosition: TimeInterval?
     @State private var isScrubbing = false
+    /// Transcribing the kept audio again ("Try again").
+    @State private var isTranscribing = false
+    @State private var transcribeProgress: Double = 0
+    @State private var transcribeFailed: String?
+    @State private var transcribeTask: Task<Void, Never>?
+    /// Something the user asked for did not happen; said in an alert.
+    @State private var actionFailed: String?
 
     private var recording: Recording? {
         store.recordings.first { $0.id == recordingId }
@@ -265,11 +363,20 @@ struct RecordingDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             summaryTask?.cancel()
+            transcribeTask?.cancel()
             player.stop()
             removeSharedAudioCopy()
         }
         .sheet(item: $exportURL) { url in
             ShareSheet(items: [url])
+        }
+        .alert(
+            "That didn't work",
+            isPresented: Binding(get: { actionFailed != nil }, set: { if !$0 { actionFailed = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(actionFailed ?? "")
         }
         .alert("Couldn't export this recording", isPresented: $exportFailed) {
             Button("OK", role: .cancel) {}
@@ -283,9 +390,14 @@ struct RecordingDetailView: View {
                 actionTitle: "Save",
                 initialText: draftTitle
             ) { title in
-                guard var updated = recording else { return }
-                updated.title = title
-                store.update(updated)
+                guard let current = recording else { return }
+                // An empty title is simply not applied; a title that could
+                // not be written is said.
+                let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty, !store.rename(id: current.id, to: trimmed) {
+                    actionFailed = store.storageError
+                        ?? L10n.text("Your recordings couldn't be saved. The device may be out of space.")
+                }
             }
         }
     }
@@ -297,6 +409,10 @@ struct RecordingDetailView: View {
 
                 if recording.audioFileName != nil {
                     playerControls(for: recording)
+                }
+
+                if recording.issue != nil || isTranscribing || transcribeFailed != nil {
+                    transcriptionCard(for: recording)
                 }
 
                 if isSummarizing {
@@ -366,6 +482,119 @@ struct RecordingDetailView: View {
             .padding()
         }
         .background(Color(.systemGroupedBackground))
+    }
+
+    /// The recording has audio but no words, or not all of them. Says so,
+    /// and offers to run the speech engine over the kept audio again.
+    private func transcriptionCard(for recording: Recording) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if isTranscribing {
+                ProgressView(value: transcribeProgress)
+                Text("Transcribing the audio on this device...")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button {
+                    transcribeTask?.cancel()
+                    isTranscribing = false
+                } label: {
+                    Text("Stop")
+                        .font(.subheadline)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Stop transcribing"))
+            } else {
+                Label(
+                    recording.issue == .transcriptionIncomplete
+                        ? L10n.text("Transcription stopped partway through this recording. The audio has all of it.")
+                        : L10n.text("No words were recognized in this recording. The audio is saved."),
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.subheadline)
+                if let failure = transcribeFailed {
+                    Text(failure)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if recording.audioFileName != nil {
+                    Button {
+                        transcribeAgain(recording)
+                    } label: {
+                        Label(
+                            recording.issue == .transcriptionIncomplete
+                                ? L10n.text("Transcribe again")
+                                : L10n.text("Try again"),
+                            systemImage: "arrow.clockwise"
+                        )
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(0.15)))
+                        .foregroundStyle(Color.tintedBlue)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    /// The speech language of a recording. Recovered recordings carry the
+    /// app language's code ("auto", "de"); the others a locale's.
+    private func speechLocale(for recording: Recording) -> Locale {
+        if let language = AppLanguage(rawValue: recording.languageCode) {
+            return VoiceService.voiceLocale(for: language)
+        }
+        return Locale(identifier: recording.languageCode)
+    }
+
+    private func transcribeAgain(_ recording: Recording) {
+        guard let name = recording.audioFileName, !isTranscribing else { return }
+        transcribeFailed = nil
+        transcribeProgress = 0
+        isTranscribing = true
+        player.pause()
+        let id = recording.id
+        let url = RecordingStore.audioURL(named: name)
+        let locale = speechLocale(for: recording)
+        let vocabulary = store.customVocabulary
+        transcribeTask = Task {
+            defer { isTranscribing = false }
+            do {
+                let output = try await FileTranscriber.transcribe(
+                    audio: url, locale: locale, vocabulary: vocabulary
+                ) { fraction in
+                    transcribeProgress = fraction
+                }
+                guard !Task.isCancelled else { return }
+                let saved = store.modify(id: id) { recording in
+                    // Only replace a title the user hasn't already chosen.
+                    let untitled = recording.title == RecordingSummarizer.fallbackTitle(
+                        from: recording.transcript, date: recording.createdAt
+                    )
+                    recording.transcript = output.text
+                    recording.segments = output.segments.isEmpty ? nil : output.segments
+                    recording.issue = nil
+                    // A summary of the shorter transcript no longer says
+                    // what the recording says.
+                    recording.summary = nil
+                    if untitled {
+                        recording.title = RecordingSummarizer.fallbackTitle(from: output.text, date: recording.createdAt)
+                    }
+                }
+                if !saved {
+                    transcribeFailed = store.storageError
+                        ?? L10n.text("Your recordings couldn't be saved. The device may be out of space.")
+                }
+            } catch is CancellationError {
+                // Left as it was.
+            } catch let error as FileTranscriber.Failure {
+                transcribeFailed = error.errorDescription
+            } catch {
+                transcribeFailed = L10n.text("The audio couldn't be transcribed right now. It is kept, and you can try again.")
+            }
+        }
     }
 
     private func header(for recording: Recording) -> some View {
@@ -525,13 +754,19 @@ struct RecordingDetailView: View {
                 ) {
                     guard !addedToLibrary else { return }
                     Task {
-                        guard let added = try? await library.add(
-                            name: recording.title,
-                            fullText: recording.transcript
-                        ) else { return }
-                        // Remembered so deleting the recording also deletes
-                        // this copy of the transcript.
-                        store.modify(id: recording.id) { $0.libraryDocumentId = added.id }
+                        do {
+                            let added = try await library.add(
+                                name: recording.title,
+                                fullText: recording.transcript
+                            )
+                            // Remembered so deleting the recording also deletes
+                            // this copy of the transcript.
+                            store.modify(id: recording.id) { $0.libraryDocumentId = added.id }
+                        } catch {
+                            // The row used to do nothing at all when this failed.
+                            RecorderLog.log.error("Adding a transcript to the library failed: \(error.localizedDescription, privacy: .public)")
+                            actionFailed = L10n.text("The transcript couldn't be added to the Knowledge Library. The device may be out of space.")
+                        }
                     }
                 }
                 .disabled(addedToLibrary)
@@ -556,21 +791,7 @@ struct RecordingDetailView: View {
                 }
                 Divider()
             }
-            actionRow("Export as Markdown", systemImage: "doc.text") {
-                if let url = ConversationExporter.markdownFile(for: recording) {
-                    exportURL = url
-                } else {
-                    exportFailed = true
-                }
-            }
-            Divider()
-            actionRow("Export as PDF", systemImage: "doc.richtext") {
-                if let url = ConversationExporter.pdfFile(for: recording) {
-                    exportURL = url
-                } else {
-                    exportFailed = true
-                }
-            }
+            exportMenu(for: recording)
             if recording.summary != nil && !recording.transcript.isEmpty {
                 Divider()
                 actionRow("Summarize again", systemImage: "arrow.clockwise") {
@@ -580,6 +801,80 @@ struct RecordingDetailView: View {
             }
         }
         .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    /// Every way a recording leaves the app as a document, in one menu:
+    /// six rows of "Export as ..." pushed everything else off the screen.
+    private func exportMenu(for recording: Recording) -> some View {
+        Menu {
+            Button {
+                export(recording, as: .word)
+            } label: {
+                Label("Word document", systemImage: "doc.richtext")
+            }
+            Button {
+                if let url = ConversationExporter.pdfFile(for: recording) {
+                    exportURL = url
+                } else {
+                    exportFailed = true
+                }
+            } label: {
+                Label("PDF", systemImage: "doc.viewfinder")
+            }
+            Button {
+                export(recording, as: .markdown)
+            } label: {
+                Label("Markdown", systemImage: "doc.text")
+            }
+            Button {
+                export(recording, as: .text)
+            } label: {
+                Label("Plain text", systemImage: "doc.plaintext")
+            }
+            if !recording.transcript.isEmpty {
+                Section {
+                    Button {
+                        export(recording, as: .srt)
+                    } label: {
+                        Label("Subtitles (SRT)", systemImage: "captions.bubble")
+                    }
+                    Button {
+                        export(recording, as: .webVTT)
+                    } label: {
+                        Label("Subtitles (WebVTT)", systemImage: "captions.bubble")
+                    }
+                } header: {
+                    // Recordings from before 4.0 have no word times; their
+                    // subtitles are spread evenly, and the menu says so.
+                    if recording.segments?.isEmpty ?? true {
+                        Text("Approximate times")
+                    }
+                }
+            }
+        } label: {
+            HStack {
+                Label("Export", systemImage: "square.and.arrow.up")
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Export"))
+        .accessibilityHint(Text("Word, PDF, Markdown, plain text or subtitles"))
+    }
+
+    private func export(_ recording: Recording, as format: RecordingExporter.Format) {
+        if let url = RecordingExporter.file(for: recording.exportContent, format: format) {
+            exportURL = url
+        } else {
+            exportFailed = true
+        }
     }
 
     /// Local only, and short-lived: the plain clipboard syncs to the user's
@@ -600,15 +895,21 @@ struct RecordingDetailView: View {
     private func shareAudio(named name: String, title: String) {
         removeSharedAudioCopy()
         let source = RecordingStore.audioURL(named: name)
+        // With the file's own extension: audio whose rewrapping failed is
+        // still an `.aac` stream, and calling it `.m4a` makes players refuse it.
         let copy = FileManager.default.temporaryDirectory
             .appendingPathComponent(Self.audioFileName(for: title))
+            .appendingPathExtension((name as NSString).pathExtension.isEmpty ? "m4a" : (name as NSString).pathExtension)
         do {
-            try? FileManager.default.removeItem(at: copy)
+            if FileManager.default.fileExists(atPath: copy.path) {
+                try FileManager.default.removeItem(at: copy)
+            }
             // A clone on the same volume, so even hours of audio are instant.
             try FileManager.default.copyItem(at: source, to: copy)
             sharedAudioCopy = copy
             exportURL = copy
         } catch {
+            RecorderLog.log.error("The audio could not be copied for sharing: \(error.localizedDescription, privacy: .public)")
             exportFailed = true
         }
     }
@@ -619,7 +920,13 @@ struct RecordingDetailView: View {
     /// is still reading it.
     private func removeSharedAudioCopy() {
         guard let copy = sharedAudioCopy else { return }
-        try? FileManager.default.removeItem(at: copy)
+        do {
+            try FileManager.default.removeItem(at: copy)
+        } catch {
+            // In the temporary folder, which the system empties; logged so
+            // a pattern would show.
+            RecorderLog.log.error("A shared audio copy could not be removed: \(error.localizedDescription, privacy: .public)")
+        }
         sharedAudioCopy = nil
     }
 
@@ -628,7 +935,7 @@ struct RecordingDetailView: View {
             .components(separatedBy: CharacterSet(charactersIn: "/\\?%*|\"<>:"))
             .joined(separator: "-")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return (cleaned.isEmpty ? L10n.text("Recording") : String(cleaned.prefix(60))) + ".m4a"
+        return (cleaned.isEmpty ? L10n.text("Recording") : String(cleaned.prefix(60)))
     }
 
     private func actionRow(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
@@ -726,8 +1033,15 @@ final class RecordingPlayer: NSObject, ObservableObject {
     @discardableResult
     func load(url: URL) -> Bool {
         if let player, player.url == url { return true }
-        guard FileManager.default.fileExists(atPath: url.path),
-              let newPlayer = try? AVAudioPlayer(contentsOf: url) else {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            failed = true
+            return false
+        }
+        let newPlayer: AVAudioPlayer
+        do {
+            newPlayer = try AVAudioPlayer(contentsOf: url)
+        } catch {
+            RecorderLog.log.error("A recording's audio could not be opened: \(error.localizedDescription, privacy: .public)")
             failed = true
             return false
         }
@@ -757,8 +1071,14 @@ final class RecordingPlayer: NSObject, ObservableObject {
         guard let player else { return false }
         // Every time, not only for a new file: a phone call in between
         // deactivates the session, and playing on an inactive one is silent.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            // Playing goes ahead: on an inactive session it is at worst
+            // silent, and the next tap on Play tries again.
+            RecorderLog.log.error("The playback session could not be activated: \(error.localizedDescription, privacy: .public)")
+        }
         ownsSession = true
         player.rate = rate
         player.play()
@@ -815,7 +1135,11 @@ final class RecordingPlayer: NSObject, ObservableObject {
         // may be mid-sentence behind us.
         if ownsSession {
             ownsSession = false
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            do {
+                try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            } catch {
+                RecorderLog.log.info("The playback session was not released: \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 

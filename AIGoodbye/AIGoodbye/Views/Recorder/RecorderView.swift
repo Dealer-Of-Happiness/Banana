@@ -12,6 +12,7 @@ import SwiftUI
 import AVFoundation
 import Speech
 import UIKit
+import os
 
 struct RecorderView: View {
     @EnvironmentObject var appState: AppState
@@ -37,6 +38,7 @@ struct RecorderView: View {
     @State private var saveFailed: String?
     @State private var confirmingDiscard = false
     @State private var showingRecovery = false
+    @State private var recoveryFailed = false
     /// Held across a failed save, so the transcript isn't lost with the alert.
     @State private var unsaved: Recording?
 
@@ -118,7 +120,12 @@ struct RecorderView: View {
                 Button("Discard", role: .destructive) {
                     saveFailed = nil
                     if let name = unsaved?.audioFileName {
-                        try? FileManager.default.removeItem(at: RecordingStore.audioURL(named: name))
+                        do {
+                            try FileManager.default.removeItem(at: RecordingStore.audioURL(named: name))
+                        } catch {
+                            // Unreferenced audio is removed at the next launch.
+                            RecorderLog.log.error("A discarded recording's audio could not be deleted: \(error.localizedDescription, privacy: .public)")
+                        }
                     }
                     // The recording's id is its checkpoint's id, so only its
                     // own checkpoint goes - never one still awaiting recovery.
@@ -135,18 +142,26 @@ struct RecorderView: View {
                     // Dated from when it was recorded, not from now - the same
                     // title the automatic recovery (on the next recording's
                     // start) would give it.
-                    store.recoverPendingCheckpoint(
+                    let recovered = store.recoverPendingCheckpoint(
                         title: RecordingSummarizer.fallbackTitle(
                             from: store.pendingCheckpoint?.transcript ?? "",
                             date: store.pendingCheckpoint?.startedAt ?? Date()
                         )
                     )
+                    // Still on disk, untouched: it is offered again the next
+                    // time this screen opens.
+                    if !recovered { recoveryFailed = true }
                 }
                 Button("Delete", role: .destructive) { store.discardPendingCheckpoint() }
                 Button("Decide later", role: .cancel) {}
             } message: {
                 Text("AiGoodbye stopped while a recording was in progress. What was captured up to that point can be saved.")
             }
+        }
+        .alert("Couldn't recover the recording", isPresented: $recoveryFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("It couldn't be saved to your recordings right now (the device may be out of space). It is still kept, and you'll be asked again.")
         }
         .onAppear {
             // Something interrupted a recording last time - a crash, running
@@ -459,6 +474,15 @@ struct RecorderView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                // What the recorder had to say at the end (audio not saved
+                // to the end, no words recognized, a gap). It used to be set
+                // and never shown: this screen replaced the one that showed it.
+                if let notice = recorder.notice {
+                    Label(notice, systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
                 if let saved {
                     Text(saved.title)
                         .font(.title2.bold())
@@ -490,6 +514,12 @@ struct RecorderView: View {
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                    }
+
+                    if saved.issue != nil, saved.audioFileName != nil {
+                        Label("Open it in Recordings to transcribe the audio again.", systemImage: "arrow.clockwise")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
 
                     Text("Saved to Recordings. You'll find it in the menu.")
@@ -568,7 +598,9 @@ struct RecorderView: View {
             transcript: result.transcript,
             summary: nil,
             audioFileName: result.audioFileName,
-            languageCode: VoiceService.voiceLocale(for: appState.settings.appLanguage).identifier
+            languageCode: VoiceService.voiceLocale(for: appState.settings.appLanguage).identifier,
+            segments: result.segments,
+            issueCode: result.issue?.rawValue
         )
         // Never tell the user it was saved if it wasn't - and keep it, so
         // "try again" is a real option. Dropping it here meant the only

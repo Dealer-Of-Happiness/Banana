@@ -51,7 +51,7 @@ final class AIGoodbyeProjectsTests: XCTestCase {
     /// reports the parked drawer's buttons as hittable at negative x.
     @MainActor
     private func listIsOpen(_ app: XCUIApplication) -> Bool {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         return newChat.exists && newChat.frame.minX >= 0
     }
 
@@ -59,7 +59,7 @@ final class AIGoodbyeProjectsTests: XCTestCase {
     private func openList(_ app: XCUIApplication) {
         if listIsOpen(app) { return }
         app.buttons["Chats menu"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["New Chat"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.listNewChatButton.waitForExistence(timeout: 5))
         sleep(1)
         XCTAssertTrue(listIsOpen(app), "The list should be open")
     }

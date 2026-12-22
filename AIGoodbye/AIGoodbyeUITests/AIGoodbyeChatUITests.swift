@@ -155,7 +155,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
     @MainActor
     private func listIsOpen(_ app: XCUIApplication) -> Bool {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         return newChat.exists && newChat.frame.minX >= 0
     }
 
@@ -163,7 +163,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
     private func openList(_ app: XCUIApplication) {
         if listIsOpen(app) { return }
         app.buttons["Chats menu"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["New Chat"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.listNewChatButton.waitForExistence(timeout: 20))
         sleep(1)
         XCTAssertTrue(listIsOpen(app), "The list should be open")
     }
@@ -190,7 +190,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
     @MainActor
     private func startPrivateChat(_ app: XCUIApplication) {
         openList(app)
-        app.buttons["New Chat"].firstMatch.press(forDuration: 1.2)
+        app.listNewChatButton.press(forDuration: 1.2)
         let item = app.buttons["New Private Chat"].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 20), "The New Chat button's menu offers a private chat")
         item.tap()
@@ -484,7 +484,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         openList(app)
         XCTAssertNil(listRow(app, containing: "Bregenzerwald-Unterdorf"), "A private chat is not in the list")
         // ...and gone once it is left.
-        app.buttons["New Chat"].firstMatch.tap()
+        app.listNewChatButton.tap()
         sleep(1)
         closeListIfDrawer(app)
         XCTAssertTrue(element(app, "private-chat-header").waitForNonExistence(timeout: 20))
@@ -507,7 +507,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
         openList(app)
         XCTAssertNotNil(listRow(app, containing: marker), "A kept chat is listed like any other")
-        app.buttons["New Chat"].firstMatch.tap()
+        app.listNewChatButton.tap()
         sleep(1)
         openList(app)
         XCTAssertNotNil(listRow(app, containing: marker), "And it stays after it is left")
@@ -630,10 +630,11 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
         let earlier = app.buttons["show-earlier-messages"].firstMatch
         XCTAssertTrue(earlier.exists, "There is a way to the earlier messages")
-        // A page at a time, until there is nothing earlier left.
-        for _ in 0..<4 where earlier.exists {
-            scrollUp(app, to: earlier)
-            earlier.tap()
+        // A page at a time, until there is nothing earlier left: by
+        // scrolling back, which brings the page before by itself, and
+        // by the button wherever it is in reach.
+        for _ in 0..<16 where earlier.exists {
+            if earlier.isHittable { earlier.tap() } else { app.swipeDown() }
             usleep(700_000)
         }
         XCTAssertFalse(earlier.exists, "The button goes when everything is shown")

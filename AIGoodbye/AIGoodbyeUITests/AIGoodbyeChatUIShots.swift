@@ -120,7 +120,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
 
     @MainActor
     private func openList(_ app: XCUIApplication) {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         if newChat.exists && newChat.frame.minX >= 0 { return }
         app.buttons["Chats menu"].firstMatch.tap()
         _ = newChat.waitForExistence(timeout: 5)
@@ -286,7 +286,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
     private func privateChatAndLongChat(arguments: [String] = [], prefix: String = "") {
         var app = launch(arguments: arguments)
         openList(app)
-        app.buttons["New Chat"].firstMatch.press(forDuration: 1.2)
+        app.listNewChatButton.press(forDuration: 1.2)
         let item = app.buttons["New Private Chat"].firstMatch
         if item.waitForExistence(timeout: 5) {
             snap(prefix + "30-new-chat-menu")

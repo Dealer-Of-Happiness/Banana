@@ -52,4 +52,12 @@ extension XCUIApplication {
     var sheetCloseButton: XCUIElement {
         buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Close", "Done")).firstMatch
     }
+
+    /// The list's New Chat button. Since 4.0 the chat's bar has a button of
+    /// the same name, which is always there: a test that asks whether the
+    /// list is open, or starts a chat from the list, means this one.
+    @MainActor
+    var listNewChatButton: XCUIElement {
+        buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "New Chat", "chat-new-chat")).firstMatch
+    }
 }

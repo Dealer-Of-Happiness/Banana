@@ -48,7 +48,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
     @MainActor
     private func startNewChat(_ app: XCUIApplication) {
         openList(app)
-        app.buttons["New Chat"].firstMatch.tap()
+        app.listNewChatButton.tap()
         sleep(1)
         closeListIfDrawer(app)
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
@@ -86,7 +86,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
     /// hittable at negative x. Check the frame.
     @MainActor
     private func listIsOpen(_ app: XCUIApplication) -> Bool {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         return newChat.exists && newChat.frame.minX >= 0
     }
 
@@ -94,7 +94,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
     private func openList(_ app: XCUIApplication) {
         if listIsOpen(app) { return }
         app.buttons["Chats menu"].firstMatch.tap()
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         XCTAssertTrue(newChat.waitForExistence(timeout: 5))
         sleep(1)
         XCTAssertTrue(listIsOpen(app), "The list should be open")

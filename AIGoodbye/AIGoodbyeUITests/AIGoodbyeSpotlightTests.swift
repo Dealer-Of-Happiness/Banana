@@ -31,7 +31,7 @@ final class AIGoodbyeSpotlightTests: XCTestCase {
 
     @MainActor
     private func startNewChat(_ app: XCUIApplication) {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         if !(newChat.exists && newChat.frame.minX >= 0 && newChat.isHittable) {
             app.buttons["Chats menu"].firstMatch.tap()
         }

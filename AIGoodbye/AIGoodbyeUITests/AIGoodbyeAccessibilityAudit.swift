@@ -224,7 +224,7 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
 
     @MainActor
     private func openList(_ app: XCUIApplication) {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         if newChat.exists && newChat.isHittable { return }
         app.buttons["Chats menu"].firstMatch.tap()
         _ = newChat.waitForExistence(timeout: 3)

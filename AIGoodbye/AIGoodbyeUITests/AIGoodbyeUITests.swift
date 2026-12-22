@@ -234,7 +234,8 @@ final class AIGoodbyeUITests: XCTestCase {
                     .first { $0.isHittable }
         }
         for _ in 0..<10 where !settings.isHittable {
-            guard let handle = menuHandle(["New Chat", "New Project", "Recordings", "Send Feedback"]) else { break }
+            // Not "New Chat": the chat's bar has a button of that name too.
+            guard let handle = menuHandle(["New Project", "Recordings", "Send Feedback"]) else { break }
             handle.swipeUp()
             usleep(500_000)
         }

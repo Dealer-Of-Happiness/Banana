@@ -153,11 +153,13 @@ nonisolated enum PromptBuilder {
                             projectReminder: 400, facts: 450, recall: 800, noteTotal: 1700,
                             maxFacts: 10, recentFacts: 3, maxRecalled: 3, standingFacts: 12, recallInSystem: true)
         }
-        switch tier {
-        case .compact: budget.said = 150
-        case .standard: budget.said = 200
-        case .large: budget.said = 300
-        }
+        // What the chat's store keeps of the user's statements, and the
+        // heading over them. With less room here than there (150 against
+        // 170 on the smallest tier) the list was cut again, from the
+        // middle and without a look at what a line says: in a German chat
+        // of 43 turns the decision of turn 4 went, and asked for it at
+        // turn 42 the 0.8B did not know it (`evals/RESULTS.md`).
+        budget.said = ChatContextStore.saidTokens(windowTokens: windowTokens) + 30
         budget.systemTotal = min(budget.systemTotal, max(150, windowTokens / 5))
         budget.noteTotal = min(budget.noteTotal, max(80, windowTokens / 10))
         return budget

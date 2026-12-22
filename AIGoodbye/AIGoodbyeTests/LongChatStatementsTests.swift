@@ -76,6 +76,8 @@ struct LongChatStatementsTests {
             ("Explain what a cable car is to a child.", "A cabin that hangs on a rope."),
         ]), maxTokens: 240)
         #expect(said.contains("A correction: Mara starts school on 21 September, not on 14 September."))
+        // The date it corrects is no longer kept beside it.
+        #expect(!said.contains("My daughter Mara starts school on 14 September."))
         #expect(said.contains("For the workshop I decided on the oak workbench, not the beech one."))
         #expect(said.contains("It costs 640 euros."))
         #expect(said.contains("I am allergic to nuts, so never suggest recipes with nuts."))
@@ -83,6 +85,25 @@ struct LongChatStatementsTests {
         // A pasted text is something to work on, not something said.
         let pasted = [PromptBuilder.Turn(role: .user, text: "Summarise this:\nI was born in Lindau.\nI moved to Bregenz in 2019.")]
         #expect(ChatContextStore.statements(in: pasted, maxTokens: 240).isEmpty)
+    }
+
+    @Test func aLaterStatementReplacesTheOneItSaysAgainWithSomethingChanged() {
+        let german = ChatContextStore.withoutSuperseded([
+            "Meine Tochter Mara kommt am 14. September in die Schule.",
+            "Wir wollen am 9. Mai ankommen und sechs Nächte bleiben.",
+            "Eine Korrektur: Mara kommt am 21. September in die Schule, nicht am 14. September.",
+        ])
+        #expect(german == [
+            "Wir wollen am 9. Mai ankommen und sechs Nächte bleiben.",
+            "Eine Korrektur: Mara kommt am 21. September in die Schule, nicht am 14. September.",
+        ])
+        // Two statements about different things stay, however alike.
+        let both = ["We arrive on 9 May.", "We leave on 15 May.", "Our budget is 1,800 euros.", "Our budget for food is 400 euros."]
+        #expect(ChatContextStore.withoutSuperseded(both) == both)
+        // Said twice with nothing changed: the first stays (the second
+        // was never kept).
+        let twice = ["My sister Mara lives in Bregenz.", "I am allergic to nuts."]
+        #expect(ChatContextStore.withoutSuperseded(twice) == twice)
     }
 
     @Test func forLackOfRoomTheFirstStatementsAndTheOnesWithANameOrANumberStay() {
@@ -93,6 +114,38 @@ struct LongChatStatementsTests {
         #expect(said.first == "My sister Mara Lindqvist lives in Bregenz.")
         #expect(said.contains("Our budget for the whole trip is 1,800 euros."))
         #expect(said.reduce(0) { $0 + MemoryText.tokenCost($1) + 2 } <= 60)
+    }
+
+    /// Every German noun has a capital, so a capital alone says little
+    /// there about what a sentence names.
+    @Test func inGermanTheEndOfARequestIsNotAStatementAndGoesFirstForLackOfRoom() {
+        #expect(ChatContextStore.statement(in: "Kurze Schritte.") == nil)
+        #expect(ChatContextStore.statement(in: "Sie kostet 640 Euro.") == "Sie kostet 640 Euro.")
+        #expect(ChatContextStore.statement(in: "Mara wohnt in Bregenz.") == "Mara wohnt in Bregenz.")
+        let pairs: [(String, String)] = [
+            ("Ich heiße Jonas von Halden und bin Schreiner in Lindau.", "Gut."),
+            ("Für die Werkstatt habe ich mich für die Hobelbank aus Eiche entschieden, nicht für die aus Buche. Sie kostet 640 Euro.", "Gut."),
+            ("Wie falte ich ein Papierboot? Kurze Schritte.", "So."),
+            ("Das war eine gute Idee mit dem Boot aus Papier und dem Mast aus einem Zahnstocher.", "Gern."),
+            ("Die Antwort von eben war für den Ausflug an den See mit der ganzen Klasse sehr hilfreich.", "Gern."),
+        ]
+        let all = ChatContextStore.statements(in: Self.turns(pairs), maxTokens: 240)
+        #expect(all.count == 5 && !all.contains("Kurze Schritte."))
+        // With room for three, the two that neither speak of the user nor
+        // have a number go, the newest first.
+        let room = all.prefix(3).reduce(0) { $0 + MemoryText.tokenCost($1) + 2 }
+        #expect(ChatContextStore.statements(in: Self.turns(pairs), maxTokens: room) == Array(all.prefix(3)))
+    }
+
+    /// The prompt has room for what the store keeps, so the list is cut
+    /// once, where what a line says is looked at.
+    @Test func thePromptHasRoomForEveryStatementTheStoreKeeps() {
+        for tier in [PromptBuilder.Tier.compact, .standard, .large] {
+            for window in [2048, 4096, 8192, 32768] {
+                let kept = ChatContextStore.saidTokens(windowTokens: window)
+                #expect(PromptBuilder.budget(for: tier, windowTokens: window).said >= kept + 20, "\(tier) \(window)")
+            }
+        }
     }
 
     @Test func theStatementsAreStoredWithTheSummaryAndHandedToTheNextMessage() async {

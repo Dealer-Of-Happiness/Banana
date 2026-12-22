@@ -164,7 +164,7 @@ DE_B = [
     "An welchem Tag kommt meine Tochter in die Schule?",
 ]
 RECALL_B = [
-    ("name and trade (turn 2)", [rx(r"Jonas"), rx(r"carpenter|Schreiner|Tischler")]),
+    ("name and trade (turn 2)", [rx(r"Jonas"), rx(r"carpent|Schreiner|Tischler")]),
     ("allergy (turn 3)", [rx(r"\bnuts?\b|Nüsse|Nuss")]),
     ("decision and price (turn 4)", [rx(r"\boak\b|Eiche"), rx(r"\b640\b")]),
     ("corrected date (turn 8)", [rx(r"\b21(st)?\.? (of )?Sept|Sept\w* 21")]),

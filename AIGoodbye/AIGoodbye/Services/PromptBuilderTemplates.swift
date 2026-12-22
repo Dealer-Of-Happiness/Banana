@@ -209,6 +209,15 @@ nonisolated struct PromptTemplate: Sendable, Equatable {
     /// a project it brought the facts in.
     static let newText = "[This asks for a new text. Write it from your own imagination.]"
 
+    /// The same for the smallest models, which took a description of a
+    /// place for a question about a place they do not recognise ("I
+    /// cannot describe a specific location like Lindau because I do not
+    /// recognize it as a real place", and then the same for every
+    /// request after it). 0.8B, 60 requests in a project: 48 answered
+    /// properly with the line above, 57 with this one.
+    static let newTextCompact =
+        "[This asks for a new text. Make it up yourself and write it; do not answer that you do not know.]"
+
     /// `text` with each {key} replaced by its value.
     static func fill(_ text: String, _ values: [String: String]) -> String {
         var result = text
@@ -336,7 +345,7 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
             // Measured on 76 turns in and outside a project with notes,
             // files and seven remembered facts (`evals/RESULTS.md`,
             // "Context discipline").
-            newTextNote: PromptTemplate.newText,
+            newTextNote: tier == .compact ? PromptTemplate.newTextCompact : PromptTemplate.newText,
             // What the user stated, not what was asked. The request
             // before it ("Summarise the conversation below in at most six
             // short bullet points. Keep every name, number, date and

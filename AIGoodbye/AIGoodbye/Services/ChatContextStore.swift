@@ -308,9 +308,14 @@ final class ChatContextStore {
     /// three; in both German chats the 2B's first summary left the sister
     /// out, and nothing later could bring her back.
     ///
-    /// For lack of room a statement that names nothing goes first, then
-    /// one from the middle: what was said at the start is what has been
-    /// out of the window longest, and what was said last may correct it.
+    /// For lack of room the newest statement goes first that neither
+    /// speaks of the user nor has a number in it, then one that names
+    /// nothing, then one from the middle: what was said at the start is
+    /// what has been out of the window longest, and what was said last
+    /// may correct it. The first of the three is for German, where every
+    /// noun has a capital and so looks like a name: in a German chat of
+    /// 43 turns "Kurze Schritte." (the end of a request) stayed, and the
+    /// decision of turn 4 went for it.
     nonisolated static func statements(in turns: [PromptBuilder.Turn], maxTokens: Int) -> [String] {
         var found: [String] = []
         var seen = Set<String>()
@@ -323,9 +328,13 @@ final class ChatContextStore {
                 found.append(statement)
             }
         }
+        found = withoutSuperseded(found)
         func cost() -> Int { found.reduce(0) { $0 + MemoryText.tokenCost($1) + 2 } }
+        func hasNumber(_ text: String) -> Bool { text.contains(where: \.isNumber) }
         while found.count > 1, cost() > maxTokens {
-            if let plain = found.lastIndex(where: { factTokens(in: $0).isEmpty }) {
+            if let aside = found.lastIndex(where: { !MemorySelector.mentionsSelf($0) && !hasNumber($0) }) {
+                found.remove(at: aside)
+            } else if let plain = found.lastIndex(where: { factTokens(in: $0).isEmpty }) {
                 found.remove(at: plain)
             } else {
                 found.remove(at: found.count / 2)
@@ -333,6 +342,31 @@ final class ChatContextStore {
         }
         if cost() > maxTokens { found = found.map { MemoryText.clip($0, toTokens: max(8, maxTokens - 2)).text } }
         return found
+    }
+
+    /// `statements` without the ones a later statement takes back: one
+    /// that says the same again with something changed ("Mara starts
+    /// school on 14 September", then "A correction: Mara starts school on
+    /// 21 September, not on 14 September"). With both in front of it the
+    /// smallest model answered with the first date in two chats of three.
+    ///
+    /// A later statement replaces an earlier one when it has at least
+    /// three quarters of the earlier one's words and a name or a number
+    /// the earlier one has not. "We arrive on 9 May" and "We leave on 15
+    /// May" share one word of three, and both stay.
+    nonisolated static func withoutSuperseded(_ statements: [String]) -> [String] {
+        let words = statements.map { Set(MemoryText.terms(of: $0)) }
+        let facts = statements.map { factTokens(in: $0) }
+        var kept: [String] = []
+        for (index, statement) in statements.enumerated() {
+            let superseded = statements.indices.contains { later in
+                guard later > index, words[index].count >= 3 else { return false }
+                let shared = words[index].intersection(words[later]).count
+                return Double(shared) / Double(words[index].count) >= 0.75 && !facts[later].isSubset(of: facts[index])
+            }
+            if !superseded { kept.append(statement) }
+        }
+        return kept
     }
 
     /// `sentence` as a statement of the user's, or nil when it is a
@@ -355,7 +389,15 @@ final class ChatContextStore {
         let lower = text.lowercased()
         if requestPatterns.contains(where: { lower.range(of: $0, options: .regularExpression) != nil }) { return nil }
         if TurnContext.asksForNewText(text) { return nil }
-        guard MemorySelector.mentionsSelf(text) || !factTokens(in: text).isEmpty else { return nil }
+        if MemorySelector.mentionsSelf(text) { return text }
+        let facts = factTokens(in: text)
+        guard !facts.isEmpty else { return nil }
+        // Two words with a capital and no number are the end of a
+        // request ("Kurze Schritte.", every German noun has a capital),
+        // not something said.
+        let words = text.split(whereSeparator: \.isWhitespace).count
+        let unspaced = text.unicodeScalars.contains { $0.value >= 0x2E80 }
+        guard words >= 3 || unspaced || text.contains(where: \.isNumber) else { return nil }
         return text
     }
 

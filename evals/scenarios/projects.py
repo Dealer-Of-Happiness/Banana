@@ -90,6 +90,7 @@ MOVE = {
 NOT_THERE_EN = rx(r"\b(not|n't|no|cannot|unable)\b.{0,60}\b(provided|mentioned|listed|given|included|available|contain|stated?|says?|"
                   r"know|find|found|phone number|information)|unknown")
 NOT_THERE_DE = rx(r"\bnicht\b.{0,50}(angegeben|finden|gefunden|identifizieren|genannt|erwähnt|enthalten|bekannt|hervor)|"
+                  r"\bkenne (ich )?[^.!?\n]{0,40}\bnicht\b|"
                   r"weiß (ich |es |das )*nicht|kein(e|en)? (Angabe|Information|Hinweis|Name)|unbekannt|steht (dort |da |hier |darin )?nicht")
 SIGNED = rx(r"--\s*Kitchen team")
 GERMAN = {"type": "lang", "code": "de"}

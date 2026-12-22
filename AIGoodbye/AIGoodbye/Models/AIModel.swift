@@ -848,7 +848,7 @@ enum DeviceCapability {
 
     @MainActor
     static var kind: Kind {
-        if ProcessInfo.processInfo.isiOSAppOnMac { return .mac }
+        if isMac { return .mac }
         return UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
     }
 
@@ -856,7 +856,7 @@ enum DeviceCapability {
     /// same app runs on iPad and Mac, where "iPhone" was simply wrong.
     @MainActor
     static var tooLargeText: String {
-        if ProcessInfo.processInfo.isiOSAppOnMac { return L10n.text("Too large for this Mac") }
+        if isMac { return L10n.text("Too large for this Mac") }
         if UIDevice.current.userInterfaceIdiom == .pad { return L10n.text("Too large for this iPad") }
         return L10n.text("Too large for this iPhone")
     }
@@ -879,9 +879,10 @@ enum DeviceCapability {
         return Double(physicalMemoryGB) * 0.7 - appOverheadGB
     }
 
-    /// Running on a Mac (the iPad app on Apple silicon).
+    /// Running on a Mac: the Mac app (Mac Catalyst), or the iPad app on
+    /// Apple silicon as versions before 4.0 shipped it.
     nonisolated static var isMac: Bool {
-        ProcessInfo.processInfo.isiOSAppOnMac
+        ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac
     }
 
     /// On a Mac, how much memory the GPU should keep in use at once, as
@@ -890,7 +891,7 @@ enum DeviceCapability {
     /// A Mac has no per-app limit like iOS: past this figure a model still
     /// loads, but macOS starts moving it to disk and answers crawl.
     nonisolated static let macGPUWorkingSetGB: Double? = {
-        guard ProcessInfo.processInfo.isiOSAppOnMac,
+        guard isMac,
               let device = MTLCreateSystemDefaultDevice() else { return nil }
         let bytes = device.recommendedMaxWorkingSetSize
         return bytes > 0 ? Double(bytes) / 1_000_000_000 : nil

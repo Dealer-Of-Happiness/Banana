@@ -42,6 +42,9 @@ struct ModelSelectionView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         // The unavailable row tells people to turn Apple Intelligence on in
         // Settings; when they come back having done it, the row must say so.
         // (A flip to available also moves a selection that could not answer

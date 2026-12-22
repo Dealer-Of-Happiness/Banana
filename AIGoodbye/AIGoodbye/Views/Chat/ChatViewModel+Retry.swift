@@ -28,6 +28,11 @@ extension ChatViewModel {
     func pauseForBackground() {
         // The app may never come back to the foreground; keep the draft.
         saveDraft()
+        // Not on a Mac. A window that is minimized, hidden or on another
+        // desktop counts as in the background there, and a Mac lets it go
+        // on using the GPU: an answer started before minimizing the
+        // window is simply there when the window comes back.
+        guard !DeviceCapability.isMac else { return }
         guard isGenerating, let appState, appState.engine.mlx.isUsingGPU else { return }
         generationTask?.cancel()
         backgroundStoppedAnswer = true

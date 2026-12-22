@@ -143,6 +143,9 @@ struct SceneDescriptionView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         // The system toolbar item is a smaller target than the old 56 pt
         // X; the two-finger scrub gesture still closes the screen for
         // anyone who finds it by feel.
@@ -256,6 +259,13 @@ struct SceneDescriptionView: View {
     /// controls in the other, clear of the hinge.
     @ViewBuilder
     private var stage: some View {
+        // A Mac has no fold, and its SDK has no ArrangementView.
+        #if targetEnvironment(macCatalyst)
+        ZStack {
+            viewfinder
+            layout
+        }
+        #else
         if #available(iOS 27.1, *) {
             ArrangementView {
                 layout
@@ -269,6 +279,7 @@ struct SceneDescriptionView: View {
                 layout
             }
         }
+        #endif
     }
 
     @ViewBuilder

@@ -125,6 +125,9 @@ struct RecordingsView: View {
                 store.reload()
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
     }
 
     private var emptyState: some View {

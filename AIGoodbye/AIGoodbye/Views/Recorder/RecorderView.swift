@@ -158,6 +158,9 @@ struct RecorderView: View {
                 Text("AiGoodbye stopped while a recording was in progress. What was captured up to that point can be saved.")
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         .alert("Couldn't recover the recording", isPresented: $recoveryFailed) {
             Button("OK", role: .cancel) {}
         } message: {

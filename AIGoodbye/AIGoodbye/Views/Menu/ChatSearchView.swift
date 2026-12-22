@@ -111,6 +111,9 @@ struct ChatSearchView: View {
                 isSearching = false
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
     }
 
     private func projectName(of conversation: Conversation) -> String? {

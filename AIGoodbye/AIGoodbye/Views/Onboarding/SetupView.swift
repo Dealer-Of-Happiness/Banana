@@ -105,6 +105,9 @@ struct SetupView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         .onAppear {
             startWatchingNetwork()
             // Apple Intelligence may have been switched on, or finished

@@ -31,6 +31,9 @@ struct SettingsView: View {
             PrivacySection()
             DataSection()
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         // Every other sheet in the app has one; this is the deepest screen
@@ -417,9 +420,12 @@ private struct SiriSection: View {
 
     var body: some View {
         Section {
+            // The tip does not exist on a Mac; the Shortcuts link does.
+            #if !targetEnvironment(macCatalyst)
             if showsSiriTip {
                 SiriTipView(intent: AskAiGoodbyeIntent(), isVisible: $showsSiriTip)
             }
+            #endif
             ShortcutsLink()
                 .frame(maxWidth: .infinity)
         } header: {

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- The Mac App Store requires the sandbox. Models, chats and every
+         other file the app writes live in its sandbox container. -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <!-- Outgoing connections: model downloads and the optional online lookup -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- Incoming connections: the link between the user's own devices on the
+         local network listens for the other device -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+    <!-- Voice conversation, translate and the meeting recorder -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <!-- Taking a photo with the Mac's camera or Continuity Camera -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <!-- Documents and pictures the user picks, drops or exports -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    <!-- Shared container used to hand off shared content and widget taps -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.aigoodbye.AIGoodbye</string>
+    </array>
+    <!-- The app's own iCloud Drive container, for the optional iCloud sync
+         (off unless the user turns it on; everything in it is encrypted on
+         the device first, see SyncTransport.swift and SyncKeys.swift) -->
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.com.aigoodbye.AIGoodbye</string>
+    </array>
+    <key>com.apple.developer.icloud-services</key>
+    <array>
+        <string>CloudDocuments</string>
+    </array>
+    <key>com.apple.developer.ubiquity-container-identifiers</key>
+    <array>
+        <string>iCloud.com.aigoodbye.AIGoodbye</string>
+    </array>
+</dict>
+</plist>

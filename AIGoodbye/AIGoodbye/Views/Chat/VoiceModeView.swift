@@ -119,6 +119,9 @@ struct VoiceModeView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         // VoiceOver's two-finger double tap: the screen's primary action
         // from anywhere, without hunting for the circle - interrupt, talk,
         // or send what was said, depending on the turn.
@@ -229,6 +232,10 @@ struct VoiceModeView: View {
     /// pushed Tap to talk off the bottom of the screen.
     @ViewBuilder
     private var layout: some View {
+        // A Mac has no fold, and its SDK has no ArrangementView.
+        #if targetEnvironment(macCatalyst)
+        classicLayout
+        #else
         if #available(iOS 27.1, *) {
             // An arrangement view: side by side when the window is wider
             // than tall, stacked when taller than wide, and on iPhone Duo
@@ -253,7 +260,17 @@ struct VoiceModeView: View {
                 .padding()
             }
             .arrangementViewStyle(.split)
-        } else if verticalSizeClass == .compact {
+        } else {
+            classicLayout
+        }
+        #endif
+    }
+
+    /// The same parts without an arrangement view: beside each other in a
+    /// short window, stacked in a tall one.
+    @ViewBuilder
+    private var classicLayout: some View {
+        if verticalSizeClass == .compact {
             HStack(spacing: 20) {
                 VStack(spacing: 14) {
                     Spacer(minLength: 0)

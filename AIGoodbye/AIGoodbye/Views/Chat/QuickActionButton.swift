@@ -50,5 +50,6 @@ struct QuickActionButton: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+        .macHover(cornerRadius: 12)
     }
 }

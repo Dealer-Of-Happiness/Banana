@@ -212,7 +212,8 @@ struct DesignSystemContrastTests {
         let dark = Self.appearances.first { $0.style == .dark && $0.contrast == .normal && $0.level == .base }!
         #expect(Self.resolve(DS.Palette.accent, in: light).luminance < 0.2)
         #expect(Self.resolve(DS.Palette.accent, in: dark).luminance > 0.4)
-        #expect(Self.resolve(DS.Palette.background, in: dark).luminance < 0.01)
+        // Black on an iPhone; the Mac's window background is #1E1E1E.
+        #expect(Self.resolve(DS.Palette.background, in: dark).luminance < 0.02)
         // What the palette replaces, so the reason stays on record: white
         // on the system blue of the old message bubble is under 4.5:1.
         let systemBlue = Self.contrast(of: .white, on: Color(uiColor: .systemBlue), in: light)

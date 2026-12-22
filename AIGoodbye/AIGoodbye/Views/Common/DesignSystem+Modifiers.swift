@@ -15,7 +15,20 @@ extension View {
     /// Sets text in one of the type roles: its Dynamic Type style and its
     /// colour. Usage: `Text("Projects").dsText(.groupHeader)`.
     func dsText(_ role: DS.TextRole) -> some View {
-        font(role.font).foregroundStyle(role.color)
+        modifier(DSTextRoleStyle(role: role))
+    }
+}
+
+/// The role's font and colour. On a Mac the font follows the window's
+/// text size (View > Bigger and Smaller, `MacTextSize`); on iPhone and
+/// iPad the scale is always 1 and the role's own Dynamic Type style is
+/// used, as before.
+private struct DSTextRoleStyle: ViewModifier {
+    let role: DS.TextRole
+    @Environment(\.macTextScale) private var macTextScale
+
+    func body(content: Content) -> some View {
+        content.font(role.font(macTextScale: macTextScale)).foregroundStyle(role.color)
     }
 }
 

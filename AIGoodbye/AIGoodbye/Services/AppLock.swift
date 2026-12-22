@@ -50,7 +50,9 @@ final class AppLock: ObservableObject {
         case .faceID: return "Face ID"
         case .touchID: return "Touch ID"
         case .opticID: return "Optic ID"
-        default: return L10n.text("Passcode")
+        // A Mac without Touch ID is unlocked with its password; it has
+        // no passcode.
+        default: return DeviceCapability.isMac ? L10n.text("Password") : L10n.text("Passcode")
         }
     }
 

@@ -1,0 +1,104 @@
+{
+  "Actual Size": {
+    "de": "Originalgröße", "fr": "Taille réelle", "es": "Tamaño real", "it": "Dimensioni reali",
+    "pt-BR": "Tamanho real", "ru": "Фактический размер", "uk": "Фактичний розмір", "el": "Πραγματικό μέγεθος",
+    "ja": "実際のサイズ", "ko": "실제 크기", "zh-Hans": "实际大小", "zh-HK": "實際大小"
+  },
+  "Bigger": {
+    "de": "Größer", "fr": "Plus grand", "es": "Más grande", "it": "Più grande",
+    "pt-BR": "Maior", "ru": "Крупнее", "uk": "Більше", "el": "Μεγαλύτερο",
+    "ja": "大きく", "ko": "크게", "zh-Hans": "放大", "zh-HK": "放大"
+  },
+  "Smaller": {
+    "de": "Kleiner", "fr": "Plus petit", "es": "Más pequeño", "it": "Più piccolo",
+    "pt-BR": "Menor", "ru": "Мельче", "uk": "Менше", "el": "Μικρότερο",
+    "ja": "小さく", "ko": "작게", "zh-Hans": "缩小", "zh-HK": "縮小"
+  },
+  "Next Chat": {
+    "de": "Nächster Chat", "fr": "Conversation suivante", "es": "Chat siguiente", "it": "Chat successiva",
+    "pt-BR": "Próxima conversa", "ru": "Следующий чат", "uk": "Наступний чат", "el": "Επόμενη συνομιλία",
+    "ja": "次のチャット", "ko": "다음 채팅", "zh-Hans": "下一个聊天", "zh-HK": "下一個聊天"
+  },
+  "Previous Chat": {
+    "de": "Vorheriger Chat", "fr": "Conversation précédente", "es": "Chat anterior", "it": "Chat precedente",
+    "pt-BR": "Conversa anterior", "ru": "Предыдущий чат", "uk": "Попередній чат", "el": "Προηγούμενη συνομιλία",
+    "ja": "前のチャット", "ko": "이전 채팅", "zh-Hans": "上一个聊天", "zh-HK": "上一個聊天"
+  },
+  "Share with My Devices…": {
+    "de": "Mit meinen Geräten teilen …", "fr": "Partager avec mes appareils…", "es": "Compartir con mis dispositivos…", "it": "Condividi con i miei dispositivi…",
+    "pt-BR": "Compartilhar com meus dispositivos…", "ru": "Поделиться с моими устройствами…", "uk": "Поділитися з моїми пристроями…", "el": "Κοινή χρήση με τις συσκευές μου…",
+    "ja": "自分のデバイスと共有…", "ko": "내 기기와 공유…", "zh-Hans": "与我的设备共享…", "zh-HK": "與我的裝置共享…"
+  },
+  "AiGoodbye Help": {
+    "de": "AiGoodbye-Hilfe", "fr": "Aide AiGoodbye", "es": "Ayuda de AiGoodbye", "it": "Aiuto di AiGoodbye",
+    "pt-BR": "Ajuda do AiGoodbye", "ru": "Справка AiGoodbye", "uk": "Довідка AiGoodbye", "el": "Βοήθεια AiGoodbye",
+    "ja": "AiGoodbyeヘルプ", "ko": "AiGoodbye 도움말", "zh-Hans": "AiGoodbye 帮助", "zh-HK": "AiGoodbye 輔助說明"
+  },
+  "Password": {
+    "de": "Passwort", "fr": "Mot de passe", "es": "Contraseña", "it": "Password",
+    "pt-BR": "Senha", "ru": "Пароль", "uk": "Пароль", "el": "Συνθηματικό",
+    "ja": "パスワード", "ko": "암호", "zh-Hans": "密码", "zh-HK": "密碼"
+  },
+  "Share this Mac's models with your iPhone": {
+    "de": "Teile die Modelle dieses Mac mit deinem iPhone", "fr": "Partagez les modèles de ce Mac avec votre iPhone", "es": "Comparte los modelos de este Mac con tu iPhone", "it": "Condividi i modelli di questo Mac con il tuo iPhone",
+    "pt-BR": "Compartilhe os modelos deste Mac com seu iPhone", "ru": "Делитесь моделями этого Mac со своим iPhone", "uk": "Діліться моделями цього Mac зі своїм iPhone", "el": "Μοιράσου τα μοντέλα αυτού του Mac με το iPhone σου",
+    "ja": "このMacのモデルをiPhoneと共有", "ko": "이 Mac의 모델을 iPhone과 공유", "zh-Hans": "与你的 iPhone 共享这台 Mac 的模型", "zh-HK": "同你部 iPhone 共享呢部 Mac 嘅模型"
+  },
+  "This Mac can run larger models than an iPhone or iPad. Share them, and your other devices ask this Mac over your own network. The answer is written here and shown there.": {
+    "de": "Dieser Mac kann größere Modelle ausführen als ein iPhone oder iPad. Teile sie, und deine anderen Geräte fragen diesen Mac über dein eigenes Netzwerk. Die Antwort wird hier geschrieben und dort angezeigt.",
+    "fr": "Ce Mac peut faire tourner des modèles plus grands qu'un iPhone ou un iPad. Partagez-les, et vos autres appareils interrogent ce Mac sur votre propre réseau. La réponse est écrite ici et affichée là-bas.",
+    "es": "Este Mac puede ejecutar modelos más grandes que un iPhone o un iPad. Compártelos y tus otros dispositivos le preguntarán a este Mac por tu propia red. La respuesta se escribe aquí y se muestra allí.",
+    "it": "Questo Mac può eseguire modelli più grandi di un iPhone o un iPad. Condividili e gli altri tuoi dispositivi chiederanno a questo Mac attraverso la tua rete. La risposta viene scritta qui e mostrata lì.",
+    "pt-BR": "Este Mac roda modelos maiores do que um iPhone ou iPad. Compartilhe-os e seus outros dispositivos perguntam a este Mac pela sua própria rede. A resposta é escrita aqui e mostrada lá.",
+    "ru": "Этот Mac может запускать более крупные модели, чем iPhone или iPad. Поделитесь ими, и другие ваши устройства будут спрашивать этот Mac по вашей собственной сети. Ответ пишется здесь, а показывается там.",
+    "uk": "Цей Mac може запускати більші моделі, ніж iPhone чи iPad. Поділіться ними, і інші ваші пристрої питатимуть цей Mac через вашу власну мережу. Відповідь пишеться тут, а показується там.",
+    "el": "Αυτό το Mac μπορεί να τρέξει μεγαλύτερα μοντέλα από ένα iPhone ή iPad. Μοιράσου τα, και οι άλλες συσκευές σου ρωτούν αυτό το Mac μέσω του δικού σου δικτύου. Η απάντηση γράφεται εδώ και εμφανίζεται εκεί.",
+    "ja": "このMacは、iPhoneやiPadより大きなモデルを動かせます。共有すると、ほかのデバイスが自分のネットワーク経由でこのMacに質問します。回答はここで書かれ、そちらに表示されます。",
+    "ko": "이 Mac은 iPhone이나 iPad보다 큰 모델을 실행할 수 있습니다. 공유하면 다른 기기가 내 네트워크를 통해 이 Mac에 질문합니다. 답변은 여기에서 작성되어 그쪽에 표시됩니다.",
+    "zh-Hans": "这台 Mac 能运行比 iPhone 或 iPad 更大的模型。共享之后，你的其他设备会通过你自己的网络向这台 Mac 提问。回答在这里生成，在那边显示。",
+    "zh-HK": "呢部 Mac 行到比 iPhone 或 iPad 更大嘅模型。共享之後，你其他裝置會經你自己嘅網絡問呢部 Mac。答案喺呢度寫，喺嗰邊顯示。"
+  },
+  "Choose Share This Mac's Models below.": {
+    "de": "Wähle unten „Modelle dieses Mac teilen“.", "fr": "Choisissez « Partager les modèles de ce Mac » ci-dessous.", "es": "Elige «Compartir los modelos de este Mac» más abajo.", "it": "Scegli “Condividi i modelli di questo Mac” qui sotto.",
+    "pt-BR": "Escolha “Compartilhar os modelos deste Mac” abaixo.", "ru": "Выберите «Делиться моделями этого Mac» ниже.", "uk": "Виберіть «Ділитися моделями цього Mac» нижче.", "el": "Επίλεξε «Κοινή χρήση των μοντέλων αυτού του Mac» παρακάτω.",
+    "ja": "下の「このMacのモデルを共有」を選びます。", "ko": "아래에서 ‘이 Mac의 모델 공유’를 선택하세요.", "zh-Hans": "选择下面的“共享这台 Mac 的模型”。", "zh-HK": "揀下面嘅「共享呢部 Mac 嘅模型」。"
+  },
+  "On your iPhone or iPad, open AiGoodbye, then Settings > Devices, and switch on Use models from my other devices.": {
+    "de": "Öffne auf deinem iPhone oder iPad AiGoodbye, dann Einstellungen > Geräte, und schalte „Modelle meiner anderen Geräte verwenden“ ein.",
+    "fr": "Sur votre iPhone ou iPad, ouvrez AiGoodbye, puis Réglages > Appareils, et activez « Utiliser les modèles de mes autres appareils ».",
+    "es": "En tu iPhone o iPad, abre AiGoodbye, luego Ajustes > Dispositivos, y activa «Usar modelos de mis otros dispositivos».",
+    "it": "Sul tuo iPhone o iPad apri AiGoodbye, poi Impostazioni > Dispositivi, e attiva “Usa i modelli degli altri miei dispositivi”.",
+    "pt-BR": "No seu iPhone ou iPad, abra o AiGoodbye, depois Ajustes > Dispositivos, e ative “Usar modelos dos meus outros dispositivos”.",
+    "ru": "На iPhone или iPad откройте AiGoodbye, затем Настройки > Устройства, и включите «Использовать модели с других моих устройств».",
+    "uk": "На iPhone чи iPad відкрийте AiGoodbye, далі Налаштування > Пристрої, і ввімкніть «Використовувати моделі з інших моїх пристроїв».",
+    "el": "Στο iPhone ή το iPad σου άνοιξε το AiGoodbye, μετά Ρυθμίσεις > Συσκευές, και ενεργοποίησε το «Χρήση μοντέλων από τις άλλες συσκευές μου».",
+    "ja": "iPhoneまたはiPadでAiGoodbyeを開き、「設定」>「デバイス」で「ほかの自分のデバイスのモデルを使う」をオンにします。",
+    "ko": "iPhone 또는 iPad에서 AiGoodbye를 열고 설정 > 기기로 이동해 ‘내 다른 기기의 모델 사용’을 켜세요.",
+    "zh-Hans": "在 iPhone 或 iPad 上打开 AiGoodbye，进入“设置”>“设备”，打开“使用我其他设备上的模型”。",
+    "zh-HK": "喺 iPhone 或 iPad 開 AiGoodbye，去「設定」>「裝置」，開啟「使用我其他裝置上的模型」。"
+  },
+  "Pick this Mac there and type the code shown here.": {
+    "de": "Wähle dort diesen Mac und gib den Code ein, der hier angezeigt wird.", "fr": "Choisissez-y ce Mac et saisissez le code affiché ici.", "es": "Elige allí este Mac y escribe el código que aparece aquí.", "it": "Lì scegli questo Mac e inserisci il codice mostrato qui.",
+    "pt-BR": "Lá, escolha este Mac e digite o código mostrado aqui.", "ru": "Выберите там этот Mac и введите код, показанный здесь.", "uk": "Виберіть там цей Mac і введіть код, показаний тут.", "el": "Εκεί διάλεξε αυτό το Mac και πληκτρολόγησε τον κωδικό που εμφανίζεται εδώ.",
+    "ja": "そちらでこのMacを選び、ここに表示されるコードを入力します。", "ko": "그쪽에서 이 Mac을 선택하고 여기에 표시된 코드를 입력하세요.", "zh-Hans": "在那边选择这台 Mac，输入这里显示的代码。", "zh-HK": "喺嗰邊揀呢部 Mac，再輸入呢度顯示嘅代碼。"
+  },
+  "Share This Mac's Models": {
+    "de": "Modelle dieses Mac teilen", "fr": "Partager les modèles de ce Mac", "es": "Compartir los modelos de este Mac", "it": "Condividi i modelli di questo Mac",
+    "pt-BR": "Compartilhar os modelos deste Mac", "ru": "Делиться моделями этого Mac", "uk": "Ділитися моделями цього Mac", "el": "Κοινή χρήση των μοντέλων αυτού του Mac",
+    "ja": "このMacのモデルを共有", "ko": "이 Mac의 모델 공유", "zh-Hans": "共享这台 Mac 的模型", "zh-HK": "共享呢部 Mac 嘅模型"
+  },
+  "Sharing goes on while AiGoodbye is open, also with its window closed. A Mac that is asleep does not answer.": {
+    "de": "Geteilt wird, solange AiGoodbye geöffnet ist, auch bei geschlossenem Fenster. Ein Mac im Ruhezustand antwortet nicht.",
+    "fr": "Le partage continue tant qu'AiGoodbye est ouvert, même fenêtre fermée. Un Mac en veille ne répond pas.",
+    "es": "Se comparte mientras AiGoodbye esté abierto, también con la ventana cerrada. Un Mac en reposo no responde.",
+    "it": "La condivisione continua finché AiGoodbye è aperto, anche con la finestra chiusa. Un Mac in stop non risponde.",
+    "pt-BR": "O compartilhamento continua enquanto o AiGoodbye estiver aberto, mesmo com a janela fechada. Um Mac em repouso não responde.",
+    "ru": "Доступ открыт, пока AiGoodbye запущен, даже если его окно закрыто. Mac в режиме сна не отвечает.",
+    "uk": "Доступ відкрито, доки AiGoodbye запущено, навіть якщо його вікно закрите. Mac у режимі сну не відповідає.",
+    "el": "Η κοινή χρήση συνεχίζεται όσο το AiGoodbye είναι ανοιχτό, ακόμη και με κλειστό παράθυρο. Ένα Mac σε ύπνο δεν απαντά.",
+    "ja": "AiGoodbyeが開いている間は、ウインドウを閉じていても共有が続きます。スリープ中のMacは応答しません。",
+    "ko": "AiGoodbye가 열려 있는 동안에는 윈도우를 닫아도 공유가 계속됩니다. 잠자기 상태의 Mac은 응답하지 않습니다.",
+    "zh-Hans": "只要 AiGoodbye 开着，即使关闭窗口也会继续共享。睡眠中的 Mac 不会应答。",
+    "zh-HK": "只要 AiGoodbye 開住，就算閂咗視窗都會繼續共享。瞓咗嘅 Mac 唔會應答。"
+  }
+}

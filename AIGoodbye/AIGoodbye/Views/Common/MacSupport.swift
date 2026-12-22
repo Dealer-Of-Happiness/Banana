@@ -130,6 +130,202 @@ nonisolated enum MacDrop {
     }
 }
 
+// MARK: - Text size
+
+/// The Mac's View > Bigger / Smaller / Actual Size.
+///
+/// An iPhone's text follows the size chosen in the Settings app. A Mac has
+/// no such setting for an app made this way: every text style has one
+/// fixed size there (13 points for body text), and the system's text
+/// sizes change nothing (measured: the window set to the largest
+/// accessibility size drew exactly the same). On a large display, or for
+/// anyone who reads an iPhone at a larger size, 13 points is small for a
+/// long answer. So the window carries its own choice, a step up or down
+/// from the Mac's size, kept between launches, and the app's text is set
+/// in a font that many times larger.
+nonisolated enum MacTextSize {
+    /// UserDefaults key for the chosen step.
+    static let key = "macTextSizeStep"
+
+    /// How much larger than the Mac's own size each step is, smallest
+    /// first: about a point of body text per step near the middle, more
+    /// at the top, where the people who go that far need it.
+    static let scales: [CGFloat] = [0.85, 0.92, 1, 1.1, 1.2, 1.35, 1.5, 1.7]
+
+    /// Where "Actual Size" is in `scales`.
+    static let defaultIndex = 2
+
+    /// The steps that can be chosen: below zero is smaller than the
+    /// Mac's own size.
+    static let steps = -defaultIndex...(scales.count - 1 - defaultIndex)
+
+    /// A stored step brought into range (a value from a build with more
+    /// sizes, or damage, must not index outside the list).
+    static func clamped(_ step: Int) -> Int {
+        min(max(step, steps.lowerBound), steps.upperBound)
+    }
+
+    static func scale(for step: Int) -> CGFloat {
+        scales[clamped(step) + defaultIndex]
+    }
+
+    static func canGrow(from step: Int) -> Bool { clamped(step) < steps.upperBound }
+    static func canShrink(from step: Int) -> Bool { clamped(step) > steps.lowerBound }
+    static func bigger(than step: Int) -> Int { clamped(clamped(step) + 1) }
+    static func smaller(than step: Int) -> Int { clamped(clamped(step) - 1) }
+
+    /// The step kept from the last launch.
+    static func stored(in defaults: UserDefaults = .standard) -> Int {
+        clamped(defaults.integer(forKey: key))
+    }
+
+    /// A point size at a scale, to the half point: text set at 14.3
+    /// points is drawn softer than at 14.5.
+    static func points(_ base: CGFloat, scale: CGFloat) -> CGFloat {
+        (base * scale * 2).rounded() / 2
+    }
+
+    /// The font for a text style at a scale. At the Mac's own size, and
+    /// everywhere but on a Mac, nil: the caller keeps the system's style,
+    /// which follows Dynamic Type where there is such a thing.
+    static func font(
+        _ style: UIFont.TextStyle, scale: CGFloat,
+        weight: Font.Weight? = nil, design: Font.Design = .default
+    ) -> Font? {
+        guard scale != 1 else { return nil }
+        let base = UIFont.preferredFont(forTextStyle: style)
+        // Headline is the one style that is bold by itself.
+        let ownWeight: Font.Weight = style == .headline ? .semibold : .regular
+        return .system(size: points(base.pointSize, scale: scale), weight: weight ?? ownWeight, design: design)
+    }
+}
+
+extension EnvironmentValues {
+    /// How much larger than its own size the Mac window's text is drawn
+    /// (`MacTextSize`). Always 1 on iPhone and iPad.
+    @Entry var macTextScale: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// The width of the sidebar the chat's content has to keep clear of
+    /// on a Mac, where the chat spans the window under it (`MainView`).
+    /// Always 0 on iPhone and iPad.
+    @Entry var macSidebarInset: CGFloat = 0
+}
+
+extension View {
+    /// Keeps the chat's content clear of the Mac's sidebar. Applied
+    /// inside the chat's navigation stack: an inset put on the stack from
+    /// outside does not reach what the stack shows. Nothing on iPhone
+    /// and iPad.
+    @ViewBuilder
+    func macSidebarInset() -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(MacSidebarInset())
+        #else
+        self
+        #endif
+    }
+}
+
+#if targetEnvironment(macCatalyst)
+private struct MacSidebarInset: ViewModifier {
+    @Environment(\.macSidebarInset) private var inset
+
+    func body(content: Content) -> some View {
+        content.padding(.leading, inset)
+    }
+}
+#endif
+
+extension View {
+    /// A system text style that also follows the Mac window's text size,
+    /// for text outside the design system's roles (a code block). The
+    /// same as `.font(.system(style, design: design))` on iPhone and
+    /// iPad, and on a Mac at its own size.
+    func macScaledFont(_ style: Font.TextStyle, design: Font.Design = .default) -> some View {
+        modifier(MacScaledFont(style: style, design: design))
+    }
+}
+
+private struct MacScaledFont: ViewModifier {
+    let style: Font.TextStyle
+    let design: Font.Design
+    @Environment(\.macTextScale) private var scale
+
+    private var uiStyle: UIFont.TextStyle {
+        switch style {
+        case .largeTitle: return .largeTitle
+        case .title: return .title1
+        case .title2: return .title2
+        case .title3: return .title3
+        case .headline: return .headline
+        case .subheadline: return .subheadline
+        case .callout: return .callout
+        case .footnote: return .footnote
+        case .caption: return .caption1
+        case .caption2: return .caption2
+        default: return .body
+        }
+    }
+
+    func body(content: Content) -> some View {
+        content.font(MacTextSize.font(uiStyle, scale: scale, design: design) ?? .system(style, design: design))
+    }
+}
+
+// MARK: - The window's title
+
+/// What the Mac window is called: the chat in front, so that the Window
+/// menu, Mission Control and the Dock's list of windows say which chat
+/// this is rather than the app's name a second time.
+nonisolated enum MacWindowTitle {
+    /// The longest title put in the title bar; a first question can be a
+    /// paragraph, and the title bar then pushed the buttons beside it out.
+    static let maximumCharacters = 60
+
+    /// - Parameters:
+    ///   - chatTitle: the chat's title as the list shows it, or nil with
+    ///     no chat open.
+    ///   - isPrivate: a private chat is named as one and never by its
+    ///     text: the title bar shows in screen sharing and in Mission
+    ///     Control, where the chat itself does not.
+    static func title(chatTitle: String?, isPrivate: Bool, appName: String, privateName: String) -> String {
+        if isPrivate { return privateName }
+        let trimmed = (chatTitle ?? "")
+            .replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return appName }
+        guard trimmed.count > maximumCharacters else { return trimmed }
+        return String(trimmed.prefix(maximumCharacters - 1)).trimmingCharacters(in: .whitespaces) + "\u{2026}"
+    }
+}
+
+// MARK: - Moving between chats from the keyboard
+
+/// Control-Tab and Control-Shift-Tab, as in Messages: the chat below or
+/// above the one in front, in the order the sidebar lists them.
+nonisolated enum MacChatOrder {
+    /// The chat to open, or nil when there is no other one.
+    ///
+    /// - Parameters:
+    ///   - ids: the chats in the list's order, newest first.
+    ///   - current: the chat in front, if it is in the list.
+    ///   - forward: down the list (older) when true.
+    static func neighbour<ID: Equatable>(of current: ID?, in ids: [ID], forward: Bool) -> ID? {
+        guard !ids.isEmpty else { return nil }
+        guard let current, let index = ids.firstIndex(of: current) else {
+            // Nothing in front (or a chat not in this list): the newest
+            // going down, the oldest going up.
+            return forward ? ids.first : ids.last
+        }
+        guard ids.count > 1 else { return nil }
+        // Round the ends, as Control-Tab does everywhere.
+        let next = (index + (forward ? 1 : ids.count - 1)) % ids.count
+        return ids[next]
+    }
+}
+
 // MARK: - View modifiers (no effect on iPhone and iPad)
 
 extension View {
@@ -377,6 +573,7 @@ final class MacWindowAnchor: UIView {
         super.didMoveToWindow()
         guard let scene = window?.windowScene else { return }
         scene.sizeRestrictions?.minimumSize = MacWindow.minimumSize
+        MacCommandCenter.shared.applyWindowTitle(to: scene)
         closeIfSecondWindow(scene)
     }
 
@@ -401,12 +598,36 @@ extension View {
     /// Remembers the window's size as it changes, for the next launch
     /// (`MacWindow.openingSize`), and holds the window to its minimum.
     func macWindowBehavior() -> some View {
-        background(MacWindowConfigurator().accessibilityHidden(true))
+        modifier(MacTextSizeFollower())
+            .background(MacWindowConfigurator().accessibilityHidden(true))
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
                 // Not while the window is still being laid out at launch,
                 // and not a full-screen or minimized oddity below the floor.
                 guard MacWindow.decode(MacWindow.encode(size)) != nil else { return }
                 UserDefaults.standard.set(MacWindow.encode(size), forKey: MacWindow.sizeKey)
+            }
+    }
+}
+
+/// Applies the View menu's text size to the window's content: the chat,
+/// the sidebar and whatever they present.
+///
+/// Two kinds of text follow. Text that names no font of its own (a
+/// message, the composer, most rows) takes the window's font, set here.
+/// Text set through the design system (`dsText`) reads the scale and
+/// sizes its own style. Text with a font spelled out in a view stays as
+/// it is.
+private struct MacTextSizeFollower: ViewModifier {
+    @ObservedObject private var center = MacCommandCenter.shared
+
+    func body(content: Content) -> some View {
+        let scale = MacTextSize.scale(for: center.textSizeStep)
+        content
+            .environment(\.macTextScale, scale)
+            .transformEnvironment(\.font) { font in
+                // Only when a size was chosen: at the Mac's own size the
+                // window is exactly as it is without this.
+                if let scaled = MacTextSize.font(.body, scale: scale) { font = scaled }
             }
     }
 }

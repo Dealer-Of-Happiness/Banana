@@ -57,29 +57,61 @@ entitlements() {
 EOT
 }
 
+# Stops, and removes the copy, unless it carries the trial identifier and
+# an ad hoc signature. A copy that still has the real identifier is the
+# installed app as far as macOS is concerned: launched once by mistake (the
+# copy was made, the step that renames it failed, and the next command ran
+# anyway), it opened the installed app's store, upgraded it and wrote
+# sample chats into it. So nothing below starts the copy without asking
+# here first.
+assert_trial_identity() {
+    local bundle=$1
+    local plist_identifier signed_identifier team
+    plist_identifier=$(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist" 2>/dev/null || true)
+    signed_identifier=$(codesign -dv "$bundle" 2>&1 | sed -n 's/^Identifier=//p')
+    team=$(codesign -dv "$bundle" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+    if [ "$plist_identifier" != "$IDENTIFIER" ] || [ "$signed_identifier" != "$IDENTIFIER" ] || [ "$team" != "not set" ]; then
+        echo "REFUSED: $bundle is not the isolated copy (identifier '$plist_identifier', signed '$signed_identifier', team '$team'). Removing it."
+        rm -rf "$bundle"
+        exit 1
+    fi
+}
+
 make() {
     local products=$1
     [ -d "$products/Debug-maccatalyst/AIGoodbye.app" ] || { echo "No Mac build in $products"; exit 1; }
     quit
-    rm -rf $TRIAL/Debug-maccatalyst
-    mkdir -p $TRIAL/Debug-maccatalyst $OUT
-    cp -R "$products/Debug-maccatalyst/AIGoodbye.app" $TRIAL/Debug-maccatalyst/
+    # Built up in a folder of its own and moved into place only when it is
+    # renamed, signed and checked: a step that fails leaves no app where
+    # `run` looks for one.
+    local staging=$TRIAL/staging
+    local staged=$staging/AIGoodbye.app
+    rm -rf $TRIAL/Debug-maccatalyst $staging
+    mkdir -p $staging $OUT
+    cp -R "$products/Debug-maccatalyst/AIGoodbye.app" $staging/
     # The extensions and the profile belong to the real identifier, and
-    # the URL scheme would compete with the installed app's.
-    rm -rf $APP/Contents/PlugIns/*.appex $APP/Contents/embedded.provisionprofile
-    plutil -replace CFBundleIdentifier -string $IDENTIFIER $APP/Contents/Info.plist
-    plutil -remove CFBundleURLTypes $APP/Contents/Info.plist 2>/dev/null || true
+    # the URL scheme would compete with the installed app's. (N): a Mac
+    # build has no extensions, and no match must not be an error.
+    rm -rf $staged/Contents/PlugIns/*.appex(N) $staged/Contents/embedded.provisionprofile
+    plutil -replace CFBundleIdentifier -string $IDENTIFIER $staged/Contents/Info.plist
+    plutil -remove CFBundleURLTypes $staged/Contents/Info.plist 2>/dev/null || true
     entitlements "${2:-${MODELS:-/var/empty}/}"
-    for library in $APP/Contents/MacOS/*.dylib(N); do codesign -f -s - "$library"; done
-    if [ -d $APP/Contents/PlugIns/AIGoodbyeTests.xctest ]; then
-        codesign -f -s - $APP/Contents/PlugIns/AIGoodbyeTests.xctest
+    for library in $staged/Contents/MacOS/*.dylib(N); do codesign -f -s - "$library"; done
+    if [ -d $staged/Contents/PlugIns/AIGoodbyeTests.xctest ]; then
+        codesign -f -s - $staged/Contents/PlugIns/AIGoodbyeTests.xctest
     fi
-    codesign -f -s - --entitlements $TRIAL/trial.entitlements $APP
+    codesign -f -s - --entitlements $TRIAL/trial.entitlements $staged
+    assert_trial_identity $staged
+    mkdir -p $TRIAL/Debug-maccatalyst
+    mv $staged $APP
+    rmdir $staging
     codesign -dv $APP 2>&1 | grep -E "^Identifier"
 }
 
 run() {
     quit
+    [ -d $APP ] || { echo "No isolated copy at $APP: run 'make' first"; exit 1; }
+    assert_trial_identity $APP
     rm -f $OUT/commands.txt $OUT/commands.done
     local arguments=(--env AIG_REMOTE_DIR=/private$OUT)
     for pair in "$@"; do arguments+=(--env "$pair"); done
@@ -120,6 +152,7 @@ for configuration in run["TestConfigurations"]:
 run["CodeCoverageBuildableInfos"] = []
 plistlib.dump(run, open(trial + "/mac.xctestrun", "wb"))
 PY
+    assert_trial_identity $APP
     xcodebuild test-without-building -xctestrun $TRIAL/mac.xctestrun \
         -destination 'platform=macOS,variant=Mac Catalyst' \
         -only-testing:AIGoodbyeTests -parallel-testing-enabled NO

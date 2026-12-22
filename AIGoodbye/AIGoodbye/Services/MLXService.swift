@@ -622,6 +622,12 @@ final class MLXService: ObservableObject {
     /// throws `CancellationError` if the load is cancelled while waiting.
     private func waitUntilActive() async throws {
         guard UIApplication.shared.applicationState != .active else { return }
+        // A Mac lets an app use the GPU whether or not it has a window in
+        // front, and a Mac that shares its models is asked while its
+        // window is closed or minimized: the app is "in the background"
+        // then for as long as it runs. Waiting here left a paired iPhone
+        // without an answer until someone clicked the Mac's Dock icon.
+        guard !DeviceCapability.isMac else { return }
         isAwaitingForeground = true
         defer { isAwaitingForeground = false }
 

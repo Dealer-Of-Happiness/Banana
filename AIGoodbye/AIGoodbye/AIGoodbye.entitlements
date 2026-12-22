@@ -10,5 +10,20 @@
     <array>
         <string>group.com.aigoodbye.AIGoodbye</string>
     </array>
+    <!-- The app's own iCloud Drive container, for the optional iCloud sync
+         (off unless the user turns it on; everything in it is encrypted on
+         the device first, see SyncTransport.swift and SyncKeys.swift) -->
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.com.aigoodbye.AIGoodbye</string>
+    </array>
+    <key>com.apple.developer.icloud-services</key>
+    <array>
+        <string>CloudDocuments</string>
+    </array>
+    <key>com.apple.developer.ubiquity-container-identifiers</key>
+    <array>
+        <string>iCloud.com.aigoodbye.AIGoodbye</string>
+    </array>
 </dict>
 </plist>

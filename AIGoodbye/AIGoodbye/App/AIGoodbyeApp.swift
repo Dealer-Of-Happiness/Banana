@@ -90,6 +90,8 @@ struct AIGoodbyeApp: App {
             }
             // On a Mac, controls are drawn as on iOS (no effect on iOS).
             .macControlStyles()
+            // The app's violet, from its icon, for every control (DesignSystem).
+            .tint(DS.Palette.accent)
             .environmentObject(appState)
             // Spotlight, Siri and Shortcuts: opening what the system
             // asks for, and keeping the search index (`SystemOpen`).

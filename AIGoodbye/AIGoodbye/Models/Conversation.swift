@@ -2,7 +2,13 @@
 //  Conversation.swift
 //  AIGoodbye
 //
-//  Data models for conversations and messages
+//  Data models for conversations and messages: version 2 of the stored
+//  data (ChatSchemaV2 in ChatSchema.swift, which also keeps frozen copies of
+//  every earlier shape so a store written by any released version opens).
+//
+//  Changing a stored property here changes the store: add a new schema
+//  version and a migration stage there first, and extend the migration
+//  tests, before touching these classes.
 //
 
 import Foundation
@@ -35,16 +41,36 @@ final class Conversation {
     var lastPreview: String = ""
     var messageCount: Int = 0
 
+    /// Earlier versions of an edited message, each with the messages that
+    /// followed it (see ConversationBranch). Deleted with the conversation.
+    @Relationship(deleteRule: .cascade, inverse: \ConversationBranch.conversation)
+    var branches: [ConversationBranch] = []
+
+    /// A chat the user asked to keep out of search and Spotlight. Stored
+    /// like any other chat; only the places that list or index chats ask.
+    var isIncognito: Bool = false
+
     init(
         id: UUID = UUID(),
         title: String = "New Chat",
-        folderId: UUID? = nil
+        folderId: UUID? = nil,
+        isIncognito: Bool = false
     ) {
         self.id = id
         self.title = title
         self.createdAt = Date()
         self.updatedAt = Date()
         self.folderId = folderId
+        self.isIncognito = isIncognito
+    }
+
+    /// The messages on screen, oldest first. The relationship itself has no
+    /// order; the id only settles two messages stamped in the same instant
+    /// the same way every time.
+    var orderedMessages: [Message] {
+        messages.sorted {
+            $0.timestamp == $1.timestamp ? $0.id.uuidString < $1.id.uuidString : $0.timestamp < $1.timestamp
+        }
     }
 
     var lastMessage: Message? {
@@ -155,6 +181,10 @@ nonisolated final class Message {
     var content: String
     var timestamp: Date
     var isVoiceMessage: Bool
+
+    /// The one attachment a message could carry before version 2. Still
+    /// written (as the first entry of `attachments`), so every message, old
+    /// or new, reads the same way here. Read `attachments` for all of them.
     var attachmentType: AttachmentType?
     var attachmentId: UUID?
 
@@ -164,6 +194,36 @@ nonisolated final class Message {
     var hiddenContext: String?
 
     var conversation: Conversation?
+
+    // Version 2. Lists are stored as JSON (see StoredJSON): the store then
+    // holds one optional column per list, which every earlier store gains by
+    // lightweight migration, and a field added to one of these value types
+    // later needs no migration at all. Read and write them through the
+    // typed properties below, never directly.
+
+    /// `[MessageAttachment]`, nil for none and for messages saved before
+    /// version 2.
+    var attachmentsData: Data?
+
+    /// `[AnswerVariant]`: every version of a regenerated answer, the shown
+    /// one included. Nil while the answer has only ever had one version.
+    var variantsData: Data?
+
+    /// Which entry of the variants `content` currently shows.
+    var selectedVariantIndex: Int = 0
+
+    /// `[SourceReference]`: what the shown answer rests on.
+    var sourcesData: Data?
+
+    /// The app responder that wrote this answer itself (its stable name),
+    /// nil when the language model did, and for user messages.
+    var answeredBy: String?
+
+    /// Display name of the model that generated this answer.
+    var modelName: String?
+
+    /// `GenerationStats` of the shown answer.
+    var statsData: Data?
 
     /// What the AI should see for this message.
     var modelFacingContent: String { hiddenContext ?? content }
@@ -175,7 +235,8 @@ nonisolated final class Message {
         isVoiceMessage: Bool = false,
         attachmentType: AttachmentType? = nil,
         attachmentId: UUID? = nil,
-        hiddenContext: String? = nil
+        hiddenContext: String? = nil,
+        attachments: [MessageAttachment] = []
     ) {
         self.id = id
         self.role = role
@@ -185,6 +246,70 @@ nonisolated final class Message {
         self.attachmentType = attachmentType
         self.attachmentId = attachmentId
         self.hiddenContext = hiddenContext
+        if !attachments.isEmpty { self.attachments = attachments }
+    }
+
+    // MARK: Attachments
+
+    /// Every attachment of this message, in the order they were added,
+    /// however it was stored: the version 2 list, or the single
+    /// `attachmentType`/`attachmentId` pair of an older message.
+    ///
+    /// Setting it writes the list and mirrors its first entry into the old
+    /// pair, so code that still reads the pair keeps seeing an attachment.
+    var attachments: [MessageAttachment] {
+        get {
+            let stored = StoredJSON.list(MessageAttachment.self, from: attachmentsData)
+            if !stored.isEmpty { return stored }
+            return MessageAttachment.legacy(
+                type: attachmentType, id: attachmentId, content: content, messageId: id
+            ).map { [$0] } ?? []
+        }
+        set {
+            attachmentsData = newValue.isEmpty ? nil : StoredJSON.data(newValue)
+            attachmentType = newValue.first?.type
+            // The old pair only ever held an image's id: a document message
+            // was stored with the type alone.
+            attachmentId = newValue.first.flatMap { $0.type == .image ? $0.fileId : nil }
+        }
+    }
+
+    // MARK: Answer variants
+
+    /// Every version of this answer, oldest first, the shown one included.
+    /// Empty for an answer that was never regenerated.
+    var variants: [AnswerVariant] {
+        get { StoredJSON.list(AnswerVariant.self, from: variantsData) }
+        set { variantsData = newValue.isEmpty ? nil : StoredJSON.data(newValue) }
+    }
+
+    /// How many versions there are to flip between: at least the one shown.
+    var variantCount: Int { max(variants.count, 1) }
+
+    /// The position of the shown version, always a valid index even if the
+    /// stored one is out of range.
+    var shownVariantIndex: Int { min(max(selectedVariantIndex, 0), variantCount - 1) }
+
+    /// The answer on screen as a variant: what regenerating puts aside.
+    var shownVariant: AnswerVariant {
+        AnswerVariant(
+            text: content, date: timestamp, modelName: modelName,
+            answeredBy: answeredBy, sources: sources, stats: generationStats
+        )
+    }
+
+    // MARK: Sources and statistics
+
+    /// What the shown answer rests on.
+    var sources: [SourceReference] {
+        get { StoredJSON.list(SourceReference.self, from: sourcesData) }
+        set { sourcesData = newValue.isEmpty ? nil : StoredJSON.data(newValue) }
+    }
+
+    /// How fast and for how long the shown answer was generated.
+    var generationStats: GenerationStats? {
+        get { StoredJSON.value(GenerationStats.self, from: statsData) }
+        set { statsData = newValue.flatMap { StoredJSON.data($0) } }
     }
 }
 
@@ -204,77 +329,85 @@ nonisolated enum AttachmentType: String, Codable {
     case voice
 }
 
+// MARK: - Conversation Branch
+
+/// One archived version of a conversation's tail.
+///
+/// Editing an earlier message and sending it again must not destroy what
+/// came after it. So the edited message and everything that followed are
+/// put aside here, as plain data, and the chat continues with the new
+/// version. Only the tail on screen exists as `Message` rows, so search,
+/// export and the model's history see exactly one line of conversation.
+/// Switching a branch back in swaps the tails: the current one is archived
+/// and this one becomes messages again, ids and dates as they were.
+///
+/// A branch belongs to the message its tail followed (`parentMessageId`,
+/// nil when the tail starts the chat), not to the message that was edited:
+/// that message is different in every version, the one before it is the
+/// same in all of them.
+@Model
+nonisolated final class ConversationBranch {
+    @Attribute(.unique) var id: UUID
+
+    /// The message this tail follows; nil when it starts the conversation.
+    var parentMessageId: UUID?
+
+    /// When this tail was put aside.
+    var createdAt: Date
+
+    /// Timestamp of the tail's first message: versions are listed in the
+    /// order they were first written, whichever one is on screen.
+    var headTimestamp: Date
+
+    /// How many messages `payload` must decode to. A branch that decodes to
+    /// fewer is damaged and is never switched in over a healthy tail.
+    var messageCount: Int
+
+    /// One readable line of the first message, for a list of versions.
+    var preview: String
+
+    /// `[ArchivedMessage]` as JSON, oldest first.
+    var payload: Data
+
+    var conversation: Conversation?
+
+    init(
+        id: UUID = UUID(),
+        parentMessageId: UUID?,
+        messages: [ArchivedMessage]
+    ) {
+        self.id = id
+        self.parentMessageId = parentMessageId
+        self.createdAt = Date()
+        self.headTimestamp = messages.first?.timestamp ?? Date()
+        self.messageCount = messages.count
+        self.preview = messages.first.map { Conversation.plainPreview($0.content) } ?? ""
+        self.payload = StoredJSON.data(messages) ?? Data()
+    }
+
+    /// The archived messages, oldest first.
+    var messages: [ArchivedMessage] {
+        StoredJSON.list(ArchivedMessage.self, from: payload)
+    }
+}
+
 // MARK: - Folder
 
+/// Version 2 drops `isLocked` and `password`: a per-folder lock was written
+/// for the first prototype and no released screen ever set either (the app's
+/// lock is the Face ID lock for the whole app, AppLock).
 @Model
 final class Folder {
     @Attribute(.unique) var id: UUID
     var name: String
     var createdAt: Date
-    var isLocked: Bool
-    var password: String? // For demo - in production use Keychain
 
     init(
         id: UUID = UUID(),
-        name: String,
-        isLocked: Bool = false,
-        password: String? = nil
+        name: String
     ) {
         self.id = id
         self.name = name
         self.createdAt = Date()
-        self.isLocked = isLocked
-        self.password = password
-    }
-}
-
-// MARK: - Document
-
-@Model
-final class Document {
-    @Attribute(.unique) var id: UUID
-    var name: String
-    var type: DocumentType
-    var size: Int
-    var addedAt: Date
-    var chunks: [String] = []
-
-    init(
-        id: UUID = UUID(),
-        name: String,
-        type: DocumentType,
-        size: Int
-    ) {
-        self.id = id
-        self.name = name
-        self.type = type
-        self.size = size
-        self.addedAt = Date()
-    }
-}
-
-enum DocumentType: String, Codable {
-    case pdf
-    case docx
-    case txt
-    case md
-}
-
-// MARK: - Analyzed Image
-
-@Model
-final class AnalyzedImage {
-    @Attribute(.unique) var id: UUID
-    var imagePath: String
-    var analysisResult: String?
-    var addedAt: Date
-
-    init(
-        id: UUID = UUID(),
-        imagePath: String
-    ) {
-        self.id = id
-        self.imagePath = imagePath
-        self.addedAt = Date()
     }
 }

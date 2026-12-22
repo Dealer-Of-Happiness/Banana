@@ -589,13 +589,13 @@ nonisolated enum TurnContext {
         // German
         #"\b(reine[nmrs]?|nackte[nmrs]?|blanke[nmrs]?|unformatierte[nmrs]?) text\b"#,
         #"\bwortwörtlich\b"#, #"\bwort für wort\b"#, #"\bvolltext\b"#,
-        #"\b(zeig|gib|kopier)\w*( mir)?( bitte)?( mal)? (den|das) ((ganzen?|kompletten?|vollständigen?|gesamten?|reinen?) )?text( (des|der|aus dem|aus der|vom|im|in dem|in der) (dokuments?|datei|pdf|seite|anhangs?))?\s*[?.!]*\s*$"#,
+        #"\b(zeig|gib|kopier)\w*( mir)?( bitte)?( mal)? (den|das) ((ganzen?|kompletten?|vollständigen?|gesamten?|reinen?) )?text( (des|der|aus dem|aus der|vom|im|in dem|in der) (dokuments?|datei|pdf|seite|anhangs?))?(,? bitte)?\s*[?.!]*\s*$"#,
         #"\btext (ausgeben|anzeigen|wiedergeben)\s*[?.!]*\s*$"#,
         #"\bwas steht (da|dort|darin|drin)( genau| eigentlich| wörtlich)?( drin)?\s*[?.!]*\s*$"#,
         #"\bwas steht (im|in dem|in der) (dokument|datei|pdf|anhang)\s*[?.!]*\s*$"#,
         // English
         #"\b(plain|raw) text\b"#, #"\bverbatim\b"#, #"\bword for word\b"#,
-        #"\b(show|give|copy|extract|print|paste)( me)?( out)? the (full |whole |entire |complete |exact |original )?text( of (it|the document|the file|the pdf|this))?\s*[?.!]*\s*$"#,
+        #"\b(show|give|copy|extract|print|paste)( me)?( out)? the (full |whole |entire |complete |exact |original )?text( of (it|the document|the file|the pdf|this))?(,? please)?\s*[?.!]*\s*$"#,
         #"\bwhat does (it|the document|the file|the pdf|this) say\s*[?.!]*\s*$"#,
         // French
         #"\btexte brut\b"#, #"\bmot (à|pour) mot\b"#,

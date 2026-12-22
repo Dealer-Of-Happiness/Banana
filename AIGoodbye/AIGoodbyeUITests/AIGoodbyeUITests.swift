@@ -34,7 +34,7 @@ final class AIGoodbyeUITests: XCTestCase {
 
         // Open the conversation list (a drawer on a phone, a sidebar that
         // may already be showing on a wide window) and Settings.
-        let menuButton = app.buttons["Conversations menu"]
+        let menuButton = app.buttons["Chats menu"]
         XCTAssertTrue(menuButton.waitForExistence(timeout: 10), "Chat screen should show")
         let settingsButton = app.buttons["Settings"].firstMatch
         if !(settingsButton.exists && settingsButton.isHittable) {
@@ -218,7 +218,7 @@ final class AIGoodbyeUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
 
-        let menuButton = app.buttons["Conversations menu"]
+        let menuButton = app.buttons["Chats menu"]
         XCTAssertTrue(menuButton.waitForExistence(timeout: 10), "Chat toolbar should show in landscape")
         XCTAssertTrue(menuButton.isHittable, "Menu button must be tappable in landscape")
 
@@ -245,7 +245,8 @@ final class AIGoodbyeUITests: XCTestCase {
                     .first { $0.isHittable }
         }
         for _ in 0..<10 where !settings.isHittable {
-            guard let handle = menuHandle(["New Chat", "New Project", "Recordings", "Send Feedback"]) else { break }
+            // Not "New Chat": the chat's bar has a button of that name too.
+            guard let handle = menuHandle(["New Project", "Recordings", "Send Feedback"]) else { break }
             handle.swipeUp()
             usleep(500_000)
         }

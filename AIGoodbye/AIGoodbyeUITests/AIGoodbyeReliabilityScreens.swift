@@ -167,7 +167,7 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         var settings = app.buttons["Settings"].firstMatch
         if !(settings.exists && settings.isHittable) {
             // Compact width: Settings is in the drawer.
-            let menu = app.buttons["Conversations menu"].firstMatch
+            let menu = app.buttons["Chats menu"].firstMatch
             if menu.waitForExistence(timeout: 5) { menu.tap() }
             settings = app.buttons["Settings"].firstMatch
         }

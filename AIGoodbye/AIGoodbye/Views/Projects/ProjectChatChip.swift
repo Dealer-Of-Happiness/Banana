@@ -37,26 +37,18 @@ struct ProjectChatChip: View {
             Button {
                 shown = project
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "folder.fill")
-                        .foregroundStyle(.yellow)
-                    Text(project.name)
-                        .lineLimit(1)
+                // The design system's chip in the project's colour, and a
+                // chevron that says it leads somewhere.
+                HStack(spacing: DS.Space.xs) {
+                    DSChip(title: Text(verbatim: project.name), systemImage: "folder.fill", tint: .project)
                     Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .font(.footnote.weight(DS.Symbol.accessory))
+                        .foregroundStyle(DS.Palette.textSecondary)
                 }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color(.secondarySystemBackground), in: Capsule())
-                // The capsule is small; the touch target is not.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                // The chip is small; the touch target is not.
+                .dsTouchTarget()
             }
             .buttonStyle(.plain)
-            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Project: \(project.name)"))
             .accessibilityHint(Text(hint(for: project)))

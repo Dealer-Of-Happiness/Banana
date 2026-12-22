@@ -69,9 +69,7 @@ final class AIGoodbyeStoreShots: XCTestCase {
 
         // 6. The model picker.
         app = launch(conversation: sunday)
-        let chooseModel = app.buttons["Choose Model"].firstMatch
-        if chooseModel.waitForExistence(timeout: 5) {
-            chooseModel.tap()
+        if app.openModelPicker() {
             sleep(2)
             snap(app, "06-models")
         }
@@ -85,18 +83,8 @@ final class AIGoodbyeStoreShots: XCTestCase {
         // iPhone sees it (about 6.3 GB for the app) unless told otherwise.
         let limit = ProcessInfo.processInfo.environment["AIG_MEMORY_LIMIT_GB"] ?? "6.3"
         let app = launch(conversation: sunday, extraEnvironment: ["AIG_MEMORY_LIMIT_GB": limit])
-        var chooseModel = app.buttons["Choose Model"].firstMatch
-        // On a phone it lives in the chat options menu.
-        if !(chooseModel.exists && chooseModel.isHittable) {
-            let options = app.buttons["Chat options"].firstMatch
-            if options.waitForExistence(timeout: 5) {
-                options.tap()
-                sleep(1)
-                chooseModel = app.buttons["Choose Model"].firstMatch
-            }
-        }
-        XCTAssertTrue(chooseModel.waitForExistence(timeout: 5))
-        chooseModel.tap()
+        // The first item of the chat's menu.
+        XCTAssertTrue(app.openModelPicker())
         sleep(2)
         snap(app, "06-models")
         // The rest of the list, to check which models are offered.
@@ -212,7 +200,7 @@ final class AIGoodbyeStoreShots: XCTestCase {
             sleep(1)
         }
         // 3. The chats, then a meeting with its summary.
-        let menu = app.buttons["Conversations menu"]
+        let menu = app.buttons["Chats menu"]
         if menu.waitForExistence(timeout: 5) {
             menu.tap()
             sleep(3)
@@ -243,7 +231,7 @@ final class AIGoodbyeStoreShots: XCTestCase {
             "-lastConversationId", conversation,
         ]
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 10))
         sleep(2)
         return app
     }

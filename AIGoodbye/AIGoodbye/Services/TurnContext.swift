@@ -77,6 +77,9 @@ nonisolated enum TurnContext {
     ///   held-out ones (`evals/RESULTS.md`).
     /// - Parameter toolFact: what a tool worked out for a part of the
     ///   message (`ToolResult.modelFact`), given to the model as a fact.
+    /// - Parameter onlineLookup: Online lookup is switched on. The weather
+    ///   note then does not tell the model that there is no internet
+    ///   connection, which would no longer be true (see `AppTruth`).
     static func note(
         for question: String,
         appLanguage: AppLanguage,
@@ -87,6 +90,7 @@ nonisolated enum TurnContext {
         pictureFollowUp: Bool = false,
         projectInstructions: Bool = false,
         toolFact: String? = nil,
+        onlineLookup: Bool = false,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String? {
@@ -102,7 +106,7 @@ nonisolated enum TurnContext {
         if weather {
             // Not the date as well: given "today is Friday, 13 November",
             // the model put it at the top of a forecast it made up.
-            parts.append(phrases.weatherNote)
+            parts.append(onlineLookup ? phrases.weatherNoteWithLookup : phrases.weatherNote)
         } else if !pasted, asksAboutDateOrTime(question) {
             parts.append(phrases.now(dateLine(now: now, timeZone: timeZone, language: language)))
         }
@@ -1460,6 +1464,31 @@ nonisolated enum TurnContext {
             .korean: "날씨 데이터도 인터넷 연결도 없습니다. 현재 날씨나 예보를 모른다고 솔직하게 말하고, 날씨 앱을 확인해 보라고 권하세요.",
             .mandarin: "你没有天气数据，也没有网络连接。请如实说明你不知道当前的天气和预报，并建议查看天气应用。",
             .cantonese: "你冇天氣資料，亦冇網絡連線。請老實講你唔知而家嘅天氣同預報，並建議睇吓天氣 App。",
+        ]
+
+        /// The same with Online lookup switched on. "No internet
+        /// connection" is then untrue, and a model told so repeats it to
+        /// a user who has just switched the lookup on. What stays true:
+        /// the lookup reads an encyclopedia article or a page the user
+        /// links to, and neither is a forecast.
+        var weatherNoteWithLookup: String {
+            Self.weatherNotesWithLookup[language] ?? Self.weatherNotesWithLookup[.english] ?? ""
+        }
+
+        static let weatherNotesWithLookup: [AppLanguage: String] = [
+            .english: "You have no weather data: the online lookup reads encyclopedia articles, not forecasts. Say honestly that you do not know the current weather or forecast, and suggest checking a weather app.",
+            .german: "Du hast keine Wetterdaten: Die Online-Suche liest Lexikonartikel, keine Vorhersagen. Sag ehrlich, dass du das aktuelle Wetter und die Vorhersage nicht kennst, und schlag vor, in einer Wetter-App nachzusehen.",
+            .french: "Tu n'as pas de données météo : la recherche en ligne lit des articles d'encyclopédie, pas des prévisions. Dis honnêtement que tu ne connais pas la météo actuelle ni les prévisions, et suggère de consulter une application météo.",
+            .spanish: "No tienes datos meteorológicos: la búsqueda en línea lee artículos de enciclopedia, no pronósticos. Di con sinceridad que no conoces el tiempo actual ni el pronóstico y sugiere consultar una app del tiempo.",
+            .italian: "Non hai dati meteo: la ricerca online legge voci di enciclopedia, non previsioni. Di' onestamente che non conosci il tempo attuale né le previsioni e suggerisci di controllare un'app meteo.",
+            .portuguese: "Você não tem dados meteorológicos: a busca online lê artigos de enciclopédia, não previsões. Diga com sinceridade que não sabe o tempo atual nem a previsão e sugira consultar um app de clima.",
+            .russian: "У тебя нет данных о погоде: онлайн-поиск читает энциклопедические статьи, а не прогнозы. Честно скажи, что не знаешь текущую погоду и прогноз, и предложи посмотреть в приложении погоды.",
+            .ukrainian: "У тебе немає даних про погоду: онлайн-пошук читає енциклопедичні статті, а не прогнози. Чесно скажи, що не знаєш поточної погоди та прогнозу, і запропонуй подивитися в застосунку погоди.",
+            .greek: "Δεν έχεις δεδομένα καιρού: η διαδικτυακή αναζήτηση διαβάζει άρθρα εγκυκλοπαίδειας, όχι προγνώσεις. Πες ειλικρινά ότι δεν ξέρεις τον τρέχοντα καιρό ούτε την πρόγνωση και πρότεινε να δει μια εφαρμογή καιρού.",
+            .japanese: "天気のデータはありません。オンライン検索が読むのは百科事典の記事で、天気予報ではありません。現在の天気や予報はわからないと正直に伝え、天気アプリで確認するよう勧めてください。",
+            .korean: "날씨 데이터가 없습니다. 온라인 검색은 백과사전 문서를 읽을 뿐, 일기예보는 읽지 않습니다. 현재 날씨나 예보를 모른다고 솔직하게 말하고, 날씨 앱을 확인해 보라고 권하세요.",
+            .mandarin: "你没有天气数据：在线查询读的是百科条目，不是天气预报。请如实说明你不知道当前的天气和预报，并建议查看天气应用。",
+            .cantonese: "你冇天氣資料：網上查詢讀嘅係百科條目，唔係天氣預報。請老實講你唔知而家嘅天氣同預報，並建議睇吓天氣 App。",
         ]
 
         /// The first sentence: asked "Kannst du mir eine App programmieren,

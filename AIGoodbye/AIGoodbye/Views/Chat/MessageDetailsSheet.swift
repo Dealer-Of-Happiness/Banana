@@ -73,20 +73,21 @@ struct MessageDetailsSheet: View {
                         copied = true
                         onCopied()
                     } label: {
-                        Label(copied ? "Copied" : "Copy as Markdown", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        DSSettingsRow(
+                            copied ? "Copied" : "Copy as Markdown",
+                            systemImage: copied ? "checkmark" : "doc.on.doc",
+                            tint: copied ? .success : .accent)
                     }
                     .accessibilityIdentifier("details-copy-markdown")
                 }
             }
-            .navigationTitle(details.isAnswer ? Text("Answer details") : Text("Message details"))
+            .navigationTitle(details.isAnswer ? Text("Answer Details") : Text("Message Details"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground()
+        .macControlStyles()
     }
 
     /// The part of the app that answered, or the model; for an answer
@@ -110,18 +111,22 @@ struct MessageDetailsSheet: View {
     /// the value first, and here the value is the point.
     private func row(_ title: LocalizedStringKey, value: String) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
                 Text(title)
-                Spacer(minLength: 12)
+                    .dsText(.body)
+                Spacer(minLength: DS.Space.m)
                 Text(verbatim: value)
-                    .foregroundStyle(.secondary)
+                    .font(DS.TextRole.body.font)
+                    .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(1)
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 Text(title)
+                    .dsText(.body)
                 Text(verbatim: value)
-                    .foregroundStyle(.secondary)
+                    .font(DS.TextRole.body.font)
+                    .foregroundStyle(DS.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -137,58 +142,50 @@ struct PrivateChatHeader: View {
     let onKeep: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        HStack(alignment: .top, spacing: DS.Space.m) {
+            DSIconTile("eye.slash.fill")
             // The name and the way out on one line; at the largest text
-            // sizes, where they no longer fit side by side, one above
-            // the other.
+            // sizes and in the longer languages, where they no longer
+            // fit side by side, one above the other.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    title
-                    Spacer(minLength: 8)
+                HStack(alignment: .center, spacing: DS.Space.s) {
+                    words
+                    Spacer(minLength: DS.Space.s)
                     keepButton
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    title
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    words
                     keepButton
                 }
             }
-            Text("Not remembered, not searchable, and deleted when you leave it.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .dsCard(padding: DS.Space.m)
         // A strip above the chat: it grows with the text up to a point,
         // so that at the largest sizes the chat is still under it.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .padding(.horizontal)
-        .padding(.bottom, 8)
-        .frame(maxWidth: 760, alignment: .leading)
-        .frame(maxWidth: .infinity)
-        .background(Color.indigo.opacity(0.14))
+        .dsScreenMargin()
+        .padding(.bottom, DS.Space.s)
+        .dsReadableWidth(DS.Size.chatWidth)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("private-chat-header")
     }
 
-    private var title: some View {
-        Label {
-            Text("Private chat")
-                .font(.subheadline.weight(.semibold))
-        } icon: {
-            Image(systemName: "eye.slash.fill")
-                .foregroundStyle(.indigo)
+    private var words: some View {
+        VStack(alignment: .leading, spacing: DS.Space.xxs) {
+            Text("Private Chat")
+                .dsText(.bodyStrong)
+                .accessibilityAddTraits(.isHeader)
+            Text("Not remembered, not searchable, and deleted when you leave it.")
+                .dsText(.support)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityAddTraits(.isHeader)
     }
 
     private var keepButton: some View {
         Button(action: onKeep) {
-            Text("Keep this chat")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.tintedBlue)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+            Text("Keep This Chat")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsSecondary(.compact))
         .accessibilityHint(Text("Turns this into an ordinary chat that is saved"))
     }
 }

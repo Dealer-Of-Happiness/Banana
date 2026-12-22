@@ -155,14 +155,20 @@ final class AIGoodbyeDesignTour: XCTestCase {
         if openChatMenu(app) {
             sleep(1)
             tourSnap("chat-05-title-menu")
-            if app.tourTap("Persona", timeout: 2) {
+            // The item's label goes on with the persona in use
+            // ("Persona, General Assistant"): found by how it begins.
+            let persona = TourStrings.candidates("Persona").lazy
+                .map { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", $0)).firstMatch }
+                .first { $0.waitForExistence(timeout: 1) && $0.isHittable }
+            if let persona {
+                persona.tap()
                 sleep(1)
                 tourSnap("chat-06-persona-menu")
             }
         }
         app = tourLaunch(conversation: sunday)
         waitForChat(app)
-        if openChatMenu(app), app.tourTap("Context", timeout: 2) {
+        if openChatMenu(app), app.tourTap("Chat Length", timeout: 2) {
             sleep(1)
             tourSnap("chat-07-context-meter")
         }
@@ -228,13 +234,17 @@ final class AIGoodbyeDesignTour: XCTestCase {
             tourSnap("composer-04-tools-menu")
         }
 
-        // The globe of the online lookup, off and on.
+        // "Look Up Online" for one message: its switch in the tools
+        // menu, and the chip in the composer once it is on.
         app = tourLaunch(conversation: sunday, arguments: ["-online_lookup_enabled", "YES"])
         waitForChat(app)
-        tourSnap("composer-05-lookup-off")
-        if app.tourTap("Look up online", timeout: 2) {
-            usleep(500_000)
-            tourSnap("composer-06-lookup-on")
+        if app.tourTap("Tools and attachments") {
+            sleep(1)
+            tourSnap("composer-05-lookup-off")
+            if app.tourTap("Look Up Online", timeout: 2) {
+                sleep(1)
+                tourSnap("composer-06-lookup-on")
+            }
         }
 
         // A document waiting in the composer, then its question answered.
@@ -274,8 +284,11 @@ final class AIGoodbyeDesignTour: XCTestCase {
         app = tourLaunch(demo: false, conversation: noChat, environment: ["AIG_FORCE_NO_AI": "1", "AIG_SIM_TEST_DOWNLOAD": "1"])
         waitForChat(app)
         if send(app, "Hello") {
-            if app.tourTap("Download", timeout: 10) {
-                sleep(4)
+            // A simulator that agreed to this download in an earlier run
+            // is not asked again: the download starts by itself.
+            app.tourTap("Download", timeout: 6)
+            if app.tourElement("Pause", timeout: 10) != nil {
+                sleep(3)
                 tourSnap("chat-16-download-chip")
                 if app.tourTap("Pause", timeout: 3) {
                     sleep(2)

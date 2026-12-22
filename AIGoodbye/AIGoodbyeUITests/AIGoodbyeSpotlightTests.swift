@@ -25,15 +25,15 @@ final class AIGoodbyeSpotlightTests: XCTestCase {
         app.launchEnvironment["AIG_FORCE_NO_AI"] = "1"
         app.launchArguments += ["-hasAcceptedTerms", "YES", "-hasSeenSetup", "YES", "-show_in_spotlight", "YES"]
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 15))
         return app
     }
 
     @MainActor
     private func startNewChat(_ app: XCUIApplication) {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         if !(newChat.exists && newChat.frame.minX >= 0 && newChat.isHittable) {
-            app.buttons["Conversations menu"].firstMatch.tap()
+            app.buttons["Chats menu"].firstMatch.tap()
         }
         XCTAssertTrue(newChat.waitForExistence(timeout: 5))
         newChat.tap()

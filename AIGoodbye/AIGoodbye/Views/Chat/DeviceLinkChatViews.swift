@@ -25,8 +25,10 @@ struct DeviceLinkHeaderIndicator: View {
         let model = appState.engine.selectedModel
         if model.backend == .deviceLink, let device = client.deviceName(for: model) {
             let isAnswering = client.answeringDeviceName != nil
-            HStack(spacing: 6) {
+            // The design system's chip, like the project's beside it.
+            HStack(spacing: DS.Space.xs) {
                 Image(systemName: "network")
+                    .fontWeight(DS.Symbol.tile)
                     // A pulse while the answer arrives; still for people
                     // who asked for less motion, where the words change
                     // instead.
@@ -36,11 +38,13 @@ struct DeviceLinkHeaderIndicator: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(Color(.systemGray6)))
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(isAnswering ? DS.Palette.accent : DS.Palette.textPrimary)
+            .padding(.horizontal, DS.Space.m)
+            .padding(.vertical, DS.Space.xs + DS.Space.xxs)
+            .background(isAnswering ? DS.Palette.accentSoft : DS.Palette.surface, in: Capsule())
+            // As tall as the project chip it shares a line with.
+            .frame(minHeight: DS.Size.touchTarget)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(isAnswering
                 ? L10n.text("The answer is coming from \(device), over your local network")
@@ -60,52 +64,24 @@ struct DeviceLinkInterruptionBanner: View {
 
     var body: some View {
         if let interruption = client.interruption {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "network.slash")
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(Self.explanation(for: interruption, fallback: appState.engine.localFallbackModel?.name))
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let fallback = appState.engine.localFallbackModel {
-                        Button {
-                            appState.engine.continueOnLocalModel()
-                            UIAccessibility.post(
-                                notification: .announcement, argument: L10n.text("Now using \(fallback.name) on this device"))
-                        } label: {
-                            Text(L10n.text("Continue with \(fallback.name)"))
-                                .font(.subheadline.weight(.semibold))
-                                .frame(minHeight: 44)
-                        }
+            let fallback = appState.engine.localFallbackModel
+            DSBanner(
+                .warning,
+                message: Text(verbatim: Self.explanation(for: interruption, fallback: fallback?.name)),
+                actionTitle: fallback.map { Text(L10n.text("Continue with \($0.name)")) }
+                    ?? Text("Choose a Model on This Device"),
+                action: {
+                    if let fallback {
+                        appState.engine.continueOnLocalModel()
+                        UIAccessibility.post(
+                            notification: .announcement, argument: L10n.text("Now using \(fallback.name) on this device"))
                     } else {
-                        Button {
-                            showsModelPicker = true
-                        } label: {
-                            Text("Choose a Model on This Device")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(minHeight: 44)
-                        }
+                        showsModelPicker = true
                     }
-                }
-
-                Spacer(minLength: 0)
-
-                Button {
-                    client.interruption = nil
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel(Text("Dismiss"))
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemGray6))
+                },
+                onDismiss: { client.interruption = nil }
+            )
+            .chatDockSurface()
             .sheet(isPresented: $showsModelPicker) {
                 ModelSelectionView()
                     .environmentObject(appState)

@@ -3,7 +3,7 @@
 //  AIGoodbye
 //
 //  The files of a sent message, above its text: pictures as one picture
-//  or a grid, documents as chips with their names. Each opens on a tap.
+//  or a grid, documents as cards with their names. Each opens on a tap.
 //
 
 import SwiftUI
@@ -31,6 +31,7 @@ struct MessageAttachmentsView: View {
     @ScaledMetric(relativeTo: .body) private var scaledSide: CGFloat = 84
 
     private var side: CGFloat { min(scaledSide, 104) }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Two across for two or four pictures, three across from five on:
     /// the grid never ends in a row with one orphan beside two gaps.
@@ -43,7 +44,7 @@ struct MessageAttachmentsView: View {
     }
 
     var body: some View {
-        VStack(alignment: alignment, spacing: 6) {
+        VStack(alignment: alignment, spacing: DS.Space.s) {
             if pictures.count == 1, let picture = pictures.first {
                 single(picture)
             } else if pictures.count > 1 {
@@ -51,8 +52,7 @@ struct MessageAttachmentsView: View {
                 // The engine takes one picture a turn. The bubble says so,
                 // so an answer about "the picture" is not a surprise.
                 Text("The model looked at the first picture only.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .dsText(.support)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
             }
@@ -60,7 +60,7 @@ struct MessageAttachmentsView: View {
             // answer: one to a line, two short file names took the
             // height of a paragraph.
             if !documents.isEmpty {
-                ChipFlowLayout(spacing: 6, isTrailing: alignment == .trailing) {
+                ChipFlowLayout(spacing: DS.Space.s, isTrailing: alignment == .trailing) {
                     ForEach(documents) { document in
                         documentChip(document)
                     }
@@ -77,14 +77,13 @@ struct MessageAttachmentsView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: 250, maxHeight: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.blue.opacity(0.3), lineWidth: 1))
+                .clipShape(DS.shape(DS.Radius.control))
         }
     }
 
     private var grid: some View {
         let columns = Self.columnCount(for: pictures.count)
-        return Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+        return Grid(horizontalSpacing: DS.Space.xs, verticalSpacing: DS.Space.xs) {
             ForEach(Array(stride(from: 0, to: pictures.count, by: columns)), id: \.self) { start in
                 GridRow {
                     ForEach(Array(pictures[start..<min(start + columns, pictures.count)].enumerated()), id: \.element.id) { offset, picture in
@@ -93,8 +92,7 @@ struct MessageAttachmentsView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: side, height: side)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.blue.opacity(0.3), lineWidth: 1))
+                                .clipShape(DS.shape(DS.Radius.small))
                                 .contentShape(Rectangle())
                         }
                     }
@@ -126,34 +124,34 @@ struct MessageAttachmentsView: View {
 
     // MARK: Documents
 
+    /// A card with the file's name. Until 4.0 the file a question was
+    /// about was an 11 pt symbol and a grey caption above the bubble.
     @ViewBuilder
     private func documentChip(_ document: MessageAttachment) -> some View {
-        let chip = HStack(spacing: 6) {
-            Image(systemName: documentSymbol(for: document.name))
-                .accessibilityHidden(true)
-            if document.name.isEmpty {
-                Text("Document")
-            } else {
-                Text(verbatim: document.name)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+        let card = HStack(spacing: DS.Space.s) {
+            DSIconTile(documentSymbol(for: document.name))
+            Group {
+                if document.name.isEmpty {
+                    Text("Document")
+                } else {
+                    Text(verbatim: document.name)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .truncationMode(.middle)
+                }
             }
+            .font(DS.TextRole.detail.font)
+            .foregroundStyle(DS.Palette.textPrimary)
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .padding(.leading, DS.Space.s)
+        .padding(.trailing, DS.Space.m)
+        .frame(minHeight: DS.Size.touchTarget)
+        .background(DS.Palette.surface, in: DS.shape(DS.Radius.control))
 
         if document.hasFileId, let onOpenDocument {
             Button {
                 onOpenDocument(document)
             } label: {
-                chip
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 32)
-                    .background(Capsule().fill(Color(.systemGray6)))
-                    .overlay(Capsule().stroke(Color.primary.opacity(0.12), lineWidth: 1))
-                    // The chip is small; the place to tap is not.
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                card.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Attached document: \(document.name)"))
@@ -161,7 +159,7 @@ struct MessageAttachmentsView: View {
         } else {
             // A document message saved before 4.0 names its file and
             // nothing more: there is nothing to open.
-            chip
+            card
         }
     }
 }

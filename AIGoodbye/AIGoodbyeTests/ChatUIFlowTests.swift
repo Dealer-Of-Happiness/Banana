@@ -455,7 +455,8 @@ struct ChatUIFlowTests {
         viewModel.regenerate(answer, with: other)
         try await Self.waitUntilIdle(chat) { answer.variantCount == 2 }
         #expect(answer.variantCount == 2)
-        #expect(chat.appState.engine.selectedModel.id == other.id)
+        // One answer from the other model; the chat keeps its own.
+        #expect(chat.appState.engine.selectedModel.id == chat.model.id)
         #expect(answer.modelName == other.name)
         #expect(answer.variants.first?.modelName == chat.model.name)
         #expect(chat.answers.count == 1)

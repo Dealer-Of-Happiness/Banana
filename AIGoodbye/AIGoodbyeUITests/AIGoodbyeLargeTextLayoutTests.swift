@@ -14,7 +14,7 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
 
     /// The sample conversations' ids (DemoContent.swift, debug builds only).
     private let lisbonChat = "D0000000-0000-4000-8000-000000000004"
-    /// "Conversations menu" in German.
+    /// "Chats menu" in German.
     private let menuButton = "Unterhaltungsmenü"
 
     override func setUpWithError() throws {

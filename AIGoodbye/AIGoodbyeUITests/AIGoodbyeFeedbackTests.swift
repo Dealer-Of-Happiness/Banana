@@ -58,7 +58,7 @@ final class AIGoodbyeFeedbackTests: XCTestCase {
     @MainActor
     func testSendFeedbackFromSettings() throws {
         let app = launch()
-        let menu = app.buttons["Conversations menu"]
+        let menu = app.buttons["Chats menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         menu.tap()
         let settings = app.buttons["Settings"].firstMatch

@@ -84,11 +84,11 @@ final class RecorderTourUITests: XCTestCase {
             let notNow = app.buttons["Not now"].firstMatch
             if notNow.waitForExistence(timeout: 5) { notNow.tap() }
         }
-        let menu = app.buttons["Conversations menu"].firstMatch
+        let menu = app.buttons["Chats menu"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 15))
         menu.tap()
         // The drawer slides in; its buttons exist before they can be tapped.
-        _ = app.buttons["New Chat"].firstMatch.waitForExistence(timeout: 5)
+        _ = app.listNewChatButton.waitForExistence(timeout: 5)
         sleep(1)
         // "Recordings" alone, or "Recordings, 3" once there are some.
         let recordings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recordings'")).firstMatch

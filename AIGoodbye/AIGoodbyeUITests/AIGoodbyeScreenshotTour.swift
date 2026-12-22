@@ -86,15 +86,15 @@ final class AIGoodbyeScreenshotTour: XCTestCase {
     private func fresh(_ app: XCUIApplication) {
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 10))
         sleep(1)
     }
 
     @MainActor
     private func openList(_ app: XCUIApplication) {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         if newChat.exists && newChat.isHittable { return }
-        app.buttons["Conversations menu"].firstMatch.tap()
+        app.buttons["Chats menu"].firstMatch.tap()
         _ = newChat.waitForExistence(timeout: 3)
         sleep(1)
     }
@@ -163,18 +163,9 @@ final class AIGoodbyeScreenshotTour: XCTestCase {
             }
         }
 
-        // Model picker from the toolbar (or the chat options menu).
+        // Model picker, from the chat's menu.
         fresh(app)
-        var chooseModel = app.buttons["Choose Model"].firstMatch
-        if !(chooseModel.exists && chooseModel.isHittable) {
-            let options = app.buttons["Chat options"].firstMatch
-            if options.exists && options.isHittable {
-                options.tap()
-                chooseModel = app.buttons["Choose Model"].firstMatch
-            }
-        }
-        if chooseModel.waitForExistence(timeout: 3) && chooseModel.isHittable {
-            chooseModel.tap()
+        if app.openModelPicker(timeout: 3) {
             sleep(1)
             snap(app, "18-model-picker-\(tag)")
         }

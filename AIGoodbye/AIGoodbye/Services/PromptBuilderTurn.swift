@@ -77,6 +77,8 @@ nonisolated enum TurnPrompt {
     ///   - built: `PromptBuilder.build` for this question.
     ///   - toolFact: `ToolResult.modelFact`, when a tool worked out a part
     ///     of the message.
+    ///   - onlineLookup: `PromptBuilder.Input.onlineLookup`, for the
+    ///     weather note (`TurnContext.note`).
     static func assemble(
         body: String,
         question: String,
@@ -88,13 +90,15 @@ nonisolated enum TurnPrompt {
         hasImage: Bool = false,
         pictureFollowUp: Bool = false,
         toolFact: String? = nil,
+        onlineLookup: Bool = false,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String {
         let note = TurnContext.note(
             for: question, appLanguage: appLanguage, personKnown: personKnown, introducedName: introducedName,
             noNamedPerson: noNamedPerson, hasImage: hasImage, pictureFollowUp: pictureFollowUp,
-            projectInstructions: built.hasProjectInstructions, toolFact: toolFact, now: now, timeZone: timeZone)
+            projectInstructions: built.hasProjectInstructions, toolFact: toolFact, onlineLookup: onlineLookup,
+            now: now, timeZone: timeZone)
         let notes = [note, built.turnNote].compactMap { $0 }.filter { !$0.isEmpty }
         guard !notes.isEmpty else { return body }
         return (hasImage ? [body] + notes : notes + [body]).joined(separator: "\n\n")

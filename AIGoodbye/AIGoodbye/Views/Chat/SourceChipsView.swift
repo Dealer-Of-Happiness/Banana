@@ -20,17 +20,16 @@ struct SourceChipsRow: View {
     /// (`SourceSheet`), one sheet for the whole transcript instead of
     /// one waiting in every row.
     let onOpen: (SourceChip) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 0) {
-            ChipFlowLayout(spacing: 6) {
-                ForEach(chips) { chip in
-                    chipButton(chip)
-                }
+        // The row's own width, wrapping: the answer above it has the
+        // transcript's full width, and so have its sources.
+        ChipFlowLayout(spacing: DS.Space.s) {
+            ForEach(chips) { chip in
+                chipButton(chip)
             }
-            Spacer(minLength: 40)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sources"))
     }
@@ -39,28 +38,13 @@ struct SourceChipsRow: View {
         Button {
             onOpen(chip)
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: chip.symbol)
-                    .accessibilityHidden(true)
-                // One line at ordinary sizes. At the accessibility sizes
-                // a chip has the row to itself and still lost its middle
-                // ("Used...emories"): there it wraps instead.
-                Text(verbatim: chip.title)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
-                    .truncationMode(.middle)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .frame(minHeight: 30)
-            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Color(.systemGray6)))
-            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.primary.opacity(0.12), lineWidth: 1))
-            // The chip is small; the place to tap is not.
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            // The design system's chip: one line at ordinary sizes, and
+            // at the accessibility sizes, where a chip has the row to
+            // itself and still lost its middle ("Used...emories"), up to
+            // three.
+            DSChip(title: Text(verbatim: chip.title), systemImage: chip.symbol)
+                // The chip is small; the place to tap is not.
+                .dsTouchTarget()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: chip.spokenKind.isEmpty ? chip.title : chip.spokenKind + ": " + chip.title))
@@ -121,7 +105,7 @@ struct SourceSheet: View {
 /// Chips one after the other, wrapping to the next line when the row is
 /// full. A chip wider than the row gets the row to itself and truncates.
 struct ChipFlowLayout: Layout {
-    var spacing: CGFloat = 6
+    var spacing: CGFloat = DS.Space.s
     /// Rows end at the trailing edge, for the user's side of the chat.
     var isTrailing = false
 
@@ -193,15 +177,13 @@ struct MemoriesUsedSheet: View {
                     Text("The app gave the model these memories with your question. You can change or delete them under Memory in Settings.")
                 }
             }
-            .navigationTitle("Memories used")
+            .navigationTitle("Memories Used")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground()
+        .macControlStyles()
     }
 }
 
@@ -220,12 +202,12 @@ struct SourceNoteSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Label {
+                    HStack(spacing: DS.Space.m) {
+                        DSIconTile(chip.symbol)
                         Text(verbatim: chip.title)
-                            .font(.headline)
-                    } icon: {
-                        Image(systemName: chip.symbol)
+                            .dsText(.sectionTitle)
                     }
+                    .accessibilityElement(children: .combine)
                 } footer: {
                     Text(explanation)
                 }
@@ -233,7 +215,7 @@ struct SourceNoteSheet: View {
                 if let note, !note.text.isEmpty {
                     Section {
                         Text(verbatim: note.text)
-                            .font(note.isFormula ? .body.monospaced() : .body)
+                            .dsText(note.isFormula ? .code : .body)
                             .textSelection(.enabled)
                     } header: {
                         Text(note.heading)
@@ -254,7 +236,7 @@ struct SourceNoteSheet: View {
                 if source.kind == .web, let url = source.url {
                     Section {
                         Text(verbatim: url.absoluteString)
-                            .font(.footnote)
+                            .dsText(.support)
                             .textSelection(.enabled)
                     } header: {
                         Text("Address")
@@ -263,18 +245,16 @@ struct SourceNoteSheet: View {
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .toolbar { DSCloseToolbarItem { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .chatSheetBackground()
+        .macControlStyles()
     }
 
     private var title: LocalizedStringKey {
         switch source.kind {
-        case .tool: return "Worked out by the app"
+        case .tool: return "Worked Out by the App"
         case .project: return "Project"
         default: return "Sources"
         }
@@ -358,12 +338,9 @@ struct DocumentPassageSheet: View {
             }
             .navigationTitle(Text(verbatim: documentTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .toolbar { DSCloseToolbarItem { dismiss() } }
         }
+        .macControlStyles()
         .task { await load() }
     }
 
@@ -390,56 +367,51 @@ struct DocumentPassageSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "highlighter")
+                        .foregroundStyle(DS.Palette.accent)
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .dsText(.support)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
-                .padding(.vertical, 10)
-                .background(Color(.secondarySystemBackground))
+                .padding(.horizontal, DS.Space.l)
+                .padding(.vertical, DS.Space.m)
+                .background(DS.Palette.surface)
                 .accessibilityIdentifier("document-passage-found")
             )
         }
         guard !quote.isEmpty else { return nil }
         return AnyView(
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
                 Text("The quoted passage could not be found in the document as it is stored now. It read:")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .dsText(.support)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: "\u{201C}" + quote + "\u{201D}")
-                    .font(.footnote)
+                    .font(DS.TextRole.support.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
                     .lineLimit(6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal)
-            .padding(.vertical, 10)
-            .background(Color(.secondarySystemBackground))
+            .padding(.horizontal, DS.Space.l)
+            .padding(.vertical, DS.Space.m)
+            .background(DS.Palette.surface)
         )
     }
 
     private var missingDocument: some View {
         ScrollView {
-            VStack(spacing: 12) {
-                Image(systemName: "doc.questionmark")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text("This document is no longer on this device.")
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
+            VStack(spacing: DS.Space.m) {
+                DSEmptyState(
+                    systemImage: "doc.questionmark",
+                    title: Text("This document is no longer on this device."),
+                    message: quote.isEmpty ? nil : Text("The passage the answer quoted:"))
                 if !quote.isEmpty {
-                    Text("The passage the answer quoted:")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                     Text(verbatim: "\u{201C}" + quote + "\u{201D}")
-                        .font(.body)
+                        .dsText(.body)
                         .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .dsCard()
                 }
             }
-            .padding(24)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            .dsScreenMargin()
+            .padding(.vertical, DS.Space.l)
+            .dsReadableWidth()
         }
     }
 

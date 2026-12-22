@@ -204,7 +204,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["AIG_SYNC_FOLDER"] = ""
         app.launch()
-        let menu = app.buttons["Conversations menu"]
+        let menu = app.buttons["Chats menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         if !app.buttons["Settings"].firstMatch.isHittable { menu.tap() }
         let theirs = app.staticTexts["Gruß aus Konstanz"].firstMatch
@@ -279,7 +279,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["AIG_RESTORE_FILE"] = ""
         app.launch()
-        let menu = app.buttons["Conversations menu"]
+        let menu = app.buttons["Chats menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         if !app.buttons["Settings"].firstMatch.isHittable { menu.tap() }
         let project = app.staticTexts["Reise an den Bodensee"].firstMatch
@@ -292,7 +292,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
 
     @MainActor
     private func openYourData(_ app: XCUIApplication) {
-        let menu = app.buttons["Conversations menu"]
+        let menu = app.buttons["Chats menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10), "the chat screen should show")
         let settings = app.buttons["Settings"].firstMatch
         if !(settings.exists && settings.isHittable) { menu.tap() }

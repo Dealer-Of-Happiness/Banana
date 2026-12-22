@@ -27,7 +27,7 @@ final class AIGoodbyeLiveActivityShots: XCTestCase {
         app.launchEnvironment["AIG_DEMO_ACTIVITY"] = demo
         app.launchArguments += ["-hasAcceptedTerms", "YES", "-hasSeenSetup", "YES"]
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 20))
         // The activity is asked for when storage is ready, and the
         // system only starts one for an app that is in front: on a busy
         // Simulator a cold launch needs a moment longer than the first

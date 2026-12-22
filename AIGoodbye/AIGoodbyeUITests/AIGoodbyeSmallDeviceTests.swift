@@ -28,7 +28,7 @@ final class AIGoodbyeSmallDeviceTests: XCTestCase {
             "-selectedModelId", modelId,
         ]
         app.launch()
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 10))
         return app
     }
 
@@ -51,15 +51,7 @@ final class AIGoodbyeSmallDeviceTests: XCTestCase {
     @MainActor
     func testPickerRecommendsTheAccurateSmallModel() {
         let app = launch(selected: "qwen3.5-0.8b-8bit")
-        var chooseModel = app.buttons["Choose Model"].firstMatch
-        if !(chooseModel.exists && chooseModel.isHittable) {
-            let options = app.buttons["Chat options"].firstMatch
-            XCTAssertTrue(options.waitForExistence(timeout: 5))
-            options.tap()
-            chooseModel = app.buttons["Choose Model"].firstMatch
-        }
-        XCTAssertTrue(chooseModel.waitForExistence(timeout: 5))
-        chooseModel.tap()
+        XCTAssertTrue(app.openModelPicker())
 
         // The row's accessibility label carries the name and "Recommended".
         let recommended = app.descendants(matching: .any)

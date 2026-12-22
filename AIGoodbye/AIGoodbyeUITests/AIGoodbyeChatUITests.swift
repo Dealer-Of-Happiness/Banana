@@ -38,6 +38,13 @@ final class AIGoodbyeChatUITests: XCTestCase {
         app.launchEnvironment["AIG_FORCE_NO_AI"] = "1"
         app.launchEnvironment["AIG_TEST_CHAT_UI"] = "1"
         for (key, value) in environment { app.launchEnvironment[key] = value }
+        // For looking into the transcript (see `TranscriptProbe` in the
+        // app): the lazy stack, and a log that says when the main thread
+        // stops answering. Set on the test runner, as
+        // TEST_RUNNER_AIG_TEST_CHAT_UI_LAZY=1 and so on.
+        for key in ["AIG_TEST_CHAT_UI_LAZY", "AIG_TEST_CHAT_UI_LOG"] {
+            if let value = ProcessInfo.processInfo.environment[key] { app.launchEnvironment[key] = value }
+        }
         app.launchArguments += ["-lastConversationId", chat ?? UUID().uuidString] + arguments
         app.launch()
         let agree = app.buttons["Agree and Continue"]
@@ -49,7 +56,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
             }
             _ = app.navigationBars["Set Up"].waitForNonExistence(timeout: 5)
         }
-        XCTAssertTrue(app.buttons["Conversations menu"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 15))
         return app
     }
 
@@ -71,8 +78,24 @@ final class AIGoodbyeChatUITests: XCTestCase {
     /// exists once scrolled to.
     @MainActor
     private func scrollUp(_ app: XCUIApplication, to element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            app.swipeDown()
+        // A short way at a time, until it stands between the title bar
+        // and the composer. The transcript scrolls under the composer's
+        // glass, and XCUITest calls what lies under it hittable: a tap
+        // there lands on the composer. (A swipe would fling a short chat
+        // to its top and leave the element under that glass.)
+        let field = app.textFields.firstMatch
+        for _ in 0..<12 {
+            guard element.exists else {
+                app.swipeDown()
+                usleep(400_000)
+                continue
+            }
+            let composerTop = field.exists ? field.frame.minY - 90 : app.frame.maxY
+            if element.isHittable, element.frame.minY > 150, element.frame.maxY < composerTop { break }
+            let isUnderTheComposer = element.frame.maxY >= composerTop
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: isUnderTheComposer ? 0.2 : 0.5))
+            from.press(forDuration: 0.1, thenDragTo: to)
             usleep(400_000)
         }
         XCTAssertTrue(element.waitForExistence(timeout: 12), "Should be reachable by scrolling up", file: file, line: line)
@@ -118,7 +141,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
     @MainActor
     private func done(_ app: XCUIApplication) {
-        let button = app.buttons["Done"].firstMatch
+        let button = app.sheetCloseButton
         XCTAssertTrue(button.waitForExistence(timeout: 20))
         button.tap()
         usleep(600_000)
@@ -165,15 +188,15 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
     @MainActor
     private func listIsOpen(_ app: XCUIApplication) -> Bool {
-        let newChat = app.buttons["New Chat"].firstMatch
+        let newChat = app.listNewChatButton
         return newChat.exists && newChat.frame.minX >= 0
     }
 
     @MainActor
     private func openList(_ app: XCUIApplication) {
         if listIsOpen(app) { return }
-        app.buttons["Conversations menu"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["New Chat"].firstMatch.waitForExistence(timeout: 20))
+        app.buttons["Chats menu"].firstMatch.tap()
+        XCTAssertTrue(app.listNewChatButton.waitForExistence(timeout: 20))
         sleep(1)
         XCTAssertTrue(listIsOpen(app), "The list should be open")
     }
@@ -221,7 +244,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         XCTAssertTrue(tool.waitForExistence(timeout: 10), "The app's own answer names its tool")
         XCTAssertTrue(tool.label.contains("Calculator"))
         tool.tap()
-        XCTAssertTrue(app.navigationBars["Worked out by the app"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Worked Out by the App"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["3 × 890"].waitForExistence(timeout: 12), "The sheet shows what was calculated")
         XCTAssertTrue(app.staticTexts["3 × 890 = 2,670."].exists, "And the result")
         done(app)
@@ -246,7 +269,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         XCTAssertTrue(memory.waitForExistence(timeout: 20))
         XCTAssertTrue(memory.label.contains("Used 2 memories"))
         memory.tap()
-        XCTAssertTrue(app.navigationBars["Memories used"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Memories Used"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["I prefer short answers."].exists)
         XCTAssertTrue(app.staticTexts["I am moving to Lindau in March 2027."].exists)
         done(app)
@@ -299,10 +322,10 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
         // Delete the version on screen: the other one stays, with no control.
         app.buttons["answer-version-options"].firstMatch.tap()
-        let delete = app.buttons["Delete this version"].firstMatch
+        let delete = app.buttons["Delete This Version"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 20))
         delete.tap()
-        let confirm = app.buttons["Delete this version"].firstMatch
+        let confirm = app.buttons["Delete This Version"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 20), "Deleting asks first")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["answer-version"].firstMatch.waitForNonExistence(timeout: 20))
@@ -371,7 +394,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         let details = app.buttons["Details"].firstMatch
         XCTAssertTrue(details.waitForExistence(timeout: 20))
         details.tap()
-        XCTAssertTrue(app.navigationBars["Answer details"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Answer Details"].waitForExistence(timeout: 20))
         XCTAssertTrue(element(app, "details-author").label.contains("The app's calculator"),
                       "The sheet says which part of the app answered")
         done(app)
@@ -384,7 +407,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         byModel.press(forDuration: 1.2)
         XCTAssertTrue(details.waitForExistence(timeout: 20))
         details.tap()
-        XCTAssertTrue(app.navigationBars["Answer details"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Answer Details"].waitForExistence(timeout: 20))
         XCTAssertTrue(element(app, "details-author").label.contains("Qwen3.5 4B"))
         XCTAssertTrue(element(app, "details-speed").label.contains("tokens per second"))
         // The sheet opens at half height; the rest of the list is below.
@@ -504,11 +527,11 @@ final class AIGoodbyeChatUITests: XCTestCase {
         openList(app)
         XCTAssertNil(listRow(app, containing: "Bregenzerwald-Unterdorf"), "A private chat is not in the list")
         // ...and gone once it is left.
-        app.buttons["New Chat"].firstMatch.tap()
+        app.listNewChatButton.tap()
         sleep(1)
         closeListIfDrawer(app)
         XCTAssertTrue(element(app, "private-chat-header").waitForNonExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["Start a Conversation"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Start a Chat"].waitForExistence(timeout: 20))
         openList(app)
         XCTAssertNil(listRow(app, containing: "Bregenzerwald-Unterdorf"))
         closeListIfDrawer(app)
@@ -521,13 +544,13 @@ final class AIGoodbyeChatUITests: XCTestCase {
         let marker = "Tell me about Konstanz \(Int.random(in: 1000...9999))"
         sendAndWait(app, marker)
 
-        app.buttons["Keep this chat"].firstMatch.tap()
+        app.buttons["Keep This Chat"].firstMatch.tap()
         XCTAssertTrue(element(app, "private-chat-header").waitForNonExistence(timeout: 20), "It is an ordinary chat now")
         XCTAssertTrue(app.staticTexts["This chat is now kept like any other."].waitForExistence(timeout: 20))
 
         openList(app)
         XCTAssertNotNil(listRow(app, containing: marker), "A kept chat is listed like any other")
-        app.buttons["New Chat"].firstMatch.tap()
+        app.listNewChatButton.tap()
         sleep(1)
         openList(app)
         XCTAssertNotNil(listRow(app, containing: marker), "And it stays after it is left")
@@ -562,7 +585,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "The answer names the memory it was given")
         XCTAssertTrue(chip.label.contains("Used 1 memory") || chip.label.contains("memories"))
         chip.tap()
-        XCTAssertTrue(app.navigationBars["Memories used"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Memories Used"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", town)).firstMatch.exists)
         done(app)
 
@@ -614,10 +637,10 @@ final class AIGoodbyeChatUITests: XCTestCase {
         let options = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "More", "Chat options", "Chat Options")).firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 20))
         options.tap()
-        let context = app.buttons["Context"].firstMatch
+        let context = app.buttons["Chat Length"].firstMatch
         XCTAssertTrue(context.waitForExistence(timeout: 20))
         context.tap()
-        XCTAssertTrue(app.navigationBars["Context"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Chat Length"].waitForExistence(timeout: 20))
         let used = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "tokens used")).firstMatch
         XCTAssertTrue(used.waitForExistence(timeout: 12), "The meter says how much of the window is used")
         XCTAssertFalse(used.label.hasPrefix("0 of"), "A chat with messages uses some of it: \(used.label)")
@@ -650,10 +673,11 @@ final class AIGoodbyeChatUITests: XCTestCase {
 
         let earlier = app.buttons["show-earlier-messages"].firstMatch
         XCTAssertTrue(earlier.exists, "There is a way to the earlier messages")
-        // A page at a time, until there is nothing earlier left.
-        for _ in 0..<4 where earlier.exists {
-            scrollUp(app, to: earlier)
-            earlier.tap()
+        // A page at a time, until there is nothing earlier left: by
+        // scrolling back, which brings the page before by itself, and
+        // by the button wherever it is in reach.
+        for _ in 0..<16 where earlier.exists {
+            if earlier.isHittable { earlier.tap() } else { app.swipeDown() }
             usleep(700_000)
         }
         XCTAssertFalse(earlier.exists, "The button goes when everything is shown")

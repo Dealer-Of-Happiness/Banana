@@ -62,10 +62,14 @@ class ChatViewModel: ObservableObject {
         /// For a spoken question, the language it was spoken in. It decides
         /// the answer's language instead of a guess from the words.
         var spokenLanguage: AppLanguage? = nil
-        /// The globe in the composer was on for this message: look what
-        /// it asks about up online (only ever with the online lookup
+        /// "Look Up Online" was chosen for this message in the composer's
+        /// tools menu: look what it asks about up online (only ever with the online lookup
         /// switched on in Settings, see `OnlineLookup`).
         var lookUp: Bool = false
+        /// "Try Again with Another Model": the model that answers this
+        /// one request, whatever is selected for the chat. Nil is the
+        /// chat's own model (`ChatEngine.route`).
+        var answeringModel: AIModel? = nil
     }
 
     /// What each chat has learned about the people in it (see `PeopleGuard`).
@@ -104,7 +108,8 @@ class ChatViewModel: ObservableObject {
     /// before it are in the summary of this chat's older turns. The
     /// "earlier messages summarized" marker stands in front of it.
     @Published var summaryMarkerMessageId: UUID?
-    /// The globe in the composer: the next message is looked up online.
+    /// "Look Up Online" in the composer's tools menu: the next message
+    /// is looked up online.
     @Published var lookUpNextMessage = false
     // feat/chat-ui: several attachments, the message being edited and the
     // composer's notices (ChatViewModel+Composer.swift, +Editing.swift).
@@ -239,7 +244,7 @@ class ChatViewModel: ObservableObject {
         modelWaitTask?.cancel()
         modelWaitTask = nil
         // An offer to remember belongs to the chat it was made in, and
-        // so does the globe.
+        // so does "Look Up Online".
         memorySuggestions.removeAll()
         lookUpNextMessage = false
         currentConversationId = conversation?.id

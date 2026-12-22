@@ -48,8 +48,12 @@ extension ChatViewModel {
         appState?.engine.approveDownload(for: request.model)
         // If the user was on Apple Intelligence and needed a vision model,
         // keep their engine selection; the router picks the vision model
-        // automatically for image messages.
-        if appState?.engine.selectedModel.backend != .appleIntelligence {
+        // automatically for image messages. A model that was asked for one
+        // answer only ("Try Again with Another Model") is downloaded and
+        // answers; the chat keeps the model it has.
+        if lastRequest?.answeringModel?.id == request.model.id {
+            // Nothing to select.
+        } else if appState?.engine.selectedModel.backend != .appleIntelligence {
             appState?.engine.select(request.model)
         } else if request.model.backend == .mlx && lastRequest?.image == nil {
             appState?.engine.select(request.model)

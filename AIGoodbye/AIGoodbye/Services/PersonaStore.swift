@@ -74,18 +74,24 @@ final class PersonaStore: ObservableObject {
     @Published private(set) var custom: [Persona] = []
     /// nil means the plain General Assistant.
     @Published var selectedId: UUID? {
-        didSet { UserDefaults.standard.set(selectedId?.uuidString, forKey: Self.selectedKey) }
+        didSet { defaults.set(selectedId?.uuidString, forKey: Self.selectedKey) }
     }
 
     private static let customKey = "personas_custom"
     private static let selectedKey = "persona_selected"
 
-    private init() {
-        if let data = UserDefaults.standard.data(forKey: Self.customKey),
+    private let defaults: UserDefaults
+
+    /// - Parameter defaults: where the personas and the selection are
+    ///   kept. The app's own unless a test (or a second "device" in the
+    ///   sync tests) passes another.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: Self.customKey),
            let decoded = try? JSONDecoder().decode([Persona].self, from: data) {
             custom = decoded
         }
-        if let raw = UserDefaults.standard.string(forKey: Self.selectedKey) {
+        if let raw = defaults.string(forKey: Self.selectedKey) {
             selectedId = UUID(uuidString: raw)
         }
     }
@@ -122,7 +128,7 @@ final class PersonaStore: ObservableObject {
 
     private func save() {
         if let data = try? JSONEncoder().encode(custom) {
-            UserDefaults.standard.set(data, forKey: Self.customKey)
+            defaults.set(data, forKey: Self.customKey)
         }
     }
 }

@@ -336,6 +336,11 @@ class AppState: ObservableObject {
         )
         conversationManager.sweepOrphanedImages()
         conversationManager.sweepEmptyConversations()
+        // Backup and sync (feat/backup-sync): put back the safety copy of a
+        // restore the app was killed in the middle of, and start iCloud
+        // sync when the user has switched it on. Before a conversation is
+        // put on screen, so nothing shown is rewritten underneath.
+        await UserDataServices.start(with: self)
         engine.appleIntelligence.refreshAvailability()
         #if DEBUG
         // Sample content for store screenshots (AIG_DEMO=1), before the

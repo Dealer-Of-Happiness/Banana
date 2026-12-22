@@ -27,6 +27,7 @@ struct SettingsView: View {
             SpeechSection(settings: appState.settings)
             SiriSection()
             FeedbackSection(settings: appState.settings)
+            YourDataSection()
             PrivacySection()
             DataSection()
         }

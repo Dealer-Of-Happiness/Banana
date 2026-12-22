@@ -20,6 +20,7 @@ import UIKit
 struct PrivacyCenterView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject private var audit = NetworkAudit.shared
+    @ObservedObject private var link = DeviceLink.shared
     @StateObject private var reachability = Reachability()
     @State private var showAllEvents = false
     /// Icon column widths, scaled with Dynamic Type so icons are not
@@ -32,6 +33,8 @@ struct PrivacyCenterView: View {
             headline
 
             OnlineLookupSection(settings: appState.settings)
+
+            DeviceLinkPrivacySection()
 
             networkLog
 
@@ -74,7 +77,12 @@ struct PrivacyCenterView: View {
                 // What the app is built to do, whatever the record says.
                 // Names the online lookup, so the sentence stays true for
                 // someone who has switched it on.
-                Text("Every answer is produced by a model running on this device. The app connects to the internet only to download a model you asked for, to check one you asked to add, and, if you switch it on below, for an online lookup. Your chats, files and recordings are never sent anywhere.")
+                // With the link to the user's own devices switched on,
+                // "on this device" and "never sent anywhere" would both
+                // be untrue; the sentence says what happens instead.
+                Text(link.isSharing || link.usesOtherDevices
+                     ? L10n.text("Every answer is produced by a model on this device or, when you choose one, by a model on another device of yours over your local network. The app connects to the internet only to download a model you asked for, to check one you asked to add, and, if you switch it on below, for an online lookup. Your chats, files and recordings are never sent to anyone else.")
+                     : L10n.text("Every answer is produced by a model running on this device. The app connects to the internet only to download a model you asked for, to check one you asked to add, and, if you switch it on below, for an online lookup. Your chats, files and recordings are never sent anywhere."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -122,7 +130,8 @@ struct PrivacyCenterView: View {
         } header: {
             Text("Every request the app made")
         } footer: {
-            Text("Recorded on this device and kept for 90 days. You should only ever see model downloads from Hugging Face, or from ModelScope where Hugging Face can't be reached, and, with online lookup switched on, wikipedia.org and the sites of links you sent. Sizes are approximate.")
+            Text(L10n.text("Recorded on this device and kept for 90 days. You should only ever see model downloads from Hugging Face, or from ModelScope where Hugging Face can't be reached, and, with online lookup switched on, wikipedia.org and the sites of links you sent. Sizes are approximate.")
+                 + " " + L10n.text("Sessions between your own devices on your local network are listed here too, under the other device's name."))
         }
     }
 
@@ -365,6 +374,15 @@ enum PrivacyHeadline {
                 detail: L10n.text("You switched online lookup on. Each request carried the search words or the link shown in the list below, and nothing else of yours. \(others) other requests fetched or checked AI models."),
                 symbol: "globe", isAlert: false
             )
+        case .ownDevices(let sessions, let models):
+            let count = sessions.formatted(.number.locale(L10n.locale))
+            let others = models.formatted(.number.locale(L10n.locale))
+            return Words(
+                title: since.map { L10n.text("Nothing has gone to the internet but AI model downloads since \($0)") }
+                    ?? L10n.text("Nothing has gone to the internet but AI model downloads in the last \(days) days"),
+                detail: L10n.text("\(count) sessions ran between your own paired devices on your local network: questions and answers, encrypted, from one of your devices to the other. \(others) requests fetched or checked AI models."),
+                symbol: "checkmark.shield.fill", isAlert: false
+            )
         case .unexplained(let requests):
             let count = requests.formatted(.number.locale(L10n.locale))
             return Words(
@@ -380,6 +398,7 @@ enum PrivacyHeadline {
         case .modelDownload: return "arrow.down.circle"
         case .modelCheck: return "magnifyingglass.circle"
         case .onlineLookup: return "globe"
+        case .deviceLink: return "network"
         case .other: return "questionmark.circle"
         }
     }

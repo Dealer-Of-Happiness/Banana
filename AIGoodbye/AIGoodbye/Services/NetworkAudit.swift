@@ -32,6 +32,11 @@ nonisolated struct NetworkEvent: Identifiable, Equatable, Codable, Sendable {
         /// The lookup the user switched on: a Wikipedia search, or a link
         /// they sent. The only kind that carries words of theirs.
         case onlineLookup
+        /// A session with another of the user's own devices on the local
+        /// network (`DeviceLink`): a model on one answering for the other.
+        /// The question and the answer travel, encrypted, and none of it
+        /// goes to the internet.
+        case deviceLink
         /// Anything the app cannot explain. There should never be one.
         case other
     }
@@ -99,6 +104,9 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
     /// The online lookup was used. `lookups` requests carried search words
     /// or a link; `models` others fetched models.
     case lookups(lookups: Int, models: Int)
+    /// No lookups, but sessions between the user's own devices on the
+    /// local network. `models` other requests fetched models.
+    case ownDevices(sessions: Int, models: Int)
     /// A request the app cannot explain is in the record.
     case unexplained(requests: Int)
 
@@ -125,11 +133,16 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
         let unexplained = recent.filter { $0.kind == .other }.count
         let lookups = recent.filter { $0.kind == .onlineLookup }.count
         let models = recent.filter { $0.kind == .modelDownload || $0.kind == .modelCheck }.count
+        let linkSessions = recent.filter { $0.kind == .deviceLink }.count
         let verdict: PrivacyVerdict
         if unexplained > 0 {
             verdict = .unexplained(requests: unexplained)
         } else if lookups > 0 {
             verdict = .lookups(lookups: lookups, models: models)
+        } else if linkSessions > 0 {
+            // Said, not folded into "nothing has left this device": a
+            // question did leave it, for the user's own Mac.
+            verdict = .ownDevices(sessions: linkSessions, models: models)
         } else if models > 0 {
             verdict = .onlyModels(requests: models)
         } else {
@@ -309,6 +322,40 @@ final class NetworkAudit: ObservableObject {
         events = Self.trimmed(events, now: now)
         totalCount += 1
         defaults.set(totalCount, forKey: Self.countKey)
+        scheduleSave()
+    }
+
+    /// A session with another of the user's own devices began (see
+    /// `DeviceLink`). Kept in the same record as the internet requests
+    /// and marked as what it is: the local network, between the user's
+    /// own devices. Returns the entry's id, for the sizes that follow.
+    @discardableResult
+    func recordLinkSession(peerName: String, serving: Bool, now: Date = Date()) -> UUID {
+        let event = NetworkEvent(
+            host: peerName.isEmpty ? L10n.text("Your other device") : peerName,
+            path: "/",
+            date: now,
+            method: "LINK",
+            purpose: serving
+                ? L10n.text("Your local network: a model on this device answered for your other device. The questions and the answers travelled, encrypted.")
+                : L10n.text("Your local network: a model on your other device answered for this one. The questions and the answers travelled, encrypted."),
+            kind: .deviceLink,
+            bytesSent: 0,
+            bytesReceived: 0
+        )
+        events.insert(event, at: 0)
+        events = Self.trimmed(events, now: now)
+        totalCount += 1
+        defaults.set(totalCount, forKey: Self.countKey)
+        scheduleSave()
+        return event.id
+    }
+
+    /// How much a link session has carried so far, both ways.
+    func updateLinkSession(_ id: UUID, sent: Int64, received: Int64) {
+        guard let index = events.firstIndex(where: { $0.id == id }) else { return }
+        events[index].bytesSent = sent
+        events[index].bytesReceived = received
         scheduleSave()
     }
 

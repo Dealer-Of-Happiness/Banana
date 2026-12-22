@@ -17,6 +17,7 @@ import os
 enum ModelBackend: String, Codable {
     case mlx                // Downloaded model running via Apple MLX
     case appleIntelligence  // Built-in Apple Foundation Models (iOS 26+, no download)
+    case deviceLink         // A model on another of the user's devices, over the local network (DeviceLink)
 }
 
 // MARK: - AI Model

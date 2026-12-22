@@ -78,7 +78,11 @@ final class AIGoodbyeFirstRunWalkTests: XCTestCase {
 
         // 1. The terms.
         let agree = app.buttons["Agree and Continue"].firstMatch
-        guard agree.waitForExistence(timeout: 8) else {
+        // A first launch can take a while on a busy Mac; a chat on
+        // screen instead says at once that this is no new install.
+        let chat = app.buttons["Chats menu"].firstMatch
+        for _ in 0..<120 where !agree.exists && !chat.exists { usleep(500_000) }
+        guard agree.waitForExistence(timeout: 2) else {
             throw XCTSkip("not a new install: delete the app from this Simulator to walk the first run")
         }
         XCTAssertTrue(agree.isHittable, "The way on is on the first screen, without scrolling")

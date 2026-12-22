@@ -60,4 +60,42 @@ extension XCUIApplication {
     var listNewChatButton: XCUIElement {
         buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "New Chat", "chat-new-chat")).firstMatch
     }
+
+    /// Gets past what a new install shows first, the terms and then Setup,
+    /// however long the launch takes, and returns when the chat can be
+    /// used.
+    ///
+    /// Every test class used to wait four seconds for the terms and three
+    /// for Setup. On a Mac busy with other builds the first launch of a
+    /// new install takes longer than that: the terms came up after the
+    /// test had stopped looking for them, and whichever test ran first in
+    /// its class failed waiting for the chat (the "intermittent"
+    /// `testADismissedMemoryOfferSavesNothing` is first in its class).
+    @MainActor
+    func passFirstRunIfShown(timeout: TimeInterval = 90) {
+        let agree = buttons["Agree and Continue"].firstMatch
+        let setup = navigationBars["Set Up"].firstMatch
+        let menu = buttons["Chats menu"].firstMatch
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if agree.exists {
+                agree.tap()
+                // Setup follows the terms after a moment, where there is
+                // no model yet: wait for it rather than take the chat
+                // under it for ready.
+                _ = setup.waitForExistence(timeout: 6)
+                continue
+            }
+            if setup.exists {
+                for label in ["Not Now", "Close"] where buttons[label].firstMatch.exists {
+                    buttons[label].firstMatch.tap()
+                    break
+                }
+                _ = setup.waitForNonExistence(timeout: 8)
+                continue
+            }
+            if menu.exists && menu.isHittable { return }
+            usleep(300_000)
+        }
+    }
 }

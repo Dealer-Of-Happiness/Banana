@@ -2,7 +2,11 @@
 //  SideMenuView.swift
 //  AIGoodbye
 //
-//  Side menu with folders and chat organization
+//  Side menu with projects and chat organization.
+//
+//  A project is a `Folder` in the store, and is called a folder in this
+//  code wherever it is only that: a place chats are filed in. What makes it
+//  a project (instructions, notes, files) is on its own screen, `ProjectView`.
 //
 
 import SwiftUI
@@ -31,7 +35,10 @@ struct SideMenuView: View {
     @State private var conversationToMove: Conversation?
     @State private var showDeleteConfirmation = false
     @State private var conversationToDelete: Conversation?
-    @State private var folderToView: Folder?
+    @State private var projectToView: ProjectRef?
+    /// The project just created, opened once its name sheet has gone: a
+    /// sheet asked for while another is still leaving does not appear.
+    @State private var createdProject: ProjectRef?
     @State private var showRenameFolderAlert = false
     @State private var renameFolderName = ""
     @State private var folderToRename: Folder?
@@ -69,10 +76,19 @@ struct SideMenuView: View {
         .accessibilityAction(.escape) {
             if !isSidebar { appState.toggleSideMenu() }
         }
-        .sheet(isPresented: $showNewFolderAlert, onDismiss: { newFolderName = "" }) {
+        .sheet(isPresented: $showNewFolderAlert, onDismiss: {
+            newFolderName = ""
+            // Straight to the new project's screen: that is where it stops
+            // being an empty folder.
+            if let created = createdProject {
+                createdProject = nil
+                projectToView = created
+            }
+        }) {
             TextEntrySheet(
-                title: "New Folder",
-                placeholder: "Folder name",
+                title: "New Project",
+                message: "A project keeps chats together and gives the AI instructions, notes and files that apply only there.",
+                placeholder: "Project name",
                 actionTitle: "Create"
             ) { name in
                 newFolderName = name
@@ -109,6 +125,9 @@ struct SideMenuView: View {
                     if let conversation = conversationToMove {
                         appState.conversationManager.moveConversation(conversation, to: folder)
                         appState.objectWillChange.send()
+                        // The chat now follows another project's
+                        // instructions, or none.
+                        appState.engine.resetSessions()
                     }
                     showMoveToFolder = false
                     conversationToMove = nil
@@ -149,54 +168,10 @@ struct SideMenuView: View {
                 }
             }
         }
-        .sheet(item: $folderToView) { folder in
-                FolderContentsView(
-                    folder: folder,
-                    conversations: appState.conversationManager.conversations.filter { $0.folderId == folder.id },
-                    onSelectChat: { chat in
-                        openFromFolder(chat)
-                    },
-                    onNewChat: {
-                        openFromFolder(blankChat(in: folder))
-                    },
-                    onRemoveFromFolder: { chat in
-                        appState.conversationManager.moveConversation(chat, to: nil)
-                        appState.objectWillChange.send()
-                    },
-                    onDeleteChat: { chat in
-                        deleteConversation(chat)
-                    },
-                    onRenameChat: { chat, name in
-                        appState.conversationManager.renameConversation(chat, to: name)
-                    }
-                )
+        .sheet(item: $projectToView) { project in
+            ProjectView(project: project)
+                .environmentObject(appState)
         }
-    }
-
-    /// The path a chat picked in a folder sheet has always taken: make it
-    /// current (ChatView loads it), close the sheet, and close the drawer.
-    private func openFromFolder(_ chat: Conversation) {
-        appState.currentConversation = chat
-        folderToView = nil
-        if !isSidebar { appState.dismissSideMenuAfterSelection() }
-    }
-
-    /// A blank chat filed in `folder`: an untitled empty one already there
-    /// if there is one (the launch sweep only tidies chats outside
-    /// folders, so repeated taps must not stack up blank rows in here),
-    /// otherwise a new one.
-    private func blankChat(in folder: Folder) -> Conversation {
-        let manager = appState.conversationManager
-        if let existing = manager.conversations.first(where: {
-            $0.folderId == folder.id
-                && $0.title == "New Chat"
-                && $0.messageCount == 0
-                && $0.lastPreview.isEmpty
-                && $0.messages.isEmpty
-        }) {
-            return existing
-        }
-        return manager.createConversation(folderId: folder.id)
     }
 
     /// Open the rename alert for a chat. An untitled chat starts with an
@@ -208,19 +183,8 @@ struct SideMenuView: View {
         showRenameChatAlert = true
     }
 
-    /// Detach the chat screen from a conversation BEFORE deleting it. The
-    /// other order let the generation task's finalizer, or one more render
-    /// of the message list, touch a model whose row was already gone - a
-    /// SwiftData trap a second after the swipe.
     private func deleteConversation(_ conversation: Conversation) {
-        Task { @MainActor in
-            if appState.currentConversation?.id == conversation.id {
-                await appState.chatViewModel.stopGenerationAndWait()
-                appState.chatViewModel.loadConversation(nil)
-                appState.currentConversation = nil
-            }
-            appState.conversationManager.deleteConversation(conversation)
-        }
+        ProjectActions.deleteChat(conversation, appState: appState)
     }
 
     /// Whether everything scrolls together instead of the standard layout.
@@ -240,14 +204,14 @@ struct SideMenuView: View {
         return height - fixed < max(300, height * 0.45)
     }
 
-    /// The header with New Chat, New Folder, Search and Recordings.
+    /// The header with New Chat, New Project, Search and Recordings.
     private var topChrome: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
 
             Divider()
 
-            // New Chat/Folder buttons
+            // New Chat/Project buttons
             actionButtons
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topChromeHeight = $0 }
@@ -376,8 +340,8 @@ struct SideMenuView: View {
             // they work from the chat too.
 
             // At accessibility text sizes the pair did not fit on one line
-            // and "New Folder" was cut to "New F...". When it does not fit,
-            // the two stack and Search gets a labelled row of its own.
+            // and the first button was cut to "New F...". When it does not
+            // fit, the two stack and Search gets a labelled row of its own.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     newFolderButton
@@ -416,7 +380,7 @@ struct SideMenuView: View {
         Button {
             showNewFolderAlert = true
         } label: {
-            Label("New Folder", systemImage: "folder.badge.plus")
+            Label("New Project", systemImage: "folder.badge.plus")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -426,7 +390,7 @@ struct SideMenuView: View {
         }
     }
 
-    /// Icon-only beside New Folder, a labelled row when the two stack.
+    /// Icon-only beside New Project, a labelled row when the two stack.
     private func searchButton(labelled: Bool) -> some View {
         Button {
             showSearch = true
@@ -458,7 +422,7 @@ struct SideMenuView: View {
 
     private var foldersSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Folders")
+            Text("Projects")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
@@ -467,9 +431,12 @@ struct SideMenuView: View {
 
             // Folders list
             if appState.conversationManager.folders.isEmpty {
-                Text("No folders yet")
+                // Says what a project is for, not only that there is none:
+                // this line is where most people first meet the word.
+                Text("No projects yet. A project keeps chats together and gives the AI instructions, notes and files of its own.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal)
                     .padding(.vertical, 8)
             } else {
@@ -479,7 +446,7 @@ struct SideMenuView: View {
                         isDropTarget: targetedFolderId == folder.id,
                         chatCount: folderChatCounts[folder.id, default: 0],
                         onTap: {
-                            folderToView = folder
+                            projectToView = ProjectRef(folder)
                         },
                         onRename: {
                             folderToRename = folder
@@ -499,6 +466,7 @@ struct SideMenuView: View {
                         // Move conversation to folder
                         appState.conversationManager.moveConversation(conversation, to: folder)
                         appState.objectWillChange.send()
+                        appState.engine.resetSessions()
                         draggedConversation = nil
                         targetedFolderId = nil
                         return true
@@ -513,47 +481,45 @@ struct SideMenuView: View {
             }
         }
         // Deleting a folder used to be instant and silent; chats confirm,
-        // folders should too - and say what happens to the chats inside.
+        // folders should too - and say what happens to the chats inside,
+        // and that the project's instructions, notes and files go with it.
         .confirmationDialog(
-            "Delete this folder?",
+            "Delete this project?",
             isPresented: Binding(get: { folderToDelete != nil }, set: { if !$0 { folderToDelete = nil } }),
             titleVisibility: .visible
         ) {
-            Button("Delete Folder, Keep Chats") {
+            Button("Delete Project, Keep Chats") {
                 if let folder = folderToDelete {
-                    appState.conversationManager.deleteFolder(folder, deleteContents: false)
+                    ProjectActions.deleteProject(folder.id, withChats: false, appState: appState)
                 }
                 folderToDelete = nil
             }
-            Button("Delete Folder and Chats", role: .destructive) {
+            Button("Delete Project and Chats", role: .destructive) {
                 if let folder = folderToDelete {
-                    let doomed = appState.conversationManager.conversations.filter { $0.folderId == folder.id }
-                    if doomed.contains(where: { $0.id == appState.currentConversation?.id }) {
-                        appState.chatViewModel.loadConversation(nil)
-                        appState.currentConversation = nil
-                    }
-                    appState.conversationManager.deleteFolder(folder, deleteContents: true)
+                    ProjectActions.deleteProject(folder.id, withChats: true, appState: appState)
                 }
                 folderToDelete = nil
             }
             Button("Cancel", role: .cancel) { folderToDelete = nil }
         } message: {
-            Text("The chats inside can be kept and moved out of the folder, or deleted with it.")
+            Text(ProjectView.deleteExplanation)
         }
         .sheet(isPresented: $showRenameFolderAlert, onDismiss: {
             renameFolderName = ""
             folderToRename = nil
         }) {
             TextEntrySheet(
-                title: "Rename Folder",
-                message: "Enter a new name for this folder",
-                placeholder: "Folder name",
+                title: "Rename Project",
+                message: "Enter a new name for this project",
+                placeholder: "Project name",
                 actionTitle: "Rename",
                 initialText: renameFolderName
             ) { name in
                 if let folder = folderToRename {
                     appState.conversationManager.renameFolder(folder, to: name)
                     appState.objectWillChange.send()
+                    // The project's name is in the prompt of its chats.
+                    appState.engine.resetSessions()
                 }
             }
         }
@@ -599,7 +565,7 @@ struct SideMenuView: View {
     }
 
     /// One Recent Chats row: opens the chat, long-press for actions, and
-    /// drags onto a folder to file it.
+    /// drags onto a project to file it.
     private func chatRowButton(_ chat: Conversation) -> some View {
         Button {
             appState.currentConversation = chat
@@ -627,15 +593,16 @@ struct SideMenuView: View {
                 conversationToMove = chat
                 showMoveToFolder = true
             } label: {
-                Label("Move to Folder", systemImage: "folder")
+                Label("Move to Project", systemImage: "folder")
             }
 
             if chat.folderId != nil {
                 Button {
                     appState.conversationManager.moveConversation(chat, to: nil)
                     appState.objectWillChange.send()
+                    appState.engine.resetSessions()
                 } label: {
-                    Label("Remove from Folder", systemImage: "folder.badge.minus")
+                    Label("Remove from Project", systemImage: "folder.badge.minus")
                 }
             }
 
@@ -758,8 +725,8 @@ struct SideMenuView: View {
     private func createFolder() {
         newFolderName = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !newFolderName.isEmpty else { return }
-        // Create folder using ConversationManager
-        _ = appState.conversationManager.createFolder(name: newFolderName)
+        let folder = appState.conversationManager.createFolder(name: newFolderName)
+        createdProject = ProjectRef(folder)
         newFolderName = ""
     }
 }
@@ -837,6 +804,7 @@ struct FolderRow: View {
             )
             .animation(.easeInOut(duration: 0.15), value: isDropTarget)
         }
+        .accessibilityHint(Text("Opens the project"))
         .contextMenu {
             Button {
                 onRename()
@@ -1003,7 +971,7 @@ struct MoveToFolderSheet: View {
         NavigationStack {
             List {
                 if folders.isEmpty {
-                    Text("No folders yet. Create a folder first.")
+                    Text("No projects yet. Create a project first.")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(folders) { folder in
@@ -1030,7 +998,7 @@ struct MoveToFolderSheet: View {
                     }
                 }
             }
-            .navigationTitle("Move to Folder")
+            .navigationTitle("Move to Project")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1039,141 +1007,6 @@ struct MoveToFolderSheet: View {
             }
         }
         .presentationDetents([.medium])
-    }
-}
-
-// MARK: - Folder Contents View
-
-struct FolderContentsView: View {
-    let folder: Folder
-    let conversations: [Conversation]
-    let onSelectChat: (Conversation) -> Void
-    let onNewChat: () -> Void
-    let onRemoveFromFolder: (Conversation) -> Void
-    let onDeleteChat: (Conversation) -> Void
-    let onRenameChat: (Conversation, String) -> Void
-
-    @State private var showDeleteAlert = false
-    @State private var chatToDelete: Conversation?
-    /// The rename alert lives here, not in SideMenuView: an alert asked for
-    /// by the view under this sheet would not appear while it is up.
-    @State private var showRenameAlert = false
-    @State private var renameText = ""
-    @State private var chatToRename: Conversation?
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                // First, and also in an empty folder: starting a chat that is
-                // filed from the outset beats creating it and moving it later.
-                Button {
-                    onNewChat()
-                } label: {
-                    Label("New Chat in Folder", systemImage: "plus.bubble")
-                }
-
-                if conversations.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "folder")
-                            .font(.system(size: 40))
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        Text("This folder is empty")
-                            .foregroundStyle(.secondary)
-                        Text("Drag chats here or use the context menu to move them")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
-                    .listRowBackground(Color.clear)
-                } else {
-                    ForEach(conversations) { chat in
-                        Button {
-                            onSelectChat(chat)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(chat.displayTitle)
-                                    .font(.body)
-                                    .foregroundStyle(.primary)
-
-                                Text(chat.previewText)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-
-                                Text(chat.updatedAt.aigRelative())
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .contextMenu {
-                            Button {
-                                chatToRename = chat
-                                renameText = chat.title == "New Chat" ? "" : chat.title
-                                showRenameAlert = true
-                            } label: {
-                                Label("Rename", systemImage: "pencil")
-                            }
-
-                            Button {
-                                onRemoveFromFolder(chat)
-                            } label: {
-                                Label("Remove from Folder", systemImage: "folder.badge.minus")
-                            }
-
-                            Button(role: .destructive) {
-                                chatToDelete = chat
-                                showDeleteAlert = true
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle(folder.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done", systemImage: "checkmark") {
-                        dismiss()
-                    }
-                }
-            }
-            .alert("Delete Conversation?", isPresented: $showDeleteAlert) {
-                Button("Cancel", role: .cancel) {
-                    chatToDelete = nil
-                }
-                Button("Delete", role: .destructive) {
-                    if let chat = chatToDelete {
-                        onDeleteChat(chat)
-                    }
-                    chatToDelete = nil
-                }
-            } message: {
-                Text("This conversation will be permanently deleted.")
-            }
-            .sheet(isPresented: $showRenameAlert, onDismiss: {
-                renameText = ""
-                chatToRename = nil
-            }) {
-                TextEntrySheet(
-                    title: "Rename Chat",
-                    message: "Enter a new name for this chat",
-                    placeholder: "Chat name",
-                    actionTitle: "Rename",
-                    initialText: renameText
-                ) { name in
-                    if let chat = chatToRename {
-                        onRenameChat(chat, name)
-                    }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
     }
 }
 

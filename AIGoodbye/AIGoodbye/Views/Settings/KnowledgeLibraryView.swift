@@ -4,6 +4,11 @@
 //
 //  Manage the permanent document library the AI can consult in any chat.
 //
+//  This is the design system's reference screen (docs-internal/
+//  DESIGN_GUIDE.md): everything on it comes from `DS` and its components,
+//  and it has no literal size, radius, font or colour of its own. When in
+//  doubt how a list screen of the app should be built, read this one.
+//
 
 import SwiftUI
 import UniformTypeIdentifiers
@@ -17,57 +22,22 @@ struct KnowledgeLibraryView: View {
     @State private var importError: String?
     @State private var isImporting = false
     @State private var showDeleteAll = false
-    /// Icon column width, scaled with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
+
+    /// As many documents are switched on as may be: the others' switches
+    /// are disabled, and the screen says why above them, not in a footer
+    /// below the fold.
+    private var isAtLimit: Bool {
+        library.documents.filter(\.isEnabled).count >= KnowledgeLibrary.maxEnabled
+    }
 
     var body: some View {
         List {
-            Section {
-                Button {
-                    showingPicker = true
-                } label: {
-                    Label("Add Document", systemImage: "plus.circle")
-                }
-                .disabled(isImporting)
-
-                if isImporting {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Reading document...")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } header: {
-                Text("Library")
-            } footer: {
-                Text("Documents you add here can be used in every conversation. They are stored on this device only, and the AI reads them without any internet connection.")
-            }
-
-            Section {
-                if library.documents.isEmpty {
-                    Text("No documents yet.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(library.documents) { document in
-                        row(for: document)
-                    }
-                    .onDelete { offsets in
-                        let doomed = offsets.map { library.documents[$0] }
-                        doomed.forEach(library.delete)
-                    }
-                }
-            } header: {
-                Text("Documents")
-            } footer: {
-                Text("Up to \(KnowledgeLibrary.maxEnabled) documents can be switched on at once, so answers stay fast.")
-            }
-
-            if !library.documents.isEmpty {
-                Section {
-                    Button("Remove All Documents", role: .destructive) {
-                        showDeleteAll = true
-                    }
-                }
+            if library.documents.isEmpty {
+                emptyState
+            } else {
+                addSection
+                documentsSection
+                removeAllSection
             }
         }
         .navigationTitle("Knowledge Library")
@@ -91,31 +61,103 @@ struct KnowledgeLibraryView: View {
         }
     }
 
-    private func row(for document: LibraryDocument) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "doc.text")
-                .foregroundStyle(.blue)
-                .frame(width: iconWidth)
+    // MARK: - Sections
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(document.name)
-                    .lineLimit(1)
-                Text(sizeText(for: document))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    /// Nothing here yet: what the library is for and the one way to fill
+    /// it, in the middle of the screen. The same sentence used to be a
+    /// footer under a lone "Add Document" row, with "No documents yet." in
+    /// a second section below it.
+    @ViewBuilder
+    private var emptyState: some View {
+        Section {
+            Group {
+                if isImporting {
+                    DSLoadingRow("Reading document...")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, DS.Space.xxl)
+                } else {
+                    DSEmptyState(
+                        systemImage: "books.vertical",
+                        title: "No documents yet",
+                        message: "Documents you add here can be used in every conversation. They are stored on this device only, and the AI reads them without any internet connection.",
+                        actionTitle: "Add Document"
+                    ) {
+                        showingPicker = true
+                    }
+                }
             }
-
-            Spacer(minLength: 8)
-
-            Toggle("", isOn: Binding(
-                get: { document.isEnabled },
-                set: { library.setEnabled($0, for: document) }
-            ))
-            .labelsHidden()
-            .disabled(!library.canEnableMore(than: document))
-            .accessibilityLabel(Text("Use \(document.name) in chats"))
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private var addSection: some View {
+        Section {
+            Button {
+                showingPicker = true
+            } label: {
+                DSSettingsRow("Add Document", systemImage: "plus")
+            }
+            .disabled(isImporting)
+
+            if isImporting {
+                DSLoadingRow("Reading document...")
+            }
+        } footer: {
+            Text("Documents you add here can be used in every conversation. They are stored on this device only, and the AI reads them without any internet connection.")
+        }
+    }
+
+    private var documentsSection: some View {
+        Section {
+            if isAtLimit {
+                DSBanner(.info, message: Text("Up to \(KnowledgeLibrary.maxEnabled) documents can be switched on at once, so answers stay fast."))
+                    .listRowInsets(EdgeInsets(top: DS.Space.s, leading: DS.Space.s, bottom: DS.Space.s, trailing: DS.Space.s))
+            }
+            ForEach(library.documents) { document in
+                row(for: document)
+            }
+            .onDelete { offsets in
+                let doomed = offsets.map { library.documents[$0] }
+                doomed.forEach(library.delete)
+            }
+        } header: {
+            Text("Documents")
+        } footer: {
+            if !isAtLimit {
+                Text("Up to \(KnowledgeLibrary.maxEnabled) documents can be switched on at once, so answers stay fast.")
+            }
+        }
+    }
+
+    private var removeAllSection: some View {
+        Section {
+            Button(role: .destructive) {
+                showDeleteAll = true
+            } label: {
+                DSSettingsRow("Remove All Documents", systemImage: "trash", tint: .danger)
+            }
+        }
+    }
+
+    private func row(for document: LibraryDocument) -> some View {
+        Toggle(isOn: Binding(
+            get: { document.isEnabled },
+            set: { library.setEnabled($0, for: document) }
+        )) {
+            DSSettingsRow(
+                title: Text(verbatim: document.name),
+                systemImage: "doc.text",
+                tint: document.isEnabled ? .accent : .neutral,
+                detail: Text(sizeText(for: document))
+            )
+        }
+        // At the largest text sizes the switch moves under the name.
+        .toggleStyle(.dsAdaptive)
+        .disabled(!library.canEnableMore(than: document))
+        // What the switch does, then the size: the row's own texts would
+        // read as a file name with a switch and no purpose.
+        .accessibilityLabel(Text(verbatim: "\(L10n.text("Use \(document.name) in chats")), \(sizeText(for: document))"))
     }
 
     private func sizeText(for document: LibraryDocument) -> String {

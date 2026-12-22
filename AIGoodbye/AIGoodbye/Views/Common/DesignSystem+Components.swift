@@ -1,0 +1,835 @@
+//
+//  DesignSystem+Components.swift
+//  AIGoodbye
+//
+//  The views the audit asked for again and again, built once: an icon
+//  tile, section header, settings row, list row, chip, badge, wrapping
+//  row, selection mark, empty state, banner, sheet header, loading and progress rows,
+//  the wordmark, and the close and confirm buttons of a sheet.
+//
+//  They take `Text` (or a `LocalizedStringKey`), never a pre-formatted
+//  `String` they would have to guess the language of, and they own no
+//  strings of their own beyond ones the app already has ("Dismiss",
+//  "Close"), so adding one of them to a screen adds nothing to translate.
+//
+
+import SwiftUI
+
+// MARK: - Tints
+
+/// The colour families a small component can be drawn in. Each has a
+/// foreground that reads as text and a soft background to sit on.
+nonisolated enum DSTint {
+    case accent, neutral, success, warning, danger, project
+
+    var foreground: Color {
+        switch self {
+        case .accent: return DS.Palette.accent
+        case .neutral: return DS.Palette.textSecondary
+        case .success: return DS.Palette.success
+        case .warning: return DS.Palette.warning
+        case .danger: return DS.Palette.danger
+        case .project: return DS.Palette.project
+        }
+    }
+
+    var soft: Color {
+        switch self {
+        case .accent: return DS.Palette.accentSoft
+        case .neutral: return DS.Palette.surfaceInset
+        case .success: return DS.Palette.successSoft
+        case .warning, .project: return DS.Palette.warningSoft
+        case .danger: return DS.Palette.dangerSoft
+        }
+    }
+}
+
+// MARK: - Icon tile
+
+/// A symbol on a rounded, tinted square: the leading icon of a settings
+/// row (30 pt) or a feature card (44 pt). Decorative: hidden from VoiceOver.
+/// Usage: `DSIconTile("externaldrive", tint: .accent)`,
+/// `DSIconTile("waveform", size: DS.Size.featureTile)`.
+struct DSIconTile: View {
+    let systemName: String
+    var tint: DSTint = .accent
+    private let baseSize: CGFloat
+    /// Set in `init`: the tile grows with the text size, from whichever
+    /// base size the caller picked.
+    @ScaledMetric private var scaledSize: CGFloat
+
+    init(_ systemName: String, tint: DSTint = .accent, size: CGFloat = DS.Size.iconTile) {
+        self.systemName = systemName
+        self.tint = tint
+        self.baseSize = size
+        _scaledSize = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
+
+    /// Grows with the text, but only by a third: at the largest sizes a
+    /// tile that kept pace took the width the title needs (a file name
+    /// was broken into syllables beside an 84 pt tile). The system's own
+    /// Settings icons do not grow at all.
+    private var side: CGFloat {
+        min(scaledSize, baseSize * 1.34)
+    }
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: side * 0.5, weight: DS.Symbol.tile))
+            .foregroundStyle(tint.foreground)
+            .frame(width: side, height: side)
+            .background(tint.soft, in: DS.shape(side * 0.27))
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Section header
+
+/// The header above a group in a custom (non-`Form`) list: "Projects",
+/// "Today". Marked as a header for VoiceOver. Inside a `Form` or `List`
+/// use the section's own `header:` instead.
+/// Usage: `DSSectionHeader("Projects")`, or with a trailing control:
+/// `DSSectionHeader("Projects") { Button("New", ...) }`.
+struct DSSectionHeader<Trailing: View>: View {
+    let title: Text
+    @ViewBuilder var trailing: () -> Trailing
+
+    init(_ title: LocalizedStringKey, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.title = Text(title)
+        self.trailing = trailing
+    }
+
+    init(title: Text, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.title = title
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+            title
+                .dsText(.groupHeader)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            trailing()
+        }
+        .padding(.horizontal, DS.Space.l)
+        .padding(.top, DS.Space.l)
+        .padding(.bottom, DS.Space.xs)
+    }
+}
+
+extension DSSectionHeader where Trailing == EmptyView {
+    init(_ title: LocalizedStringKey) {
+        self.init(title) { EmptyView() }
+    }
+
+    init(title: Text) {
+        self.init(title: title) { EmptyView() }
+    }
+}
+
+// MARK: - Settings row
+
+/// The label of a row in Settings and its sub-screens: icon tile, title,
+/// an optional second line, an optional value at the trailing edge. Use
+/// it as the label of a `NavigationLink`, `Button`, `Toggle` or `Picker`;
+/// the row brings no chevron of its own. At accessibility text sizes the
+/// value moves under the title instead of squeezing it. With the
+/// `.danger` tint the title is red too: a destructive row.
+/// Usage: `NavigationLink { MemoryView() } label: {
+///     DSSettingsRow("Memory", systemImage: "brain.head.profile", value: Text("12 remembered")) }`.
+struct DSSettingsRow: View {
+    let title: Text
+    let systemImage: String
+    var tint: DSTint = .accent
+    var detail: Text?
+    var value: Text?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        tint: DSTint = .accent,
+        detail: Text? = nil,
+        value: Text? = nil
+    ) {
+        self.init(title: Text(title), systemImage: systemImage, tint: tint, detail: detail, value: value)
+    }
+
+    init(title: Text, systemImage: String, tint: DSTint = .accent, detail: Text? = nil, value: Text? = nil) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+        self.detail = detail
+        self.value = value
+    }
+
+    var body: some View {
+        HStack(spacing: DS.Space.m) {
+            DSIconTile(systemImage, tint: tint)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                    texts
+                    value?.dsText(.detail)
+                }
+            } else {
+                texts
+                Spacer(minLength: DS.Space.s)
+                value?
+                    .dsText(.detail)
+                    .lineLimit(1)
+                    .layoutPriority(-1)
+            }
+        }
+        .padding(.vertical, DS.Space.xxs)
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: DS.Space.xxs) {
+            title
+                .font(DS.TextRole.body.font)
+                .foregroundStyle(tint == .danger ? DS.Palette.danger : DS.Palette.textPrimary)
+            detail?
+                .dsText(.detail)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+// MARK: - Switch that makes room
+
+/// A switch whose label gets the full width at accessibility text sizes:
+/// the switch moves under it. For every `Toggle` whose label is a
+/// `DSSettingsRow` or more than a word or two; beside a switch, a title
+/// at the largest size has room for one syllable per line.
+/// Usage: `Toggle(isOn: $on) { DSSettingsRow(...) }.toggleStyle(.dsAdaptive)`.
+struct DSAdaptiveToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        AdaptiveToggle(configuration: configuration)
+    }
+
+    private struct AdaptiveToggle: View {
+        let configuration: ToggleStyleConfiguration
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+        var body: some View {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Space.s) {
+                    configuration.label
+                    // The plain switch, named explicitly: without it this
+                    // style would be asked to style its own switch.
+                    Toggle(isOn: configuration.$isOn) { EmptyView() }
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
+                // One switch to VoiceOver, with the label as its name.
+                .accessibilityRepresentation {
+                    Toggle(isOn: configuration.$isOn) { configuration.label }
+                        .toggleStyle(.switch)
+                }
+            } else {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .toggleStyle(.switch)
+            }
+        }
+    }
+}
+
+extension ToggleStyle where Self == DSAdaptiveToggleStyle {
+    static var dsAdaptive: DSAdaptiveToggleStyle { DSAdaptiveToggleStyle() }
+}
+
+// MARK: - List row
+
+/// A row of a custom list: the side menu's chats, search results, a
+/// project's chats. Title and subtitle on up to two lines each, a small
+/// trailing note (a time, a count), and a highlight when selected. Put
+/// it in a `Button` with `.buttonStyle(.dsRow)`.
+/// Usage: `DSListRow(title: Text(chat.displayTitle), subtitle: Text(chat.previewText),
+///     meta: Text(chat.updatedAt.aigRelative()), isSelected: isCurrent)`.
+struct DSListRow<Leading: View>: View {
+    let title: Text
+    var subtitle: Text?
+    var meta: Text?
+    var isSelected = false
+    @ViewBuilder var leading: () -> Leading
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        title: Text,
+        subtitle: Text? = nil,
+        meta: Text? = nil,
+        isSelected: Bool = false,
+        @ViewBuilder leading: @escaping () -> Leading
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.meta = meta
+        self.isSelected = isSelected
+        self.leading = leading
+    }
+
+    /// At accessibility text sizes the texts get the full width and one
+    /// more line each, and the note moves under them: beside a title at
+    /// the largest size, "9:41" left room for "A cozy Sunday..." only.
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+            leading()
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                title
+                    .dsText(.bodyStrong)
+                    .lineLimit(isLarge ? 3 : 2)
+                subtitle?
+                    .dsText(.detail)
+                    .lineLimit(isLarge ? 3 : 2)
+                if isLarge {
+                    meta?.dsText(.meta)
+                }
+            }
+            Spacer(minLength: DS.Space.s)
+            if !isLarge {
+                meta?.dsText(.meta)
+            }
+        }
+        .padding(.horizontal, DS.Space.m)
+        .padding(.vertical, DS.Space.m)
+        .frame(minHeight: 56)
+        .background(isSelected ? DS.Palette.accentSoft : Color.clear, in: DS.shape(DS.Radius.control))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+extension DSListRow where Leading == EmptyView {
+    init(title: Text, subtitle: Text? = nil, meta: Text? = nil, isSelected: Bool = false) {
+        self.init(title: title, subtitle: subtitle, meta: meta, isSelected: isSelected) { EmptyView() }
+    }
+}
+
+// MARK: - Chip and badge
+
+/// A small capsule that names something: the project a chat is in, the
+/// model in use, "Recommended". Not a button by itself; as a button's
+/// label add `.dsTouchTarget()` around it.
+/// Usage: `DSChip("Recommended", systemImage: "checkmark.seal", tint: .success)`.
+struct DSChip: View {
+    let title: Text
+    var systemImage: String?
+    var tint: DSTint = .neutral
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(_ title: LocalizedStringKey, systemImage: String? = nil, tint: DSTint = .neutral) {
+        self.init(title: Text(title), systemImage: systemImage, tint: tint)
+    }
+
+    init(title: Text, systemImage: String? = nil, tint: DSTint = .neutral) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    var body: some View {
+        HStack(spacing: DS.Space.xs) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .fontWeight(DS.Symbol.tile)
+                    .accessibilityHidden(true)
+            }
+            // One line; at accessibility sizes up to three, so a chip in
+            // a narrow place wraps instead of ending in an ellipsis.
+            title
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(tint == .neutral ? DS.Palette.textPrimary : tint.foreground)
+        .padding(.horizontal, DS.Space.m)
+        .padding(.vertical, DS.Space.xs + DS.Space.xxs)
+        .background(tint.soft, in: Capsule())
+    }
+}
+
+/// A count or a one-word tag in the smallest type the system has: the
+/// number of chats in a project, "New". Nothing longer.
+/// Usage: `DSBadge(Text("\(count)"))`.
+struct DSBadge: View {
+    let text: Text
+    var tint: DSTint = .accent
+
+    init(_ text: Text, tint: DSTint = .accent) {
+        self.text = text
+        self.tint = tint
+    }
+
+    var body: some View {
+        text
+            .font(DS.TextRole.badge.font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(tint.foreground)
+            .padding(.horizontal, DS.Space.s)
+            .padding(.vertical, DS.Space.xxs)
+            .frame(minWidth: 22)
+            .background(tint.soft, in: Capsule())
+    }
+}
+
+// MARK: - Wrapping row
+
+/// Lays its children out in a line and starts a new line when the next
+/// one does not fit: a row of chips or compact buttons that must not be
+/// squeezed. An `HStack` of three chips truncates each to "..." at large
+/// text sizes or in German; this wraps instead.
+/// Usage: `DSFlow { DSChip("Instructions"); DSChip("3 notes"); DSChip("2 files") }`.
+struct DSFlow: Layout {
+    var spacing: CGFloat = DS.Space.s
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = arrange(subviews, in: width)
+        let height = rows.last.map { $0.y + $0.height } ?? 0
+        let widest = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? widest, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        for row in arrange(subviews, in: bounds.width) {
+            for item in row.items {
+                subviews[item.index].place(
+                    at: CGPoint(x: bounds.minX + item.x, y: bounds.minY + row.y),
+                    proposal: ProposedViewSize(width: item.width, height: row.height)
+                )
+            }
+        }
+    }
+
+    private struct Row {
+        var items: [(index: Int, x: CGFloat, width: CGFloat)] = []
+        var y: CGFloat = 0
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    /// Children keep their own width, but never more than the line's.
+    private func arrange(_ subviews: Subviews, in width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let ideal = subviews[index].sizeThatFits(.unspecified)
+            let itemWidth = min(ideal.width, width)
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: itemWidth, height: nil))
+            var row = rows.removeLast()
+            let x = row.items.isEmpty ? 0 : row.width + spacing
+            if !row.items.isEmpty, x + itemWidth > width {
+                rows.append(row)
+                var next = Row()
+                next.y = row.y + row.height + spacing
+                next.items = [(index, 0, itemWidth)]
+                next.width = itemWidth
+                next.height = size.height
+                rows.append(next)
+            } else {
+                row.items.append((index, x, itemWidth))
+                row.width = x + itemWidth
+                row.height = max(row.height, size.height)
+                rows.append(row)
+            }
+        }
+        return rows
+    }
+}
+
+// MARK: - Selection mark
+
+/// The mark at the edge of a row that can be chosen. One of many (a
+/// model, a language): a checkmark on the chosen row and nothing on the
+/// others. Any number of several (what to set the app up for): a filled
+/// or empty circle on every row. Decorative; give the row itself the
+/// `.isSelected` trait.
+/// Usage: `DSSelectionMark(isOn: picked.contains(task), kind: .multiple)`.
+struct DSSelectionMark: View {
+    nonisolated enum Kind { case single, multiple }
+
+    let isOn: Bool
+    var kind: Kind = .single
+
+    var body: some View {
+        Group {
+            switch kind {
+            case .single:
+                Image(systemName: "checkmark")
+                    .fontWeight(DS.Symbol.accessory)
+                    .foregroundStyle(DS.Palette.accent)
+                    .opacity(isOn ? 1 : 0)
+            case .multiple:
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isOn ? DS.Palette.accent : DS.Palette.textSecondary)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Empty state
+
+/// What a screen shows when it has nothing yet: a symbol, what belongs
+/// here, why it is worth having, and the one action that fills it. The
+/// same on every screen, so "empty" always looks like an invitation and
+/// never like an error.
+/// Usage: `DSEmptyState(systemImage: "waveform", title: "No recordings yet",
+///     message: "Record a meeting, lecture or appointment.",
+///     actionTitle: "Start recording") { start() }`.
+struct DSEmptyState: View {
+    let systemImage: String
+    let title: Text
+    var message: Text?
+    var actionTitle: Text?
+    var action: (() -> Void)?
+    @ScaledMetric(relativeTo: .title2) private var symbolSize: CGFloat = DS.Size.hero
+
+    init(
+        systemImage: String,
+        title: LocalizedStringKey,
+        message: LocalizedStringKey? = nil,
+        actionTitle: LocalizedStringKey? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.init(
+            systemImage: systemImage,
+            title: Text(title),
+            message: message.map { Text($0) },
+            actionTitle: actionTitle.map { Text($0) },
+            action: action
+        )
+    }
+
+    init(systemImage: String, title: Text, message: Text? = nil, actionTitle: Text? = nil, action: (() -> Void)? = nil) {
+        self.systemImage = systemImage
+        self.title = title
+        self.message = message
+        self.actionTitle = actionTitle
+        self.action = action
+    }
+
+    var body: some View {
+        VStack(spacing: DS.Space.m) {
+            Image(systemName: systemImage)
+                // Half as large again at most: at the largest text sizes
+                // the room belongs to the words.
+                .font(.system(size: min(symbolSize, DS.Size.hero * 1.5), weight: DS.Symbol.hero))
+                .foregroundStyle(DS.Palette.brandGradient)
+                .accessibilityHidden(true)
+                .padding(.bottom, DS.Space.xs)
+            title
+                .dsText(.title)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            message?
+                .dsText(.detail)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if let actionTitle, let action {
+                Button(action: action) { actionTitle }
+                    .buttonStyle(.dsPrimary(.compact))
+                    .padding(.top, DS.Space.s)
+            }
+        }
+        .padding(.horizontal, DS.Space.xl)
+        .padding(.vertical, DS.Space.xxl)
+        .frame(maxWidth: 440)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Banner
+
+/// A message inside the page that stays until it is dealt with: an error
+/// with Try Again, a stalled download, a note that something was saved.
+/// One look for all four kinds, with the kind in the symbol and colour.
+/// Usage: `DSBanner(.error, message: Text(error.message), actionTitle: Text("Try Again"),
+///     action: { retry() }, onDismiss: { errorBanner = nil })`.
+struct DSBanner: View {
+    nonisolated enum Kind {
+        case info, success, warning, error
+
+        var tint: DSTint {
+            switch self {
+            case .info: return .accent
+            case .success: return .success
+            case .warning: return .warning
+            case .error: return .danger
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .info: return "info.circle.fill"
+            case .success: return "checkmark.circle.fill"
+            case .warning: return "exclamationmark.triangle.fill"
+            case .error: return "exclamationmark.octagon.fill"
+            }
+        }
+    }
+
+    let kind: Kind
+    var title: Text?
+    let message: Text
+    var actionTitle: Text?
+    var action: (() -> Void)?
+    var onDismiss: (() -> Void)?
+
+    init(
+        _ kind: Kind,
+        title: Text? = nil,
+        message: Text,
+        actionTitle: Text? = nil,
+        action: (() -> Void)? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.kind = kind
+        self.title = title
+        self.message = message
+        self.actionTitle = actionTitle
+        self.action = action
+        self.onDismiss = onDismiss
+    }
+
+    /// Only a message: symbol, text and the dismiss cross sit on one
+    /// centre line. With a title or an action the symbol stays at the top.
+    private var isSingleBlock: Bool {
+        title == nil && (actionTitle == nil || action == nil)
+    }
+
+    var body: some View {
+        HStack(alignment: isSingleBlock ? .center : .top, spacing: DS.Space.m) {
+            Image(systemName: kind.symbol)
+                .font(.body.weight(DS.Symbol.tile))
+                .foregroundStyle(kind.tint.foreground)
+                .accessibilityHidden(true)
+                .padding(.top, isSingleBlock ? 0 : DS.Space.xxs)
+
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                title?.dsText(.bodyStrong)
+                message
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let actionTitle, let action {
+                    Button(action: action) {
+                        actionTitle
+                            .font(DS.TextRole.detail.font.weight(.semibold))
+                            .foregroundStyle(kind.tint.foreground)
+                            .dsTouchTarget()
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let onDismiss {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(DS.Symbol.accessory))
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .dsTouchTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Dismiss"))
+            }
+        }
+        .padding(.leading, DS.Space.m)
+        .padding(.trailing, onDismiss == nil ? DS.Space.m : 0)
+        .padding(.vertical, onDismiss == nil && action == nil ? DS.Space.m : DS.Space.xs)
+        .background(kind.tint.soft, in: DS.shape(DS.Radius.control))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Sheet header
+
+/// The top of a sheet that asks for a decision: a symbol, the question,
+/// one or two sentences. Centred, with the page's readable width.
+/// Usage: `DSSheetHeader(systemImage: "arrow.down.circle", title: Text("Download \(model.name)?"),
+///     message: Text(reason))`.
+struct DSSheetHeader: View {
+    let systemImage: String
+    let title: Text
+    var message: Text?
+    @ScaledMetric(relativeTo: .title2) private var symbolSize: CGFloat = DS.Size.hero
+
+    init(systemImage: String, title: Text, message: Text? = nil) {
+        self.systemImage = systemImage
+        self.title = title
+        self.message = message
+    }
+
+    /// Half as large again at most, like the empty state's symbol.
+    private var disc: CGFloat {
+        min(symbolSize, DS.Size.hero * 1.5)
+    }
+
+    var body: some View {
+        VStack(spacing: DS.Space.m) {
+            Image(systemName: systemImage)
+                .font(.system(size: disc * 0.5, weight: DS.Symbol.tile))
+                .foregroundStyle(DS.Palette.accent)
+                .frame(width: disc, height: disc)
+                .background(DS.Palette.accentSoft, in: Circle())
+                .accessibilityHidden(true)
+            title
+                .dsText(.title)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            message?
+                .dsText(.detail)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, DS.Space.xl)
+        .padding(.bottom, DS.Space.s)
+    }
+}
+
+// MARK: - Loading and progress
+
+/// Work whose length is not known: a spinner and what is being done.
+/// Read by VoiceOver as one element.
+/// Usage: `DSLoadingRow("Reading document...")`.
+struct DSLoadingRow: View {
+    let text: Text
+
+    init(_ text: LocalizedStringKey) {
+        self.text = Text(text)
+    }
+
+    init(text: Text) {
+        self.text = text
+    }
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            ProgressView()
+                .controlSize(.small)
+            text.dsText(.detail)
+        }
+        .frame(minHeight: DS.Size.touchTarget - DS.Space.m)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Work whose length is known: what it is, a bar, the figures under it,
+/// and room for one control (pause, cancel). Three steady lines, so the
+/// row keeps its height while the numbers change.
+/// Usage: `DSProgressRow(title: Text("Downloading \(name)"), detail: Text("213 MB of 1.8 GB"),
+///     progress: fraction) { Button { pause() } label: { Image(systemName: "pause.fill") }
+///         .buttonStyle(.dsIcon(.soft)).accessibilityLabel(Text("Pause")) }`.
+struct DSProgressRow<Accessory: View>: View {
+    let title: Text
+    var detail: Text?
+    let progress: Double
+    @ViewBuilder var accessory: () -> Accessory
+
+    init(title: Text, detail: Text? = nil, progress: Double, @ViewBuilder accessory: @escaping () -> Accessory) {
+        self.title = title
+        self.detail = detail
+        self.progress = progress
+        self.accessory = accessory
+    }
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                title
+                    .dsText(.detail)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                ProgressView(value: min(max(progress, 0), 1))
+                    .tint(DS.Palette.accent)
+                detail?
+                    .dsText(.meta)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(Text(min(max(progress, 0), 1), format: .percent.precision(.fractionLength(0))))
+            accessory()
+        }
+    }
+}
+
+extension DSProgressRow where Accessory == EmptyView {
+    init(title: Text, detail: Text? = nil, progress: Double) {
+        self.init(title: title, detail: detail, progress: progress) { EmptyView() }
+    }
+}
+
+// MARK: - Wordmark
+
+/// The app's name in the icon's neon. The signature: the top of the side
+/// menu, the first-run screen, About. Not a heading style for anything else.
+/// Usage: `DSWordmark()`, `DSWordmark(.display)`.
+struct DSWordmark: View {
+    var role: DS.TextRole = .title
+
+    init(_ role: DS.TextRole = .title) {
+        self.role = role
+    }
+
+    var body: some View {
+        Text(verbatim: "AiGoodbye")
+            .font(role.font)
+            .fontDesign(.rounded)
+            // A name is one word on one line. At the largest text sizes
+            // the side menu's header broke it into "Ai-", "Good-", "bye";
+            // it shrinks to fit instead.
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .foregroundStyle(DS.Palette.brandGradient)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - Sheet toolbar buttons
+
+/// The button that leaves a sheet in which nothing is saved (Search,
+/// Recordings, a preview): the system's close button, at the leading
+/// edge. Usage: `.toolbar { DSCloseToolbarItem { dismiss() } }`.
+struct DSCloseToolbarItem: ToolbarContent {
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .close, action: action)
+        }
+    }
+}
+
+/// The button that commits what a sheet edits (Save, Create, Rename), at
+/// the trailing edge, with the system's prominent look. A sheet has
+/// either this (plus a close button to cancel) or only a close button.
+/// Usage: `.toolbar { DSConfirmToolbarItem("Save", isEnabled: canSave) { save() } }`.
+struct DSConfirmToolbarItem: ToolbarContent {
+    let title: LocalizedStringKey
+    var isEnabled = true
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.title = title
+        self.isEnabled = isEnabled
+        self.action = action
+    }
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button(title, systemImage: "checkmark", role: .confirm, action: action)
+                .disabled(!isEnabled)
+        }
+    }
+}

@@ -600,6 +600,7 @@ struct SideMenuView: View {
             )
         }
         .buttonStyle(.plain)
+        .macHover(cornerRadius: 12)
         // The row lifted above the menu is drawn with its own background:
         // it had none, so the rows and buttons behind it showed through
         // its text ("Feedback senden" across a chat's title).
@@ -827,6 +828,7 @@ struct FolderRow: View {
             .animation(.easeInOut(duration: 0.15), value: isDropTarget)
         }
         .accessibilityHint(Text("Opens the project"))
+        .macHover()
         .contextMenu {
             Button {
                 onRename()

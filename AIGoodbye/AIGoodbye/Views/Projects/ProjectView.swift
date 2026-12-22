@@ -149,6 +149,11 @@ struct ProjectView: View {
             // A note typed, the keyboard covers half the page: scrolling on
             // puts it away.
             .scrollDismissesKeyboard(.immediately)
+            // On a Mac, a document dragged onto the project is added to
+            // its files (no effect on iOS).
+            .macFileDrop(accepting: [.document], isEnabled: !isImporting && status.canAddDocument) { url, _ in
+                await importFile(url, securityScoped: false)
+            }
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -162,6 +167,9 @@ struct ProjectView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Room for two columns on an iPad; a phone's sheet is unchanged.
         .presentationSizing(.page)

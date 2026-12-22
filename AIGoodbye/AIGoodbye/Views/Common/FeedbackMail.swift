@@ -34,7 +34,7 @@ enum FeedbackMail {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
-        let system = ProcessInfo.processInfo.isiOSAppOnMac
+        let system = DeviceCapability.isMac
             ? "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
             : "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
         let ram = Double(ProcessInfo.processInfo.physicalMemory) / 1_000_000_000

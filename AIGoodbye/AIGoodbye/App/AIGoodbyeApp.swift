@@ -24,7 +24,19 @@ import Combine
 /// .resumeInterruptedDownloads`), so the model is simply there the next
 /// time the user looks, instead of "Not downloaded" until they tap
 /// Download a second time.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    #if targetEnvironment(macCatalyst)
+    /// The Mac's File menu comes with Duplicate, Move, Rename and Export
+    /// As, which are for document windows. This window is not a document,
+    /// and they sat there doing nothing (the rest of the menu bar is in
+    /// MacCommands.swift; this group SwiftUI's commands cannot reach).
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard builder.system == .main else { return }
+        builder.remove(menu: .document)
+    }
+    #endif
+
     func application(
         _ application: UIApplication,
         handleEventsForBackgroundURLSession identifier: String,
@@ -76,6 +88,8 @@ struct AIGoodbyeApp: App {
             LanguageAwareRoot(settings: appState.settings) {
                 contentView
             }
+            // On a Mac, controls are drawn as on iOS (no effect on iOS).
+            .macControlStyles()
             .environmentObject(appState)
             // Spotlight, Siri and Shortcuts: opening what the system
             // asks for, and keeping the search index (`SystemOpen`).
@@ -85,6 +99,10 @@ struct AIGoodbyeApp: App {
             // present while any sheet or cover was up - Settings, Search,
             // the recorder - so the lock simply never appeared over them.
             .background(LockWindowHost())
+            #if targetEnvironment(macCatalyst)
+            // The window's minimum size, and its size kept for next time.
+            .macWindowBehavior()
+            #endif
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .background:
@@ -152,6 +170,10 @@ struct AIGoodbyeApp: App {
         // composer. Disabled behind the terms wall and the lock: a key
         // press is no way around Face ID either.
         .commands {
+            #if targetEnvironment(macCatalyst)
+            // The Mac app has a full menu bar (MacCommands.swift).
+            MacCommands()
+            #else
             CommandGroup(replacing: .newItem) {
                 Button("New Chat") {
                     appState.pendingRoute = .newChat
@@ -159,7 +181,11 @@ struct AIGoodbyeApp: App {
                 .keyboardShortcut("n")
                 .disabled(!hasAcceptedTerms || lock.isLocked)
             }
+            #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .macWindowDefaults()
+        #endif
     }
 
     @ViewBuilder

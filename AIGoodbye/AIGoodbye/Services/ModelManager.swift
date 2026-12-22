@@ -36,6 +36,15 @@ final class ModelManager: ObservableObject {
     /// downloaded again at any time. Letting it into iCloud backups wastes
     /// the user's quota and violates Apple's Data Storage Guidelines.
     let hubModelsRoot: URL = {
+        #if DEBUG
+        // Test runs on a Mac can use models already on disk instead of
+        // downloading gigabytes again: AIG_MODELS_DIR names a folder
+        // called `models` that holds `<owner>/<model>` folders. Debug
+        // builds only.
+        if let path = ProcessInfo.processInfo.environment["AIG_MODELS_DIR"], !path.isEmpty {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let root = documents.appendingPathComponent("huggingface/models", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -255,6 +264,11 @@ final class ModelManager: ObservableObject {
     /// again, from the pinned commit, checked. Each model and pin is checked
     /// once; downloads from now on are checked as they arrive.
     func verifyInstalledModelsOnce() {
+        #if DEBUG
+        // Borrowed models (AIG_MODELS_DIR) are somebody else's files: this
+        // check removes what differs from the pin, and must not run on them.
+        if ProcessInfo.processInfo.environment["AIG_MODELS_DIR"]?.isEmpty == false { return }
+        #endif
         var seen = Set<String>()
         let pending: [(hfId: String, dir: URL, pinned: PinnedModelManifest)] = AIModel.builtInModels.compactMap { model in
             guard let hfId = model.huggingFaceId,

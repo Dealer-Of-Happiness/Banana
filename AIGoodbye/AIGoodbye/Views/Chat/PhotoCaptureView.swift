@@ -71,6 +71,9 @@ struct PhotoCaptureView: View {
                 Text("Please try again.")
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         .onAppear {
             // Under the lock screen (a deep link while locked) the lock
             // observer below starts the camera once it clears.
@@ -103,6 +106,13 @@ struct PhotoCaptureView: View {
     /// half open, the picture in one half and the shutter in the other.
     @ViewBuilder
     private var stage: some View {
+        // A Mac has no fold, and its SDK has no ArrangementView.
+        #if targetEnvironment(macCatalyst)
+        ZStack {
+            picture
+            controls
+        }
+        #else
         if #available(iOS 27.1, *) {
             ArrangementView {
                 controls
@@ -116,6 +126,7 @@ struct PhotoCaptureView: View {
                 controls
             }
         }
+        #endif
     }
 
     @ViewBuilder

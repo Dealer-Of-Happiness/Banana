@@ -24,6 +24,9 @@ import Foundation
 // thread, so handing it the tap's buffer is safe and the warning is noise.
 @preconcurrency import AVFoundation
 import CoreMedia
+// Named for the Mac build: there the audio frameworks alone do not bring
+// in the buffer list pointer type used below.
+import CoreAudio
 import Speech
 import os
 

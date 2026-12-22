@@ -17,6 +17,9 @@
 
 import Foundation
 import AVFoundation
+// Named for the Mac build: there AVFoundation alone does not bring in the
+// buffer list pointer type `copy(of:)` uses.
+import CoreAudio
 import Combine
 import UIKit
 import os

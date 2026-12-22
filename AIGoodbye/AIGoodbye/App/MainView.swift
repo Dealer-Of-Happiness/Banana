@@ -100,6 +100,11 @@ struct MainView: View {
                 // different values, so the view's identity never changes.
                 ChatView(viewModel: appState.chatViewModel)
                     .environment(\.conversationListStyle, twoPane ? .sidebar : .drawer)
+                    // On a Mac, a file or a picture dragged onto the chat
+                    // becomes its attachment (no effect on iOS).
+                    .macFileDrop(isEnabled: !appState.chatViewModel.isGenerating) { url, _ in
+                        await appState.chatViewModel.processSharedFile(url, displayName: url.lastPathComponent)
+                    }
                     .frame(width: chatWidth)
                     .frame(maxWidth: .infinity, alignment: twoPane ? .trailing : .leading)
                     .offset(x: twoPane ? 0 : reveal)
@@ -199,8 +204,15 @@ struct MainView: View {
                 // thrown open over the chat on the smaller display.
                 dragOffset = 0
                 if isTwoPane, appState.showSideMenu { appState.showSideMenu = false }
+                #if targetEnvironment(macCatalyst)
+                // The View menu's Show Sidebar has to toggle the right one.
+                MacCommandCenter.shared.usesSidebar = isTwoPane
+                #endif
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .macCommandHost()
+        #endif
     }
 
     /// Where the list sits for a given reveal. Hidden means entirely
@@ -226,6 +238,10 @@ struct MainView: View {
     /// it ends. Nil when the display is flat, closed, or folded the other
     /// way (top from bottom), where a side-by-side split makes no sense.
     private static func verticalFold(in geometry: GeometryProxy) -> (listWidth: CGFloat, chatStart: CGFloat)? {
+        // A Mac has no hinge, and its SDK does not have the regions.
+        #if targetEnvironment(macCatalyst)
+        return nil
+        #else
         guard #available(iOS 27.1, *) else { return nil }
         let divisions = geometry.reservedRegions(kind: .division)
         guard let fold = divisions.first(where: { $0.frame.height > $0.frame.width }) else { return nil }
@@ -234,6 +250,7 @@ struct MainView: View {
         let chatStart = fold.frame.maxX
         guard listWidth > 200, chatStart < geometry.size.width - 200 else { return nil }
         return (listWidth, chatStart)
+        #endif
     }
 }
 

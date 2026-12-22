@@ -325,9 +325,13 @@ final class CameraController: NSObject, ObservableObject {
             // Keep capturing while another app shares the display (iPad
             // Split View, the inner display of iPhone Duo). Without this
             // the session is interrupted the moment a second app appears.
+            // (Not on a Mac: windows there never interrupt the camera,
+            // and the property does not exist.)
+            #if !targetEnvironment(macCatalyst)
             if session.isMultitaskingCameraAccessSupported {
                 session.isMultitaskingCameraAccessEnabled = true
             }
+            #endif
 
             guard let device = Self.camera(facing: wantedPosition),
                   let input = try? AVCaptureDeviceInput(device: device),
@@ -725,6 +729,9 @@ struct LiveCameraView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         .onChange(of: camera.position) { _, position in
             // The viewfinder says it to everyone else; VoiceOver users only
             // learn which way the camera now faces if they are told.
@@ -793,6 +800,13 @@ struct LiveCameraView: View {
     /// the fold would otherwise run straight through the text.
     @ViewBuilder
     private var stage: some View {
+        // A Mac has no fold, and its SDK has no ArrangementView.
+        #if targetEnvironment(macCatalyst)
+        ZStack {
+            viewfinder
+            overlayControls
+        }
+        #else
         if #available(iOS 27.1, *) {
             ArrangementView {
                 overlayControls
@@ -806,6 +820,7 @@ struct LiveCameraView: View {
                 overlayControls
             }
         }
+        #endif
     }
 
     @ViewBuilder

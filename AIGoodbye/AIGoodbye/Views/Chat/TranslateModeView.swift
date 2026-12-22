@@ -102,6 +102,9 @@ struct TranslateModeView: View {
                 }
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         // VoiceOver's two-finger double tap starts or stops hands-free from
         // anywhere on the screen.
         .accessibilityAction(.magicTap) {

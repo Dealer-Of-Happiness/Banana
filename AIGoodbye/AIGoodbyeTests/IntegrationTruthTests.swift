@@ -48,6 +48,44 @@ struct IntegrationTruthTests {
         #expect(DeveloperAnswers.phrases.count == 13)
     }
 
+    /// The string catalog as it is in the repository (the tests run in a
+    /// Simulator, which reads the Mac's files).
+    private static func catalogStrings() throws -> [String: Any] {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AIGoodbye/Localizable.xcstrings")
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        return try #require(root["strings"] as? [String: Any])
+    }
+
+    /// A string with a wording of its own for the Mac ("Click to talk",
+    /// "Managed by macOS") keeps its own wording everywhere else: in
+    /// English that is the key itself. The catalog of the merged 4.0 has
+    /// the Mac's wording in both places for all fifteen such strings, so
+    /// an iPhone in English says "Click to talk" and "Managed by macOS -
+    /// uses no app storage". (Every other language is right.)
+    ///
+    /// Known and reported: the catalog belongs to the translations branch
+    /// (fix/l10n-final), where each of these needs
+    /// `localizations.en.variations.device.other` set back to its key.
+    /// When that is merged this test says the known issue is gone; take
+    /// `withKnownIssue` away then and it guards the catalog from there.
+    @Test func englishOffTheMacKeepsItsOwnWording() throws {
+        let strings = try Self.catalogStrings()
+        var wrong: [String] = []
+        for (key, entry) in strings {
+            guard let localizations = (entry as? [String: Any])?["localizations"] as? [String: Any],
+                  let english = localizations["en"] as? [String: Any],
+                  let device = (english["variations"] as? [String: Any])?["device"] as? [String: Any],
+                  let other = ((device["other"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
+            else { continue }
+            if other != key { wrong.append("\(key) -> \(other)") }
+        }
+        withKnownIssue("English shows the Mac's wording on iPhone and iPad; to be fixed in the catalog on fix/l10n-final") {
+            #expect(wrong.isEmpty, "\(wrong.count) strings: \(wrong.sorted().joined(separator: " | "))")
+        }
+    }
+
     @Test func aWordListOnTheSimulatorDoesNotReachTheTests() {
         // The tests run inside the app, on whatever its copy on this
         // Simulator holds. The UI test that restores a backup leaves a

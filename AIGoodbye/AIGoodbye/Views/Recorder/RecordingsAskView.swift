@@ -27,6 +27,7 @@ struct RecordingsAskView: View {
     @State private var task: Task<Void, Never>?
     @State private var isAnswering = false
     @FocusState private var fieldIsFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var canSend: Bool {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isAnswering
@@ -50,7 +51,13 @@ struct RecordingsAskView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: exchanges.count) { _, _ in
-                    if let last = exchanges.last { withAnimation { proxy.scrollTo(last.id, anchor: .top) } }
+                    guard let last = exchanges.last else { return }
+                    // Reduce Motion: the new question is simply there.
+                    if reduceMotion {
+                        proxy.scrollTo(last.id, anchor: .top)
+                    } else {
+                        withAnimation { proxy.scrollTo(last.id, anchor: .top) }
+                    }
                 }
             }
 

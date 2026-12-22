@@ -132,6 +132,8 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                // A chat inside a project says so, and opens the project.
+                ProjectChatChip(folderId: appState.currentConversation?.folderId)
                 if viewModel.messages.isEmpty && viewModel.streamingText == nil {
                     emptyStateView
                 } else {

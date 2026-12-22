@@ -132,6 +132,8 @@ class ConversationManager: ObservableObject {
         // The composer keeps an unsent draft per chat (ChatViewModel); it
         // must not outlive the chat it belongs to.
         UserDefaults.standard.removeObject(forKey: Self.draftKey(for: conversation.id))
+        // Nor must the summary of its older turns (ChatContextStore).
+        ChatContextStore.shared.remove(conversation.id)
         modelContext?.delete(conversation)
         save()
         conversations.removeAll { $0.id == conversation.id }
@@ -288,6 +290,8 @@ class ConversationManager: ObservableObject {
         var keep = Set(conversations.flatMap { $0.attachedDocumentIds })
         // Library documents are permanent and belong to no single chat.
         keep.formUnion(KnowledgeLibrary.shared.documents.map(\.id))
+        // So are a project's documents (ProjectStore).
+        keep.formUnion(ProjectStore.shared.allDocumentIds)
         keep.formUnion(alsoKeep)
         Task { await DocumentIndex.shared.removeDocuments(notIn: keep) }
     }
@@ -410,6 +414,8 @@ class ConversationManager: ObservableObject {
         }
 
         KeychainHelper.delete(key: "folder_\(folder.id.uuidString)")
+        // The folder's project settings, facts and documents go with it.
+        ProjectStore.shared.deleteProject(folder.id)
         modelContext?.delete(folder)
         save()
         folders.removeAll { $0.id == folder.id }
@@ -479,6 +485,11 @@ class ConversationManager: ObservableObject {
             deleteAttachmentFiles(for: conversation)
             modelContext?.delete(conversation)
         }
+
+        // Summaries of older turns and everything the folders had as
+        // projects are conversation data too.
+        ChatContextStore.shared.removeAll()
+        ProjectStore.shared.deleteAll()
 
         // Delete all folders (and their lock credentials)
         for folder in folders {

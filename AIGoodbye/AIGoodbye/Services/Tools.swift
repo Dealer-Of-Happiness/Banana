@@ -48,11 +48,10 @@ nonisolated struct ToolResult: Equatable, Sendable {
     /// The language of `sentence`.
     let language: AppLanguage
 
-    /// The app's own chat answer: the sentence, and the closing line
-    /// that the app worked it out, as the answers from a document have.
-    var answer: String {
-        sentence + "\n\n" + Tools.Phrases.for(language).computed
-    }
+    /// The app's own chat answer: the result and nothing else. That the
+    /// app worked it out (and not the model) is in the message's details
+    /// and its source chip, not in the answer's text.
+    var answer: String { sentence }
 
     /// The result as a fact for the model, in the answer's language, for
     /// the note in front of the question (see `TurnContext`).

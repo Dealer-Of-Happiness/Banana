@@ -799,17 +799,17 @@
   },
   "Added": {
     "de": "Hinzugefügt",
-    "fr": "Ajoutée",
-    "es": "Añadida",
+    "fr": "Ajout",
+    "es": "Añadido",
     "it": "Aggiunta",
-    "pt-BR": "Adicionada",
+    "pt-BR": "Adicionado",
     "ru": "Добавлено",
     "uk": "Додано",
-    "el": "Προστέθηκε",
-    "ja": "追加日",
+    "el": "Προσθήκη",
+    "ja": "追加",
     "ko": "추가됨",
-    "zh-Hans": "添加时间",
-    "zh-HK": "加入時間"
+    "zh-Hans": "添加",
+    "zh-HK": "加入"
   },
   "Changed": {
     "de": "Geändert",
@@ -1492,10 +1492,10 @@
     "ru": "Никогда",
     "uk": "Ніколи",
     "el": "Ποτέ",
-    "ja": "しない",
-    "ko": "안 함",
-    "zh-Hans": "从不",
-    "zh-HK": "永不"
+    "ja": "なし",
+    "ko": "없음",
+    "zh-Hans": "无",
+    "zh-HK": "無"
   },
   "Use earlier chats": {
     "de": "Frühere Chats verwenden",

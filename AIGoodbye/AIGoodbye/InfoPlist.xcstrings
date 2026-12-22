@@ -411,6 +411,88 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye nutzt dein lokales Netzwerk nur, wenn du „Geräte“ einschaltest, damit ein Modell auf einem deiner eigenen Geräte für ein anderes antworten kann. Fragen und Antworten sind verschlüsselt zwischen deinen gekoppelten Geräten unterwegs und gehen nie ins Internet."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το AiGoodbye χρησιμοποιεί το τοπικό σου δίκτυο μόνο όταν ενεργοποιήσεις τις Συσκευές, ώστε ένα μοντέλο σε μία από τις δικές σου συσκευές να απαντά για μια άλλη. Οι ερωτήσεις και οι απαντήσεις ταξιδεύουν κρυπτογραφημένες ανάμεσα στις συζευγμένες συσκευές σου και δεν πηγαίνουν ποτέ στο διαδίκτυο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye uses your local network only when you switch on Devices, so a model on one of your own devices can answer for another. Questions and answers travel encrypted between your paired devices and never go to the internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye usa tu red local solo cuando activas Dispositivos, para que un modelo de uno de tus propios dispositivos pueda responder por otro. Las preguntas y las respuestas viajan cifradas entre tus dispositivos enlazados y nunca salen a internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye n'utilise votre réseau local que si vous activez Appareils, pour qu'un modèle sur l'un de vos propres appareils puisse répondre pour un autre. Les questions et les réponses circulent chiffrées entre vos appareils jumelés et ne partent jamais sur internet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye usa la tua rete locale solo quando attivi Dispositivi, così un modello su uno dei tuoi dispositivi può rispondere per un altro. Domande e risposte viaggiano cifrate tra i tuoi dispositivi abbinati e non vanno mai su internet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbyeがローカルネットワークを使うのは「デバイス」をオンにしたときだけです。自分のデバイスのモデルが、別の自分のデバイスの代わりに答えられるようになります。質問と回答はペアリングしたデバイス間を暗号化されて行き来し、インターネットに送られることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye는 '기기'를 켰을 때만 로컬 네트워크를 사용합니다. 내 기기 중 하나에 있는 모델이 다른 기기를 대신해 답할 수 있게 됩니다. 질문과 답변은 페어링된 내 기기 사이를 암호화된 상태로 오가며 인터넷으로는 나가지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O AiGoodbye usa sua rede local somente quando você ativa Dispositivos, para que um modelo em um dos seus próprios dispositivos possa responder por outro. Perguntas e respostas trafegam criptografadas entre seus dispositivos emparelhados e nunca vão para a internet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye использует вашу локальную сеть, только когда вы включаете «Устройства», чтобы модель на одном из ваших устройств могла отвечать за другое. Вопросы и ответы передаются зашифрованными между вашими сопряжёнными устройствами и никогда не уходят в интернет."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye використовує вашу локальну мережу, лише коли ви вмикаєте «Пристрої», щоб модель на одному з ваших пристроїв могла відповідати за інший. Запитання й відповіді передаються зашифрованими між вашими спареними пристроями та ніколи не йдуть в інтернет."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在你開啟「裝置」時，AiGoodbye 才會使用你的本機網絡，讓你一部裝置上的模型可以替另一部裝置回答。問題和回答會經加密在你已配對的裝置之間傳輸，絕不會傳到互聯網。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在你开启“设备”时，AiGoodbye 才会使用你的本地网络，让你一台设备上的模型可以替另一台设备回答。问题和回答会经加密在你已配对的设备之间传输，绝不会传到互联网。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

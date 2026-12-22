@@ -1,0 +1,242 @@
+{
+ "_comment": "Hard rules the check enforces. The reasoning and the full term list are in docs-internal/GLOSSARY.md.",
+ "same_in_every_language": [
+  "AiGoodbye",
+  "Apple Intelligence",
+  "Apple",
+  "iPhone",
+  "iPad",
+  "Mac",
+  "macOS",
+  "iOS",
+  "iCloud Drive",
+  "iCloud",
+  "Siri",
+  "Spotlight",
+  "Shortcuts",
+  "Face ID",
+  "Touch ID",
+  "Wi-Fi",
+  "Bluetooth",
+  "PDF",
+  "PDFs",
+  "DOCX",
+  "SRT",
+  "WebVTT",
+  "VTT",
+  "Markdown",
+  "HTML",
+  "CSV",
+  "JSON",
+  "TXT",
+  "MLX",
+  "Hugging Face",
+  "ModelScope",
+  "Qwen",
+  "Gemma",
+  "Llama",
+  "SmolVLM",
+  "Google",
+  "Alibaba",
+  "Meta",
+  "GitHub",
+  "QR",
+  "URL",
+  "SHA-256",
+  "GB",
+  "MB",
+  "KB",
+  "RAM",
+  "OK",
+  "AI",
+  "4K",
+  "K",
+  "OCR",
+  "E2B",
+  "E4B",
+  "bit",
+  "Dealer Of Happiness",
+  "Dmitry Mikhaylov",
+  "Wikipedia",
+  "Wikidata",
+  "DuckDuckGo",
+  "Open-Meteo",
+  "CloudKit",
+  "VoiceOver",
+  "Live Activity",
+  "Dynamic Island",
+  "Terms of Use",
+  "mlx-community",
+  "Instruct",
+  "Phi",
+  "Mistral",
+  "DeepSeek",
+  "LFM",
+  "MiniCPM",
+  "Vision",
+  "Pro",
+  "Max",
+  "Plus",
+  "Mini",
+  "Air",
+  "Thinking",
+  "Turbo",
+  "Whisper"
+ ],
+ "identical_ok": {},
+ "banned": [
+  {
+   "why": "folders are called projects",
+   "pattern": "\\bOrdner",
+   "langs": [
+    "de"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "\\bdossiers?\\b",
+   "langs": [
+    "fr"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "\\bcarpetas?\\b",
+   "langs": [
+    "es"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "\\bcartell[ae]\\b",
+   "langs": [
+    "it"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "\\bpastas?\\b",
+   "langs": [
+    "pt-BR"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "папк",
+   "langs": [
+    "ru",
+    "uk"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "φάκελ|φακέλ",
+   "langs": [
+    "el"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "フォルダ",
+   "langs": [
+    "ja"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "폴더",
+   "langs": [
+    "ko"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "folders are called projects",
+   "pattern": "文件夹|文件夾|資料夾|檔案夾",
+   "langs": [
+    "zh-Hans",
+    "zh-HK"
+   ],
+   "unless_english": "folder|directory"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "Einmalkauf|\\bKauf\\b|\\bkaufen\\b|\\bgekauft\\b|In-App-K",
+   "langs": [
+    "de"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "\\bachats?\\b|\\bacheter\\b|\\bacheté",
+   "langs": [
+    "fr"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "\\bcompras?\\b|\\bcomprar\\b",
+   "langs": [
+    "es",
+    "pt-BR"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "\\bacquist",
+   "langs": [
+    "it"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "покупк|купить|придбан|купити",
+   "langs": [
+    "ru",
+    "uk"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "αγορά|αγορές",
+   "langs": [
+    "el"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "購入|買い切り|구매|购买|購買|買斷|买断",
+   "langs": [
+    "ja",
+    "ko",
+    "zh-Hans",
+    "zh-HK"
+   ],
+   "unless_english": "purchase|price|buy|bought"
+  }
+ ],
+ "banned_english": [
+  {
+   "why": "the app is free: no price or purchase wording",
+   "pattern": "one-time purchase|in-app purchase|\\bpurchase[sd]?\\b|\\$\\d"
+  },
+  {
+   "why": "folders are called projects (a string about a real folder in Files is fine: reword or drop this rule for it)",
+   "pattern": "\\bfolders?\\b"
+  }
+ ]
+}

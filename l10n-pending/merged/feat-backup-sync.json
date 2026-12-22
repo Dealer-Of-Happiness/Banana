@@ -66,8 +66,8 @@
     "el": "Ποτέ",
     "ja": "なし",
     "ko": "없음",
-    "zh-Hans": "从未",
-    "zh-HK": "從未"
+    "zh-Hans": "无",
+    "zh-HK": "無"
   },
   "Last backup": {
     "de": "Letztes Backup",
@@ -1051,17 +1051,17 @@
   },
   "Added": {
     "de": "Hinzugefügt",
-    "fr": "Ajoutés",
-    "es": "Añadidos",
-    "it": "Aggiunti",
-    "pt-BR": "Adicionados",
+    "fr": "Ajout",
+    "es": "Añadido",
+    "it": "Aggiunta",
+    "pt-BR": "Adicionado",
     "ru": "Добавлено",
     "uk": "Додано",
-    "el": "Προστέθηκαν",
+    "el": "Προσθήκη",
     "ja": "追加",
     "ko": "추가됨",
-    "zh-Hans": "已添加",
-    "zh-HK": "已加入"
+    "zh-Hans": "添加",
+    "zh-HK": "加入"
   },
   "Updated": {
     "de": "Aktualisiert",

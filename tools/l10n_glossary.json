@@ -1,0 +1,404 @@
+{
+ "_comment": "The product's terms and the word each language uses for them. docs-internal/GLOSSARY.md explains the choices; tools/l10n_check.py lists every translation whose English has the term but whose text lacks the expected word (as a warning: inflected forms and rephrasings exist). 'expect' values are regular expressions matched without regard to case.",
+ "terms": [
+  {
+   "term": "project",
+   "english": "\\bprojects?\\b",
+   "expect": {
+    "de": "Projekt",
+    "el": "έργ|Έργ",
+    "es": "proyecto",
+    "fr": "projet",
+    "it": "progett",
+    "ja": "プロジェクト",
+    "ko": "프로젝트",
+    "pt-BR": "projeto",
+    "ru": "проект",
+    "uk": "проєкт",
+    "zh-HK": "項目",
+    "zh-Hans": "项目"
+   }
+  },
+  {
+   "term": "chat",
+   "english": "\\bchats?\\b",
+   "expect": {
+    "de": "Chat",
+    "el": "συνομιλ|συνομίλ",
+    "es": "chat",
+    "fr": "conversation",
+    "it": "chat",
+    "ja": "チャット",
+    "ko": "채팅",
+    "pt-BR": "convers",
+    "ru": "чат",
+    "uk": "чат",
+    "zh-HK": "聊天",
+    "zh-Hans": "聊天"
+   }
+  },
+  {
+   "term": "conversation",
+   "english": "\\bconversations?\\b",
+   "expect": {
+    "de": "Unterhaltung|Gespräch|Chat",
+    "el": "συνομιλ|συνομίλ",
+    "es": "conversaci",
+    "fr": "conversation",
+    "it": "conversazion",
+    "ja": "会話",
+    "ko": "대화",
+    "pt-BR": "convers",
+    "ru": "бесед|разговор",
+    "uk": "розмов",
+    "zh-HK": "對話",
+    "zh-Hans": "对话"
+   }
+  },
+  {
+   "term": "memory (the feature)",
+   "english": "\\bmemory\\b",
+   "unless_english": "GB|RAM|more memory|out of memory|memory (than|iOS|while|right now)|needs.{0,40}memory|enough memory|memory pressure|free memory|low on memory|memory is tight|uses? .{0,20}memory|of memory",
+   "expect": {
+    "de": "Gedächtnis",
+    "el": "μνήμη|Μνήμη",
+    "es": "memoria",
+    "fr": "mémoire",
+    "it": "memoria",
+    "ja": "記憶",
+    "ko": "기억",
+    "pt-BR": "memória",
+    "ru": "памят",
+    "uk": "пам['’ʼ]ят",
+    "zh-HK": "記憶",
+    "zh-Hans": "记忆"
+   }
+  },
+  {
+   "term": "note",
+   "english": "\\bnotes?\\b",
+   "expect": {
+    "de": "Notiz",
+    "el": "σημείωσ|σημειώσ",
+    "es": "nota",
+    "fr": "note",
+    "it": "nota|note",
+    "ja": "メモ",
+    "ko": "메모",
+    "pt-BR": "nota",
+    "ru": "заметк|заметок",
+    "uk": "нотатк|нотаток",
+    "zh-HK": "備註",
+    "zh-Hans": "备注"
+   }
+  },
+  {
+   "term": "private chat",
+   "english": "\\b(private|incognito) chats?\\b",
+   "expect": {
+    "de": "privat",
+    "el": "ιδιωτικ",
+    "es": "privad",
+    "fr": "privée",
+    "it": "privat",
+    "ja": "プライベート",
+    "ko": "비공개",
+    "pt-BR": "privad",
+    "ru": "приватн",
+    "uk": "приватн",
+    "zh-HK": "私密",
+    "zh-Hans": "私密"
+   }
+  },
+  {
+   "term": "model",
+   "english": "\\bmodels?\\b",
+   "expect": {
+    "de": "Modell",
+    "el": "μοντέλ",
+    "es": "modelo",
+    "fr": "modèle",
+    "it": "modell",
+    "ja": "モデル",
+    "ko": "모델",
+    "pt-BR": "modelo",
+    "ru": "модел",
+    "uk": "модел",
+    "zh-HK": "模型",
+    "zh-Hans": "模型"
+   }
+  },
+  {
+   "term": "recording",
+   "english": "\\brecordings?\\b",
+   "expect": {
+    "de": "Aufnahme|aufgenommen|aufnehm|Aufzeichn",
+    "el": "ηχογράφ|ηχογραφ",
+    "es": "grabaci|grab",
+    "fr": "enregistr",
+    "it": "registr",
+    "ja": "録音",
+    "ko": "녹음",
+    "pt-BR": "grava",
+    "ru": "запис",
+    "uk": "запис",
+    "zh-HK": "錄音",
+    "zh-Hans": "录音"
+   }
+  },
+  {
+   "term": "Online lookup",
+   "english": "\\bonline lookup\\b",
+   "expect": {
+    "de": "Online-Suche",
+    "el": "διαδικτυακή αναζήτηση|Διαδικτυακή αναζήτηση|διαδικτυακής αναζήτησης|διαδικτυακή αναζήτησ",
+    "es": "búsqueda en línea",
+    "fr": "recherche en ligne",
+    "it": "ricerca online",
+    "ja": "オンライン検索",
+    "ko": "온라인 검색",
+    "pt-BR": "busca online",
+    "ru": "поиск[а-я]* в интернете",
+    "uk": "пошук[а-яіїє]* в інтернеті",
+    "zh-HK": "網上查詢",
+    "zh-Hans": "在线查询"
+   }
+  },
+  {
+   "term": "paired device",
+   "english": "\\bpair(ed|ing)?\\b",
+   "expect": {
+    "de": "koppel|Kopplung",
+    "el": "ζεύξ|ζευγ",
+    "es": "enlaza|enlace",
+    "fr": "jumel",
+    "it": "abbin",
+    "ja": "ペアリング",
+    "ko": "페어링",
+    "pt-BR": "emparelh",
+    "ru": "сопряж|пар",
+    "uk": "пар|спар",
+    "zh-HK": "配對",
+    "zh-Hans": "配对"
+   }
+  },
+  {
+   "term": "backup",
+   "english": "\\bbackups?\\b",
+   "expect": {
+    "de": "Backup",
+    "el": "αντίγραφ|αντιγράφ",
+    "es": "copia",
+    "fr": "sauvegard",
+    "it": "backup",
+    "ja": "バックアップ",
+    "ko": "백업",
+    "pt-BR": "backup",
+    "ru": "резервн",
+    "uk": "резервн",
+    "zh-HK": "備份",
+    "zh-Hans": "备份"
+   }
+  },
+  {
+   "term": "sync",
+   "english": "\\bsync",
+   "expect": {
+    "de": "synchron|Sync",
+    "el": "συγχρον",
+    "es": "sincroniz",
+    "fr": "synchronis",
+    "it": "sincronizz",
+    "ja": "同期",
+    "ko": "동기화",
+    "pt-BR": "sincroniz",
+    "ru": "синхрониз",
+    "uk": "синхроніз",
+    "zh-HK": "同步",
+    "zh-Hans": "同步"
+   }
+  },
+  {
+   "term": "Privacy Center",
+   "english": "\\bprivacy center\\b",
+   "expect": {
+    "de": "Datenschutz-Center",
+    "el": "Κέντρο απορρήτου|Κέντρου απορρήτου",
+    "es": "Centro de privacidad",
+    "fr": "Centre de confidentialité",
+    "it": "Centro privacy",
+    "ja": "プライバシーセンター",
+    "ko": "개인정보 보호 센터",
+    "pt-BR": "Central de Privacidade",
+    "ru": "Центр[а-я]* конфиденциальности",
+    "uk": "Центр[а-яі]* конфіденційності",
+    "zh-HK": "私隱中心",
+    "zh-Hans": "隐私中心"
+   }
+  },
+  {
+   "term": "persona",
+   "english": "\\bpersonas?\\b",
+   "expect": {
+    "de": "Persona",
+    "el": "χαρακτήρ|χαρακτηρ",
+    "es": "persona",
+    "fr": "persona",
+    "it": "persona",
+    "ja": "ペルソナ",
+    "ko": "페르소나",
+    "pt-BR": "persona",
+    "ru": "рол",
+    "uk": "рол",
+    "zh-HK": "角色",
+    "zh-Hans": "角色"
+   }
+  },
+  {
+   "term": "Knowledge Library",
+   "english": "\\blibrary\\b",
+   "unless_english": "photo library",
+   "expect": {
+    "de": "ibliothek",
+    "el": "βιβλιοθήκ|Βιβλιοθήκ",
+    "es": "biblioteca",
+    "fr": "bibliothèque",
+    "it": "libreria",
+    "ja": "ライブラリ",
+    "ko": "라이브러리",
+    "pt-BR": "biblioteca",
+    "ru": "баз[аыуе]? знаний",
+    "uk": "баз[аиуі]? знань",
+    "zh-HK": "知識庫",
+    "zh-Hans": "知识库"
+   }
+  },
+  {
+   "term": "transcript",
+   "english": "\\btranscript",
+   "expect": {
+    "de": "Transkript|transkri",
+    "el": "απομαγνητοφών|απομαγνητοφων",
+    "es": "transcrip",
+    "fr": "transcri",
+    "it": "trascri",
+    "ja": "文字起こし",
+    "ko": "텍스트",
+    "pt-BR": "transcri",
+    "ru": "расшифров",
+    "uk": "розшифров",
+    "zh-HK": "文字記錄",
+    "zh-Hans": "文字记录"
+   }
+  },
+  {
+   "term": "summary",
+   "english": "\\bsummar",
+   "expect": {
+    "de": "usammenfass|usammengefass|fass",
+    "el": "περίληψ|περιλήψ|συνοψ|σύνοψ",
+    "es": "resum",
+    "fr": "résum",
+    "it": "riassu",
+    "ja": "要約",
+    "ko": "요약",
+    "pt-BR": "resum",
+    "ru": "резюм|кратк",
+    "uk": "підсум|стисл",
+    "zh-HK": "摘要|總結",
+    "zh-Hans": "摘要|总结"
+   }
+  },
+  {
+   "term": "Settings",
+   "english": "\\bSettings\\b",
+   "expect": {
+    "de": "Einstellungen",
+    "el": "Ρυθμίσε|ρυθμίσε",
+    "es": "Ajustes|ajustes",
+    "fr": "Réglages|réglages",
+    "it": "Impostazioni|impostazioni",
+    "ja": "設定",
+    "ko": "설정",
+    "pt-BR": "Ajustes|ajustes",
+    "ru": "Настройк|настройк",
+    "uk": "Параметр|параметр",
+    "zh-HK": "設定",
+    "zh-Hans": "设置"
+   }
+  },
+  {
+   "term": "document",
+   "english": "\\bdocuments?\\b",
+   "expect": {
+    "de": "Dokument",
+    "el": "έγγραφ|εγγράφ|Έγγραφ",
+    "es": "document",
+    "fr": "document",
+    "it": "document",
+    "ja": "書類",
+    "ko": "문서",
+    "pt-BR": "document",
+    "ru": "документ",
+    "uk": "документ",
+    "zh-HK": "文件",
+    "zh-Hans": "文稿"
+   }
+  },
+  {
+   "term": "download",
+   "english": "\\bdownload",
+   "expect": {
+    "de": "lade|Download|geladen|laden",
+    "el": "λήψη|λήψης|κατέβ|κατεβ|λήψεις|ληφθ",
+    "es": "descarg",
+    "fr": "télécharg",
+    "it": "scaric|download",
+    "ja": "ダウンロード",
+    "ko": "다운로드",
+    "pt-BR": "baix|download",
+    "ru": "загруз|загруж|скач",
+    "uk": "завантаж",
+    "zh-HK": "下載",
+    "zh-Hans": "下载"
+   }
+  },
+  {
+   "term": "device",
+   "english": "\\bthis device\\b",
+   "expect": {
+    "de": "Gerät",
+    "el": "συσκευή",
+    "es": "dispositivo",
+    "fr": "appareil",
+    "it": "dispositivo",
+    "ja": "デバイス",
+    "ko": "기기",
+    "pt-BR": "dispositivo",
+    "ru": "устройств",
+    "uk": "пристр",
+    "zh-HK": "裝置|部機",
+    "zh-Hans": "设备"
+   }
+  },
+  {
+   "term": "AI",
+   "english": "\\bAI\\b",
+   "unless_english": "AI model address",
+   "expect": {
+    "de": "KI",
+    "el": "AI|ΤΝ",
+    "es": "IA",
+    "fr": "IA",
+    "it": "IA",
+    "ja": "AI",
+    "ko": "AI",
+    "pt-BR": "IA",
+    "ru": "ИИ",
+    "uk": "ШІ",
+    "zh-HK": "AI",
+    "zh-Hans": "AI"
+   }
+  }
+ ]
+}

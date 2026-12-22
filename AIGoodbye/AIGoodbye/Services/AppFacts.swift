@@ -171,9 +171,12 @@ nonisolated enum AppFacts {
     /// on purpose: a question with a task in it ("Kannst du mir eine App
     /// programmieren, die ...") is the model's to answer.
     static func selfTopic(of question: String) -> SelfTopic? {
+        // Without the opening mark of a Spanish question: "¿Quién eres?",
+        // written as Spanish is written, matched none of the patterns that
+        // start at the first word.
         let text = question.lowercased()
             .replacingOccurrences(of: "’", with: "'")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "¿¡")))
         guard text.count <= 160 else { return nil }
         if matches(text, programmingLanguagePatterns) { return .programmingLanguage }
         if matches(text, codingPatterns) { return .coding }
@@ -270,7 +273,10 @@ nonisolated enum AppFacts {
         patterns.contains { text.range(of: $0, options: .regularExpression) != nil }
     }
 
-    private static let end = #"\s*[?？.!。;]*\s*$"#
+    /// The end of a question that asks nothing more. A closing "bitte" or
+    /// "please" asks nothing more either: "Wer bist du bitte?" went to the
+    /// model for that one word.
+    private static let end = #"(?:[,\s]+(?:bitte|please))?\s*[?？.!。;]*\s*$"#
 
     private static let programmingLanguagePatterns: [String] = [
         #"\b(in )?welche[rnm]? (programmier)?sprache (bist|wurdest) du\b"#,

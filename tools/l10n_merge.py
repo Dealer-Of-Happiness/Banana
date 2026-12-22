@@ -1,51 +1,85 @@
 #!/usr/bin/env python3
-"""Merge the pending translations into the String Catalogs.
+"""Merge everything in l10n-pending/ into the String Catalogs.
 
 THE FINAL RUN AFTER A WAVE (read this first)
 ============================================
-Every engineer leaves new strings in `l10n-pending/<branch>.json` instead of
-editing the catalogs. After the branches of a wave are merged into the
-release branch (this wave: feat/design-a, feat/design-b, feat/design-c,
-feat/design-d and feat/mac-polish, so the files are `feat-design-a.json`,
-`feat-design-b.json`, `feat-design-c.json`, `feat-design-d.json`,
-`feat-mac-polish.json` and their `.share-extension` / `.infoplist` /
-`.widgets` variants), run from the repository root:
+Every engineer leaves new strings in `l10n-pending/<branch>...json` instead
+of editing the catalogs. This wave (4.0, wave 5) the files are
+`fix-integration.json`, `fix-integration.renames.json` and
+`fix-quality-privacy.json` (and any `.mac-variants`, `.widgets`,
+`.share-extension`, `.infoplist` files those branches added). After the
+branches are merged into the release branch, from the repository root:
 
-    python3 tools/l10n_merge.py            # 1. merge; prints what it did
-    python3 tools/l10n_check.py --strict   # 2. prove the app is complete
-    python3 tools/l10n_phrases.py          # 3. the chat phrase tables
+    1. xcodebuild build-for-testing ...      # the usual build of the scheme, so the
+                                             # check reads the compiler's own list of strings
+    2. python3 tools/l10n_merge.py           # renames, translations, fixes, Mac wordings,
+                                             # removals: everything, in the right order
+    3. python3 tools/l10n_check.py --strict  # proves the app is complete; last line "OK"
+    4. python3 tools/l10n_phrases.py         # the chat phrase tables; last line "OK"
+    5. git add -A AIGoodbye l10n-pending && git commit
 
-That is all when each of the three prints "OK". Build once before step 2 when you can
-(any `xcodebuild build` of the scheme): the check then also reads the
-compiler's own list of strings, which is exact. Without a build it falls
-back to reading the Swift sources, which misses a few (see l10n_check.py).
+One command does step 2; there is no separate rename or Mac-wording script
+any more (tools/l10n_renames.py and docs-internal/tools/merge-mac-variants.py
+are folded into this file). Run step 3 again after step 2 until it prints
+OK: what it lists is exact, and each group says what to do.
 
-When step 1 prints CONFLICT lines, nothing was overwritten. Decide, then:
+What step 2 can answer, and what to do then:
 
-    python3 tools/l10n_merge.py --take-pending            # the new files win over the catalog
-    python3 tools/l10n_merge.py --prefer feat-design-b    # this file wins where two files disagree
-    (or edit the pending JSON so the files agree, and run again)
+- "CONFLICT ... catalog has X, <file> has Y": the catalog was read and
+  corrected string by string in wave 5 (zh-HK, the design wave's strings,
+  the glossary's terms), so for a key that EXISTED before, the catalog is
+  usually right: run again with `--keep-catalog` (the differences are
+  listed as notes, nothing is overwritten). When the engineer really meant
+  to reword an existing string, move that entry into a
+  `<branch>.fixes.json` file, or run with `--take-pending`.
+  Expected this wave: `fix-integration.json` may translate "Read more",
+  "Talk out loud" and "Use %@ instead" again, which wave 5 already added.
+- "CONFLICT ... the files disagree": two branches translated the same new
+  English differently. `--prefer fix-integration` names the winner.
+- "PROBLEM <file>: ...": the file is wrong (a missing language, a broken
+  "%@", a rename whose old key nobody has). Fix the file it names and run
+  again. Everything that was fine in it is merged already; the file stays
+  in l10n-pending until it is whole. Running twice changes nothing.
+- "note: ... back in the catalog, the code uses it again": a key that wave
+  5 removed as unused (118 of them, kept in l10n-pending/removed/) is
+  spelled out by the merged code again, so its entry was restored with
+  every translation. Nothing to do. If step 3 still lists such a key under
+  "in the code, in no catalog", it says so: `--restore "The key"`.
 
-When step 1 prints PROBLEM lines (a missing language, a broken "%@"), fix
-the pending file it names and run again. Files that merged completely move
-to `l10n-pending/merged/`; a file with an open conflict or problem stays
-where it is, with everything that was fine in it already merged. Running
-twice changes nothing the second time.
+What step 3 can answer:
 
-When step 2 lists strings under "in the code, in no catalog", an engineer
-forgot them: add them to a new `l10n-pending/<name>.json` with all 12
-languages (terms and tone: docs-internal/GLOSSARY.md) and start again at
-step 1. Its "glossary terms" warnings name translations that do not use
-the product's word for something: read them, they are few.
+- "in the code, in no catalog": an engineer forgot a string. Add it with
+  all 12 languages to a new `l10n-pending/<name>.json` (terms and tone:
+  docs-internal/GLOSSARY.md) and go back to step 2.
+- "says tap on a Mac": a new string says "tap" and has no Mac wording, or
+  a translation names a touch (tippen, toucher, タップ) and has none. Add
+  the Mac wording to a `<name>.mac-variants.json` and go back to step 2.
+  Which words count per language is in tools/l10n_rules.json
+  (touch_wording), the reasoning in docs-internal/GLOSSARY.md.
+- "English differs from the code": an English entry in the catalog shows
+  an iPhone something else than the key. Run step 2 with the Mac wordings
+  file again; it puts the key back.
+- warnings ("glossary terms", "stale keys", "permission texts") do not
+  fail the check. Read them: each is one line. A stale key is removed with
+  a `<name>.remove.json` file.
 
 Useful extras:
     python3 tools/test_l10n_tools.py   the tools' own tests, on copies of the catalogs
     --dry-run            show what would happen, write nothing
+    --keep-catalog       a pending file that differs from the catalog loses, quietly
+    --take-pending       a pending file that differs from the catalog wins
+    --prefer FILE        this file wins where two files disagree
     --remove "English"   delete a key no code uses any more (repeatable)
+    --restore "English"  put a removed key back with the translations it had
     --no-translate "K"   mark a key as not to be translated (a pure "%@")
 
-WHAT A PENDING FILE LOOKS LIKE
-==============================
+WHAT THE FILES IN l10n-pending LOOK LIKE
+========================================
+The last part of the name before ".json" says what the file holds; the part
+before that says which catalog (see below). Order of work in one run:
+renames, translations, fixes, Mac wordings, removals.
+
+<branch>.json: new strings, every one with all 12 languages.
     {
       "Delete this project?": {"de": "...", "fr": "...", ... all 12 ...},
       "%lld of %@ used": {"de": "%1$lld von %2$@ belegt", ...},
@@ -54,23 +88,53 @@ WHAT A PENDING FILE LOOKS LIKE
                      "ja": "%lld件のチャット",
                      "en": {"one": "%lld chat", "other": "%lld chats"}, ...}
     }
+  The key is the English text exactly as the catalog key the code produces:
+  Swift's `\\(name)` is `%@` for text and `%lld` for an Int. Languages are
+  de, el, es, fr, it, ja, ko, pt-BR, ru, uk, zh-HK, zh-Hans. A value that is
+  an object of plural categories is stored as the catalog's plural
+  variation (one/other; Russian and Ukrainian need one/few/many/other;
+  Japanese, Korean and Chinese only other). "en" is optional: give it for
+  an English plural, or in an `.infoplist` file where the key is a name
+  such as NSCameraUsageDescription.
 
-The key is the English text exactly as the catalog key the code produces:
-Swift's `\\(name)` is `%@` for text and `%lld` for an Int. Languages are de,
-el, es, fr, it, ja, ko, pt-BR, ru, uk, zh-HK, zh-Hans. A value that is an
-object of plural categories is stored as the catalog's plural variation
-(one/other; Russian and Ukrainian need one/few/many/other; Japanese, Korean
-and Chinese only other). "en" is optional: give it for an English plural, or
-in an `.infoplist` file where the key is a name such as
-NSCameraUsageDescription.
+<branch>.renames.json: the English wording changed in the code and the
+translations still fit (a capital, a typo, "folders" to "projects" where
+every translation said projects already).
+    {"Old English key": "New English key"}
+  The entry moves to its new key where it stands, with every translation
+  and any Mac wording. Refused when the "%@" and "%lld" differ.
 
-Which catalog a file goes to is decided by its name:
+<branch>.mac-variants.json: what a Mac shows instead, for a string that
+says "tap" or "Managed by iOS". Only the languages that need one.
+    {"Tap to talk": {"en": "Click to talk", "de": "Zum Sprechen klicken", "ja": "クリックして話す"}}
+  Stored as the catalog's device variation "mac" (a Mac Catalyst app is
+  given that variant; checked in the running app). What every other device
+  shows stays exactly as it is, and a language that is left out keeps its
+  one wording everywhere: Russian "Нажмите" is right for a finger and for
+  a mouse. A Mac wording may be a plural object like any translation.
+
+<branch>.fixes.json: a better wording for strings that are translated
+already, for the languages named and no others.
+    {"Start Recording": {"el": "Έναρξη ηχογράφησης"}}
+  Replaces what the catalog has (that is its purpose, so no conflict), and
+  leaves a Mac wording alone, with a note to read it again.
+
+<branch>.remove.json: keys no code uses any more.
+    {"Just Chat": "", "Conversations": "the literal left in the code is a log category"}
+  Each key is looked for in the Swift sources once more and stays when its
+  text is found; a reason says why that literal is no lookup. Removed
+  entries are kept in l10n-pending/removed/ and come back by themselves
+  when the code looks the text up again.
+
+Which catalog a file goes to:
     <branch>.json                     AIGoodbye/AIGoodbye/Localizable.xcstrings
     <branch>.infoplist.json           AIGoodbye/AIGoodbye/InfoPlist.xcstrings
     <branch>.appshortcuts.json        AIGoodbye/AIGoodbye/AppShortcuts.xcstrings
     <branch>.share-extension.json     AIGoodbye/AiGoodbyeShare/Localizable.xcstrings
     <branch>.share-infoplist.json     AIGoodbye/AiGoodbyeShare/InfoPlist.xcstrings
     <branch>.widgets.json             AIGoodbye/AiGoodbyeWidgets/Localizable.xcstrings
+  and the same with a kind in front of ".json":
+  `<branch>.widgets.renames.json`, `<branch>.infoplist.fixes.json`.
 A string that another target's Swift shows as well is copied into that
 target's catalog too (the app's file into the widgets' or the share
 extension's catalog and the other way round): a target cannot read another
@@ -81,16 +145,21 @@ WHAT THE MERGE GUARANTEES
 =========================
 - An existing translation is never replaced silently. Same text: nothing
   happens. Different text: CONFLICT, the catalog keeps its own until you
-  pass --take-pending.
+  pass --take-pending (or --keep-catalog to say the catalog is right).
 - Two pending files that translate the same English differently: CONFLICT,
   neither is used for that language until --prefer names the winner.
 - Format specifiers are compared with the English ("%@", "%lld", "%1$@",
-  "%.1f"). A translation that swaps two differently typed arguments without
-  numbering them is numbered for you ("%@ ... %lld" -> "%2$@ ... %1$lld")
-  and reported; anything else that does not match is a PROBLEM and is not
+  "%.1f"), in a Mac wording and in every plural form as well. A
+  translation that swaps two differently typed arguments without numbering
+  them is numbered for you ("%@ ... %lld" -> "%2$@ ... %1$lld") and
+  reported; anything else that does not match is a PROBLEM and is not
   merged, because a "%@" that receives a number crashes the app.
+- A translation that has a Mac wording keeps it whatever a later file does
+  to the wording of the other devices.
 - Merged entries are stored with state "translated", in the shape Xcode
   writes, without reordering the rest of the catalog.
+- Files that merged completely move to `l10n-pending/merged/`; a file with
+  an open conflict or problem stays where it is.
 """
 from __future__ import annotations
 

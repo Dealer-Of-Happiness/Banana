@@ -26,8 +26,21 @@ WHAT IS CHECKED
 6. The glossary's hard rules (tools/l10n_rules.json): folders are called
    projects, the app is free so no price or purchase wording.
 7. Info.plist permission texts exist in every language.
-Reported without failing: keys no code uses any more (stale), with
---suspects the English literals in view code that never reach the catalog.
+8. Device variations: a string may have a wording of its own for the Mac
+   ("Tap to talk" reads "Click to talk" there). Every variant of every
+   language is checked like a translation (2 to 6 above, a plural inside a
+   variant too), a variation must have an "other" (the iPhone's text), and
+   the English an iPhone shows must be the key the code has.
+9. The Mac shows no touch wording: an English string that says "tap" needs
+   a Mac wording, and a language that has none for a string must not name
+   a touch there (German "tippen", French "touchez", Japanese タップ;
+   Russian "нажмите" and the like are fine for a mouse too). The words per
+   language are touch_wording in tools/l10n_rules.json. Only the app's
+   catalog: the widgets and the share extension are not built for the Mac.
+Reported without failing: keys no code uses any more (stale), glossary
+terms a translation does not use, an Info.plist text whose English in the
+project differs from the catalog's, and with --suspects the English
+literals in view code that never reach the catalog.
 
 WHERE THE LIST OF STRINGS COMES FROM, AND HOW FAR TO TRUST IT
 ============================================================
@@ -434,9 +447,13 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
 
 def check_infoplist(findings: Findings, catalogs):
     """Every permission text a target declares must be in its InfoPlist
-    catalog, or the system asks in English."""
+    catalog, or the system asks in English. And the English the project
+    carries (the fallback, and what a reviewer reads in the build
+    settings) should be the catalog's English, word for word."""
     project = (L.APP_DIR / "AIGoodbye.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
-    declared = {"app-infoplist": set(re.findall(r"INFOPLIST_KEY_(NS\w+UsageDescription)", project))}
+    declared: dict[str, dict] = {"app-infoplist": {}}
+    for name, text in re.findall(r'INFOPLIST_KEY_(NS\w+UsageDescription) = "((?:[^"\\]|\\.)*)";', project):
+        declared["app-infoplist"].setdefault(name, text.replace('\\"', '"'))
     for cid, plist in (("app-infoplist", L.APP_DIR / "AIGoodbye" / "Info.plist"),
                        ("share-infoplist", L.APP_DIR / "AiGoodbyeShare" / "Info.plist")):
         if plist.exists():
@@ -445,7 +462,9 @@ def check_infoplist(findings: Findings, catalogs):
                     keys = plistlib.load(handle)
             except Exception:
                 continue
-            declared.setdefault(cid, set()).update(k for k in keys if k.endswith("UsageDescription"))
+            for name, text in keys.items():
+                if name.endswith("UsageDescription") and isinstance(text, str):
+                    declared.setdefault(cid, {})[name] = text
     for cid, keys in declared.items():
         cat = catalogs.get(cid)
         if not cat:
@@ -454,6 +473,11 @@ def check_infoplist(findings: Findings, catalogs):
             if key not in cat.strings:
                 findings.warn("permission texts", f"{cid}: {key} is declared for a target but has no localized entry "
                                                   f"(fine if only the widget or share extension declares it)")
+                continue
+            english, _ = cat.value(key, L.SOURCE_LANG)
+            if isinstance(english, str) and english != keys[key]:
+                findings.warn("permission texts",
+                              f'{cid}: {key}: the English in the project is not the catalog\'s. Catalog: "{short(english, 200)}"')
 
 
 def looks_like_ui(text: str) -> bool:

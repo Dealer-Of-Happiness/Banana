@@ -40871,7 +40871,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙向、語音、無需連網"
+            "value": "雙向、讀出嚟、唔使上網"
           }
         },
         "zh-Hans": {
@@ -41273,19 +41273,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF- oder Textdateien hochladen"
+            "value": "PDF- oder Textdateien hinzufügen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ανέβασε PDF ή αρχεία κειμένου"
+            "value": "Πρόσθεσε PDF ή αρχεία κειμένου"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sube archivos PDF o de texto"
+            "value": "Añade archivos PDF o de texto"
           }
         },
         "fr": {
@@ -41297,49 +41297,49 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carica file PDF o di testo"
+            "value": "Aggiungi file PDF o di testo"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDFやテキストファイルをアップロード"
+            "value": "PDFやテキストファイルを追加"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF 또는 텍스트 파일 업로드"
+            "value": "PDF 또는 텍스트 파일 추가"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envie arquivos PDF ou de texto"
+            "value": "Adicione arquivos PDF ou de texto"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружайте PDF или текстовые файлы"
+            "value": "Добавляйте PDF или текстовые файлы"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завантажуйте PDF або текстові файли"
+            "value": "Додавайте PDF або текстові файли"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "上載 PDF 或文字檔案"
+            "value": "加入 PDF 或文字檔案"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上传 PDF 或文本文件"
+            "value": "添加 PDF 或文本文件"
           }
         }
       }
@@ -52581,13 +52581,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Восстановление"
+            "value": "Восстановить"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Відновлення"
+            "value": "Відновити"
           }
         },
         "zh-HK": {
@@ -105330,7 +105330,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "助理"
+            "value": "助手"
           }
         },
         "zh-Hans": {

@@ -1,5 +1,5 @@
 {
- "_comment": "The product's terms and the word each language uses for them. docs-internal/GLOSSARY.md explains the choices; tools/l10n_check.py lists every translation whose English has the term but whose text lacks the expected word (as a warning: inflected forms and rephrasings exist). 'expect' values are regular expressions matched without regard to case. 'except' lists the keys looked at by hand whose translation is right although the expected word is not in it (a placeholder stands for the term, or the English word has another sense there).",
+ "_comment": "The product's terms and the word each language uses for them. docs-internal/GLOSSARY.md explains the choices; tools/l10n_check.py lists every translation whose English has the term but whose text lacks the expected word (as a warning: inflected forms and rephrasings exist). 'expect' values are regular expressions matched without regard to case. 'except' lists the keys looked at by hand whose translation is right although the expected word is not in it (a placeholder stands for the term, or the English word has another sense there). 'except_in' does the same for some languages of a key only: {key: [languages]}.",
  "terms": [
   {
    "term": "project",
@@ -97,9 +97,7 @@
     "zh-Hans": "备注"
    },
    "except": [
-    "All remembered notes will be deleted from this device. This can't be undone.",
     "No model with that name was found on Hugging Face. Check the spelling, and note that private and gated models can't be used.",
-    "When on, the AI can use the notes below in every chat. They are stored only on this device and are never sent anywhere.",
     "Note: your question was longer than a message can be, so only the first %@ of %@ characters were read.",
     "Remember ${note} in AiGoodbye",
     "Note: this covers only the first %@ of %@ characters. A shortcut can summarize about %@ at a time, so split longer text into parts, or open it in AiGoodbye as a document."
@@ -140,9 +138,12 @@
     "zh-HK": "模型",
     "zh-Hans": "模型"
    },
-   "except": [
-    "Add and use this model"
-   ]
+   "except_in": {
+    "Add and Use This Model": [
+     "ru",
+     "uk"
+    ]
+   }
   },
   {
    "term": "recording",

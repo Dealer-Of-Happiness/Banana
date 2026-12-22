@@ -89,79 +89,79 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye nutzt die Kamera, damit du Fotos aufnehmen, Dokumente scannen und Fragen dazu stellen kannst, was die Kamera sieht, auch mit „Umgebung beschreiben“. Bilder werden auf deinem Gerät ausgewertet und nie aufgezeichnet oder hochgeladen."
+            "value": "AiGoodbye nutzt die Kamera, damit du Fotos aufnehmen, Dokumente scannen und Fragen dazu stellen kannst, was die Kamera sieht, auch mit „Umgebung beschreiben“. Bilder werden auf deinem Gerät ausgewertet. Das Livebild wird nie aufgezeichnet, und ein Foto, das du aufnimmst, bleibt nur bei deinem Chat."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye χρησιμοποιεί την κάμερα για να τραβάς φωτογραφίες, να σαρώνεις έγγραφα και να ρωτάς για ό,τι βλέπει η κάμερα, και με την «Περιγραφή περιβάλλοντος». Οι εικόνες αναλύονται στη συσκευή σου και δεν καταγράφονται ούτε ανεβαίνουν ποτέ."
+            "value": "Το AiGoodbye χρησιμοποιεί την κάμερα για να τραβάς φωτογραφίες, να σαρώνεις έγγραφα και να ρωτάς για ό,τι βλέπει η κάμερα, και με την «Περιγραφή περιβάλλοντος». Οι εικόνες αναλύονται στη συσκευή σου. Η ζωντανή εικόνα δεν καταγράφεται ποτέ, και μια φωτογραφία που τραβάς φυλάσσεται μόνο μαζί με τη συνομιλία σου."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device and never recorded or uploaded."
+            "value": "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device. The live view is never recorded, and a photo you take is kept only with your chat."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa la cámara para que puedas hacer fotos, escanear documentos y preguntar sobre lo que ve la cámara, también con «Describir el entorno». Las imágenes se analizan en tu dispositivo y nunca se graban ni se suben."
+            "value": "AiGoodbye usa la cámara para que puedas hacer fotos, escanear documentos y preguntar sobre lo que ve la cámara, también con «Describir el entorno». Las imágenes se analizan en tu dispositivo. La imagen en directo nunca se graba, y una foto que haces se guarda solo con tu chat."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye utilise l'appareil photo pour que vous puissiez prendre des photos, numériser des documents et poser des questions sur ce que voit l'appareil photo, y compris avec « Décrire l'environnement ». Les images sont analysées sur votre appareil et ne sont jamais enregistrées ni envoyées."
+            "value": "AiGoodbye utilise l'appareil photo pour que vous puissiez prendre des photos, numériser des documents et poser des questions sur ce que voit l'appareil photo, y compris avec « Décrire l'environnement ». Les images sont analysées sur votre appareil. L'image en direct n'est jamais enregistrée, et une photo que vous prenez n'est conservée qu'avec votre conversation."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa la fotocamera per scattare foto, scansionare documenti e fare domande su ciò che inquadra, anche con «Descrivi l'ambiente». Le immagini vengono analizzate sul tuo dispositivo e non vengono mai registrate né caricate."
+            "value": "AiGoodbye usa la fotocamera per scattare foto, scansionare documenti e fare domande su ciò che inquadra, anche con «Descrivi l'ambiente». Le immagini vengono analizzate sul tuo dispositivo. L'immagine dal vivo non viene mai registrata, e una foto che scatti resta solo con la tua chat."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbyeは、写真の撮影、書類のスキャン、そして「周囲を説明」を含め、カメラに映っているものについて質問するためにカメラを使用します。画像はデバイス上で解析され、記録やアップロードされることはありません。"
+            "value": "AiGoodbyeは、写真の撮影、書類のスキャン、そして「周囲を説明」を含め、カメラに映っているものについて質問するためにカメラを使用します。画像はデバイス上で解析されます。ライブ映像が記録されることはなく、撮影した写真はチャットと一緒にのみ保存されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye는 사진 촬영, 문서 스캔, 그리고 ‘주변 설명’을 포함해 카메라에 보이는 것에 대해 질문할 수 있도록 카메라를 사용합니다. 이미지는 기기에서 분석되며 절대 기록되거나 업로드되지 않습니다."
+            "value": "AiGoodbye는 사진 촬영, 문서 스캔, 그리고 ‘주변 설명’을 포함해 카메라에 보이는 것에 대해 질문할 수 있도록 카메라를 사용합니다. 이미지는 기기에서 분석됩니다. 실시간 화면은 절대 기록되지 않으며, 촬영한 사진은 채팅과 함께만 보관됩니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O AiGoodbye usa a câmera para você tirar fotos, digitalizar documentos e perguntar sobre o que a câmera vê, inclusive com “Descrever o ambiente”. As imagens são analisadas no seu dispositivo e nunca são gravadas nem enviadas."
+            "value": "O AiGoodbye usa a câmera para você tirar fotos, digitalizar documentos e perguntar sobre o que a câmera vê, inclusive com “Descrever o ambiente”. As imagens são analisadas no seu dispositivo. A imagem ao vivo nunca é gravada, e uma foto que você tira fica guardada apenas com a sua conversa."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye использует камеру, чтобы вы могли делать фото, сканировать документы и задавать вопросы о том, что видит камера, в том числе в режиме «Описать окружение». Изображения анализируются на вашем устройстве и никогда не записываются и не отправляются в интернет."
+            "value": "AiGoodbye использует камеру, чтобы вы могли делать фото, сканировать документы и задавать вопросы о том, что видит камера, в том числе в режиме «Описать окружение». Изображения анализируются на вашем устройстве. Живое изображение никогда не записывается, а сделанное фото хранится только вместе с вашим чатом."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye використовує камеру, щоб ви могли робити фото, сканувати документи й запитувати про те, що бачить камера, зокрема в режимі «Описати оточення». Зображення аналізуються на вашому пристрої й ніколи не записуються та не надсилаються в інтернет."
+            "value": "AiGoodbye використовує камеру, щоб ви могли робити фото, сканувати документи й запитувати про те, що бачить камера, зокрема в режимі «Описати оточення». Зображення аналізуються на вашому пристрої. Живе зображення ніколи не записується, а зроблене фото зберігається лише разом із вашим чатом."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用相機，等你可以影相、掃描文件，同埋查詢相機見到嘅嘢，包括「描述周遭環境」功能。影像會喺你嘅裝置上分析，絕對唔會錄低或者上載。"
+            "value": "AiGoodbye 使用相機，等你可以影相、掃描文件，同埋查詢相機見到嘅嘢，包括「描述周遭環境」功能。影像會喺你嘅裝置上分析。即時畫面絕對唔會錄低，你影嘅相只會同你嘅聊天一齊儲存。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用相机，让你可以拍照、扫描文稿，并询问相机看到的内容，包括“描述周围环境”功能。图像在你的设备上分析，绝不会被录制或上传。"
+            "value": "AiGoodbye 使用相机，让你可以拍照、扫描文稿，并询问相机看到的内容，包括“描述周围环境”功能。图像在你的设备上分析。实时画面绝不会被录制，你拍的照片只随你的聊天一起保存。"
           }
         }
       }
@@ -335,79 +335,79 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye verwendet Face ID, um deine privaten Chats zu entsperren. Nichts über dein Gesicht verlässt jemals das Gerät."
+            "value": "AiGoodbye verwendet Face ID, um die App zu entsperren, wenn du die App-Sperre eingeschaltet hast. Nichts über dein Gesicht verlässt jemals das Gerät."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye χρησιμοποιεί το Face ID για να ξεκλειδώνει τις ιδιωτικές σου συνομιλίες. Τίποτα σχετικό με το πρόσωπό σου δεν φεύγει ποτέ από τη συσκευή."
+            "value": "Το AiGoodbye χρησιμοποιεί το Face ID για να ξεκλειδώνει την εφαρμογή όταν έχεις ενεργοποιήσει το κλείδωμα της εφαρμογής. Τίποτα σχετικό με το πρόσωπό σου δεν φεύγει ποτέ από τη συσκευή."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye uses Face ID to unlock your private conversations. Nothing about your face ever leaves the device."
+            "value": "AiGoodbye uses Face ID to unlock the app when you have switched on the app lock. Nothing about your face ever leaves the device."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa Face ID para desbloquear tus chats privados. Nada sobre tu rostro sale nunca del dispositivo."
+            "value": "AiGoodbye usa Face ID para desbloquear la app cuando has activado el bloqueo de la app. Nada sobre tu rostro sale nunca del dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye utilise Face ID pour déverrouiller vos conversations privées. Rien concernant votre visage ne quitte jamais l'appareil."
+            "value": "AiGoodbye utilise Face ID pour déverrouiller l'app lorsque vous avez activé le verrouillage de l'app. Rien concernant votre visage ne quitte jamais l'appareil."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa Face ID per sbloccare le tue chat private. Nulla del tuo volto lascia mai il dispositivo."
+            "value": "AiGoodbye usa Face ID per sbloccare l'app quando hai attivato il blocco dell'app. Nulla del tuo volto lascia mai il dispositivo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye は Face ID を使って、プライベートなチャットのロックを解除します。顔に関する情報がデバイスの外に出ることはありません。"
+            "value": "AiGoodbyeは、アプリのロックをオンにしている場合に、Face IDを使ってアプリのロックを解除します。顔に関する情報がデバイスの外に出ることはありません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye는 Face ID로 비공개 채팅의 잠금을 해제합니다. 얼굴에 관한 정보는 기기 밖으로 나가지 않습니다."
+            "value": "AiGoodbye는 앱 잠금을 켠 경우 Face ID로 앱의 잠금을 해제합니다. 얼굴에 관한 정보는 기기 밖으로 나가지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O AiGoodbye usa o Face ID para desbloquear suas conversas privadas. Nada sobre o seu rosto sai do dispositivo."
+            "value": "O AiGoodbye usa o Face ID para desbloquear o app quando você ativou o bloqueio do app. Nada sobre o seu rosto sai do dispositivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye использует Face ID, чтобы разблокировать ваши личные чаты. Данные о вашем лице никогда не покидают устройство."
+            "value": "AiGoodbye использует Face ID, чтобы разблокировать приложение, если вы включили блокировку приложения. Данные о вашем лице никогда не покидают устройство."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye використовує Face ID, щоб розблокувати ваші приватні чати. Дані про ваше обличчя ніколи не залишають пристрій."
+            "value": "AiGoodbye використовує Face ID, щоб розблокувати застосунок, якщо ви ввімкнули блокування застосунку. Дані про ваше обличчя ніколи не залишають пристрій."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用 Face ID 解鎖你嘅私人聊天。有關你面容嘅任何資訊都唔會離開呢部裝置。"
+            "value": "你開咗 App 鎖定之後，AiGoodbye 會用 Face ID 解鎖 App。有關你面容嘅任何資訊都唔會離開呢部裝置。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用面容 ID 解锁你的私人聊天。有关你面容的任何信息都不会离开本设备。"
+            "value": "开启应用锁定后，AiGoodbye 使用面容 ID 解锁应用。有关你面容的任何信息都不会离开本设备。"
           }
         }
       }
@@ -417,79 +417,79 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye nutzt dein lokales Netzwerk nur, wenn du „Geräte“ einschaltest, damit ein Modell auf einem deiner eigenen Geräte für ein anderes antworten kann. Fragen und Antworten sind verschlüsselt zwischen deinen gekoppelten Geräten unterwegs und gehen nie ins Internet."
+            "value": "AiGoodbye nutzt dein lokales Netzwerk nur, wenn du „Geräte“ einschaltest: um deine eigenen Geräte zu finden, damit ein Modell auf einem von ihnen für ein anderes antworten kann. Fragen und Antworten sind verschlüsselt zwischen deinen gekoppelten Geräten unterwegs und gehen nie ins Internet."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye χρησιμοποιεί το τοπικό σου δίκτυο μόνο όταν ενεργοποιήσεις τις Συσκευές, ώστε ένα μοντέλο σε μία από τις δικές σου συσκευές να απαντά για μια άλλη. Οι ερωτήσεις και οι απαντήσεις ταξιδεύουν κρυπτογραφημένες ανάμεσα στις συζευγμένες συσκευές σου και δεν πηγαίνουν ποτέ στο διαδίκτυο."
+            "value": "Το AiGoodbye χρησιμοποιεί το τοπικό σου δίκτυο μόνο όταν ενεργοποιήσεις τις Συσκευές: για να βρίσκει τις δικές σου συσκευές, ώστε ένα μοντέλο σε μία από αυτές να απαντά για μια άλλη. Οι ερωτήσεις και οι απαντήσεις ταξιδεύουν κρυπτογραφημένες ανάμεσα στις συζευγμένες συσκευές σου και δεν πηγαίνουν ποτέ στο διαδίκτυο."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye uses your local network only when you switch on Devices, so a model on one of your own devices can answer for another. Questions and answers travel encrypted between your paired devices and never go to the internet."
+            "value": "AiGoodbye uses your local network only when you switch on Devices: to find your own devices, so a model on one of them can answer for another. Questions and answers travel encrypted between your paired devices and never go to the internet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa tu red local solo cuando activas Dispositivos, para que un modelo de uno de tus propios dispositivos pueda responder por otro. Las preguntas y las respuestas viajan cifradas entre tus dispositivos enlazados y nunca salen a internet."
+            "value": "AiGoodbye usa tu red local solo cuando activas Dispositivos: para encontrar tus propios dispositivos, de modo que un modelo de uno de ellos pueda responder por otro. Las preguntas y las respuestas viajan cifradas entre tus dispositivos enlazados y nunca salen a internet."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye n'utilise votre réseau local que si vous activez Appareils, pour qu'un modèle sur l'un de vos propres appareils puisse répondre pour un autre. Les questions et les réponses circulent chiffrées entre vos appareils jumelés et ne partent jamais sur internet."
+            "value": "AiGoodbye n'utilise votre réseau local que si vous activez Appareils : pour trouver vos propres appareils, afin qu'un modèle sur l'un d'eux puisse répondre pour un autre. Les questions et les réponses circulent chiffrées entre vos appareils jumelés et ne partent jamais sur internet."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa la tua rete locale solo quando attivi Dispositivi, così un modello su uno dei tuoi dispositivi può rispondere per un altro. Domande e risposte viaggiano cifrate tra i tuoi dispositivi abbinati e non vanno mai su internet."
+            "value": "AiGoodbye usa la tua rete locale solo quando attivi Dispositivi: per trovare i tuoi dispositivi, così un modello su uno di essi può rispondere per un altro. Domande e risposte viaggiano cifrate tra i tuoi dispositivi abbinati e non vanno mai su internet."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbyeがローカルネットワークを使うのは「デバイス」をオンにしたときだけです。自分のデバイスのモデルが、別の自分のデバイスの代わりに答えられるようになります。質問と回答はペアリングしたデバイス間を暗号化されて行き来し、インターネットに送られることはありません。"
+            "value": "AiGoodbyeがローカルネットワークを使うのは「デバイス」をオンにしたときだけです。自分のデバイスを見つけ、そのうちの1台のモデルが別のデバイスの代わりに答えられるようにするためです。質問と回答はペアリングしたデバイス間を暗号化されて行き来し、インターネットに送られることはありません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye는 '기기'를 켰을 때만 로컬 네트워크를 사용합니다. 내 기기 중 하나에 있는 모델이 다른 기기를 대신해 답할 수 있게 됩니다. 질문과 답변은 페어링된 내 기기 사이를 암호화된 상태로 오가며 인터넷으로는 나가지 않습니다."
+            "value": "AiGoodbye는 ‘기기’를 켰을 때만 로컬 네트워크를 사용합니다. 내 기기를 찾아, 그중 하나에 있는 모델이 다른 기기를 대신해 답할 수 있게 하기 위해서입니다. 질문과 답변은 페어링된 내 기기 사이를 암호화된 상태로 오가며 인터넷으로는 나가지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O AiGoodbye usa sua rede local somente quando você ativa Dispositivos, para que um modelo em um dos seus próprios dispositivos possa responder por outro. Perguntas e respostas trafegam criptografadas entre seus dispositivos emparelhados e nunca vão para a internet."
+            "value": "O AiGoodbye usa sua rede local somente quando você ativa Dispositivos: para encontrar seus próprios dispositivos, de modo que um modelo em um deles possa responder por outro. Perguntas e respostas trafegam criptografadas entre seus dispositivos emparelhados e nunca vão para a internet."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye использует вашу локальную сеть, только когда вы включаете «Устройства», чтобы модель на одном из ваших устройств могла отвечать за другое. Вопросы и ответы передаются зашифрованными между вашими сопряжёнными устройствами и никогда не уходят в интернет."
+            "value": "AiGoodbye использует вашу локальную сеть, только когда вы включаете «Устройства»: чтобы находить ваши собственные устройства и чтобы модель на одном из них могла отвечать за другое. Вопросы и ответы передаются зашифрованными между вашими сопряжёнными устройствами и никогда не уходят в интернет."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye використовує вашу локальну мережу, лише коли ви вмикаєте «Пристрої», щоб модель на одному з ваших пристроїв могла відповідати за інший. Запитання й відповіді передаються зашифрованими між вашими спареними пристроями та ніколи не йдуть в інтернет."
+            "value": "AiGoodbye використовує вашу локальну мережу, лише коли ви вмикаєте «Пристрої»: щоб знаходити ваші власні пристрої і щоб модель на одному з них могла відповідати за інший. Запитання й відповіді передаються зашифрованими між вашими спареними пристроями та ніколи не йдуть в інтернет."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有喺你開啟「裝置」時，AiGoodbye 先會使用你嘅本機網絡，令你一部裝置上嘅模型可以替另一部裝置回答。問題同回答會經加密喺你已配對嘅裝置之間傳輸，絕對唔會傳到互聯網。"
+            "value": "只有喺你開啟「裝置」嘅時候，AiGoodbye 先會使用你嘅本機網絡：用嚟搵你自己嘅裝置，令其中一部裝置上嘅模型可以替另一部裝置回答。問題同回答會經加密喺你已配對嘅裝置之間傳輸，絕對唔會傳到互聯網。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有在你开启“设备”时，AiGoodbye 才会使用你的本地网络，让你一台设备上的模型可以替另一台设备回答。问题和回答会经加密在你已配对的设备之间传输，绝不会传到互联网。"
+            "value": "只有在你开启“设备”时，AiGoodbye 才会使用你的本地网络：用来查找你自己的设备，让其中一台设备上的模型可以替另一台设备回答。问题和回答会经加密在你已配对的设备之间传输，绝不会传到互联网。"
           }
         }
       }

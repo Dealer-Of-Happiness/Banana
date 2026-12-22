@@ -52,11 +52,15 @@ catalog did before 4.0:
 
 Two things are not the interface speaking and keep their own tone:
 
+- **A placeholder in the composer is the interface speaking** ("Ask, and
+  look it up online..." is «Спросите, и поищем в интернете...», "Posez
+  votre question, avec recherche en ligne..."), not the user.
 - **What the user says to the assistant** is informal in every language:
   the example instructions of a persona or a project ("Agis comme un
   relecteur attentif", «Ты помогаешь мне планировать ремонт кухни»), the
-  App Shortcut phrases spoken to Siri ("Demande à AiGoodbye") and the
-  memory commands ("Retiens que ...", «Запомни, что ...»).
+  App Shortcut phrases spoken to Siri ("Demande à AiGoodbye"; always an
+  imperative, and each contains the app name token) and the memory
+  commands ("Retiens que ...", «Запомни, что ...»).
 - **What the assistant writes into a chat** (the phrase tables in
   `Services/*Phrases.swift`) addresses the user informally, also in Russian
   and Ukrainian («на твоём устройстве»): it is the assistant's voice in a
@@ -64,8 +68,8 @@ Two things are not the interface speaking and keep their own tone:
 
 Names of system screens and actions are spelled as the system spells them in
 that language, in that language's quotation marks: «Параметри» for the iOS
-Settings app in Ukrainian (the app's own screen is «Налаштування»),
-「私隱與保安」 in zh-HK.
+Settings app in Ukrainian and «Системні параметри» on the Mac (the app's own
+screen is «Налаштування»), 「私隱與保安」 in zh-HK.
 
 ## Terms
 
@@ -117,8 +121,8 @@ Notes on the choices:
   never had two). Only the spoken feature keeps the other word: Voice
   Conversation is Sprachunterhaltung, голосовая беседа, 音声会話, 语音对话.
   French "discussion" and Greek "συζήτηση" are no longer used.
-- **Private chat.** A few English strings still say "incognito chat" (see
-  below); every translation says the private-chat term of the table.
+- **Private chat.** No string says "incognito" any more, in English or in
+  a translation; the check's screenshots pass looks for it too.
 - **Memory** is the feature and never the device's RAM in the same string;
   Japanese (記憶 / メモリ), Korean (기억 / 메모리) and Chinese (记忆 / 内存,
   記憶 / 記憶體) keep the two apart with different words, the other
@@ -141,17 +145,89 @@ Notes on the choices:
   "aparelho").
 - **App**: Ukrainian "застосунок" (not "програма"), Russian "приложение".
 
+## The Mac: no touch words where a mouse is used
+
+The Mac app shows the same strings as the iPhone app. A string can carry a
+wording of its own for the Mac (a device variation in the catalog; it is
+delivered in a `<branch>.mac-variants.json` file, see the top of
+`tools/l10n_merge.py`), and it needs one as soon as it names a touch:
+"Tap to talk" is "Click to talk" on a Mac. The check fails on an English
+string that says "tap" without a Mac wording, and on a translation that
+names a touch where the Mac would show it.
+
+Not every language needs a second wording, because some have a verb that
+fits a finger and a mouse. The rule per language (the patterns are
+`touch_wording` in `tools/l10n_rules.json`, and a test keeps them):
+
+| Language | Names a touch: needs a Mac wording | Fits both: one wording is enough | On the Mac |
+|---|---|---|---|
+| English | tap, double-tap | press, choose, select | click |
+| German | tippen, antippen, doppeltippen ("Tippe eine Frage" is typing and is let through) | drücken, wählen | klicken |
+| French | touchez, toucher, tapez sur | appuyez sur, choisissez | cliquez |
+| Spanish | toca, tocar, un toque | pulsa, elige | haz clic |
+| Italian | tocca, toccare, doppio tocco | premi, scegli | fai clic |
+| Portuguese (Brazil) | toque em, tocar em, um toque (not "o toque", the ringer) | pressione, escolha | clique |
+| Russian | коснитесь, касание | **нажмите** | нажмите |
+| Ukrainian | торкніться, дотик | **натисніть** | натисніть |
+| Greek | άγγιξε, αγγίζω | **πάτησε** | κάνε κλικ |
+| Japanese | タップ | 押す, 選ぶ | クリック |
+| Korean | 탭하다, 두 번 탭 | **누르다, 눌러** | 클릭 |
+| Chinese (Simplified) | 轻点, 轻触 | **点按**, 点击 | 点按 |
+| Cantonese (zh-HK) | 點一下, 輕點 | **撳** | 撳 |
+
+So Russian, Ukrainian, Greek and Cantonese strings say нажмите, натисніть,
+πάτησε and 撳 and rarely need a Mac wording at all; German, French,
+Spanish, Italian, Portuguese, Japanese and Korean (when it says 탭) always
+do. New strings: prefer the word of the third column where it reads
+naturally, and the string needs no second wording.
+
+VoiceOver hints ("Double tap to edit") are a case of their own: on a Mac
+VoiceOver is driven from the keyboard, so their Mac wording names no
+gesture in any language and says what happens instead ("Opens it for
+editing"). `touch_wording_ok` in the rules file lists the keys that may
+keep a touch word, with the reason (the haptics row, which a Mac does not
+show).
+
+## zh-HK: one register, Hong Kong's words
+
+zh-HK is written Cantonese throughout (嘅, 喺, 唔, 冇, 咗, 緊, 而家), also in
+error messages: 載入唔到, 儲存唔到, 用唔到, not 無法載入. A rule that swaps
+的 for 嘅 is not enough; these are the points a rule got wrong in 4.0 and
+a reader put right:
+
+- "from" is 由 (由 Hugging Face 加入), not 喺; a set phrase keeps its
+  characters (各有不同, not 各唔相同); 除咗, not 除了.
+- "cannot be undone" is 呢個動作冇得還原 everywhere.
+- A tap is 撳 (not 㩒, not 點一下): it also fits a mouse, see above.
+- Hong Kong's words where Taiwan or the mainland have another: 網絡 (not
+  網路), 相片 (not 照片), 質素 (not 品質), 儲存 (not 保存), 上載 (not 上傳),
+  免提 (not 免持), 本機網絡 (not 本地網絡), iCloud 雲碟.
+- The app is "App" with a space on each side inside Chinese text, as the
+  system writes it; 應用程式 is not used.
+- A question is asked without 嗎: 刪除呢個項目？
+- Standard actions are the system's own words: 設定, 取消, 刪除, 完成,
+  儲存, 拷貝, 分享.
+
+## Quotation marks
+
+One pair per language, the one the system uses: German „ “, French « »
+with spaces inside, Spanish « », Italian « », Portuguese “ ”, Russian and
+Ukrainian « », Greek « », Japanese 「 」, Korean ‘ ’, Simplified Chinese
+“ ”, zh-HK 「 」.
+
 ## English wording that should change in the code
 
 These are English keys, so only the code can change them. The translations
 already use the right term.
 
-- `Views/Settings/SettingsView.swift`: "This permanently deletes all your
-  chats and folders. This cannot be undone." should say "projects".
-- "Incognito chats" in three strings (the iCloud sync explanation in
-  `Views/Settings/YourDataView.swift`, the description of the Search Chats
-  intent and of the Spotlight setting): the interface calls it "Private
-  chat".
+- "private conversations" in three places means "your chats, which are
+  private", and since 4.0 "Private chat" is the name of another feature
+  (a chat that is not saved): `Services/AppLock.swift` ("Unlock your
+  private conversations"), the widget descriptions in
+  `AiGoodbyeWidgets/AiGoodbyeWidgets.swift` ("Start a private
+  conversation, instantly.", "Start a private voice conversation."). The
+  Face ID permission text said the same and was reworded in the catalog
+  ("to unlock the app when you have switched on the app lock").
 - "Never" is one key for two meanings: the last backup date in
   `Views/Settings/YourDataView.swift` ("never backed up") and the choice
   "never suggest memories" in `Views/Settings/MemoryView.swift`. Japanese,
@@ -161,6 +237,11 @@ already use the right term.
 - "Added" is one key for a count ("Added: 12" after a restore) and for a
   date ("Added: 3 May" on a note and on an intent entity). The Romance
   languages and Greek had to settle for a noun that fits both.
+- The permission texts in the project (`INFOPLIST_KEY_NSCameraUsageDescription`
+  and `INFOPLIST_KEY_NSFaceIDUsageDescription` in the build settings,
+  `NSLocalNetworkUsageDescription` in `AIGoodbye/Info.plist`) should carry
+  the English of `InfoPlist.xcstrings` word for word; the check lists the
+  ones that differ under "permission texts".
 
 ## The memory command a screen may quote
 

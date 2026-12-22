@@ -1,0 +1,80 @@
+AiGoodbye 4.0.0: notes for App Review
+
+App Store Connect takes notes per platform version, 4000 characters each.
+The two blocks below are written to fit: paste the first into the iOS
+version (it covers iPhone and iPad), the second into the macOS version.
+The lines of equals signs are not part of the notes.
+
+================================ iOS ================================
+NO ACCOUNT, NO SIGN-IN, NOTHING TO BUY. The app is free. No demo account is needed.
+
+FIRST LAUNCH
+Agree to the short terms; Setup then offers a model. On a device with Apple Intelligence turned on, choose Apple Intelligence (no download). Otherwise download one model once: Qwen3 Vision 2B is about 1.8 GB, the smallest is 0.7 GB. Models are weights from huggingface.co, never executable code. After that the app also works in Airplane Mode.
+
+NEW IN 4.0, AND HOW TO TRY IT
+1. Projects: side menu > New Project. Add instructions (tap an example), a note and a file. A chat started in the project follows them. "Preview What the AI Reads" shows the exact text the model is given.
+2. Memory: in a chat, write "Remember that I am vegetarian". In a new chat ask "What should I cook tonight?". "Used 1 memory" under the answer shows the note. Settings > Memory: edit, pin, delete, or switch memory off.
+3. Private chat: side menu > New Private Chat. It is not remembered or searchable and is deleted when you leave it. "Keep This Chat" makes it a normal chat.
+4. Sources: attach a PDF or text file (+ > Choose File) and ask about it. Chips under the answer open the quoted passage. "What is 17 times 23?" is worked out by the app itself, and the answer's details say so.
+5. Edit and branch: Edit on one of your messages, then send. A version switcher appears; the earlier version is kept.
+6. Attachments: up to 6 files in one message.
+7. Recordings (side menu): record, then Ask Your Recordings, search, and export as Word, Markdown, text, SRT or WebVTT.
+8. Backup: Settings > Your Data > Back Up Now writes one file (.aigbackup), encrypted with a passphrase. Restore reads it back.
+9. Siri, Shortcuts and Spotlight: "Ask AiGoodbye" and other actions in the Shortcuts app; titles of chats in system search (Settings > Siri & Search).
+10. A redesigned interface.
+
+OPTIONAL NETWORK FEATURES, ALL OFF BY DEFAULT
+With all three off, the app's only connections are model downloads.
+- Online lookup (Settings > Privacy Center). When on: "Look Up Online" in the + menu sends the search words of that one question to wikipedia.org, and a link in a message is fetched from its site. Nothing else is sent. Try: turn it on, + > Look Up Online, ask "Who was Ada Lovelace?". The answer names the article.
+- iCloud sync (Settings > Your Data). Keeps chats, projects, memory, personas and the library the same on the user's devices through the app's iCloud Drive container (iCloud Documents entitlement). Every item is encrypted on the device (AES-256-GCM) with a key kept in iCloud Keychain. Needs an iCloud account on the device.
+- Devices (Settings > Devices). A model on one of the user's devices answers for another over the local network, for example a large model on a Mac asked from an iPhone. Paired once with a six-digit code. Encrypted between the two devices, no server, never over cellular.
+
+LOCAL NETWORK PERMISSION
+Asked only when a switch in Settings > Devices is turned on. The app then advertises or browses its own Bonjour service (_aigoodbye-link._tcp) to find the user's other device. With the switches off nothing listens or browses, and the prompt never appears. To see it with one device: Settings > Devices > Use models from my other devices.
+
+OTHER PERMISSIONS
+Microphone and Speech Recognition: voice conversation, translate, recorder. Speech is recognized on the device. Camera: photo, document scan, Live Camera, Describe Surroundings. Face ID: the optional app lock. Background audio: the recorder keeps recording with the screen locked.
+
+PRIVACY
+No analytics, no crash reporter, no ads, no tracking. Third-party code: Apple's MLX packages and Hugging Face's swift-transformers (tokenizers) with their dependencies, nothing else. Settings > Privacy Center lists every request the app makes. App Privacy: Data Not Collected. Encryption uses only Apple's CryptoKit and CommonCrypto.
+
+Contact: marketing@dealerofhappiness.com
+============================== end iOS ==============================
+
+=============================== macOS ===============================
+FIRST NATIVE MAC VERSION. Until now the iPad app ran on Apple silicon Macs. 4.0 is a Mac app (Mac Catalyst, Mac idiom, Apple silicon only) in the same app record, with a menu bar (File, Edit, View, Chat, Models, Window, Help), keyboard shortcuts, a resizable window and files dropped onto a chat or a project.
+
+NO ACCOUNT, NO SIGN-IN, NOTHING TO BUY. The app is free.
+
+FIRST LAUNCH
+Agree to the short terms, then choose Apple Intelligence (no download) or download one model once from huggingface.co (the smallest is 0.7 GB; weights, never executable code). After that the app also works with Wi-Fi off.
+
+HOW TO TRY IT
+- Projects: File > New Project. Add instructions, a note and a file. "Preview What the AI Reads" shows the exact text the model is given.
+- Memory: in a chat, write "Remember that I am vegetarian". In a new chat ask "What should I cook tonight?". "Used 1 memory" appears under the answer. Settings (Command-comma) > Memory: edit, pin, delete.
+- Private chat: File > New Private Chat. Not remembered, deleted when you leave it.
+- Sources: drop a PDF on the chat and ask about it. Chips under the answer open the quoted passage.
+- Chat menu: Voice Conversation, Translate, Record a Meeting, Recordings.
+- Backup: Settings > Your Data > Back Up Now writes one encrypted file (.aigbackup).
+
+SANDBOX ENTITLEMENTS, AND WHY EACH IS NEEDED
+- app-sandbox: required.
+- network.client: (1) downloading the AI models the user chooses, from huggingface.co, or modelscope.cn where that cannot be reached; (2) the optional online lookup: wikipedia.org, or a link the user sends; (3) the optional Devices feature, to reach the user's other paired device.
+- network.server: only the optional "Share This Mac's Models" (Models > Share with My Devices, or Settings > Devices). When the user turns it on, the Mac listens on the local network (Bonjour service _aigoodbye-link._tcp) so that the user's own paired iPhone or iPad can ask a model on this Mac. Off by default: nothing listens before that. Paired with a six-digit code, encrypted, local network only.
+- device.audio-input: voice conversation, spoken translation and the meeting recorder. Speech is recognized on the Mac.
+- device.camera: taking a photo to ask about, and the camera modes, which the app offers when the Mac reports a camera.
+- files.user-selected.read-write: documents and pictures the user opens or drops into a chat or a project; files the user saves (a chat as Markdown or PDF, a recording's export, the encrypted backup) and a backup the user opens to restore. No other file access.
+- application-groups (group.com.aigoodbye.AIGoodbye): the container the iPhone and iPad app shares with its widget and share extensions. The Mac app runs the same code and embeds no extensions.
+- iCloud (CloudDocuments, container iCloud.com.aigoodbye.AIGoodbye): the optional iCloud sync, off by default. Every item is encrypted on the Mac (AES-256-GCM, key in iCloud Keychain) before it is written to the container.
+
+OPTIONAL NETWORK FEATURES, ALL OFF BY DEFAULT
+Online lookup (Settings > Privacy Center), iCloud sync (Settings > Your Data), Devices (Settings > Devices). With all three off, the app's only connections are model downloads. Settings > Privacy Center lists every request the app makes.
+
+LOCAL NETWORK
+macOS asks for Local Network access the first time a switch in Settings > Devices is turned on, and not before.
+
+PRIVACY
+No analytics, no crash reporter, no ads, no tracking. App Privacy: Data Not Collected. Encryption uses only Apple's CryptoKit and CommonCrypto.
+
+Contact: marketing@dealerofhappiness.com
+============================= end macOS =============================

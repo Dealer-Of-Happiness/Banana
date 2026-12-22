@@ -252,6 +252,13 @@ struct DSListRow<Leading: View>: View {
     var subtitle: Text?
     var meta: Text?
     var isSelected = false
+    /// One line each for title and subtitle at ordinary text sizes (two at
+    /// accessibility sizes). Set with `.compact()`: the side menu's chats,
+    /// where two lines each made a row 100 pt tall and three chats a screen.
+    var isCompact = false
+    /// A third, small line under the subtitle. Set with `.footnote(_:)`:
+    /// the project a search result is filed in.
+    var footnoteText: Text?
     @ViewBuilder var leading: () -> Leading
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -274,16 +281,26 @@ struct DSListRow<Leading: View>: View {
     /// the largest size, "9:41" left room for "A cozy Sunday..." only.
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
+    /// Lines for the title and for the subtitle.
+    private var lines: Int {
+        if isCompact { return isLarge ? 2 : 1 }
+        return isLarge ? 3 : 2
+    }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
             leading()
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 title
                     .dsText(.bodyStrong)
-                    .lineLimit(isLarge ? 3 : 2)
+                    .lineLimit(lines)
                 subtitle?
                     .dsText(.detail)
-                    .lineLimit(isLarge ? 3 : 2)
+                    .lineLimit(lines)
+                footnoteText?
+                    .dsText(.meta)
+                    .lineLimit(isLarge ? 2 : 1)
+                    .padding(.top, DS.Space.xxs)
                 if isLarge {
                     meta?.dsText(.meta)
                 }
@@ -306,6 +323,27 @@ struct DSListRow<Leading: View>: View {
 extension DSListRow where Leading == EmptyView {
     init(title: Text, subtitle: Text? = nil, meta: Text? = nil, isSelected: Bool = false) {
         self.init(title: title, subtitle: subtitle, meta: meta, isSelected: isSelected) { EmptyView() }
+    }
+}
+
+extension DSListRow {
+    /// The row with one line each for title and subtitle (two at
+    /// accessibility text sizes), for long lists where more rows on a
+    /// screen matter more than a whole title.
+    /// Usage: `DSListRow(title: ..., subtitle: ..., meta: ...).compact()`.
+    func compact() -> DSListRow {
+        var row = self
+        row.isCompact = true
+        return row
+    }
+
+    /// The row with a third, small line under the subtitle: where the
+    /// thing is kept, such as the project of a chat found by search.
+    /// Usage: `DSListRow(title: ..., subtitle: ...).footnote(Text(project.name))`.
+    func footnote(_ text: Text?) -> DSListRow {
+        var row = self
+        row.footnoteText = text
+        return row
     }
 }
 
@@ -829,6 +867,12 @@ struct DSConfirmToolbarItem: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) {
             Button(title, systemImage: "checkmark", role: .confirm, action: action)
+                // The system fills this button with the tint and draws
+                // the checkmark in white. The app's tint is the accent as
+                // text, which in Dark Mode is a pale violet: white on it
+                // measured about 2:1. The fill that carries white text is
+                // `accentFill`, in both appearances.
+                .tint(DS.Palette.accentFill)
                 .disabled(!isEnabled)
         }
     }

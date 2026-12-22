@@ -642,7 +642,11 @@ struct DeviceLinkLoopbackTests {
         // The asking device also shares its models. The Mac (which holds
         // the pairing's key) tries to be answered by the phone with it.
         let phoneServer = DeviceLinkServer(store: rig.askingStore, listens: false)
-        phoneServer.engine = FakeLinkEngine()
+        // The server holds its engine weakly, as the app's does: kept
+        // here, or the phone would refuse for want of an engine and the
+        // test would not reach the key check.
+        let phoneEngine = FakeLinkEngine()
+        phoneServer.engine = phoneEngine
         phoneServer.start()
         let (mac, phone) = DeviceLinkPipe.pair()
         phoneServer.adopt(phone)
@@ -651,6 +655,7 @@ struct DeviceLinkLoopbackTests {
                 over: mac, purpose: .resume(pairingId: peer.pairingId, key: key), deviceId: rig.servingStore.deviceId)
         }
         #expect(phoneServer.guests.isEmpty)
+        withExtendedLifetime(phoneEngine) {}
     }
 
     // MARK: The lists

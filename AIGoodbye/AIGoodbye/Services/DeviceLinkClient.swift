@@ -263,7 +263,8 @@ final class DeviceLinkClient: ObservableObject {
         return nearby.filter { device in device.tag.map { !known.contains($0) } ?? true }
     }
 
-    static let idPrefix = "link:"
+    /// A constant, read by the two functions below from any thread.
+    nonisolated static let idPrefix = "link:"
 
     nonisolated static func modelId(peerId: String, remoteId: String) -> String {
         idPrefix + peerId + ":" + remoteId

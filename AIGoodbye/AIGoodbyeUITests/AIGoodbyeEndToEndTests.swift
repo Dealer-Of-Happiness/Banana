@@ -252,8 +252,14 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertTrue(reply.waitForExistence(timeout: 10), "The conversation should be restored")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "Composer stays reachable after restore")
 
-        // Clear chat: the transcript empties.
+        // Clear chat: the transcript empties. Clear and Delete share one
+        // row of the chat's menu since 4.0 ("Delete"), which opens on
+        // the two.
         options.tap()
+        let deleting = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "chat-menu-delete", "Delete")).firstMatch
+        XCTAssertTrue(deleting.waitForExistence(timeout: 5), "The chat's menu ends with Delete")
+        deleting.tap()
         let clear = app.buttons["Clear Chat"].firstMatch
         XCTAssertTrue(clear.waitForExistence(timeout: 5))
         clear.tap()

@@ -80,8 +80,10 @@ final class AIGoodbyeSmallDeviceTests: XCTestCase {
         XCTAssertTrue(answer.waitForExistence(timeout: 20), "the app's own answer about its developer is missing")
         add(snap(app, "developer-answer"))
         // The next question goes to the model as usual (the echo, here).
+        // Not a sum: since 4.0 the app works those out itself, and "What
+        // is 2 + 2?" never reached the model this test waits for.
         field.tap()
-        field.typeText("What is 2 + 2?")
+        field.typeText("Tell me something about whales.")
         app.buttons["Send message"].tap()
         let echo = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Simulator test mode'")).firstMatch
         XCTAssertTrue(echo.waitForExistence(timeout: 20))

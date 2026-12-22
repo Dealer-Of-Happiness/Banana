@@ -115,18 +115,40 @@ struct MemoryAddField: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    @FocusState private var isFocused: Bool
+
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            TextField(placeholder, text: $text, axis: .vertical)
-                .lineLimit(1...3)
-                .accessibilityIdentifier("memory-add-field")
-                .onChange(of: text) { _, new in
-                    // A fact is a sentence (`MemoryStore.maxCharacters`):
-                    // stop here rather than cut it silently on saving.
-                    if new.count > MemoryStore.maxCharacters {
-                        text = String(new.prefix(MemoryStore.maxCharacters))
-                    }
+            // The placeholder is drawn here, not by the field: a field's
+            // own placeholder is one line and was cut off with "..." in
+            // Russian ("Добавить заметку к этому про...") and, at the
+            // large text sizes, in every language. This one wraps.
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(verbatim: placeholder)
+                        .foregroundStyle(DS.Palette.textPlaceholder)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
                 }
+                TextField("", text: $text, axis: .vertical)
+                    .lineLimit(1...3)
+                    .focused($isFocused)
+                    // What the placeholder said, for VoiceOver.
+                    .accessibilityLabel(Text(verbatim: placeholder))
+                    .accessibilityIdentifier("memory-add-field")
+                    .onChange(of: text) { _, new in
+                        // A fact is a sentence (`MemoryStore.maxCharacters`):
+                        // stop here rather than cut it silently on saving.
+                        if new.count > MemoryStore.maxCharacters {
+                            text = String(new.prefix(MemoryStore.maxCharacters))
+                        }
+                    }
+            }
+            // A placeholder of two lines is taller than the empty field
+            // over it: a tap on its second line starts typing too.
+            .contentShape(Rectangle())
+            .onTapGesture { isFocused = true }
             Button(action: onAdd) {
                 Image(systemName: "plus")
             }

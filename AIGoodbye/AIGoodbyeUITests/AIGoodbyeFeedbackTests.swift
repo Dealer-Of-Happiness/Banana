@@ -65,10 +65,11 @@ final class AIGoodbyeFeedbackTests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         let feedback = app.collectionViews.buttons["Send Feedback"].firstMatch
-        // In the last group, About, since the list was regrouped: rows
-        // of a Form that are off screen do not exist yet.
-        for _ in 0..<8 where !(feedback.exists && feedback.isHittable) { app.swipeUp() }
+        // Under the model, on the first screen: easy to find was the
+        // request, and for a while it took two screens of scrolling to
+        // reach it in the last group. No swipe here on purpose.
         XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Send Feedback is in Settings")
+        XCTAssertTrue(feedback.isHittable, "Send Feedback is on the first screen of Settings, without scrolling")
         feedback.tap()
         assertFeedbackLeadsSomewhere(app)
     }

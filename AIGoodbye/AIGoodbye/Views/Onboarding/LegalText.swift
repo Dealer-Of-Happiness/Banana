@@ -113,12 +113,15 @@ enum LegalText {
             ),
             (
                 title: L10n.text("Model Downloads"),
-                // A Mac also offers models of 15 to over 200 GB. "After
-                // the download, everything works fully offline" is
-                // followed by what does not, when Online lookup is on.
-                body: ScreenTruth.withLookup(DeviceCapability.isMac
-                    ? L10n.text("AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - from about 1 GB to well over 100 GB for the largest Mac models, so a fast connection is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.")
-                    : L10n.text("AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - about 1 to 6 GB depending on the model, so Wi-Fi is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content."), .current()),
+                // No sizes here: "about 1 to 6 GB" stayed in this text
+                // while the catalog grew past it on iPads and far past it
+                // on a Mac. Every model's row and the question before a
+                // download show that model's real size. "After the
+                // download, everything works fully offline" is followed
+                // by what does not, when Online lookup is on.
+                body: ScreenTruth.withLookup(
+                    L10n.text("AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope). They are large files, and each model shows its size before you download it, so Wi-Fi or another fast connection is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list (a few kilobytes) to check the size and whether your device can run it. Only the model name is sent; never your content."),
+                    .current()),
                 icon: "arrow.down.circle.fill"
             ),
             (

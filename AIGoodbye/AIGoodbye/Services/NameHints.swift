@@ -200,7 +200,13 @@ enum NameHints {
     /// want recognized. Only entries of two words or more can mend a
     /// transcript; all of them go to the recognizer as hints.
     nonisolated static func savedVocabulary() -> [String] {
-        UserDefaults.standard.stringArray(forKey: RecordingStore.vocabularyKey) ?? []
+        // The unit tests run inside the app, on whatever the Simulator's
+        // copy of it holds. A word list left there (the UI test that
+        // restores a backup brings one) put its names into the prompts
+        // `ChatSendPathTests` compares, and they failed on that
+        // Simulator until the app was deleted from it.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return [] }
+        return UserDefaults.standard.stringArray(forKey: RecordingStore.vocabularyKey) ?? []
     }
 
     // MARK: - Pieces

@@ -396,40 +396,80 @@ struct SceneDescriptionView: View {
     /// How much to say. On glass of its own: over a bright scene the
     /// control's light labels had nothing dark behind them. At the largest
     /// text sizes a menu, whose labels grow with the text; a segmented
-    /// control's do not.
+    /// control's do not. A menu also wherever a title is wider than its
+    /// segment: the three segments are equally wide, and in Greek the
+    /// third ("Ανάγνωση κειμένου") was cut off on an iPhone.
     @ViewBuilder
     private var detailPicker: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            // What it sets, above what is set: side by side the menu's
-            // label took the whole line and "Detail" was squeezed out.
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Detail")
-                    .font(DS.TextRole.detail.font)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                Picker("Detail", selection: $mode) {
-                    ForEach(Mode.allCases) { option in
-                        Label(option.title, systemImage: option.symbol).tag(option)
-                    }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tint(DS.Palette.textPrimary)
-                .frame(minHeight: DS.Size.touchTarget)
-            }
-            .padding(.horizontal, DS.Space.l)
-            .padding(.vertical, DS.Space.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .dsGlass(in: DS.shape(DS.Radius.card))
+            detailMenu
         } else {
+            ViewThatFits(in: .horizontal) {
+                detailSegments
+                detailMenu
+            }
+        }
+    }
+
+    private var detailSegments: some View {
+        // The control squeezes into any width, cutting its titles; the
+        // row under it does not, so it is what decides whether this fits.
+        ZStack {
+            segmentWidths
             Picker("Detail", selection: $mode) {
                 ForEach(Mode.allCases) { option in
                     Label(option.title, systemImage: option.symbol).tag(option)
                 }
             }
             .pickerStyle(.segmented)
-            .padding(DS.Space.xs)
-            .dsGlass(in: DS.shape(DS.Radius.control))
         }
+        .padding(DS.Space.xs)
+        .dsGlass(in: DS.shape(DS.Radius.control))
+    }
+
+    /// The room the segments need for no title to be cut: three times
+    /// the widest title, set as a segmented control sets it (a fixed
+    /// 13 pt, whatever the text size) with a segment's own margins.
+    /// Never seen and never read; it only has a width.
+    private var segmentWidths: some View {
+        HStack(spacing: 0) {
+            ForEach(Mode.allCases) { _ in
+                ZStack {
+                    ForEach(Mode.allCases) { option in
+                        Text(option.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, DS.Space.s)
+                    }
+                }
+            }
+        }
+        .hidden()
+        .accessibilityHidden(true)
+    }
+
+    private var detailMenu: some View {
+        // What it sets, above what is set: side by side the menu's
+        // label took the whole line and "Detail" was squeezed out.
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Detail")
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+            Picker("Detail", selection: $mode) {
+                ForEach(Mode.allCases) { option in
+                    Label(option.title, systemImage: option.symbol).tag(option)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(DS.Palette.textPrimary)
+            .frame(minHeight: DS.Size.touchTarget)
+        }
+        .padding(.horizontal, DS.Space.l)
+        .padding(.vertical, DS.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsGlass(in: DS.shape(DS.Radius.card))
     }
 
     private var controls: some View {

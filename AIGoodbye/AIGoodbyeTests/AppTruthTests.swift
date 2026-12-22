@@ -44,8 +44,11 @@ struct AppTruthTests {
     @Test func everyLanguageHasItsSentences() {
         #expect(Self.languages.count == 13)
         for language in Self.languages {
-            let phrases = try? #require(AppTruth.Phrases.all[language], "no sentences for \(language)")
-            guard let phrases else { continue }
+            // Every language is looked at, also after one is missing.
+            guard let phrases = AppTruth.Phrases.all[language] else {
+                Issue.record("no sentences for \(language)")
+                continue
+            }
             let all = [phrases.lookupOff, phrases.lookupOn, phrases.storedLocal, phrases.storedSynced, phrases.onlyForModels,
                        phrases.goesOnlineFor, phrases.reasonModels, phrases.reasonLookup, phrases.reasonSync]
                 + phrases.offlineClaims.flatMap { [$0.says, $0.whenLookupIsOn] }

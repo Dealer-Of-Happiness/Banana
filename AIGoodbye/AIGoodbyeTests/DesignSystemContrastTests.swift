@@ -46,7 +46,9 @@ struct DesignSystemContrastTests {
         }
     }
 
-    static let appearances: [Appearance] = {
+    /// Not on the main actor: the test macro reads the arguments before
+    /// it is on any actor, and the list is values only.
+    nonisolated static let appearances: [Appearance] = {
         var all: [Appearance] = []
         for style in [UIUserInterfaceStyle.light, .dark] {
             for contrast in [UIAccessibilityContrast.normal, .high] {

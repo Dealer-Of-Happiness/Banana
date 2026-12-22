@@ -6,6 +6,8 @@
 //  link to the user's other devices (both decide who answers), then what
 //  makes the assistant theirs, how the app speaks and in which language,
 //  where their data is and how it is kept, and the things looked for once.
+//  Between the first and the second, one row without a heading: Send
+//  Feedback, where it is seen without scrolling (see `FeedbackSection`).
 //
 //  Every row is a `DSSettingsRow`, so all of them share one leading edge
 //  and show their current value at the trailing one. Sliders, switches
@@ -26,6 +28,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             ModelSection(engine: appState.engine)
+            FeedbackSection()
             AssistantSection()
             GeneralSection(settings: appState.settings, engine: appState.engine)
             PrivacyDataSection()
@@ -354,14 +357,40 @@ private struct PrivacyDataSection: View {
     }
 }
 
-// MARK: - About
+// MARK: - Feedback
 
-/// Looked for once: how to reach the developer, and what the app is.
-/// Send Feedback used to be the list's second section, between the model
-/// and everything else.
-private struct AboutSection: View {
+/// How to reach the developer, on the first screen of Settings on every
+/// iPhone, the smallest included.
+///
+/// The 4.0 regrouping had made it the first row of About, the last
+/// group: two screens down, after it had also left the side menu. The
+/// owner's request stands that it be easy to find, so it is one row
+/// under the model, without a heading or a footer (the old "Help"
+/// section with its three lines of footer is what the regrouping was
+/// right to remove). What the email contains is said to VoiceOver as the
+/// hint and to everyone in the draft itself, before anything is sent.
+private struct FeedbackSection: View {
     @State private var sendFeedback = false
 
+    var body: some View {
+        Section {
+            Button {
+                sendFeedback = true
+            } label: {
+                DSSettingsRow("Send Feedback", systemImage: "envelope", tint: .neutral)
+            }
+            .sendFeedback(isPresented: $sendFeedback)
+            .accessibilityIdentifier("settings-feedback")
+            .accessibilityLabel(Text("Send Feedback"))
+            .accessibilityHint(Text("Opens an email with your device and app version filled in. Your chats are never included."))
+        }
+    }
+}
+
+// MARK: - About
+
+/// Looked for once: what the app is.
+private struct AboutSection: View {
     private let appVersion =
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
     /// The build number, so a support email can say exactly which build.
@@ -370,22 +399,6 @@ private struct AboutSection: View {
 
     var body: some View {
         Section {
-            Button {
-                sendFeedback = true
-            } label: {
-                DSSettingsRow(
-                    "Send Feedback",
-                    systemImage: "envelope",
-                    tint: .neutral,
-                    detail: Text("Opens an email with your device and app version filled in. Your chats are never included.")
-                )
-            }
-            .sendFeedback(isPresented: $sendFeedback)
-            // The name alone, with the explanation as the hint: the row's
-            // two texts read together would bury the command.
-            .accessibilityLabel(Text("Send Feedback"))
-            .accessibilityHint(Text("Opens an email with your device and app version filled in. Your chats are never included."))
-
             NavigationLink {
                 AboutView(showsFullText: false)
             } label: {

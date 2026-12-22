@@ -452,6 +452,9 @@ class AppState: ObservableObject {
         // Sample content for store screenshots (AIG_DEMO=1), before the
         // last-conversation restore so a launch argument can pick the chat.
         if DemoContent.isEnabled { DemoContent.seed(into: conversationManager) }
+        // The recordings the recorder's UI test walks through
+        // (AIG_TEST_RECORDINGS=1).
+        RecorderTourContent.seedIfAsked()
         // Layout checks from the command line: open with the drawer out.
         if ProcessInfo.processInfo.environment["AIG_OPEN_MENU"] == "1" { showSideMenu = true }
         // ...or straight on a feature screen, as its deep link would.

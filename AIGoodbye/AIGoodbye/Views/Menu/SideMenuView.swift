@@ -761,6 +761,7 @@ struct SideMenuView: View {
                     .accessibilityHidden(true)
                 Text("Recordings")
                     .dsText(.body)
+                    .modifier(WholeWord())
                 if !recordingStore.recordings.isEmpty {
                     DSBadge(Text("\(recordingStore.recordings.count)"))
                 }
@@ -788,6 +789,7 @@ struct SideMenuView: View {
                 if labelled {
                     Text("Settings")
                         .dsText(.body)
+                        .modifier(WholeWord())
                 }
             }
             .padding(.horizontal, DS.Space.m)
@@ -797,6 +799,20 @@ struct SideMenuView: View {
         .macHover(cornerRadius: DS.Radius.control)
         .accessibilityLabel(Text("Settings"))
         .keyboardShortcut(",", modifiers: .command)
+    }
+
+    /// A name of one word, kept in one piece. At the largest text size
+    /// the menu is narrower than "Settings" set in it, and a word that
+    /// does not fit its line is broken wherever the line ends ("Settin",
+    /// "gs"); "Einstellungen" and "Ηχογραφήσεις" are longer still. The
+    /// word is drawn a little smaller instead, as far as it has to be: at
+    /// that size it stays larger than the body text of the default one.
+    private struct WholeWord: ViewModifier {
+        func body(content: Content) -> some View {
+            content
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        }
     }
 
     // MARK: - Actions
@@ -817,7 +833,9 @@ struct SideMenuView: View {
     #if DEBUG
     /// Opens one of the menu's sheets at launch, for the design pictures
     /// (`docs-internal/tools/design-quickshots-b.sh`): AIG_MENU_OPEN is
-    /// `search`, `project`, `new-project` or `move`. Debug builds only.
+    /// `search`, `project`, `new-project`, `move`, `settings` (with
+    /// AIG_SETTINGS_SCREEN for one of its screens) or `recordings`. Debug
+    /// builds only.
     private func openForScreenshot() {
         guard let target = ProcessInfo.processInfo.environment["AIG_MENU_OPEN"] else { return }
         Task { @MainActor in
@@ -834,6 +852,10 @@ struct SideMenuView: View {
             case "move":
                 conversationToMove = manager.conversations.first { $0.folderId != nil } ?? manager.conversations.first
                 showMoveToFolder = conversationToMove != nil
+            case "settings":
+                appState.showSettings = true
+            case "recordings":
+                showRecordings = true
             default:
                 break
             }

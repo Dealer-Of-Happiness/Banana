@@ -64,15 +64,17 @@ struct DesignSystemSnapshotTests {
 
     @Test("The component gallery, light, dark and at the largest text size", .enabled(if: isEnabled))
     func gallery() throws {
-        try snapshot("ds-gallery-light", size: CGSize(width: 402, height: 2300), style: .light) { DSGallery() }
-        try snapshot("ds-gallery-dark", size: CGSize(width: 402, height: 2300), style: .dark) { DSGallery() }
+        try snapshot("ds-gallery-light", size: CGSize(width: 402, height: 2560), style: .light) { DSGallery() }
+        try snapshot("ds-gallery-dark", size: CGSize(width: 402, height: 2560), style: .dark) { DSGallery() }
         // At the largest text size, one picture per group of components:
         // a picture taller than about 2700 pt (8192 pixels at 3x) comes
         // out black.
         let groups: [(String, AnyView)] = [
             ("identity", AnyView(DSGalleryIdentity())),
             ("buttons", AnyView(DSGalleryButtons())),
+            ("glyphs", AnyView(DSGalleryGlyphs())),
             ("rows", AnyView(DSGalleryRows())),
+            ("sliders", AnyView(DSGallerySliders())),
             ("chips", AnyView(DSGalleryChips())),
             ("banners", AnyView(DSGalleryBanners())),
             ("progress", AnyView(DSGalleryProgress())),
@@ -89,7 +91,7 @@ struct DesignSystemSnapshotTests {
                     .background(DS.Palette.background)
             }
         }
-        try snapshot("ds-gallery-ipad", size: CGSize(width: 1024, height: 2300), style: .light) { DSGallery() }
+        try snapshot("ds-gallery-ipad", size: CGSize(width: 1024, height: 2560), style: .light) { DSGallery() }
         for (name, style) in [("light", UIUserInterfaceStyle.light), ("dark", .dark)] {
             try snapshot("ds-palette-\(name)", size: CGSize(width: 402, height: 1900), style: style) {
                 ScrollView { DSGalleryPalette().padding(.vertical, DS.Space.l) }

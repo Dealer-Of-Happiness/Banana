@@ -657,7 +657,9 @@ final class AIGoodbyeChatUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 12))
         XCTAssertTrue((name.value as? String)?.hasPrefix("Part 1 of the plan") == true,
                       "The field holds the chat's name: \(String(describing: name.value))")
-        app.buttons["Cancel"].firstMatch.tap()
+        // A sheet that edits is left by the close button since 4.0; it
+        // was the word Cancel.
+        done(app)
     }
 
     @MainActor

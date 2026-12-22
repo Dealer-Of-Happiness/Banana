@@ -318,13 +318,22 @@ nonisolated enum MemoryScreenLayout {
 /// `.searchable` only while it is wanted: the modifier has no switch of
 /// its own, and the field cannot be taken away while a search is typed
 /// into it.
+///
+/// Under the title, not where the system would put it by itself: on an
+/// iPhone that is a field floating over the bottom of the list, white on
+/// the notes' white cards, which read as a field lying across a note and
+/// hiding its second line (seen in the German, Japanese, Russian and
+/// Greek pictures, where the rows are tallest). The bottom of this screen
+/// also belongs to the notice that a note was saved or deleted
+/// (`MemoryNoticeBar`).
 private struct SearchableWhen: ViewModifier {
     let isOn: Bool
     @Binding var text: String
 
     func body(content: Content) -> some View {
         if isOn {
-            content.searchable(text: $text, placement: .automatic, prompt: Text("Search notes"))
+            content.searchable(
+                text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search notes"))
         } else {
             content
         }

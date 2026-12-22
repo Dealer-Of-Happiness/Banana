@@ -661,8 +661,14 @@ final class ChatEngine: ObservableObject {
                 """
                 // UI tests that exercise Stop need the answer to take a
                 // while; the default pace finishes in two seconds.
-                let pace: UInt64 = ProcessInfo.processInfo.environment["AIG_SIM_SLOW_ECHO"] == "1"
-                    ? 160_000_000 : (demoReply == nil ? 40_000_000 : 85_000_000)
+                // (A number from 100 up is the pause between words in
+                // milliseconds: the tests that scroll while the answer is
+                // written take several steps of a UI test, each of them
+                // seconds on a busy Mac.)
+                let slowEcho = ProcessInfo.processInfo.environment["AIG_SIM_SLOW_ECHO"]
+                let ownPace = slowEcho.flatMap(UInt64.init).flatMap { $0 >= 100 ? $0 * 1_000_000 : nil }
+                let pace: UInt64 = ownPace
+                    ?? (slowEcho == "1" ? 160_000_000 : (demoReply == nil ? 40_000_000 : 85_000_000))
                 // A model thinks before its first word; so does this. With
                 // an answer that started at once, the typing indicator
                 // was never laid out in the Simulator, and what only

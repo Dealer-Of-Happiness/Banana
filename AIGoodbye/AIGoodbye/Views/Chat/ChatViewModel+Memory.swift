@@ -146,6 +146,22 @@ extension ChatViewModel {
 
     // MARK: - What an answer used
 
+    /// The source for an exchange from an earlier chat that was in the
+    /// answer's prompt: the chat by its name and id, and what was asked
+    /// there. Kept with the answer, so that its chip says where a fact
+    /// came from that is in no document and no memory, and opens the
+    /// chat.
+    static func recallSources(for used: [UUID], among recalled: [ChatRecall.Exchange]) -> [SourceReference] {
+        var seen = Set<UUID>()
+        return used.compactMap { id -> SourceReference? in
+            guard seen.insert(id).inserted, let exchange = recalled.first(where: { $0.conversationId == id }) else { return nil }
+            return SourceReference(
+                kind: .chat, title: exchange.title,
+                quote: MemoryText.clip(ChatRecall.plain(exchange.question), toTokens: 48).text,
+                conversationId: id)
+        }
+    }
+
     /// The remembered facts an answer was given, for the "used N
     /// memories" line under it. Read from the answer's sources, so it is
     /// still there after a relaunch.
@@ -202,16 +218,20 @@ extension ChatViewModel {
         let window = windowTokens(for: model)
         let turns = Self.turns(of: messages.filter { $0.role == .user || $0.role == .assistant })
         var summary: String?
+        var said: [String] = []
         var verbatimFrom = 0
         if let id = currentConversationId {
             let state = ChatContextStore.shared.state(
                 for: id, turns: turns, windowTokens: window, historyTokens: historyTokens(for: model))
             summary = state.summary
+            said = state.said
             verbatimFrom = state.verbatimFrom
         }
-        let built = PromptBuilder.build(PromptBuilder.liveInput(
+        var input = PromptBuilder.liveInput(
             question: inputText, appLanguage: appState.settings.appLanguage, model: model, windowTokens: window,
-            folder: folder(of: appState.currentConversation), summary: summary))
+            folder: folder(of: appState.currentConversation), summary: summary)
+        input.said = said
+        let built = PromptBuilder.build(input)
         // The summary is part of the system prompt here, so it is not
         // counted a second time.
         return ChatContextStore.meter(
@@ -263,12 +283,14 @@ extension ChatViewModel {
             recallIndex = await Task.detached(priority: .userInitiated) { ChatRecall.Index(messages: past) }.value
             recallFingerprint = fingerprint
         }
-        // A chat in a project recalls from that project's chats, and from
-        // another project's only when the question names it.
-        let scope = ChatRecall.scope(
-            for: question, inFolder: folderId,
-            folders: appState.conversationManager.folders.map { (id: $0.id, name: $0.name) })
-        return recallIndex?.search(question, excluding: conversationId, inFolder: folderId, onlyInFolders: scope, limit: 3) ?? []
+        // A chat in a project recalls from that project's chats, a chat
+        // outside any project from the chats outside any project, and
+        // either from another project's only when the question names it.
+        let folders = appState.conversationManager.folders.map { (id: $0.id, name: $0.name) }
+        let scope = ChatRecall.scope(for: question, inFolder: folderId, folders: folders)
+        // A project's name says where to look, not what for.
+        let query = ChatRecall.query(for: question, folders: folders)
+        return recallIndex?.search(query, excluding: conversationId, inFolder: folderId, scope: scope, limit: 3) ?? []
     }
 
     /// How many of the newest chats are searched.

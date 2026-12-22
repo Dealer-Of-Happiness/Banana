@@ -393,7 +393,7 @@ struct ProjectScreenLogicTests {
         // then the project's files, each with how it begins, then its
         // notes under their heading. The project's name is not in it.
         #expect(result.system.contains("\n\nAlways answer in formal German.\n\nFiles in this project"))
-        #expect(result.system.contains("question):\n- \"Kitchen measurements.txt\": 3.2 by 4.1 meters\n\nThings the user has asked"))
+        #expect(result.system.contains("what you know):\n- \"Kitchen measurements.txt\": 3.2 by 4.1 meters\n\nThings the user has asked"))
         #expect(result.system.contains("Things the user has asked you to remember for this project:\n- The budget is 12,000 euros"))
         #expect(!result.system.contains("Kitchen\n") && !result.system.contains("project Kitchen"))
         // The message: the instructions once more, the passage of the file
@@ -402,7 +402,7 @@ struct ProjectScreenLogicTests {
         #expect(result.prompt.hasPrefix(reminder + "\n\n"))
         #expect(result.prompt.contains("Excerpts from the user's document \"Kitchen measurements.txt\""))
         #expect(result.prompt.contains("3.2 by 4.1 meters"))
-        #expect(result.prompt.hasSuffix(TurnPrompt.documentLead + "\n" + question))
+        #expect(result.prompt.hasSuffix(TurnPrompt.fileLead + "\n" + question))
         #expect(result.turnNote == reminder)
         #expect(!result.instructionsCut)
         #expect(!result.memoryIsOff)

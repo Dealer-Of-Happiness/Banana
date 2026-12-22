@@ -82,8 +82,12 @@ extension ChatViewModel {
                 continue
             }
             // The same passage of the same document cited twice is one chip.
-            let key = [source.kind.rawValue, source.documentId?.uuidString ?? "", source.title,
-                       source.quote ?? "", source.url?.absoluteString ?? ""].joined(separator: "|")
+            // And two exchanges from the same earlier chat are one chip
+            // for that chat.
+            let key = source.kind == .chat
+                ? [source.kind.rawValue, source.conversationId?.uuidString ?? source.title].joined(separator: "|")
+                : [source.kind.rawValue, source.documentId?.uuidString ?? "", source.title,
+                   source.quote ?? "", source.url?.absoluteString ?? ""].joined(separator: "|")
             guard seen.insert(key).inserted else { continue }
             chips.append(SourceChip(
                 id: source.id.uuidString, content: .source(source),
@@ -111,6 +115,10 @@ extension ChatViewModel {
             return source.title.isEmpty ? "AiGoodbye" : source.title
         case .memory:
             return source.title
+        case .chat:
+            // The earlier chat by its name: where the answer's facts
+            // come from when they are in no document and no memory.
+            return source.title.isEmpty ? L10n.text("Earlier chat") : L10n.text("Earlier chat: \(source.title)")
         }
     }
 
@@ -139,6 +147,7 @@ extension ChatViewModel {
         case .memory: return "brain.head.profile"
         case .project: return "folder"
         case .app: return "app.badge.checkmark"
+        case .chat: return "clock.arrow.circlepath"
         }
     }
 
@@ -151,6 +160,7 @@ extension ChatViewModel {
         case .memory: return L10n.text("Source, memory")
         case .project: return L10n.text("Source, project")
         case .app: return L10n.text("Source, the app")
+        case .chat: return L10n.text("Source, earlier chat")
         }
     }
 

@@ -30,12 +30,22 @@
 #  can be lent to the copy with MODELS=/path/to/models before `make`
 #  and AIG_MODELS_DIR=/path/to/models at `run`.
 #
+#  Two people (or two checks) at once: give each a folder and a
+#  container of its own with TRIAL=/tmp/aig-mac-trial-x and
+#  AIG_TRIAL_IDENTIFIER=com.aigoodbye.AIGoodbye.mactrial.x. The
+#  identifier must begin with com.aigoodbye.AIGoodbye.mactrial: anything
+#  else could be the installed app's.
+#
 
 set -e
 TRIAL=${TRIAL:-/tmp/aig-mac-trial}
 APP=$TRIAL/Debug-maccatalyst/AIGoodbye.app
 OUT=$TRIAL/out
-IDENTIFIER=com.aigoodbye.AIGoodbye.mactrial
+IDENTIFIER=${AIG_TRIAL_IDENTIFIER:-com.aigoodbye.AIGoodbye.mactrial}
+case "$IDENTIFIER" in
+    com.aigoodbye.AIGoodbye.mactrial|com.aigoodbye.AIGoodbye.mactrial.*) ;;
+    *) echo "REFUSED: '$IDENTIFIER' is not an identifier of an isolated copy."; exit 1 ;;
+esac
 
 entitlements() {
     # $1: the one path outside the container the copy may read.
@@ -136,15 +146,15 @@ tests() {
     # The test host reads Xcode's test libraries: read-only everywhere,
     # as Xcode's own Debug signing allows.
     make "$products" /
-    python3 - "$products" $TRIAL <<'PY'
+    python3 - "$products" $TRIAL $IDENTIFIER <<'PY'
 import glob, plistlib, sys
-products, trial = sys.argv[1], sys.argv[2]
+products, trial, identifier = sys.argv[1], sys.argv[2], sys.argv[3]
 source = glob.glob(products + "/*macosx*.xctestrun")[0]
 run = plistlib.load(open(source, "rb"))
 for configuration in run["TestConfigurations"]:
     targets = [t for t in configuration["TestTargets"] if t["BlueprintName"] == "AIGoodbyeTests"]
     for target in targets:
-        target["TestHostBundleIdentifier"] = "com.aigoodbye.AIGoodbye.mactrial"
+        target["TestHostBundleIdentifier"] = identifier
         target["DependentProductPaths"] = [
             p for p in target["DependentProductPaths"] if "iphoneos" not in p and "appex" not in p
         ]
@@ -153,9 +163,15 @@ run["CodeCoverageBuildableInfos"] = []
 plistlib.dump(run, open(trial + "/mac.xctestrun", "wb"))
 PY
     assert_trial_identity $APP
+    # ONLY="Suite1 Suite2" runs those suites alone.
+    local only=(-only-testing:AIGoodbyeTests)
+    if [ -n "$ONLY" ]; then
+        only=()
+        for suite in ${=ONLY}; do only+=(-only-testing:AIGoodbyeTests/$suite); done
+    fi
     xcodebuild test-without-building -xctestrun $TRIAL/mac.xctestrun \
         -destination 'platform=macOS,variant=Mac Catalyst' \
-        -only-testing:AIGoodbyeTests -parallel-testing-enabled NO
+        "${only[@]}" -parallel-testing-enabled NO
 }
 
 quit() {

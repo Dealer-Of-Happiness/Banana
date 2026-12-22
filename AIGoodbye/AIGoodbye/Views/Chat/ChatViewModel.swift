@@ -87,11 +87,20 @@ class ChatViewModel: ObservableObject {
     @Published var pendingImageId: UUID?
     @Published var pendingDocumentName: String?
     @Published var pendingDocumentContent: String?
-    @Published var pendingDocumentId: UUID?
+    @Published var pendingDocumentId: UUID? {
+        didSet {
+            // A document picked in a private chat is on disk before it is
+            // sent (its text and its name). Noted, so that a launch after
+            // a crash deletes it at once (`removePrivateLeftovers`).
+            guard let id = pendingDocumentId, let appState, appState.isInPrivateChat else { return }
+            appState.conversationManager.notePrivateFiles([id])
+        }
+    }
     @Published var errorBanner: ErrorBanner?
     @Published var consentRequest: ConsentRequest?
-    @Published var showingImportError = false
-    @Published private(set) var importErrorMessage = ""
+    /// A file could not be attached and the composer says so
+    /// (`presentImportError`).
+    var showingImportError: Bool { composer.attachmentFailure != nil }
     /// Shown briefly when something is added to private memory (or could
     /// not be, because memory is off). Spoken too: the notice appears above
     /// the composer, far from VoiceOver's focus.
@@ -122,6 +131,12 @@ class ChatViewModel: ObservableObject {
     /// instructions: notes and documents that can be deleted while the
     /// session lives (see `SessionMaterial`).
     var sessionMaterial = SessionMaterial()
+    /// Whether the last turn of a chat read the documents attached to
+    /// it, by the chat's id: the next message may be a follow-up to it
+    /// that shares no word with them ("And who do I ask?", see
+    /// `DocumentRelevance`). In memory only; after a relaunch the turn
+    /// before counts as one about the documents when it brought one.
+    var documentTurns: [UUID: Bool] = [:]
     /// How an online lookup reaches the network. The app's own session;
     /// tests answer its requests from a table.
     var lookupTransport: OnlineLookup.Transport = .live
@@ -285,6 +300,11 @@ class ChatViewModel: ObservableObject {
            appState?.conversationManager.conversations.contains(where: { $0.id == id }) != true {
             return
         }
+        // A private chat's draft stays in the composer and is never
+        // written: UserDefaults is a file on disk, and the app going to
+        // the background must not put a half-written private message
+        // into it.
+        if appState?.isInPrivateChat == true, currentConversationId == appState?.currentConversation?.id { return }
         let key = Self.draftKey(for: currentConversationId)
         if inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             UserDefaults.standard.removeObject(forKey: key)
@@ -336,9 +356,16 @@ class ChatViewModel: ObservableObject {
             .map { ($0.role.rawValue, $0.modelFacingContent) }
     }
 
+    /// Says above the composer that a file could not be attached, and why.
+    ///
+    /// A notice, not an alert. It was an alert, and an alert is modal: on
+    /// the Mac a file the sandbox could not read left it standing, and
+    /// while it stood New Chat and New Private Chat from the menu did
+    /// nothing (they are refused while a modal is up). Nothing about a
+    /// file that was not attached has to be answered before going on.
     func presentImportError(_ message: String) {
-        importErrorMessage = message
-        showingImportError = true
+        composer.attachmentFailure = message
+        Self.announce(message)
     }
 
     /// Copy used to change nothing on screen, so people tapped again and

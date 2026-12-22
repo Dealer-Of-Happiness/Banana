@@ -9,6 +9,13 @@
 //  summarised by the model itself, and the summary travels with the next
 //  messages (`PromptBuilder.Input.summary`).
 //
+//  Next to the model's summary, and never rewritten by a model: what the
+//  user said in those turns, word for word (`statements`). A summary is
+//  the model's account, and each rewriting of it lost something (the
+//  sister's name by the third); the user's own sentences cannot lose a
+//  name or a number, and cannot be mistaken for something the assistant
+//  suggested.
+//
 //  One small file per conversation, named by its id, next to the memory
 //  file and not in SwiftData: a summary can always be made again, so it
 //  does not need to be part of the store that holds the chats themselves.
@@ -49,6 +56,9 @@ final class ChatContextStore {
         /// conversation that no longer exists and is dropped.
         var lastCoveredId: UUID
         var updatedAt: Date
+        /// What the user said in the covered messages, word for word
+        /// (`statements`). Nil in a record written before there were any.
+        var said: [String]?
     }
 
     /// What the chat needs for the next message.
@@ -67,6 +77,9 @@ final class ChatContextStore {
         /// model was busy or gave nothing). Nothing is lost: they are
         /// tried again with the next message.
         var isPending: Bool
+        /// For `PromptBuilder.Input.said`: the user's own statements in
+        /// the messages the summary stands for.
+        var said: [String] = []
     }
 
     /// What `plan` decides.
@@ -173,7 +186,8 @@ final class ChatContextStore {
         let plan = Self.plan(turns: turns, record: record,
                              historyTokens: historyTokens ?? Self.historyTokens(windowTokens: windowTokens))
         return State(summary: plan.covered > 0 ? record?.summary : nil, coveredCount: plan.covered,
-                     verbatimFrom: plan.covered, didSummarize: false, isPending: plan.summarizeUpTo != nil)
+                     verbatimFrom: plan.covered, didSummarize: false, isPending: plan.summarizeUpTo != nil,
+                     said: plan.covered > 0 ? record?.said ?? [] : [])
     }
 
     // MARK: - Summarising
@@ -218,7 +232,7 @@ final class ChatContextStore {
         }
         let current = plan.covered > 0 ? stored : nil
         var state = State(summary: current?.summary, coveredCount: plan.covered, verbatimFrom: plan.covered,
-                          didSummarize: false, isPending: false)
+                          didSummarize: false, isPending: false, said: current?.said ?? [])
         guard let upTo = plan.summarizeUpTo else { return state }
         state.isPending = true
         // One call per conversation at a time: a second message sent while
@@ -238,15 +252,20 @@ final class ChatContextStore {
         // small model rewriting its own notes loses a name every time.
         let summary = Self.keepingFacts(of: current?.summary, in: fresh, maxTokens: words * 2)
 
+        // And what the user said in all the turns now covered, in their
+        // own words. Read from the turns each time, by the app: no
+        // rewriting stands between a statement and the next summary.
+        let said = Self.statements(in: Array(turns[..<upTo]), maxTokens: Self.saidTokens(windowTokens: windowTokens))
         let record = Record(conversationId: conversationId, summary: summary, coveredCount: upTo,
-                            lastCoveredId: turns[upTo - 1].id, updatedAt: now)
+                            lastCoveredId: turns[upTo - 1].id, updatedAt: now, said: said)
         if persist {
             cache[conversationId] = record
             save(record)
         } else {
             unsaved[conversationId] = record
         }
-        return State(summary: summary, coveredCount: upTo, verbatimFrom: upTo, didSummarize: true, isPending: false)
+        return State(summary: summary, coveredCount: upTo, verbatimFrom: upTo, didSummarize: true, isPending: false,
+                     said: said)
     }
 
     /// The model's answer as a summary: without a reasoning block, a
@@ -267,6 +286,109 @@ final class ChatContextStore {
         let clipped = MemoryText.clip(text, toTokens: maxTokens).text
         return clipped.count >= 12 || (clipped.count >= 6 && clipped.unicodeScalars.contains { $0.value >= 0x2E80 }) ? clipped : nil
     }
+
+    // MARK: - What the user said
+
+    /// Room for the user's own statements, in tokens: 170 in a window of
+    /// 4,096, 240 from 5,760 on.
+    nonisolated static func saidTokens(windowTokens: Int) -> Int {
+        min(240, max(80, windowTokens / 24))
+    }
+
+    /// What the user stated in `turns`, word for word, oldest first,
+    /// within `maxTokens`: the sentences of their messages that say
+    /// something about them or name a name or a number, and are neither
+    /// a question nor a request ("We want to arrive on 9 May and stay for
+    /// six nights.", not "What should we pack?" and not "Give me a recipe
+    /// for pancakes.").
+    ///
+    /// Measured on a chat of 43 turns in a 4,096-token window
+    /// (`evals/RESULTS.md`, "Long chats"): with the model's summary alone
+    /// a fact from turn 3 was answered at turn 40 about two times in
+    /// three; in both German chats the 2B's first summary left the sister
+    /// out, and nothing later could bring her back.
+    ///
+    /// For lack of room a statement that names nothing goes first, then
+    /// one from the middle: what was said at the start is what has been
+    /// out of the window longest, and what was said last may correct it.
+    nonisolated static func statements(in turns: [PromptBuilder.Turn], maxTokens: Int) -> [String] {
+        var found: [String] = []
+        var seen = Set<String>()
+        for turn in turns where turn.role == .user {
+            // A pasted text is something to work on, not something said.
+            guard !TurnContext.isLongOrPasted(turn.text) else { continue }
+            for sentence in spokenSentences(of: turn.text) {
+                guard let statement = statement(in: sentence), seen.insert(MemoryText.normalized(statement)).inserted
+                else { continue }
+                found.append(statement)
+            }
+        }
+        func cost() -> Int { found.reduce(0) { $0 + MemoryText.tokenCost($1) + 2 } }
+        while found.count > 1, cost() > maxTokens {
+            if let plain = found.lastIndex(where: { factTokens(in: $0).isEmpty }) {
+                found.remove(at: plain)
+            } else {
+                found.remove(at: found.count / 2)
+            }
+        }
+        if cost() > maxTokens { found = found.map { MemoryText.clip($0, toTokens: max(8, maxTokens - 2)).text } }
+        return found
+    }
+
+    /// `sentence` as a statement of the user's, or nil when it is a
+    /// question, a request, or says nothing to keep.
+    nonisolated static func statement(in sentence: String) -> String? {
+        var text = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        // "Please keep this in mind: my sister ..." What is said stands
+        // after the colon when the words before it only ask to have it
+        // kept ("We are four people: me, my wife and our two kids" and
+        // "A correction: ..." stay whole).
+        if let colon = text.range(of: ": ") ?? text.range(of: "："), colon.lowerBound > text.startIndex {
+            let head = text[..<colon.lowerBound].lowercased()
+            let tail = text[colon.upperBound...].trimmingCharacters(in: .whitespaces)
+            if tail.count >= 12, leadInPatterns.contains(where: { head.range(of: $0, options: .regularExpression) != nil }) {
+                text = tail
+            }
+        }
+        guard text.count >= 12, text.count <= 300 else { return nil }
+        if text.hasSuffix("?") || text.hasSuffix("？") { return nil }
+        let lower = text.lowercased()
+        if requestPatterns.contains(where: { lower.range(of: $0, options: .regularExpression) != nil }) { return nil }
+        if TurnContext.asksForNewText(text) { return nil }
+        guard MemorySelector.mentionsSelf(text) || !factTokens(in: text).isEmpty else { return nil }
+        return text
+    }
+
+    /// A message's sentences. A full stop after a digit does not end one:
+    /// "am 9. Mai" and "1.800 Euro" are a date and a number.
+    nonisolated static func spokenSentences(of text: String) -> [String] {
+        text.replacingOccurrences(
+            of: #"(?<=[!?])\s+|(?<=[^\d\s][.])\s+(?=[\p{Lu}\p{Lo}\"„«“'‚])|(?<=[。！？])"#, with: "\n", options: .regularExpression)
+            .components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// "Keep in mind", "Merk dir", "Retiens": words in front of a colon
+    /// that only ask to have what follows kept, lower case.
+    private nonisolated static let leadInPatterns: [String] = [
+        #"^(?:please,?\s+)?(?:keep|remember|note|bear)\b"#, #"^(?:bitte\s+)?(?:merk|notier|denk|behalt)\w*\b"#,
+        #"^(?:retiens|retenez|note[zr]?|recuerda|ten en cuenta|ricorda|tieni presente|lembre|anote|запомни|учти|запам['’]ятай|врахуй|θυμήσου|覚えて|기억해|记住|記住)"#,
+    ]
+
+    /// How a request to the assistant begins (or, in Japanese, Korean and
+    /// Chinese, how it is marked), lower case.
+    private nonisolated static let requestPatterns: [String] = [
+        #"^(?:please,?\s+)?(?:give|tell|show|write|send|get|make|find|suggest|recommend|explain|help|name|list|translate|summari[sz]e|describe|create|draft|compare|check|calculate|convert)\b"#,
+        #"^(?:bitte\s+)?(?:gib|sag|zeig|schreib|nenn|erklär|hilf|mach|schlag|übersetz|fass|beschreib|erstell|vergleich|prüf|rechne|berechne)\w*\b"#,
+        #"^(?:s['’]il (?:te|vous) pla[iî]t,?\s+)?(?:donne|dis|montre|[ée]cris|explique|aide|propose|sugg[èe]re|traduis|r[ée]sume|d[ée]cris|cr[ée]e|compare|calcule)\w*\b"#,
+        #"^(?:por favor,?\s+)?(?:dame|dime|muestra|escribe|explica|ay[úu]da|sugiere|recomienda|traduce|resume|describe|crea|compara|calcula)\w*\b"#,
+        #"^(?:per favore,?\s+)?(?:dammi|dimmi|mostra|scrivi|spiega|aiuta|suggerisci|consiglia|traduci|riassumi|descrivi|crea|confronta|calcola)\w*\b"#,
+        #"^(?:por favor,?\s+)?(?:me d[êe]|d[êe]|diga|mostre|escreva|explique|ajude|sugira|recomende|traduza|resuma|descreva|crie|compare|calcule)\w*\b"#,
+        #"^(?:пожалуйста,?\s+|будь ласка,?\s+)?(?:дай|скажи|покажи|напиши|объясни|помоги|предложи|переведи|опиши|сравни|посчитай|поясни|допоможи|запропонуй|переклади|порівняй|порахуй)"#,
+        #"^(?:παρακαλώ,?\s+)?(?:δώσε|πες|δείξε|γράψε|εξήγησε|βοήθησε|πρότεινε|μετάφρασε|περίγραψε)"#,
+        #"(?:して|ください|下さい|教えて|くれ)[。.]?$|(?:해 ?줘|해 ?주세요|알려 ?줘|주세요)[.]?$|^(?:请|請|帮我|幫我|麻烦|麻煩)"#,
+    ]
 
     // MARK: - Keeping what a summary knew
 

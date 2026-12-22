@@ -333,8 +333,87 @@ nonisolated enum TurnContext {
     /// the note, in 12 test pages: no made-up addresses at all, and five
     /// complete pages where there had been one in eight.
     static func asksForCode(_ text: String) -> Bool {
-        matches(text, codePatterns)
+        // "And what was the code for her front door?": a code that opens
+        // something. Given the note about writing code with it, the
+        // smallest model answered "I cannot provide code or generate a
+        // physical object like a front door", with the door code in its
+        // notes of the chat (`evals/RESULTS.md`, "Long chats").
+        var lower = text.lowercased()
+        for pattern in accessCodePatterns {
+            lower = lower.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+        }
+        return codePatterns.contains { lower.range(of: $0, options: .regularExpression) != nil }
     }
+
+    /// Codes that open or identify something, in the app's languages:
+    /// "door code", "the code for her front door", "Code für die
+    /// Haustür", "code postal".
+    private static let accessCodePatterns: [String] = [
+        #"\b(?:door|gate|entry|entrance|access|alarm|safe|lock|locker|pin|zip|postal|post|promo|discount|voucher|coupon|area|country|dress|security|wi-?fi|qr|bar|garage|booking|confirmation)[ -]?codes?\b"#,
+        #"\bcodes?\s+(?:for|to|of|on)\s+(?:(?:the|my|our|her|his|their|your|a|an|this|that)\s+)?(?:\w+\s+){0,2}(?:door|gate|safe|lock|locker|alarm|garage|entrance|wi-?fi|bike|bicycle|building|house|flat|apartment|box|suitcase|booking)s?\b"#,
+        #"\b(?:tür|haustür|wohnungstür|tor|zugangs|alarm|tresor|pin|post|rabatt|gutschein|länder|dress|sicherheits|wlan|qr|bar|strich|buchungs)-?codes?\b"#,
+        #"\bcodes?\s+(?:für|der|des|von|vom|zur|zum|an|am)\s+(?:(?:die|der|das|den|dem|ihre[rnm]?|seine[rnm]?|meine[rnm]?|unsere[rnm]?|eine[rnm]?)\s+)?(?:\w+\s+){0,2}(?:haustür|wohnungstür|tür|tor|tresor|schloss|alarmanlage|garage|eingang|wlan|schließfach|fahrrad|koffer|buchung)\w*"#,
+        #"\bdigicode\b|\bcode\s+(?:de\s+|du\s+|d['’])?(?:la\s+|le\s+|l['’])?(?:porte|portail|entrée|alarme|coffre|postal|promo|wifi|immeuble)\b"#,
+        #"\bcódigo\s+(?:de\s+|del\s+|do\s+|da\s+)?(?:la\s+|el\s+)?(?:puerta|portal|entrada|alarma|caja|postal|descuento|wifi|porta|portão|alarme|cofre|desconto)\b"#,
+        #"\bcodice\s+(?:di\s+|del\s+|della\s+|d['’])?(?:porta|portone|cancello|ingresso|allarme|cassaforte|postale|sconto|fiscale|wifi)\b"#,
+        #"\bкод\s+(?:от|для|від|двери|дверей|домофона|сейфа|замка)"#,
+        #"(?:ドア|玄関|暗証|郵便|クーポン)の?コード|(?:문|현관|보안|우편|쿠폰)\s?코드|(?:门|門|大门|大門|邮政|郵政|优惠|優惠|验证|驗證)的?(?:代码|代碼)"#,
+    ]
+
+    /// Whether the message asks for a text of the model's own making: a
+    /// description, a poem, a story, a joke, a name for something
+    /// ("Describe a morning walk along the harbour", "Schreibe ein
+    /// Gedicht über den Herbst").
+    ///
+    /// Such a request is not a question about the chat's documents or the
+    /// user's notes unless it says so. Given them all the same, the 2B
+    /// model wrote a price list's opening hours, the user's diet and the
+    /// dog's fear of ferries into the walk, and with a document in front
+    /// of the request answered that it could not describe one
+    /// (`evals/RESULTS.md`, "Context discipline"). `TurnDocuments` leaves
+    /// the documents out of such a turn, and `PromptBuilder` says in its
+    /// note to leave the rest alone.
+    ///
+    /// The verbs that make something up count whatever follows; the ones
+    /// that also ask for what is there ("write", "tell", "give") only
+    /// with a thing to make: "Write a poem" is one, "Write down the
+    /// opening hours" and "Tell me the price" are not.
+    static func asksForNewText(_ text: String) -> Bool {
+        !isLongOrPasted(text) && matches(text, newTextPatterns)
+    }
+
+    private static let newTextPatterns: [String] = [
+        // English
+        #"^\W*(?:please,?\s+|(?:can|could|would) you (?:please\s+)?)?(?:describe|imagine|invent|compose|make up|think up|come up with)\b"#,
+        #"^\W*(?:please,?\s+|(?:can|could|would) you (?:please\s+)?)?(?:write|draft|tell|give|sing|create|make)\s+(?:me\s+|us\s+)?(?:a|an|another|some|one|two|three|\d+)\b[^.?!]*\b(?:poems?|haikus?|limericks?|stor(?:y|ies)|tales?|jokes?|riddles?|songs?|rhymes?|verses?|essays?|speech(?:es)?|toasts?|slogans?|names?|descriptions?|sonnets?|letters?|e-?mails?|messages?|notes?|paragraphs?|posts?|captions?|greetings?)\b"#,
+        // German
+        #"^\W*(?:bitte\s+)?(?:beschreib\w*|erfinde\w*|dichte\w*|stell\w* dir\b.{0,20}\bvor|denk\w* dir\b.{0,30}\baus)\b"#,
+        #"^\W*(?:bitte\s+)?(?:schreib\w*|verfass\w*|erzähl\w*|gib|mach\w*|erstell\w*|entwirf)\s+(?:mir\s+|uns\s+)?(?:bitte\s+)?(?:noch\s+)?(?:ein\w*|zwei|drei|\d+)\b[^.?!]*(?:gedicht|haiku|limerick|geschichte|märchen|witz|rätsel|lied|reim|vers|aufsatz|rede|trinkspruch|slogan|name|beschreibung|brief|mail|nachricht|absatz|beitrag|gruß)"#,
+        // French
+        #"^\W*(?:s['’]il (?:te|vous) pla[iî]t,?\s+)?(?:d[ée]cri[st]\w*|imagine[zr]?|invente[zr]?|compose[zr]?)\b"#,
+        #"^\W*(?:[ée]cri[st]\w*|r[ée]dige[zr]?|raconte[zr]?|donne[zr]?|fais|faites)(?:-(?:moi|nous))?\s+(?:une?|des|deux|trois|\d+)\b[^.?!]*(?:po[èe]me|ha[ïi]ku|histoire|conte|blague|devinette|chanson|discours|slogan|nom|description|lettre|e-?mail|message|paragraphe)"#,
+        // Spanish
+        #"^\W*(?:por favor,?\s+)?(?:describ[ea]\w*|imagina\w*|inventa\w*|comp[óo]n\w*)\b"#,
+        #"^\W*(?:por favor,?\s+)?(?:escr[ií]b[ea]\w*|redacta\w*|cu[ée]nta\w*|dame|haz\w*)\s+(?:una?|unos|unas|dos|tres|\d+)\b[^.?!]*(?:poema|haiku|historia|cuento|chiste|adivinanza|canci[óo]n|discurso|eslogan|nombre|descripci[óo]n|carta|correo|mensaje|p[áa]rrafo)"#,
+        // Italian
+        #"^\W*(?:per favore,?\s+)?(?:descriv[ia]\w*|immagina\w*|inventa\w*|componi\w*)\b"#,
+        #"^\W*(?:per favore,?\s+)?(?:scrivi\w*|racconta\w*|dammi|fammi|fai)\s+(?:un[ao']?|due|tre|\d+)\s*[^.?!]*(?:poesia|haiku|storia|favola|barzelletta|indovinello|canzone|discorso|slogan|nome|descrizione|lettera|e-?mail|messaggio|paragrafo)"#,
+        // Portuguese
+        #"^\W*(?:por favor,?\s+)?(?:descrev[ea]\w*|imagin[ea]\w*|invent[ea]\w*|componha\w*)\b"#,
+        #"^\W*(?:por favor,?\s+)?(?:me\s+)?(?:escrev[ea]\w*|redija\w*|cont[ea]\w*|d[êe]\w*|fa[çz]a?\w*)(?:-me)?\s+(?:uma?|uns|umas|dois|duas|tr[êe]s|\d+)\b[^.?!]*(?:poema|haicai|haiku|hist[óo]ria|conto|piada|charada|adivinha|can[çc][ãa]o|m[úu]sica|discurso|slogan|nome|descri[çc][ãa]o|carta|e-?mail|mensagem|par[áa]grafo)"#,
+        // Russian, Ukrainian
+        #"^\W*(?:пожалуйста,?\s+|будь ласка,?\s+)?(?:опиши\w*|опишіть|придумай\w*|сочини\w*|представь\w*|вигадай\w*|уяви\w*)"#,
+        #"^\W*(?:пожалуйста,?\s+|будь ласка,?\s+)?(?:напиши\w*|напишіть|расскажи\w*|розкажи\w*|розкажіть|составь\w*|склади\w*|складіть)\s[^.?!]*(?:стих\w*|вірш\w*|хайку|лимерик\w*|рассказ\w*|оповідан\w*|истори\w*|історі\w*|сказк\w*|казк\w*|шутк\w*|жарт\w*|анекдот\w*|загадк\w*|песн\w*|пісн\w*|речь|промов\w*|тост\w*|слоган\w*|назван\w*|назв\w*|описан\w*|опис\w*|письм\w*|лист\w*|сообщен\w*|повідомлен\w*|абзац\w*)"#,
+        // Greek
+        #"^\W*(?:παρακαλώ,?\s+)?(?:περίγραψ\w*|περιγράψ\w*|φαντάσου|φανταστείτε|επινόησ\w*|σύνθεσ\w*)"#,
+        #"^\W*(?:παρακαλώ,?\s+)?(?:γράψ\w*|πες|πείτε|δώσ\w*|φτιάξ\w*)\s[^.?!;]*(?:ποίημα|χαϊκού|ιστορία|παραμύθι|ανέκδοτο|αστείο|αίνιγμα|τραγούδι|ομιλία|σλόγκαν|όνομα|περιγραφή|γράμμα|μήνυμα|παράγραφο)"#,
+        // Japanese, Korean
+        #"(?:描写|想像)して|(?:詩|俳句|物語|お話|童話|小説|ジョーク|なぞなぞ|歌|スピーチ|手紙|メール|名前)を?(?:書いて|作って|考えて|聞かせて)"#,
+        #"묘사해|상상해|(?:시|하이쿠|이야기|동화|소설|농담|수수께끼|노래|연설|편지|메일|이름)(?:를|을)?\s*(?:써|지어|만들어|들려)"#,
+        // Chinese, Cantonese
+        #"^\W*(?:请|請|麻煩|麻烦)?(?:描写|描寫|描述|想象|想像|创作|創作|编一|編一)"#,
+        #"[写寫作讲講][一首篇个個封段则則幾几两兩三][^。？！?!]*(?:诗|詩|俳句|故事|童话|童話|小说|小說|笑话|笑話|谜语|謎語|歌|演讲|演講|信|邮件|郵件|名字|段落)"#,
+    ]
 
     /// Whether the message asks for a file: "exportiere ihn als PDF", "save
     /// it as a PDF". The model can't make one; asked to, the smallest model
@@ -446,8 +525,31 @@ nonisolated enum TurnContext {
     /// time up ("Es ist 19:00 Uhr" at 11:11); with a date and time under
     /// every message it mixed those numbers into sums.
     static func asksAboutDateOrTime(_ text: String) -> Bool {
-        matches(text, datePatterns)
+        // "On which date do we arrive?": a date of the user's own, which
+        // the chat knows or does not. With today's date in front of it
+        // the smallest model answered "We arrive on December 21, 2026",
+        // the day the question was asked, with "arrive on 9 May" in its
+        // notes of the chat (`evals/RESULTS.md`, "Long chats").
+        if matches(text, ownDatePatterns), !matches(text, nowPatterns) { return false }
+        return matches(text, datePatterns)
     }
+
+    /// "Which date/day ... we/I/my/our": the date of something of the
+    /// user's.
+    private static let ownDatePatterns: [String] = [
+        #"\b(?:what|which)\s+(?:date|day)\b[^?]*\b(?:we|i|my|our)\b"#, #"\b(?:date|day)\s+(?:of|for)\s+(?:my|our)\b"#,
+        #"\bwelche[mnrs]?\s+(?:tag|datum)\b[^?]*\b(?:wir|ich|mein\w*|unser\w*)\b"#,
+        #"\bquel(?:le)?\s+(?:jour|date)\b[^?]*\b(?:nous|je|mon|ma|mes|notre|nos)\b"#,
+        #"\bqué\s+(?:día|fecha)\b[^?]*\b(?:nosotros|mi|mis|nuestr\w+|\w+amos|\w+emos|\w+imos)\b"#,
+        #"\bche\s+(?:giorno|data)\b[^?]*\b(?:noi|mio|mia|nostr\w+|\w+iamo)\b"#,
+        #"\bque\s+(?:dia|data)\b[^?]*\b(?:nós|meu|minha|noss\w+|\w+amos|\w+emos)\b"#,
+    ]
+
+    /// Words that do need the clock, whatever else the message says.
+    private static let nowPatterns: [String] = [
+        #"\b(?:today|tonight|tomorrow|yesterday|now|heute|morgen|gestern|jetzt|aujourd['’]hui|demain|maintenant|hoy|mañana|ayer|ahora|oggi|domani|ieri|adesso|hoje|amanhã|ontem|agora)\b"#,
+        #"\b(?:how many days|days (?:until|till|to|left)|how long until|wie viele tage|tage (?:bis|noch)|combien de jours|cuántos días|quanti giorni|quantos dias)\b"#,
+    ]
 
     /// Whether the message asks what the weather is or will be - today,
     /// tomorrow, this weekend, right now - rather than about weather in

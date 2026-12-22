@@ -27,6 +27,7 @@ func answerScenarioJob(_ job: [String: Any], container: ModelContainer, model: E
     switch job["scenario"] as? String {
     case "longchat": return await run.longChat()
     case "project": return await run.project()
+    case "chat": return await run.chat()
     default: return ["id": job["id"] as? String ?? "", "error": "unknown scenario"]
     }
 }
@@ -126,7 +127,9 @@ final class ScenarioRun {
     ///
     /// Result: "answers", and per turn "summarized" (a summary was written
     /// before this turn), "covered" (messages it stands for), "summary" (its
-    /// text then), "summarySecs", "answerSecs", "rebuilt" (a new session).
+    /// text then), "summarySecs", "answerSecs", "rebuilt" (a new session);
+    /// and of the last turn "said" (the user's own statements kept next to
+    /// the summary) and "system" (the session's instructions).
     func longChat() async -> [String: Any] {
         let id = job["id"] as? String ?? ""
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("aig-eval-context-" + UUID().uuidString)
@@ -138,6 +141,8 @@ final class ScenarioRun {
         var summarized: [Bool] = [], covered: [Int] = [], rebuilt: [Bool] = []
         var summarySecs: [Double] = [], answerSecs: [Double] = []
         var summaryPrompts: [String] = []
+        var lastSaid: [String] = []
+        var lastSystem = ""
         var failure: String?
         let start = Date()
 
@@ -157,9 +162,12 @@ final class ScenarioRun {
                 return text.map(PromptBuilder.summaryParagraph(fromModelAnswer:))
             }
             if let asked { summaryPrompts.append(asked) }
-            let input = PromptBuilder.Input(
+            var input = PromptBuilder.Input(
                 question: question, appLanguage: .automatic, tier: tier, windowTokens: window,
                 summary: state.summary, timeZone: zone)
+            // What the user said in the turns the summary stands for, in
+            // their own words, as ChatViewModel.perform passes it on.
+            input.said = state.said
             let built = PromptBuilder.build(input)
             let key = built.signature + "|" + String(state.verbatimFrom)
             var started = false
@@ -188,6 +196,8 @@ final class ScenarioRun {
             summarized.append(state.didSummarize)
             covered.append(state.coveredCount)
             summaries.append(state.summary ?? "")
+            lastSaid = state.said
+            lastSystem = built.system
             rebuilt.append(started)
             MLX.Memory.clearCache()
         }
@@ -196,6 +206,7 @@ final class ScenarioRun {
             "summarySecs": summarySecs, "answerSecs": answerSecs, "rebuilt": rebuilt, "summaryPrompts": summaryPrompts,
             "sessions": sessionsStarted, "secs": Date().timeIntervalSince(start), "tier": tier.rawValue,
             "temperature": Double(parameters.temperature), "window": window,
+            "said": lastSaid, "system": lastSystem,
         ]
         if let failure { result["error"] = failure }
         return result
@@ -287,9 +298,15 @@ final class ScenarioRun {
                 session = nil; sessionKey = nil
                 continue
             }
-            let body = TurnPrompt.body(
+            // ChatViewModel.perform: passages that are all from the
+            // project's files get the line for files (`TurnPrompt.fileLead`),
+            // or the one the job wants to try.
+            var body = TurnPrompt.body(
                 question: question, passages: passages,
-                keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false)
+                keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false, fromFilesOnly: true)
+            if let passages, let lead = job["fileLead"] as? String {
+                body = passages + "\n\n" + lead + "\n" + question
+            }
             let prompt = TurnPrompt.assemble(
                 body: body, question: question, appLanguage: .automatic, built: built,
                 personKnown: outcome.personKnown, introducedName: outcome.introducedName, noNamedPerson: outcome.noNamedPerson,

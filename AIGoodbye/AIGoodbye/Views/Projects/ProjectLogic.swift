@@ -322,9 +322,12 @@ enum ProjectPromptPreview {
         let turn = LiveTurn.make(
             question: question, appLanguage: appLanguage, model: model, windowTokens: windowTokens,
             folder: folder, fileOpenings: fileOpenings, memory: memory, projects: projects, personas: personas)
+        // A new chat of the project has no document of its own: what it
+        // is given are passages of the project's files, as the send path
+        // marks them.
         let body = TurnPrompt.body(
             question: question, passages: passages,
-            keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false)
+            keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false, fromFilesOnly: true)
         let output = turn.built
         let own = Set(memory.facts(inProject: folder.id).map(\.id))
         let used = Set(output.usedFactIds).intersection(own).count

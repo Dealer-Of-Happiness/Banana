@@ -328,8 +328,11 @@ class AppState: ObservableObject {
     }
     @Published var currentConversation: Conversation? {
         didSet {
-            guard let id = currentConversation?.id else { return }
-            UserDefaults.standard.set(id.uuidString, forKey: Self.lastConversationKey)
+            // Not a private chat's: it will not be there at the next
+            // launch, and nothing of it is written anywhere, its id
+            // included.
+            guard let current = currentConversation, !current.isIncognito else { return }
+            UserDefaults.standard.set(current.id.uuidString, forKey: Self.lastConversationKey)
         }
     }
     @Published var isInitialized = false
@@ -452,6 +455,9 @@ class AppState: ObservableObject {
         // Sample content for store screenshots (AIG_DEMO=1), before the
         // last-conversation restore so a launch argument can pick the chat.
         if DemoContent.isEnabled { DemoContent.seed(into: conversationManager) }
+        // The check that a private chat leaves no bytes, against the real
+        // process (AIG_TEST_PRIVATE_MARKER, ci_scripts/private-chat-bytes.sh).
+        await PrivateChatProbe.runIfAsked(appState: self)
         // Layout checks from the command line: open with the drawer out.
         if ProcessInfo.processInfo.environment["AIG_OPEN_MENU"] == "1" { showSideMenu = true }
         // ...or straight on a feature screen, as its deep link would.

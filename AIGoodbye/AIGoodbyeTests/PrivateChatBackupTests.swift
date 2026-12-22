@@ -89,6 +89,9 @@ struct PrivateChatBackupTests {
         try await withDevices(2) { devices in
             let (old, new) = (devices[0], devices[1])
             let secret = try await openPrivateChat(on: old)
+            // The id before the chat is kept: keeping writes it to the
+            // store on disk as new objects.
+            let secretId = secret.chat.id
             old.manager.setIncognito(false, for: secret.chat)
 
             let file = old.fileURL("backup.aigbackup")
@@ -98,7 +101,7 @@ struct PrivateChatBackupTests {
             #expect(manifest.documents == 1)
 
             _ = try await new.backupService().restore(from: file, passphrase: Self.passphrase, mode: .replace)
-            let restored = try #require(new.chat(secret.chat.id))
+            let restored = try #require(new.chat(secretId))
             #expect(!restored.isIncognito)
             #expect(new.stores.hasPicture(secret.picture))
         }
@@ -202,9 +205,10 @@ struct PrivateChatBackupTests {
             let secret = try await openPrivateChat(on: a.device)
             #expect(await a.pass().uploaded == 0)
 
+            let secretId = secret.chat.id
             a.device.manager.setIncognito(false, for: secret.chat)
             await world.settle()
-            let copy = try #require(b.device.chat(secret.chat.id))
+            let copy = try #require(b.device.chat(secretId))
             #expect(!copy.isIncognito)
             #expect(copy.messageCount == 2)
             #expect(b.device.stores.hasPicture(secret.picture))

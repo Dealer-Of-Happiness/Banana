@@ -14,9 +14,10 @@
 //  Deliberately strict about what counts as related: an unrelated old
 //  exchange in the prompt is worse than none.
 //
-//  Never from an incognito chat, never from the chat being answered, and
-//  for a chat in a project only from that project's chats unless the
-//  question names another project.
+//  Never from a private chat, never from the chat being answered, and
+//  never across the edge of a project unless the question names the
+//  project (`scope`): a project's chat recalls from its project, a chat
+//  outside any project from the chats outside any project.
 //
 
 import Foundation
@@ -149,13 +150,14 @@ nonisolated enum ChatRecall {
         ///     Exchanges from the same project rank a little higher: they
         ///     are about the same work.
         ///   - onlyInFolders: when given, only exchanges from chats in
-        ///     these projects are found. A chat in a project passes its
-        ///     own project and the ones the question names (`scope`):
-        ///     what was said in the chats of the tax project has no
-        ///     business in an answer in the kitchen project, unless the
-        ///     user asks for it.
+        ///     these projects are found.
+        ///   - scope: where the chat being answered may recall from
+        ///     (`ChatRecall.scope`): what was said in the chats of the tax
+        ///     project has no business in an answer in the kitchen
+        ///     project, or in a chat outside any project, unless the user
+        ///     asks for it. Goes before `onlyInFolders`.
         func search(_ question: String, excluding currentConversationId: UUID?, inFolder folderId: UUID? = nil,
-                    onlyInFolders allowed: Set<UUID>? = nil, limit: Int = 3) -> [Exchange] {
+                    onlyInFolders allowed: Set<UUID>? = nil, scope: Scope? = nil, limit: Int = 3) -> [Exchange] {
             let terms = Array(Set(MemoryText.terms(of: question)))
             guard !terms.isEmpty, limit > 0, !exchanges.isEmpty else { return [] }
             let rareLimit = max(3, exchanges.count / 50)
@@ -169,9 +171,14 @@ nonisolated enum ChatRecall {
             // Weighed as among fifty exchanges at least: someone with
             // three earlier chats must be able to ask about one of them
             // (see `LexicalIndex.search`).
+            func inScope(_ exchange: Exchange) -> Bool {
+                if let scope { return exchange.folderId.map(scope.folders.contains) ?? scope.includesUnfiled }
+                if let allowed { return exchange.folderId.map(allowed.contains) ?? false }
+                return true
+            }
             let hits = lexical.search(terms, absentTermWeight: 0.5, assumedSize: ChatRecall.assumedExchanges).filter { hit in
                 exchanges[hit.document].conversationId != currentConversationId
-                    && (allowed.map { projects in exchanges[hit.document].folderId.map(projects.contains) ?? false } ?? true)
+                    && inScope(exchanges[hit.document])
                     && hit.coverage >= ChatRecall.minimumCoverage
                     && (hit.matchedTerms >= 2 || (hasRareTerm && terms.count <= 3))
             }
@@ -204,15 +211,35 @@ nonisolated enum ChatRecall {
 
     // MARK: - Projects
 
-    /// Where a chat may recall from: nil (everywhere) for a chat outside
-    /// any project; for a chat in a project, that project and every other
-    /// project the question names ("What did we decide in the Garden
-    /// project?").
+    /// Where a chat may recall from.
+    struct Scope: Sendable, Equatable {
+        /// The projects whose chats are searched.
+        var folders: Set<UUID>
+        /// The chats outside every project are searched too.
+        var includesUnfiled: Bool
+    }
+
+    /// Where a chat may recall from: a chat in a project from that
+    /// project's chats; a chat outside any project from the chats outside
+    /// any project; either of them also from every project the question
+    /// names ("What did we decide in the Garden project?").
+    ///
+    /// A chat outside any project used to recall from everywhere. Decided
+    /// otherwise for 4.0: a project is where its owner keeps a piece of
+    /// work together. What was said in its chats was said under its
+    /// instructions, with its notes and files in front of the model, and
+    /// an answer taken out of it lands in a chat that has none of them;
+    /// the other direction was closed from the start. Found with the Mac
+    /// build: a plain chat answered "when does the ferry leave" with the
+    /// time from a project's chat, and nothing said where it came from.
+    /// Naming the project is how the user asks across the edge, and the
+    /// answer's source chip names the chat it came from.
     ///
     /// - Parameter folders: all projects, with their names.
-    static func scope(for question: String, inFolder folderId: UUID?, folders: [(id: UUID, name: String)]) -> Set<UUID>? {
-        guard let folderId else { return nil }
-        return namedFolders(in: question, folders: folders).union([folderId])
+    static func scope(for question: String, inFolder folderId: UUID?, folders: [(id: UUID, name: String)]) -> Scope {
+        let named = namedFolders(in: question, folders: folders)
+        guard let folderId else { return Scope(folders: named, includesUnfiled: true) }
+        return Scope(folders: named.union([folderId]), includesUnfiled: false)
     }
 
     /// The projects whose name stands in `question` as written, whatever
@@ -242,6 +269,27 @@ nonisolated enum ChatRecall {
         return named
     }
 
+    /// `question` as it is searched for: without the names of the
+    /// projects it names (and folded, which the search does anyway).
+    /// "When does the ferry leave, as we said in Garten Lindau?" names
+    /// where to look, and the two words of the name are in no exchange
+    /// about a ferry: counted as words that are missing, they kept the
+    /// exchange from being found at all.
+    static func query(for question: String, folders: [(id: UUID, name: String)]) -> String {
+        func plain(_ text: String) -> String {
+            MemoryText.oneLine(text).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let named = namedFolders(in: question, folders: folders)
+        guard !named.isEmpty else { return question }
+        var asked = plain(question)
+        for folder in folders where named.contains(folder.id) {
+            let name = plain(folder.name)
+            guard name.count >= 3 else { continue }
+            asked = asked.replacingOccurrences(of: name, with: " ")
+        }
+        return asked
+    }
+
     /// One call for callers that do not keep an index.
     static func recall(
         for question: String,
@@ -249,10 +297,11 @@ nonisolated enum ChatRecall {
         excluding currentConversationId: UUID?,
         inFolder folderId: UUID? = nil,
         onlyInFolders allowed: Set<UUID>? = nil,
+        scope: Scope? = nil,
         limit: Int = 3
     ) -> [Exchange] {
         Index(messages: messages).search(
-            question, excluding: currentConversationId, inFolder: folderId, onlyInFolders: allowed, limit: limit)
+            question, excluding: currentConversationId, inFolder: folderId, onlyInFolders: allowed, scope: scope, limit: limit)
     }
 
     // MARK: - For the prompt

@@ -91,8 +91,17 @@ nonisolated enum AssistantPrompt {
 nonisolated enum ProjectFileList {
 
     /// {documents} is a line for each file: its name and how it begins.
+    ///
+    /// The second half of the bracket is for the larger models. With the
+    /// list as it was ("... is given with the question):") the 12B model
+    /// took a project with files for all it was allowed to know: "What is
+    /// the capital of Portugal?" in such a project came back as "I do not
+    /// know the capital of Portugal, it was not provided in my notes or
+    /// files" (`evals/RESULTS.md`, "Context discipline": 9 of 16
+    /// unrelated requests answered properly, 16 of 16 with this wording).
     static let template =
-        "Files in this project (the part of a file that fits a question is given with the question):\n{documents}"
+        "Files in this project (the part of a file that fits a question is given with the question; "
+        + "a question about anything else you answer from what you know):\n{documents}"
 
     /// How a file begins, for its line in the list: its first lines of
     /// text as one line, without the page marks of a PDF, cut at a word.
@@ -134,6 +143,10 @@ nonisolated struct PromptTemplate: Sendable, Equatable {
     var pinnedLine: String
     /// The summary of the part of the conversation that no longer fits. {summary}
     var summary: String
+    /// What the user said in that part, word for word, and one of the
+    /// statements. {statements} {statement}
+    var said: String
+    var saidLine: String
     /// Exchanges from earlier chats, on the tiers that keep them in the
     /// system prompt (`PromptBuilder.Budget.recallInSystem`). {exchanges}
     var recallInSystem: String
@@ -164,6 +177,11 @@ nonisolated struct PromptTemplate: Sendable, Equatable {
     /// {user} {assistant} {title} {date} {question} {answer}
     var recallLine: String
     var recallSeparator: String
+    /// In front of a request for a text of the model's own ("Describe
+    /// ...", "Write a poem ...", `TurnContext.asksForNewText`) in a
+    /// project's chat, when the request is not about any of the facts
+    /// the chat has. "" for none.
+    var newTextNote: String
 
     // MARK: Prompts the app sends by itself
 
@@ -183,6 +201,13 @@ nonisolated struct PromptTemplate: Sendable, Equatable {
     /// for Automatic. {language}
     var writeIn: String
     var writeInSameLanguage: String
+
+    /// The shipped `newTextNote`. It does not name what to leave out:
+    /// a line that said "leave the user's notes, files and remembered
+    /// facts out of it" was followed less often than this one (2B, 46
+    /// requests in a project: 45 against 46 without a leak), and outside
+    /// a project it brought the facts in.
+    static let newText = "[This asks for a new text. Write it from your own imagination.]"
 
     /// `text` with each {key} replaced by its value.
     static func fill(_ text: String, _ values: [String: String]) -> String {
@@ -280,6 +305,13 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
             // of a long chat was found 88% (0.8B) and 100% (2B) of the
             // time, without it never ("I. History length").
             summary: "Summary of the earlier conversation:\n{summary}",
+            // The user's own sentences from the turns the summary stands
+            // for (`ChatContextStore.statements`), after the summary: on a
+            // chat of 43 turns the facts of turns 2 to 6 were answered at
+            // turn 40 far more often with them than with the summary
+            // alone (`evals/RESULTS.md`, "Long chats").
+            said: "Earlier in this conversation the user said:\n{statements}",
+            saidLine: "- {statement}",
             // Plain. With "Excerpts from the user's earlier chats (use them
             // only if the question is about them):" above them the 2B model
             // answered "I do not know your flight details" with the flight
@@ -301,6 +333,10 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
             // "Nutzer:" with his whole name.
             recallLine: "{user}: {question}\n{assistant}: {answer}",
             recallSeparator: "\n\n",
+            // Measured on 76 turns in and outside a project with notes,
+            // files and seven remembered facts (`evals/RESULTS.md`,
+            // "Context discipline").
+            newTextNote: PromptTemplate.newText,
             // What the user stated, not what was asked. The request
             // before it ("Summarise the conversation below in at most six
             // short bullet points. Keep every name, number, date and

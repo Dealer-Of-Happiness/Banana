@@ -79,6 +79,10 @@ struct ChatComposerState {
     /// Documents an answer had to do without, said once under the chat
     /// (ChatViewModel+Details.swift).
     var documentWarning: String?
+    /// A file that could not be attached, and why
+    /// (`ChatViewModel.presentImportError`). Stays until it is dismissed,
+    /// the message is sent or the chat is left.
+    var attachmentFailure: String?
 }
 
 extension ChatViewModel {

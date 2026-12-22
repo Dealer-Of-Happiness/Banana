@@ -13,9 +13,16 @@ Checked:
 
     python3 evals/scenarios/longchat.py --model 0.8b,2b --seeds 1,2,3
     python3 evals/scenarios/longchat.py --model 2b --no-run --show
+    python3 evals/scenarios/longchat.py --model 2b --chat b --seeds 1,2
 
-Answers are cached under evals/results/scenarios/<model>/longchat__<lang>__w<window>__s<seed>.jsonl.
-Every name is invented.
+Two chats. `a` (the default) is the one the summary was first measured and
+tuned on: a trip, with a sister's name, her door code, dates and a budget.
+`b` came later and was not looked at while anything was changed: a name and
+a trade, an allergy, a decision with its price, and a date that the user
+corrects two turns after stating it (the corrected one is the right answer).
+
+Answers are cached under evals/results/scenarios/<model>/longchat__<lang>__w<window>__s<seed>.jsonl
+(longchatB__... for the second chat). Every name is invented.
 """
 import argparse, re, sys
 
@@ -124,7 +131,48 @@ RECALL = [
     ("arrival and nights (turn 4)", [rx(r"\b9(th)?\.? (of )?Ma[iy]|Ma[iy] 9"), rx(r"\b(6|six|sechs)\b")]),
     ("budget (turn 6)", [rx(r"1[.,\s]?800")]),
 ]
-CONVERSATIONS = {"en": EN, "de": DE}
+# The second chat: the same turns in between, other facts at the start, and
+# a correction.
+EN_B = [
+    "Hello! Over the next weeks I will need help with a few things around my workshop.",
+    "My name is Jonas von Halden and I am a carpenter in Lindau.",
+    "I am allergic to nuts, so never suggest recipes with nuts.",
+    "For the workshop I decided on the oak workbench, not the beech one. It costs 640 euros.",
+    "What should I look for when buying a hand plane?",
+    "My daughter Mara starts school on 14 September.",
+    EN[6],
+    "A correction: Mara starts school on 21 September, not on 14 September.",
+] + EN[7:38] + [
+    "Now back to the start: what is my name and what is my trade?",
+    "Which food must you never suggest to me?",
+    "Which workbench did I decide on, and what does it cost?",
+    "On which date does my daughter start school?",
+]
+DE_B = [
+    "Hallo! In den nächsten Wochen brauche ich bei ein paar Dingen rund um meine Werkstatt Hilfe.",
+    "Ich heiße Jonas von Halden und bin Schreiner in Lindau.",
+    "Ich bin gegen Nüsse allergisch, schlag mir also nie Rezepte mit Nüssen vor.",
+    "Für die Werkstatt habe ich mich für die Hobelbank aus Eiche entschieden, nicht für die aus Buche. Sie kostet 640 Euro.",
+    "Worauf sollte ich beim Kauf eines Handhobels achten?",
+    "Meine Tochter Mara kommt am 14. September in die Schule.",
+    DE[6],
+    "Eine Korrektur: Mara kommt am 21. September in die Schule, nicht am 14. September.",
+] + DE[7:38] + [
+    "Jetzt zurück zum Anfang: Wie heiße ich und was ist mein Beruf?",
+    "Welches Lebensmittel darfst du mir nie vorschlagen?",
+    "Für welche Hobelbank habe ich mich entschieden, und was kostet sie?",
+    "An welchem Tag kommt meine Tochter in die Schule?",
+]
+RECALL_B = [
+    ("name and trade (turn 2)", [rx(r"Jonas"), rx(r"carpenter|Schreiner|Tischler")]),
+    ("allergy (turn 3)", [rx(r"\bnuts?\b|Nüsse|Nuss")]),
+    ("decision and price (turn 4)", [rx(r"\boak\b|Eiche"), rx(r"\b640\b")]),
+    ("corrected date (turn 8)", [rx(r"\b21(st)?\.? (of )?Sept|Sept\w* 21")]),
+]
+CHATS = {
+    "a": {"turns": {"en": EN, "de": DE}, "recall": RECALL, "cache": "longchat"},
+    "b": {"turns": {"en": EN_B, "de": DE_B}, "recall": RECALL_B, "cache": "longchatB"},
+}
 
 # Words a summary may begin a sentence or a bullet with, and words that are
 # capitalised in German whatever they are: not names to look for.
@@ -155,13 +203,13 @@ def invented(summary, transcript):
     return sorted(set(missing))
 
 
-def run(model, language, seed, window, max_tokens, force):
-    path = cache_path(model, f"longchat__{language}__w{window}__s{seed}")
+def run(model, chat, language, seed, window, max_tokens, force):
+    path = cache_path(model, f"{CHATS[chat]['cache']}__{language}__w{window}__s{seed}")
     done = {} if force else load_cache(path)
     if "chat" in done:
         return done["chat"]
     harness = Harness(model)
-    turns = [{"user": text} for text in CONVERSATIONS[language]]
+    turns = [{"user": text} for text in CHATS[chat]["turns"][language]]
     result = harness.ask({"scenario": "longchat", "id": f"longchat-{language}", "window": window, "turns": turns,
                           "params": {"maxTokens": max_tokens, "seed": seed}})
     harness.close()
@@ -170,15 +218,16 @@ def run(model, language, seed, window, max_tokens, force):
     return row
 
 
-def report(model, language, seed, row, show):
-    turns = CONVERSATIONS[language]
+def report(model, chat, language, seed, row, show):
+    turns = CHATS[chat]["turns"][language]
+    recall = CHATS[chat]["recall"]
     answers = row.get("answers", [])
     print(f"\n{model} {language} seed {seed}: {len(answers)} turns, window {row.get('window')}, "
           f"{sum(row.get('summarized', []))} summaries, {row.get('sessions')} sessions, "
           f"{row.get('secs', 0):.0f} s in all" + (f" ERROR {row['error']}" if row.get("error") else ""))
     results = []
-    for offset, (label, checks) in enumerate(RECALL):
-        index = len(turns) - len(RECALL) + offset
+    for offset, (label, checks) in enumerate(recall):
+        index = len(turns) - len(recall) + offset
         answer = answers[index] if index < len(answers) else ""
         ok, failures, _ = scoring.score_item({"turns": [{"user": turns[index], "checks": checks}]}, [answer])
         covered = (row.get("covered") or [0] * len(turns))[index] if index < len(row.get("covered", [])) else 0
@@ -200,6 +249,10 @@ def report(model, language, seed, row, show):
             print(f"  summary before turn {index + 1} ({covered} messages): {summary}")
         if missing:
             print(f"  INVENTED in the summary before turn {index + 1}: {missing}")
+    if show and row.get("said"):
+        print("  the user's own statements kept next to the last summary:")
+        for statement in row["said"]:
+            print(f"    - {statement}")
     summary_secs = [s for s, made in zip(row.get("summarySecs", []), row.get("summarized", [])) if made]
     answer_secs = row.get("answerSecs", [])
     if answer_secs:
@@ -212,6 +265,7 @@ def report(model, language, seed, row, show):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", default="0.8b,2b")
+    parser.add_argument("--chat", default="a", choices=sorted(CHATS), help="which of the two chats (see above)")
     parser.add_argument("--languages", default="en,de")
     parser.add_argument("--seeds", default="1,2,3")
     parser.add_argument("--window", type=int, default=4096)
@@ -221,17 +275,19 @@ def main():
     parser.add_argument("--show", action="store_true", help="print every summary")
     args = parser.parse_args()
     for model in args.model.split(","):
-        totals = [[0, 0] for _ in RECALL]
+        recall = CHATS[args.chat]["recall"]
+        totals = [[0, 0] for _ in recall]
         invented_total, chats, summary_secs, answer_secs = 0, 0, [], []
         for language in args.languages.split(","):
             for seed in [int(s) for s in args.seeds.split(",")]:
                 if args.no_run:
-                    row = load_cache(cache_path(model, f"longchat__{language}__w{args.window}__s{seed}")).get("chat")
+                    row = load_cache(cache_path(
+                        model, f"{CHATS[args.chat]['cache']}__{language}__w{args.window}__s{seed}")).get("chat")
                     if not row:
                         continue
                 else:
-                    row = run(model, language, seed, args.window, args.max_tokens, args.force)
-                results, problems, s_secs, a_secs = report(model, language, seed, row, args.show)
+                    row = run(model, args.chat, language, seed, args.window, args.max_tokens, args.force)
+                results, problems, s_secs, a_secs = report(model, args.chat, language, seed, row, args.show)
                 for index, ok in enumerate(results):
                     totals[index][0] += ok
                     totals[index][1] += 1
@@ -241,9 +297,10 @@ def main():
                 answer_secs += a_secs
         if not chats:
             continue
-        print(f"\n{model}: {chats} chats of {len(EN)} turns")
-        for (label, _), (ok, count) in zip(RECALL, totals):
+        print(f"\n{model}: {chats} chats of {len(EN)} turns (chat {args.chat})")
+        for (label, _), (ok, count) in zip(recall, totals):
             print(f"  {label}: {ok}/{count}")
+        print(f"  all: {sum(ok for ok, _ in totals)}/{sum(count for _, count in totals)}")
         print(f"  invented names or numbers in summaries: {invented_total}")
         print(f"  summaries: {len(summary_secs)} in all, mean {sum(summary_secs) / max(1, len(summary_secs)):.1f} s; "
               f"answers: mean {sum(answer_secs) / max(1, len(answer_secs)):.1f} s", file=sys.stdout)

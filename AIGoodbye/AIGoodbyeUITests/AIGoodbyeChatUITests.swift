@@ -78,8 +78,24 @@ final class AIGoodbyeChatUITests: XCTestCase {
     /// exists once scrolled to.
     @MainActor
     private func scrollUp(_ app: XCUIApplication, to element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            app.swipeDown()
+        // A short way at a time, until it stands between the title bar
+        // and the composer. The transcript scrolls under the composer's
+        // glass, and XCUITest calls what lies under it hittable: a tap
+        // there lands on the composer. (A swipe would fling a short chat
+        // to its top and leave the element under that glass.)
+        let field = app.textFields.firstMatch
+        for _ in 0..<12 {
+            guard element.exists else {
+                app.swipeDown()
+                usleep(400_000)
+                continue
+            }
+            let composerTop = field.exists ? field.frame.minY - 90 : app.frame.maxY
+            if element.isHittable, element.frame.minY > 150, element.frame.maxY < composerTop { break }
+            let isUnderTheComposer = element.frame.maxY >= composerTop
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: isUnderTheComposer ? 0.2 : 0.5))
+            from.press(forDuration: 0.1, thenDragTo: to)
             usleep(400_000)
         }
         XCTAssertTrue(element.waitForExistence(timeout: 12), "Should be reachable by scrolling up", file: file, line: line)

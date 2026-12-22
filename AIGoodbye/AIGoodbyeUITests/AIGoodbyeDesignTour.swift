@@ -66,15 +66,19 @@ final class AIGoodbyeDesignTour: XCTestCase {
             || app.navigationBars["Set Up"].exists {
             sleep(1)
             tourSnapScrolling(app, "first-03-setup", pages: 2)
-            if app.tourTap("Show my suggestion") {
+            if app.tourTap("Show My Suggestion") {
                 sleep(1)
                 tourSnapScrolling(app, "first-05-setup-suggestion", pages: 2)
-                if app.tourTap("Other models for this device") {
+                if app.tourTap("Other Models for This Device", scroll: true) {
                     sleep(1)
                     tourSnapScrolling(app, "first-07-setup-other-models", pages: 2)
+                    // The list is a page of its own: back to the suggestion,
+                    // where the way out is.
+                    app.navigationBars.buttons.element(boundBy: 0).tap()
+                    sleep(1)
                 }
             }
-            if !app.tourTap("Not now", timeout: 2) { app.tourTap("Done", timeout: 2) }
+            if !app.tourTap("Not Now", timeout: 2) { app.tourTap("Close", timeout: 2) }
         }
         sleep(1)
         // What a new user sees next: the chat, and the chip that says a
@@ -353,6 +357,13 @@ final class AIGoodbyeDesignTour: XCTestCase {
             if app.tourTap("Preview What the AI Reads", timeout: 2) {
                 sleep(1)
                 tourSnapScrolling(app, "project-05-preview", pages: 2)
+            }
+            // Renaming and deleting: the menu in the project's bar.
+            let options = app.buttons["project-options"].firstMatch
+            if options.exists, options.isHittable {
+                options.tap()
+                sleep(1)
+                tourSnap("project-08-options-menu")
             }
         }
         app = openMenu()

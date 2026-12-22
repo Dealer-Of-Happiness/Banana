@@ -65,7 +65,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
         let agree = app.buttons["Agree and Continue"]
         if agree.waitForExistence(timeout: 4) { agree.tap() }
         if app.navigationBars["Set Up"].waitForExistence(timeout: 3) {
-            for label in ["Not now", "Done"] where app.buttons[label].firstMatch.exists {
+            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
                 app.buttons[label].firstMatch.tap()
                 break
             }
@@ -286,8 +286,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
     private func privateChatAndLongChat(arguments: [String] = [], prefix: String = "") {
         var app = launch(arguments: arguments)
         openList(app)
-        app.buttons["New Chat"].firstMatch.press(forDuration: 1.2)
-        let item = app.buttons["New Private Chat"].firstMatch
+        let item = app.buttons["new-private-chat"].firstMatch
         if item.waitForExistence(timeout: 5) {
             snap(prefix + "30-new-chat-menu")
             item.tap()
@@ -348,7 +347,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
         // the Send button was a moment before, and the tap can open it.
         let setUp = app.navigationBars["Set Up"]
         if setUp.waitForExistence(timeout: 2) {
-            for label in ["Not now", "Done"] where app.buttons[label].firstMatch.exists {
+            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
                 app.buttons[label].firstMatch.tap()
                 break
             }

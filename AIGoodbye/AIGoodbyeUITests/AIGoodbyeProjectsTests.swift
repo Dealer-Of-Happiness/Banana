@@ -131,6 +131,28 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         return false
     }
 
+    /// A project's row in the menu: one button, named with the project
+    /// and, when it has chats, their number.
+    @MainActor
+    private func projectRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    /// Delete the project whose screen is open, chats and all, from the
+    /// menu in its bar.
+    @MainActor
+    private func deleteOpenProject(_ app: XCUIApplication) {
+        let options = app.buttons["project-options"].firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 5), "The project's menu is in the bar")
+        options.tap()
+        let delete = app.buttons["Delete Project"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "Delete Project is in the menu")
+        delete.tap()
+        let confirm = app.buttons["Delete Project and Chats"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Deleting asks what to do with the chats")
+        confirm.tap()
+    }
+
     /// Create a project from the menu. Its own screen opens.
     @MainActor
     private func createProject(_ app: XCUIApplication, named name: String) {
@@ -245,14 +267,14 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let explanation = element(app, id: "project-explanation")
         XCTAssertTrue(explanation.waitForExistence(timeout: 5))
         XCTAssertTrue(explanation.label.contains("keeps the chats"), "An empty project explains itself: \(explanation.label)")
-        XCTAssertTrue(app.staticTexts["No instructions yet"].exists)
+        XCTAssertTrue(element(app, containing: "No instructions yet").exists)
 
         // Instructions: saved on leaving the editor.
         writeInstructions(app)
         app.navigationBars["Instructions"].buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5), "Back on the project")
         XCTAssertTrue(element(app, id: "project-instructions-summary").waitForExistence(timeout: 5), "The instructions were saved")
-        XCTAssertTrue(app.staticTexts["Your instructions"].waitForExistence(timeout: 5), "The project says it has instructions")
+        XCTAssertTrue(element(app, containing: "Your instructions").waitForExistence(timeout: 5), "The project says it has instructions")
 
         // A note and a file. The note's wording is this run's own: notes
         // of projects that earlier, failed runs left behind must not pass
@@ -296,7 +318,7 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         waitForExpectations(timeout: 8)
         XCTAssertTrue(message.label.contains(Self.instructionsExample), "The instructions go with every question: \(message.label)")
 
-        app.navigationBars[name].buttons["Done"].firstMatch.tap()
+        app.navigationBars[name].buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars[name].waitForNonExistence(timeout: 5))
 
         // Memory lists the note under the project's name.
@@ -309,20 +331,15 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         // Delete the project from its own screen, chats and all.
         let relaunched = launch()
         openList(relaunched)
-        let row = relaunched.staticTexts[name].firstMatch
+        let row = projectRow(relaunched, name)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The project is in the menu")
         row.tap()
         XCTAssertTrue(relaunched.navigationBars[name].waitForExistence(timeout: 5))
         // What was entered survived the relaunch.
         XCTAssertTrue(element(relaunched, id: "project-instructions-summary").waitForExistence(timeout: 5))
-        let delete = relaunched.buttons["Delete Project"].firstMatch
-        XCTAssertTrue(scroll(relaunched, to: delete, swipes: 14), "Delete Project should be reachable")
-        delete.tap()
-        let confirm = relaunched.buttons["Delete Project and Chats"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Deleting asks what to do with the chats")
-        confirm.tap()
+        deleteOpenProject(relaunched)
         XCTAssertTrue(relaunched.navigationBars[name].waitForNonExistence(timeout: 5), "The screen closes")
-        XCTAssertTrue(relaunched.staticTexts[name].firstMatch.waitForNonExistence(timeout: 5), "The project is gone from the menu")
+        XCTAssertTrue(projectRow(relaunched, name).waitForNonExistence(timeout: 5), "The project is gone from the menu")
 
         // Its note went with it.
         openMemory(relaunched)
@@ -352,20 +369,18 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         XCTAssertTrue(stop.waitForNonExistence(timeout: 40), "The answer should finish")
 
         openList(app)
-        let row = app.staticTexts[name].firstMatch
+        let row = projectRow(app, name)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // The row counts the chat filed in it.
+        XCTAssertTrue(row.label.contains("1"), "The project's row counts its chat: \(row.label)")
         row.tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, containing: "Roses along").waitForExistence(timeout: 5), "The chat is listed in its project")
 
         // Tidy up: the project and its chat.
-        let delete = app.buttons["Delete Project"].firstMatch
-        XCTAssertTrue(scroll(app, to: delete, swipes: 14))
-        delete.tap()
-        let confirm = app.buttons["Delete Project and Chats"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.tap()
-        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForNonExistence(timeout: 5))
+        deleteOpenProject(app)
+        XCTAssertTrue(app.navigationBars[name].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(projectRow(app, name).waitForNonExistence(timeout: 5))
     }
 
     // MARK: - Screenshots
@@ -471,11 +486,15 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let message = element(second, id: "project-preview-note")
         scroll(second, to: message)
         snap(second, "09-preview-note-and-files")
-        let delete = second.buttons["Delete Project"].firstMatch
-        scroll(second, to: delete, swipes: 14)
-        snap(second, "10-project-bottom")
+        let options = second.buttons["project-options"].firstMatch
+        if options.waitForExistence(timeout: 3) {
+            options.tap()
+            snap(second, "10-project-menu")
+            // Away again without choosing: a tap beside the menu.
+            second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        }
 
-        second.navigationBars[name].buttons["Done"].firstMatch.tap()
+        second.navigationBars[name].buttons["Close"].firstMatch.tap()
         _ = second.navigationBars[name].waitForNonExistence(timeout: 5)
 
         openList(second)

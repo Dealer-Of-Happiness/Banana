@@ -32,24 +32,29 @@ struct SetupView: View {
     // download completes or a model is deleted while the sheet is open.
     @ObservedObject private var modelManager = ModelManager.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private enum Step { case goals, recommendation }
+    /// The pages after the first. The questions are the root; the
+    /// suggestion and the list of models are pushed, so going back is the
+    /// system's back button and not a link of our own under a card.
+    private enum Step: Hashable { case recommendation, models }
 
-    @State private var step: Step = .goals
-    @State private var goals: Set<ModelAdvisor.Goal> = []
+    @State private var path: [Step] = []
+    /// "Chat and write" is ticked from the start: it is what everyone
+    /// does, it never changes the suggestion (see `ModelAdvisor`), and it
+    /// means the button under the list works at once.
+    @State private var goals: Set<ModelAdvisor.Goal> = [.chat]
     @State private var chosen: AIModel = AIModel.recommendedDownloadModel
     /// The model the recommendation named, so the badge stays on it when
     /// the user looks at another one.
     @State private var recommendedId = AIModel.recommendedDownloadModel.id
-    @State private var showsOtherModels = false
     @State private var isOnWiFi = true
     @State private var monitor: NWPathMonitor?
     /// Wide enough for the longest goal in the longest language on one
     /// line, and growing with the text. A phone therefore shows the goals
     /// as one column (at 150 points two columns fitted, and "Describe
     /// pictures" broke into four hyphenated lines); an iPad shows two.
-    @ScaledMetric(relativeTo: .subheadline) private var goalColumnWidth: CGFloat = 250
+    @ScaledMetric(relativeTo: .body) private var goalColumnWidth: CGFloat = 260
 
     private var appleIntelligenceReady: Bool {
         appState.engine.appleIntelligence.isAvailable
@@ -75,33 +80,27 @@ struct SetupView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    if choices.isEmpty {
-                        header(title: L10n.text("Set up AiGoodbye"), symbol: "sparkles")
-                        nothingFits
-                    } else if let failure {
-                        header(title: L10n.text("That model didn't load"), symbol: "exclamationmark.triangle")
-                        failureSection(failure)
-                    } else if step == .goals {
-                        header(title: L10n.text("What do you want to do?"), symbol: "sparkles")
-                        goalsSection
-                    } else {
-                        header(title: L10n.text("Our suggestion for this device"), symbol: "checkmark.seal")
-                        recommendationSection
-                    }
+        NavigationStack(path: $path) {
+            Group {
+                if choices.isEmpty {
+                    page { nothingFits } actions: { nothingFitsActions }
+                } else if let failure {
+                    page { failureSection(failure) } actions: { failureActions(failure) }
+                } else {
+                    page { goalsSection } actions: { goalsActions }
                 }
-                .padding()
-                .frame(maxWidth: 600)
-                .frame(maxWidth: .infinity)
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(Text("Set Up"))
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                // Leaves without choosing; nothing is confirmed here, so
+                // it is the close button and not a checkmark.
+                DSCloseToolbarItem { dismiss() }
+            }
+            .navigationDestination(for: Step.self) { step in
+                switch step {
+                case .recommendation:
+                    page { recommendationSection } actions: { recommendationActions }
+                case .models:
+                    modelList
                 }
             }
         }
@@ -120,8 +119,11 @@ struct SetupView: View {
             if failure == nil, selected.backend == .mlx, modelManager.isModelDownloaded(selected) {
                 chosen = selected
                 recommendedId = AIModel.recommendedDownloadModel.id
-                step = .recommendation
+                path = [.recommendation]
             }
+            #if DEBUG
+            openForScreenshot()
+            #endif
         }
         .onDisappear {
             monitor?.cancel()
@@ -129,59 +131,82 @@ struct SetupView: View {
         }
     }
 
-    // MARK: - Header
+    /// The page's main button and "Not Now" stay at the bottom of the
+    /// sheet, where on a small iPhone they were below the fold: the six
+    /// goals alone are taller than an iPhone SE. Not at accessibility text
+    /// sizes, where two pinned buttons would cover half the sheet: there
+    /// they are the last things on the page.
+    private var pinsActions: Bool {
+        !dynamicTypeSize.isAccessibilitySize
+    }
 
-    private func header(title: String, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: symbol)
-                .font(.largeTitle)
-                .foregroundStyle(.blue)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.title2.bold())
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            // Setup can be opened again from Settings, when a lookup or
-            // iCloud sync may be on: then that is what it says.
-            Text(ScreenTruth.setup(.current()))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+    /// One page of the sheet: a readable column on the grouped
+    /// background, and under it the page's actions.
+    private func page<Content: View, Actions: View>(
+        @ViewBuilder _ content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        let buttons = VStack(spacing: DS.Space.xs) { actions() }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: DS.Space.l) {
+                content()
+                if !pinsActions { buttons }
+            }
+            .dsScreenMargin()
+            .padding(.bottom, DS.Space.xl)
+            .dsReadableWidth()
         }
+        .background(DS.Palette.backgroundGrouped)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinsActions {
+                buttons
+                    .dsScreenMargin()
+                    .padding(.top, DS.Space.m)
+                    .padding(.bottom, DS.Space.xs)
+                    .dsReadableWidth()
+                    // Opaque: the page scrolls under the buttons.
+                    .background(DS.Palette.backgroundGrouped)
+            }
+        }
+        .setupBarTitle()
     }
 
     // MARK: - Step 1: what for
 
     private var goalsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Pick everything you plan to use. AiGoodbye then suggests the model that suits this device best.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: DS.Space.l) {
+            DSSheetHeader(
+                systemImage: "sparkles",
+                title: Text("What do you want to do?"),
+                message: Text("Pick everything you plan to use. AiGoodbye then suggests what suits this device best.")
+            )
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: goalColumnWidth), spacing: 10)], spacing: 10) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: goalColumnWidth), spacing: DS.Space.s)],
+                spacing: DS.Space.s
+            ) {
                 ForEach(ModelAdvisor.Goal.allCases) { goal in
                     goalButton(goal)
                 }
             }
 
-            Button {
-                showRecommendation()
-            } label: {
-                Text("Show my suggestion")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(0.15)))
-                    .foregroundStyle(Color.tintedBlue)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Shows the model AiGoodbye suggests for what you picked"))
-
-            notNowButton
+            privacyLine
         }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    @ViewBuilder
+    private var goalsActions: some View {
+        Button {
+            showRecommendation()
+        } label: {
+            Text("Show My Suggestion")
+        }
+        .buttonStyle(.dsPrimary)
+        // With nothing ticked there is nothing to suggest for.
+        .disabled(goals.isEmpty)
+        .accessibilityHint(Text("Shows the model AiGoodbye suggests for what you picked"))
+
+        notNowButton
     }
 
     private func goalButton(_ goal: ModelAdvisor.Goal) -> some View {
@@ -189,46 +214,53 @@ struct SetupView: View {
         return Button {
             if isOn { goals.remove(goal) } else { goals.insert(goal) }
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: goal.symbol)
-                    .font(.title3)
-                    .foregroundStyle(.blue)
-                    .frame(minWidth: 28)
+            HStack(spacing: DS.Space.m) {
+                DSIconTile(goal.symbol)
                 Text(goal.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .dsText(.body)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                // The tick is a shape, not only a color: selected and not
-                // selected must differ for someone who sees no blue.
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isOn ? Color.blue : Color.secondary)
+                // Any number of these can be ticked, so every row carries
+                // a mark, filled or empty. A shape, not only a colour:
+                // ticked and not ticked must differ for someone who sees
+                // no violet.
+                DSSelectionMark(isOn: isOn, kind: .multiple)
             }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isOn ? Color.blue.opacity(0.12) : Color(.tertiarySystemGroupedBackground))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(isOn ? Color.blue : Color.clear, lineWidth: 1.5)
-            )
-            .contentShape(Rectangle())
+            .padding(.horizontal, DS.Space.l)
+            .padding(.vertical, DS.Space.m)
+            .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+            .background(isOn ? DS.Palette.accentSoft : Color.clear, in: DS.shape(DS.Radius.control))
+            .background(DS.Palette.surfaceGrouped, in: DS.shape(DS.Radius.control))
+            .contentShape(DS.shape(DS.Radius.control))
         }
         .buttonStyle(.plain)
+        .macHover(cornerRadius: DS.Radius.control)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(goal.title))
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Said once, quietly, under what there is to do. Setup can be opened
+    /// again from Settings, when a lookup or iCloud sync may be on: then
+    /// that is what it says.
+    private var privacyLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+            Image(systemName: "lock.fill")
+                .foregroundStyle(DS.Palette.textSecondary)
+                .accessibilityHidden(true)
+            Text(ScreenTruth.setup(.current()))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .dsText(.support)
+        .frame(maxWidth: .infinity)
     }
 
     private func showRecommendation() {
         let suggestion = AIModel.recommendation(for: goals, hasAppleIntelligence: appleIntelligenceReady)
         recommendedId = suggestion.modelId
         chosen = choices.first { $0.id == suggestion.modelId } ?? AIModel.recommendedDownloadModel
-        showsOtherModels = false
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { step = .recommendation }
+        path = [.recommendation]
     }
 
     /// What the recommendation says for the goals picked (Apple
@@ -239,9 +271,21 @@ struct SetupView: View {
 
     // MARK: - Step 2: the suggestion
 
+    /// Whether the first thing offered is Apple Intelligence (no download)
+    /// rather than a model to download.
+    private var startsWithAppleIntelligence: Bool {
+        appleIntelligenceReady && suggestion.startsWithAppleIntelligence
+    }
+
     @ViewBuilder
     private var recommendationSection: some View {
-        if appleIntelligenceReady, suggestion.startsWithAppleIntelligence {
+        DSSheetHeader(
+            systemImage: chosenIsInstalled ? "arrow.clockwise" : "checkmark.seal",
+            title: Text(chosenIsInstalled ? L10n.text("Try Again") : L10n.text("Our suggestion for this device")),
+            message: recommendationMessage.map { Text($0) }
+        )
+
+        if startsWithAppleIntelligence {
             appleIntelligenceCard(isPrimary: true)
             downloadCard(isPrimary: false)
         } else {
@@ -250,170 +294,166 @@ struct SetupView: View {
                 appleIntelligenceCard(isPrimary: false)
             }
         }
+    }
 
-        Button {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { step = .goals }
-        } label: {
-            Label("Change what I want to do", systemImage: "chevron.backward")
-                .font(.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+    /// The page's one primary button, for whichever of the two is
+    /// suggested first, and the way out.
+    @ViewBuilder
+    private var recommendationActions: some View {
+        if startsWithAppleIntelligence {
+            startChattingButton.buttonStyle(.dsPrimary)
+        } else {
+            downloadButton.buttonStyle(.dsPrimary)
         }
+        notNowButton
+    }
+
+    /// Under the headline: why the user is here. A model that is
+    /// installed but failed to load gets told so. Someone who has never
+    /// heard the word gets told what a model is, in one sentence, before
+    /// being asked to download one.
+    private var recommendationMessage: String? {
+        if chosenIsInstalled {
+            return L10n.text("\(chosen.name) is already on this device but couldn't be loaded last time. Try again, or choose another model.")
+        }
+        if startsWithAppleIntelligence { return nil }
+        return appleIntelligenceReady
+            ? L10n.text("Apple Intelligence handles text. A downloaded model adds image understanding and works in every language the app supports.")
+            : L10n.text("A model is the AI itself: a file that is downloaded once and then answers on this device, without the internet.")
     }
 
     private func appleIntelligenceCard(isPrimary: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
             // Green on the icon only: green headline text on white is
             // about 2:1.
             Label {
                 Text(isPrimary ? L10n.text("Start with Apple Intelligence") : L10n.text("Or start now with Apple Intelligence"))
+                    .dsText(.sectionTitle)
+                    .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(DS.Palette.success)
             }
-            .font(.headline)
             Text(isPrimary
                  ? L10n.text("It is built into this device, so you can start chatting straight away with no download at all.")
                  : L10n.text("It is built into this device and answers text questions while the model downloads. Pictures wait for the download."))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .dsText(.detail)
                 .fixedSize(horizontal: false, vertical: true)
             guide(for: .appleIntelligence)
 
-            Button {
-                appState.engine.select(.appleIntelligence)
-                dismiss()
-            } label: {
-                Text("Start chatting")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(isPrimary ? 0.15 : 0.08)))
-                    .foregroundStyle(Color.tintedBlue)
-                    .contentShape(Rectangle())
+            // The suggestion's own button is the page's primary one, with
+            // the page's actions; the alternative carries its button here.
+            if !isPrimary {
+                startChattingButton.buttonStyle(.dsSecondary)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Start chatting with Apple Intelligence"))
         }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+        .dsCard(.grouped)
+    }
+
+    private var startChattingButton: some View {
+        Button {
+            appState.engine.select(.appleIntelligence)
+            dismiss()
+        } label: {
+            Text("Start Chatting")
+        }
+        .accessibilityLabel(Text("Start chatting with Apple Intelligence"))
     }
 
     /// The two honest lines about a model: what it is good at, and what
     /// it is not. Told apart by their symbols as well as their words.
     private func guide(for model: AIModel) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label {
-                Text(model.guideGoodAt)
-            } icon: {
-                Image(systemName: "hand.thumbsup")
-                    .foregroundStyle(.green)
-            }
-            Label {
-                Text(model.guideNotFor)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-            }
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            guideLine(model.guideGoodAt, symbol: "hand.thumbsup.fill", tint: DS.Palette.success)
+            guideLine(model.guideNotFor, symbol: "exclamationmark.triangle.fill", tint: DS.Palette.warning)
         }
-        .font(.footnote)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// A symbol in its colour, the sentence in the text colour: on the
+    /// tinted card, grey text would be too pale to read.
+    private func guideLine(_ text: String, symbol: String, tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(text)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(DS.TextRole.detail.font)
     }
 
     private func downloadCard(isPrimary: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(downloadHeading(isPrimary: isPrimary))
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(explanation)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            if let heading = downloadHeading(isPrimary: isPrimary) {
+                Text(heading)
+                    .dsText(.sectionTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
 
             chosenSummary
 
             if !isOnWiFi && !chosenIsInstalled {
-                Label("You're not on Wi-Fi. This is a large download - it will wait until you are, unless you turn that off in Settings.",
-                      systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                DSBanner(.warning, message: Text("You're not on Wi-Fi. This is a large download - it will wait until you are, unless you turn that off in Settings."))
             }
 
-            downloadButton(isPrimary: isPrimary)
+            if !isPrimary {
+                downloadButton.buttonStyle(.dsSecondary)
+            }
 
-            otherModels
-
-            notNowButton
+            otherModelsLink(isPrimary: isPrimary)
         }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
     }
 
-    /// The model on offer, in plain words: name, what it is good at and
-    /// not, how big, how long.
+    /// The model on offer, in plain words: its name, one honest line,
+    /// what it is good at and not, how big, how long. The same row as in
+    /// every other list of models, on the tinted card of a suggestion.
     private var chosenSummary: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    chosenName
-                    if chosen.id == recommendedId { recommendedBadge }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    chosenName
-                    if chosen.id == recommendedId { recommendedBadge }
-                }
-            }
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            ModelRow(
+                name: chosen.name,
+                guide: chosen.guideLine,
+                facts: ModelRow.facts(for: chosen),
+                status: chosenIsInstalled ? .installed : .notInstalled,
+                isRecommended: chosen.id == recommendedId,
+                // What opens under the row is the technical part; what it
+                // is good at and not for is said below, always in view.
+                details: [chosen.fullDescription, chosen.memoryRequired].filter { !$0.isEmpty }
+            )
             guide(for: chosen)
             if !chosenIsInstalled {
-                Label {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .foregroundStyle(DS.Palette.accent)
+                        .accessibilityHidden(true)
                     Text(L10n.text("\(chosen.size) to download.") + " " + ModelAdvisor.downloadTimeText(bytes: chosen.sizeBytes))
-                } icon: {
-                    Image(systemName: "arrow.down.circle")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.footnote)
-                .fixedSize(horizontal: false, vertical: true)
+                .font(DS.TextRole.detail.font)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemGroupedBackground)))
-        .accessibilityElement(children: .combine)
+        .dsCard(.accent)
     }
 
-    private var chosenName: some View {
-        Text(chosen.name)
-            .font(.subheadline.weight(.semibold))
-    }
-
-    private var recommendedBadge: some View {
-        Text("Recommended")
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(Color.blue.opacity(0.15)))
-            .overlay(Capsule().strokeBorder(Color.blue, lineWidth: 1))
-            .foregroundStyle(.primary)
-    }
-
-    private func downloadButton(isPrimary: Bool) -> some View {
+    private var downloadButton: some View {
         Button {
             startChosen()
         } label: {
+            // The card above names the model; with the name in it too
+            // the label took two lines on every iPhone.
             Label(
                 chosenIsInstalled
                     ? L10n.text("Load \(chosen.name)")
-                    : L10n.text("Download \(chosen.name) · \(chosen.size)"),
+                    : L10n.text("\(L10n.text("Download")) · \(chosen.size)"),
                 systemImage: chosenIsInstalled ? "arrow.clockwise.circle.fill" : "arrow.down.circle.fill"
             )
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(isPrimary ? 0.15 : 0.08)))
-                .foregroundStyle(Color.tintedBlue)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        // In full for VoiceOver, which does not see the card beside it.
+        .accessibilityLabel(Text(chosenIsInstalled
+            ? L10n.text("Load \(chosen.name)")
+            : L10n.text("Download \(chosen.name) · \(chosen.size)")))
     }
 
     /// Download (or load) the chosen model and close the sheet.
@@ -453,21 +493,20 @@ struct SetupView: View {
         dismiss()
     }
 
-    /// Every other model this device runs, for whoever wants to choose.
+    /// The way to every other model this device runs, for whoever wants
+    /// to choose. A page of its own; the list used to unfold inside the
+    /// card and push the buttons off the screen.
     @ViewBuilder
-    private var otherModels: some View {
-        let others = choices.filter { $0.id != chosen.id }
-        if !others.isEmpty {
-            DisclosureGroup(isExpanded: $showsOtherModels) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(others) { model in
-                        modelRow(model)
-                    }
-                }
-            } label: {
-                Text("Other models for this device")
-                    .font(.subheadline)
-                    .frame(minHeight: 44, alignment: .leading)
+    private func otherModelsLink(isPrimary: Bool) -> some View {
+        if choices.contains(where: { $0.id != chosen.id }) {
+            let link = NavigationLink(value: Step.models) {
+                Text("Other Models for This Device")
+            }
+            if isPrimary {
+                link.buttonStyle(.dsSecondary)
+            } else {
+                link.buttonStyle(.dsQuiet)
+                    .frame(maxWidth: .infinity)
             }
         }
     }
@@ -476,157 +515,160 @@ struct SetupView: View {
         Button {
             dismiss()
         } label: {
-            // Sized inside the label: a frame on the button grew the
-            // layout but not the tappable area.
-            Text("Not now")
-                .font(.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+            Text("Not Now")
         }
+        .buttonStyle(.dsQuiet)
+        .frame(maxWidth: .infinity)
     }
 
-    private func downloadHeading(isPrimary: Bool) -> String {
-        if chosenIsInstalled { return L10n.text("Try Again") }
+    /// The line above the model's card, where there are two cards to
+    /// tell apart; nothing where the page's headline says it already.
+    private func downloadHeading(isPrimary: Bool) -> String? {
+        if chosenIsInstalled { return nil }
         if !isPrimary { return L10n.text("Add a model for pictures and longer documents") }
-        return appleIntelligenceReady
-            ? L10n.text("Pictures need a downloaded model")
-            : L10n.text("Download a model")
+        return appleIntelligenceReady ? L10n.text("Pictures need a downloaded model") : nil
     }
 
-    /// Why the user is here. A model that is installed but failed to load
-    /// gets told so; everyone else gets the download pitch.
-    private var explanation: String {
-        if chosenIsInstalled {
-            return L10n.text("\(chosen.name) is already on this device but couldn't be loaded last time. Try again, or choose another model.")
-        }
-        return appleIntelligenceReady
-            ? L10n.text("Apple Intelligence handles text. A downloaded model adds image understanding and works in every language the app supports.")
-            : L10n.text("This device doesn't have Apple Intelligence, so AiGoodbye needs one model downloaded before it can answer. It only happens once.")
-    }
+    // MARK: - Step 3: every model this device runs
 
-    private func modelRow(_ model: AIModel) -> some View {
-        Button {
-            chosen = model
-            showsOtherModels = false
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "circle")
-                    .foregroundStyle(.blue)
-                    .font(.title3)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(model.name)
-                            .font(.subheadline.weight(.medium))
-                        if model.id == recommendedId { recommendedBadge }
-                    }
-                    Text(model.shortDescription)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("\(model.size) · \(model.memoryRequired)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+    /// The same rows as the model picker, each chosen by a tap, the one
+    /// on offer marked. Choosing goes back to the suggestion with that
+    /// model on it; the download is started there.
+    private var modelList: some View {
+        List {
+            Section {
+                ForEach(choices) { model in
+                    ModelRow(
+                        model: model,
+                        status: modelManager.isModelDownloaded(model) ? .installed : .notInstalled,
+                        isSelected: model.id == chosen.id,
+                        isRecommended: model.id == recommendedId,
+                        actions: ModelRow.Actions(select: {
+                            chosen = model
+                            path = [.recommendation]
+                        })
+                    )
+                    .accessibilityHint(Text("Shows this model instead"))
                 }
-                Spacer(minLength: 0)
+            } header: {
+                Text("Other Models for This Device")
+            } footer: {
+                Text("Larger models answer better, but they are slower and take more space.")
             }
-            .padding(.vertical, 6)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(Text("Shows this model instead"))
+        .setupBarTitle()
     }
 
     // MARK: - A model that failed to load
 
+    @ViewBuilder
     private func failureSection(_ failure: ChatEngine.LoadFailure) -> some View {
+        let smaller = failure.smallerModelId.flatMap { AIModel.model(withId: $0) }
+
+        DSSheetHeader(
+            systemImage: "exclamationmark.triangle",
+            title: Text("That model didn't load"),
+            message: Text(failure.message)
+        )
+
+        if let smaller {
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                ModelRow(
+                    name: smaller.name,
+                    guide: smaller.guideLine,
+                    facts: ModelRow.facts(for: smaller),
+                    status: modelManager.isModelDownloaded(smaller) ? .installed : .notInstalled,
+                    details: [smaller.fullDescription, smaller.memoryRequired].filter { !$0.isEmpty }
+                )
+                guide(for: smaller)
+                if !modelManager.isModelDownloaded(smaller) {
+                    Text(L10n.text("\(smaller.size) to download.") + " " + ModelAdvisor.downloadTimeText(bytes: smaller.sizeBytes))
+                        .font(DS.TextRole.detail.font)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .dsCard(.accent)
+        }
+    }
+
+    /// The smaller model that fits, when there is one, is the way on;
+    /// trying the same model again is the other.
+    @ViewBuilder
+    private func failureActions(_ failure: ChatEngine.LoadFailure) -> some View {
         let failed = AIModel.model(withId: failure.modelId)
         let smaller = failure.smallerModelId.flatMap { AIModel.model(withId: $0) }
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(failure.message)
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
 
-            if let smaller {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(smaller.name)
-                        .font(.subheadline.weight(.semibold))
-                    guide(for: smaller)
-                    if !modelManager.isModelDownloaded(smaller) {
-                        Text(L10n.text("\(smaller.size) to download.") + " " + ModelAdvisor.downloadTimeText(bytes: smaller.sizeBytes))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemGroupedBackground)))
-                .accessibilityElement(children: .combine)
-
-                Button {
-                    appState.engine.switchToSmallerModel(smaller)
-                    chosen = smaller
-                    startChosen()
-                } label: {
-                    Text("Use \(smaller.name) instead")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(0.15)))
-                        .foregroundStyle(Color.tintedBlue)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+        if let smaller {
+            Button {
+                appState.engine.switchToSmallerModel(smaller)
+                chosen = smaller
+                startChosen()
+            } label: {
+                Text("Use \(smaller.name) instead")
             }
-
-            if let failed {
-                Button {
-                    chosen = failed
-                    startChosen()
-                } label: {
-                    Text("Try \(failed.name) again")
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-            }
-
-            notNowButton
+            .buttonStyle(.dsPrimary)
         }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+
+        if let failed {
+            let again = Button {
+                chosen = failed
+                startChosen()
+            } label: {
+                Text("Try \(failed.name) again")
+            }
+            // The one way on when there is no smaller model to offer.
+            if smaller == nil {
+                again.buttonStyle(.dsPrimary)
+            } else {
+                again.buttonStyle(.dsSecondary)
+            }
+        }
+
+        notNowButton
     }
 
     // MARK: - Nothing fits
 
+    @ViewBuilder
     private var nothingFits: some View {
         // Say so plainly rather than offering a button that silently does
         // nothing.
-        VStack(alignment: .leading, spacing: 10) {
-            Label("No model fits this device", systemImage: "exclamationmark.triangle")
-                .font(.headline)
-            Text(appleIntelligenceReady
+        DSSheetHeader(
+            systemImage: "exclamationmark.triangle",
+            title: Text("No model fits this device"),
+            message: Text(appleIntelligenceReady
                  ? L10n.text("This device doesn't have enough free memory for a downloadable model, so image understanding isn't available here. Everything else works with Apple Intelligence.")
                  : L10n.text("This device doesn't have enough free memory to run an AI model. Closing other apps may help - reopen AiGoodbye afterwards."))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                dismiss()
-            } label: {
-                // Sized inside the label: a frame on the button grew the
-                // layout but not the tappable area.
-                Text("Done")
-                    .font(.subheadline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-        }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+        )
     }
+
+    private var nothingFitsActions: some View {
+        Button {
+            dismiss()
+        } label: {
+            Text("Close")
+        }
+        .buttonStyle(.dsSecondary)
+    }
+
+    #if DEBUG
+    /// Opens the sheet on a later page, for the design pictures
+    /// (`docs-internal/tools/design-quickshots-b.sh`): AIG_SETUP_STEP is
+    /// `suggestion` or `models`. Debug builds only.
+    private func openForScreenshot() {
+        guard let step = ProcessInfo.processInfo.environment["AIG_SETUP_STEP"], !choices.isEmpty else { return }
+        goals = [.chat, .documents, .pictures]
+        let suggestion = AIModel.recommendation(for: goals, hasAppleIntelligence: appleIntelligenceReady)
+        recommendedId = suggestion.modelId
+        chosen = choices.first { $0.id == suggestion.modelId } ?? AIModel.recommendedDownloadModel
+        switch step {
+        case "suggestion": path = [.recommendation]
+        case "models": path = [.recommendation, .models]
+        default: break
+        }
+    }
+    #endif
 
     // MARK: - Network
 
@@ -646,5 +688,26 @@ struct SetupView: View {
         // "no network at all" doesn't render as "on Wi-Fi".
         let path = monitor.currentPath
         isOnWiFi = !path.isExpensive && path.status == .satisfied
+    }
+}
+
+private extension View {
+    /// The bar of each of Setup's pages keeps the sheet's name (VoiceOver
+    /// announces it, and the UI tests find the sheet by it) but does not
+    /// show it: every page opens with its own headline, and "Set Up"
+    /// above "What do you want to do?" said the same twice. An empty item
+    /// in the title's place is what hides it; removing the title from the
+    /// bar would take the name away as well.
+    func setupBarTitle() -> some View {
+        self
+            .navigationTitle(Text("Set Up"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Color.clear
+                        .frame(width: DS.Space.xxs, height: DS.Space.xxs)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 }

@@ -6,38 +6,79 @@
 //
 //  Short on purpose. Six full cards pushed the only button two screens
 //  below the fold on an iPhone, so the first thing a new user did was
-//  scroll through a wall of text looking for how to start. Each card now
-//  shows its first sentence, the full text is one tap away (the same
-//  About & Legal screen Settings shows), and the button never scrolls.
+//  scroll through a wall of text looking for how to start. Then it was
+//  five cards of small print with their first sentences. Now it is the
+//  icon, the name, one line about what the app is, and three promises a
+//  new user needs before agreeing: it runs here, it needs one download,
+//  and its answers can be wrong. Everything else is one tap away in the
+//  full text (the same About & Legal screen Settings shows).
+//
+//  One of the four places that carry the icon's neon (design audit, X-02):
+//  the name is the wordmark.
 //
 
 import SwiftUI
 
 struct TermsView: View {
     @Binding var hasAcceptedTerms: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledIconSize: CGFloat = 88
+
+    /// The icon grows with the text, but only by half: at the largest
+    /// sizes the room belongs to the words.
+    private var iconSide: CGFloat {
+        min(scaledIconSize, 132)
+    }
+
+    /// On a phone at ordinary text sizes the agreement stays put at the
+    /// bottom (the line that says what agreeing means, and the button) and
+    /// the page scrolls under it. Not at accessibility sizes: pinned, the
+    /// line and the button were four lines and two lines and covered the
+    /// lower half of the screen, leaving room for the icon, the name and
+    /// two lines of text. And not where the window is wide (an iPad, a
+    /// Mac): there the page is a short column in the middle of a large
+    /// screen, and a button pinned to the bottom edge sat a hand's width
+    /// away from what it agrees to. In both cases it is the last thing on
+    /// the page instead.
+    private var pinsAgreement: Bool {
+        !dynamicTypeSize.isAccessibilitySize && horizontalSizeClass == .compact
+    }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    header
-                    cards
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: DS.Space.xl) {
+                        header
+                        promises
+                        readMore
+                        if !pinsAgreement {
+                            agreement
+                        }
+                    }
+                    .dsScreenMargin()
+                    .padding(.vertical, DS.Space.xl)
+                    .dsReadableWidth()
+                    // In the middle of a tall screen (an iPad, a large
+                    // phone) rather than under its top edge with half the
+                    // page empty below; from the top where it has to scroll.
+                    .frame(minHeight: proxy.size.height)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 32)
-                .padding(.bottom, 24)
-                .frame(maxWidth: 600)          // readable width on iPad
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .background(Color(.systemBackground))
+            .background(DS.Palette.background)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                agreeArea
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: 600)
-                    .frame(maxWidth: .infinity)
-                    .background(.bar)
+                if pinsAgreement {
+                    agreement
+                        .dsScreenMargin()
+                        .padding(.top, DS.Space.m)
+                        .padding(.bottom, DS.Space.s)
+                        .dsReadableWidth()
+                        // Opaque: the page's text scrolls under it and
+                        // must not show through the line of small print.
+                        .background(DS.Palette.background)
+                }
             }
             // Only this first screen is bare; the pushed full text keeps its
             // bar and Back button.
@@ -48,108 +89,93 @@ struct TermsView: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DS.Space.m) {
+            // The app's icon as an icon: rounded and lifted off the page.
+            // The artwork is neon on black, and as a bare black square on
+            // a white page it looked like a missing picture.
             Image("Logo")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 100)
+                .frame(width: iconSide, height: iconSide)
+                .clipShape(DS.shape(iconSide * 0.25))
+                .dsElevation(.raised)
                 .accessibilityHidden(true)
+                .padding(.bottom, DS.Space.xs)
 
-            Text(LegalText.appName)
-                .font(.largeTitle.bold())
+            DSWordmark(.display)
 
             Text(LegalText.tagline)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .dsText(.detail)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
-    // MARK: - Section Cards
+    // MARK: - Promises
 
-    private var cards: some View {
-        VStack(spacing: 12) {
-            ForEach(LegalText.onboardingSections.indices, id: \.self) { index in
-                sectionCard(LegalText.onboardingSections[index])
-            }
-
-            NavigationLink {
-                AboutView()
-            } label: {
-                HStack(spacing: 4) {
-                    Text("Read more")
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .accessibilityHidden(true)
-                }
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+    private var promises: some View {
+        VStack(alignment: .leading, spacing: DS.Space.l) {
+            ForEach(LegalText.promises.indices, id: \.self) { index in
+                promiseRow(LegalText.promises[index])
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func sectionCard(_ section: (title: String, body: String, icon: String)) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: section.icon)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.blue))
-                .accessibilityHidden(true)
+    private func promiseRow(_ promise: (title: String, body: String, icon: String)) -> some View {
+        HStack(alignment: .top, spacing: DS.Space.m) {
+            DSIconTile(promise.icon, size: DS.Size.featureTile)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(section.title)
-                    .font(.headline)
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                Text(promise.title)
+                    .dsText(.sectionTitle)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text(Self.firstSentence(of: section.body))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                Text(promise.body)
+                    .dsText(.detail)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))
         .accessibilityElement(children: .combine)
     }
 
-    /// Split at runtime, so every language gets its summary line from the
-    /// translation it already has rather than five more keys per language.
-    /// The system sentence breaker knows "。" and "!" as well as ".".
-    static func firstSentence(of text: String) -> String {
-        var first: String?
-        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .bySentences) { sentence, _, _, stop in
-            first = sentence
-            stop = true
+    // MARK: - Read more
+
+    private var readMore: some View {
+        NavigationLink {
+            AboutView()
+        } label: {
+            HStack(spacing: DS.Space.xs) {
+                Text("Read More")
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(DS.Symbol.accessory))
+                    .accessibilityHidden(true)
+            }
         }
-        let trimmed = (first ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? text : trimmed
+        .buttonStyle(.dsQuiet)
+        .accessibilityHint(Text("Opens the full text"))
     }
 
-    // MARK: - Agree Button
+    // MARK: - Agreeing
 
-    private var agreeArea: some View {
-        VStack(spacing: 12) {
-            // Primary, not secondary: over the translucent bar the gray
-            // measured below 4.5:1 in both appearances.
+    /// What agreeing means, directly above the button that does it, so
+    /// the two are read together.
+    private var agreement: some View {
+        VStack(spacing: DS.Space.m) {
             Text("By continuing you agree to use AiGoodbye at your own discretion.")
-                .font(.caption)
-                .foregroundStyle(.primary)
+                .dsText(.support)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             Button {
                 hasAcceptedTerms = true
             } label: {
                 Text("Agree and Continue")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.dsPrimary)
             .accessibilityLabel("Agree and Continue")
             .accessibilityHint("Accepts the terms and opens the app")
         }

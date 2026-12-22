@@ -50,6 +50,7 @@ extension EnvironmentValues {
 struct MainView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragOffset: CGFloat = 0
     /// Drawer width. The window can be narrower than the drawer: in iPad
     /// Slide Over a fixed 300 pt covers almost everything and pushes the
@@ -140,17 +141,27 @@ struct MainView: View {
                         leadingInset: geometry.safeAreaInsets.leading
                     ))
                     .accessibilityHidden(reveal == 0)
-                    .overlay(alignment: .trailing) {
-                        // A one-point separator. `Divider` alone takes its
-                        // axis from an enclosing stack and, with none, lies
-                        // horizontally across the middle of the list.
-                        if twoPane, reveal > 0 {
-                            Rectangle()
-                                .fill(Color(.separator))
-                                .frame(width: 1)
-                                .ignoresSafeArea()
-                        }
+
+                // Beside a sidebar the chat reads as the content's card:
+                // the list is a surface of its own (`SideMenuView`), and
+                // the chat's two corners towards it are rounded, as the
+                // system's sidebars are since iPadOS 26. No hairline
+                // between the two. The corners are painted over the chat
+                // in the list's colour rather than clipped out of it: a
+                // clip shape would cut off what the chat draws under the
+                // status bar and the home indicator.
+                if twoPane, reveal > 0 {
+                    VStack(spacing: 0) {
+                        SidebarCorner(isTop: true)
+                        Spacer(minLength: 0)
+                        SidebarCorner(isTop: false)
                     }
+                    .frame(width: DS.Radius.panel)
+                    .ignoresSafeArea(.container, edges: .vertical)
+                    .offset(x: reveal)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 15)
@@ -175,7 +186,9 @@ struct MainView: View {
                     .onEnded { value in
                         guard !twoPane else { return }
                         let horizontal = abs(value.translation.width) > abs(value.translation.height) * 1.5
-                        withAnimation(.spring(response: 0.3)) {
+                        // The drawer settles with a spring, or with a short
+                        // ease when Reduce Motion is on.
+                        withAnimation(DS.Motion.spatial.animation(reduceMotion: reduceMotion)) {
                             defer { dragOffset = 0 }
                             guard horizontal else { return }
 
@@ -251,6 +264,43 @@ struct MainView: View {
         guard listWidth > 200, chatStart < geometry.size.width - 200 else { return nil }
         return (listWidth, chatStart)
         #endif
+    }
+}
+
+/// The piece between a rounded corner of the chat and the square it is
+/// cut from, in the sidebar's colour: laid over the chat's corner, it
+/// makes the chat look rounded there. `isTop` is the corner at the top of
+/// the chat's leading edge, otherwise the one at the bottom.
+private struct SidebarCorner: View {
+    let isTop: Bool
+
+    var body: some View {
+        Shape(isTop: isTop)
+            .fill(DS.Palette.surface)
+            .frame(width: DS.Radius.panel, height: DS.Radius.panel)
+    }
+
+    private struct Shape: SwiftUI.Shape {
+        let isTop: Bool
+
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            // The square's corner towards the sidebar, then the quarter
+            // circle that is the chat's rounded edge.
+            let corner = CGPoint(x: rect.minX, y: isTop ? rect.minY : rect.maxY)
+            let center = CGPoint(x: rect.maxX, y: isTop ? rect.maxY : rect.minY)
+            path.move(to: corner)
+            path.addLine(to: CGPoint(x: rect.maxX, y: corner.y))
+            path.addArc(
+                center: center,
+                radius: rect.width,
+                startAngle: .degrees(isTop ? 270 : 90),
+                endAngle: .degrees(180),
+                clockwise: isTop
+            )
+            path.closeSubpath()
+            return path
+        }
     }
 }
 

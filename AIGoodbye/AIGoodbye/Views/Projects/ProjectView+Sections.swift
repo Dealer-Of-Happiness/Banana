@@ -2,52 +2,83 @@
 //  ProjectView+Sections.swift
 //  AIGoodbye
 //
-//  The sections of a project's screen, top to bottom: what the AI is given,
-//  the chats, the instructions, the notes, the files, the persona, the
-//  preview of the prompt, and renaming or deleting the project.
+//  The sections of a project's screen, top to bottom: the header (name,
+//  what the AI is given, a new chat), the chats, the instructions, the
+//  notes, the files, the persona and the preview of the prompt.
 //
 
 import SwiftUI
 import Combine
 
+/// The sections the header's chips scroll to.
+nonisolated enum ProjectAnchor: Hashable {
+    case instructions, notes, files, persona, preview
+}
+
 extension ProjectView {
 
-    // MARK: - Overview
+    // MARK: - Header
 
-    var overviewSection: some View {
+    /// The project at a glance: its name, what the AI is given in it, and
+    /// the one thing most people come here to do. It used to be a card
+    /// with a list of "No instructions yet / No notes yet / No files yet"
+    /// behind empty circles, which read as radio buttons to choose from.
+    func overviewSection(scroll: ScrollViewProxy) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DS.Space.l) {
+                HStack(spacing: DS.Space.m) {
+                    DSIconTile("folder.fill", tint: .project, size: DS.Size.featureTile)
+                    Text(name)
+                        .dsText(.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+
                 Text(status.isEmpty
                      ? L10n.text("A project keeps the chats about one thing together. Tell the AI once what it is about, and every chat here starts with that.")
                      : L10n.text("This is what the AI is given in every chat of this project. All of it stays on this device."))
-                    .font(.subheadline)
+                    .dsText(.detail)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("project-explanation")
 
-                VStack(alignment: .leading, spacing: 8) {
-                    statusRow(
-                        isSet: status.hasInstructions,
-                        text: status.hasInstructions ? L10n.text("Your instructions") : L10n.text("No instructions yet"))
-                    statusRow(
-                        isSet: status.factCount > 0 && memory.isEnabled,
-                        text: notesStatus)
-                    statusRow(
-                        isSet: status.documentCount > 0,
-                        text: status.documentCount > 0
+                // What the project has, each a way to that section. They
+                // wrap: side by side, three of them cut each other short in
+                // German and at large text sizes.
+                DSFlow {
+                    statusChip(
+                        status.hasInstructions ? L10n.text("Your instructions") : L10n.text("No instructions yet"),
+                        systemImage: "text.alignleft",
+                        tint: status.hasInstructions ? .accent : .neutral,
+                        anchor: .instructions, scroll: scroll)
+                    statusChip(
+                        notesStatus,
+                        systemImage: "note.text",
+                        tint: notesTint,
+                        anchor: .notes, scroll: scroll)
+                    statusChip(
+                        status.documentCount > 0
                             ? L10n.text("Files: \(status.documentCount)")
-                            : L10n.text("No files yet"))
+                            : L10n.text("No files yet"),
+                        systemImage: "doc",
+                        tint: status.documentCount > 0 ? .accent : .neutral,
+                        anchor: .files, scroll: scroll)
                     if let persona = projects.persona(for: folderId, among: personas.all) {
-                        statusRow(isSet: true, text: L10n.text("Persona: \(persona.name)"))
+                        statusChip(
+                            L10n.text("Persona: \(persona.name)"),
+                            systemImage: "theatermasks",
+                            tint: .accent,
+                            anchor: .persona, scroll: scroll)
                     }
                 }
-            }
-            .padding(.vertical, 4)
 
-            Button {
-                startChat()
-            } label: {
-                Label("New Chat in This Project", systemImage: "plus.bubble")
+                Button {
+                    startChat()
+                } label: {
+                    Label("New Chat in This Project", systemImage: "square.and.pencil")
+                }
+                .buttonStyle(.dsPrimary)
             }
+            .padding(.vertical, DS.Space.s)
         }
     }
 
@@ -61,18 +92,38 @@ extension ProjectView {
             : L10n.text("Notes: \(status.factCount)")
     }
 
-    /// One line of the list of what the AI is given. The mark is drawn; the
-    /// words say the same ("No files yet"), so VoiceOver needs only them.
-    private func statusRow(isSet: Bool, text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: isSet ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isSet ? Color.green : Color.secondary)
-                .accessibilityHidden(true)
-            Text(text)
-                .foregroundStyle(isSet ? .primary : .secondary)
-                .fixedSize(horizontal: false, vertical: true)
+    /// Notes that exist but are not read (Memory is off) are a warning,
+    /// not something the project "has".
+    private var notesTint: DSTint {
+        guard status.factCount > 0 else { return .neutral }
+        return memory.isEnabled ? .accent : .warning
+    }
+
+    /// One of the header's chips. The words say whether the thing is
+    /// there ("No files yet", "Files: 2"), so the colour is not the only
+    /// sign; a tap scrolls to the section where it is added or changed.
+    private func statusChip(
+        _ text: String,
+        systemImage: String,
+        tint: DSTint,
+        anchor: ProjectAnchor,
+        scroll: ScrollViewProxy
+    ) -> some View {
+        Button {
+            animate(.standard) { scroll.scrollTo(anchor, anchor: .top) }
+        } label: {
+            DSChip(title: Text(text), systemImage: systemImage, tint: tint)
+                .frame(minHeight: DS.Size.touchTarget)
+                .contentShape(Rectangle())
+                // The chip is 30 pt tall and takes a touch 44 pt tall;
+                // laid out at 36, two lines of chips stay a group
+                // instead of drifting 20 pt apart.
+                .padding(.vertical, -DS.Space.xs)
         }
-        .font(.subheadline)
+        // Plain: several buttons share this row, and a list row with
+        // default buttons fires all of them on one tap.
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Shows this section"))
     }
 
     // MARK: - Chats
@@ -90,9 +141,11 @@ extension ProjectView {
                 }
                 if shown.count < all.count {
                     Button {
-                        withAnimation(reduceMotion ? nil : .default) { showsAllChats = true }
+                        animate(.standard) { showsAllChats = true }
                     } label: {
                         Text("Show all \(all.count) chats")
+                            .font(DS.TextRole.body.font)
+                            .foregroundStyle(DS.Palette.accent)
                     }
                 }
             } header: {
@@ -101,26 +154,23 @@ extension ProjectView {
         }
     }
 
+    /// The same row as in the side menu. As plain buttons of the form
+    /// these were accent-coloured titles over a snippet and a time in a
+    /// pale tint of the accent, under 2:1 on white.
     private func chatRow(_ chat: Conversation) -> some View {
         Button {
             open(chat)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(chat.displayTitle)
-                    .font(.body)
-                    .foregroundStyle(.primary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
-
-                Text(chat.previewText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                Text(chat.updatedAt.aigRelative())
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
+            DSListRow(
+                title: Text(chat.displayTitle),
+                subtitle: Text(chat.previewText),
+                meta: Text(chat.updatedAt.aigRelative())
+            )
+            .compact()
         }
+        .buttonStyle(.dsRow)
+        // The row brings its own padding.
+        .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.xs, bottom: 0, trailing: DS.Space.xs))
         .contextMenu {
             Button {
                 chatToRename = chat
@@ -160,14 +210,15 @@ extension ProjectView {
                 )
             } label: {
                 if settings.instructions.isEmpty {
-                    Label("Add Instructions", systemImage: "text.badge.plus")
-                        .foregroundStyle(Color.tintedBlue)
+                    DSSettingsRow("Add Instructions", systemImage: "text.badge.plus")
                 } else {
                     Text(settings.instructions)
+                        .dsText(.body)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 8 : 4)
                         .accessibilityIdentifier("project-instructions-summary")
                 }
             }
+            .id(ProjectAnchor.instructions)
         } header: {
             Text("Instructions")
         } footer: {
@@ -188,16 +239,15 @@ extension ProjectView {
         let shown = showsAllFacts ? all : Array(all.prefix(Self.collapsedFactCount))
         return Section {
             if !memory.isEnabled {
-                Label {
-                    Text("Memory is switched off, so these notes are not read.")
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                }
-                Button("Turn Memory On") {
-                    memory.isEnabled = true
-                }
+                DSBanner(
+                    .warning,
+                    message: Text("Memory is switched off, so these notes are not read."),
+                    actionTitle: Text("Turn Memory On"),
+                    action: { memory.isEnabled = true }
+                )
+                // The banner is its own card: no second one around it.
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
 
             MemoryAddField(
@@ -205,6 +255,7 @@ extension ProjectView {
                 text: $newFact,
                 onAdd: addFact
             )
+            .id(ProjectAnchor.notes)
 
             ForEach(shown) { fact in
                 MemoryFactRow(
@@ -217,13 +268,15 @@ extension ProjectView {
 
             if shown.count < all.count {
                 Button {
-                    withAnimation(reduceMotion ? nil : .default) { showsAllFacts = true }
+                    animate(.standard) { showsAllFacts = true }
                 } label: {
                     Text("Show all \(all.count) notes")
+                        .font(DS.TextRole.body.font)
+                        .foregroundStyle(DS.Palette.accent)
                 }
             }
         } header: {
-            Text("Project memory")
+            Text("Project Memory")
         } footer: {
             Text(all.isEmpty
                  ? L10n.text("Things that are true only in this project. For example: \"The kitchen is 3 by 4 meters\" or \"We decided on oak\". They are not used in other chats.")
@@ -233,28 +286,23 @@ extension ProjectView {
 
     // MARK: - Files
 
+    /// Whether a file can be added right now: not while one is being
+    /// read, and not beyond the project's limit.
+    private var canAddFile: Bool {
+        !isImporting && status.canAddDocument
+    }
+
     var filesSection: some View {
         Section {
             ForEach(settings.documents) { document in
-                HStack(spacing: 12) {
-                    Image(systemName: "doc.text")
-                        .foregroundStyle(.blue)
-                        .frame(width: iconWidth)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        // Two lines hold any sensible file name; at the
-                        // accessibility sizes two lines are two words, so
-                        // there the name takes what it needs.
-                        Text(document.name)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(ProjectFiles.caption(for: document))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                // Two lines hold any sensible file name; the row grows
+                // with it at the accessibility sizes.
+                DSSettingsRow(
+                    title: Text(document.name),
+                    systemImage: "doc.text",
+                    tint: .neutral,
+                    detail: Text(ProjectFiles.caption(for: document))
+                )
                 .accessibilityElement(children: .combine)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
@@ -275,9 +323,12 @@ extension ProjectView {
             Button {
                 addFile()
             } label: {
-                Label("Add File", systemImage: "doc.badge.plus")
+                DSSettingsRow("Add File", systemImage: "doc.badge.plus")
+                    // The row's own colours do not dim by themselves.
+                    .opacity(canAddFile ? 1 : 0.4)
             }
-            .disabled(isImporting || !status.canAddDocument)
+            .disabled(!canAddFile)
+            .id(ProjectAnchor.files)
             // On the row, so that an iPad has something to point the
             // dialog at.
             .confirmationDialog(
@@ -298,23 +349,18 @@ extension ProjectView {
                 Button {
                     showingScanner = true
                 } label: {
-                    Label("Scan a Document", systemImage: "doc.viewfinder")
+                    DSSettingsRow("Scan a Document", systemImage: "doc.viewfinder")
+                        .opacity(canAddFile ? 1 : 0.4)
                 }
-                .disabled(isImporting || !status.canAddDocument)
+                .disabled(!canAddFile)
             }
 
             if isImporting {
-                HStack(spacing: 8) {
-                    if scanProgress > 0 {
-                        ProgressView(value: scanProgress)
-                            .frame(width: 90)
-                    } else {
-                        ProgressView().controlSize(.small)
-                    }
-                    Text("Reading document...")
-                        .foregroundStyle(.secondary)
+                if scanProgress > 0 {
+                    DSProgressRow(title: Text("Reading document..."), progress: scanProgress)
+                } else {
+                    DSLoadingRow("Reading document...")
                 }
-                .accessibilityElement(children: .combine)
             }
         } header: {
             Text("Files")
@@ -335,8 +381,9 @@ extension ProjectView {
                     Label(persona.name, systemImage: persona.symbol).tag(UUID?.some(persona.id))
                 }
             } label: {
-                Label("Persona", systemImage: "theatermasks")
+                DSSettingsRow("Persona", systemImage: "theatermasks")
             }
+            .id(ProjectAnchor.persona)
         } footer: {
             Text("How the AI answers in this project's chats, whatever is selected for the rest of the app.")
         }
@@ -363,56 +410,26 @@ extension ProjectView {
     var previewSection: some View {
         Section {
             Button {
-                withAnimation(reduceMotion ? nil : .default) { showsPreview.toggle() }
+                animate(.standard) { showsPreview.toggle() }
             } label: {
-                HStack {
-                    Label("Preview What the AI Reads", systemImage: "eye")
-                    Spacer(minLength: 8)
+                HStack(spacing: DS.Space.s) {
+                    DSSettingsRow("Preview What the AI Reads", systemImage: "eye")
+                    Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.footnote.weight(DS.Symbol.accessory))
+                        .foregroundStyle(DS.Palette.textSecondary)
                         .rotationEffect(.degrees(showsPreview ? 90 : 0))
                         .accessibilityHidden(true)
                 }
             }
             .accessibilityValue(Text(showsPreview ? L10n.text("Expanded") : L10n.text("Collapsed")))
+            .id(ProjectAnchor.preview)
 
             if showsPreview {
                 ProjectPromptPreviewView(folderId: folderId, projectName: name)
             }
         } footer: {
             Text("The exact text the AI is given in a chat of this project. Nothing here is a summary.")
-        }
-    }
-
-    // MARK: - Rename and delete
-
-    var manageSection: some View {
-        Section {
-            Button {
-                showRenameProject = true
-            } label: {
-                Label("Rename Project", systemImage: "pencil")
-            }
-
-            Button(role: .destructive) {
-                showDeleteProject = true
-            } label: {
-                // The role colors the title only; the icon follows.
-                Label("Delete Project", systemImage: "trash")
-                    .foregroundStyle(.red)
-            }
-            .confirmationDialog("Delete this project?", isPresented: $showDeleteProject, titleVisibility: .visible) {
-                Button("Delete Project, Keep Chats") {
-                    deleteProject(withChats: false)
-                }
-                Button("Delete Project and Chats", role: .destructive) {
-                    deleteProject(withChats: true)
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(ProjectView.deleteExplanation)
-            }
         }
     }
 

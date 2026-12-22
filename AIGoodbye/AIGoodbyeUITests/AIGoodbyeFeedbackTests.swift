@@ -52,17 +52,8 @@ final class AIGoodbyeFeedbackTests: XCTestCase {
         XCTFail("Send Feedback must open Mail, another mail app, or offer the address", file: file, line: line)
     }
 
-    @MainActor
-    func testSendFeedbackFromTheSideMenu() throws {
-        let app = launch()
-        let menu = app.buttons["Conversations menu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
-        let feedback = app.buttons["Send Feedback"].firstMatch
-        XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Send Feedback is in the side menu")
-        feedback.tap()
-        assertFeedbackLeadsSomewhere(app)
-    }
+    // Send Feedback is no longer a row of the side menu (design audit,
+    // B-05): the menu is the list of chats, and feedback is in Settings.
 
     @MainActor
     func testSendFeedbackFromSettings() throws {
@@ -73,7 +64,6 @@ final class AIGoodbyeFeedbackTests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
-        // The Settings form's own row, not the side menu's behind the sheet.
         let feedback = app.collectionViews.buttons["Send Feedback"].firstMatch
         XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Send Feedback is in Settings")
         feedback.tap()

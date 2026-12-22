@@ -25,7 +25,12 @@ struct ChatSearchView: View {
     private struct Hit: Identifiable {
         let id: UUID
         let conversation: Conversation
-        let snippet: String
+        /// The chat's title, with the words searched for marked when the
+        /// match is there.
+        let title: AttributedString
+        /// The passage around the match, with the words searched for
+        /// marked; the chat's preview for a match in the title.
+        let snippet: AttributedString
         let isTitleMatch: Bool
     }
 
@@ -33,11 +38,17 @@ struct ChatSearchView: View {
         NavigationStack {
             Group {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    ContentUnavailableView(
-                        L10n.text("Search your chats"),
-                        systemImage: "magnifyingglass",
-                        description: Text("Find any message or conversation. Nothing is sent anywhere.")
-                    )
+                    // In the middle of the sheet where it fits; where it
+                    // does not (the largest text sizes on a small phone)
+                    // it scrolls. Squeezed into the height it had, the
+                    // title was cut to "Search you...".
+                    ViewThatFits(in: .vertical) {
+                        startState
+                            .frame(maxHeight: .infinity)
+                        ScrollView {
+                            startState
+                        }
+                    }
                 } else if hits.isEmpty {
                     if isSearching {
                         ProgressView()
@@ -53,33 +64,18 @@ struct ChatSearchView: View {
                             appState.showSideMenu = false
                             dismiss()
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(hit.conversation.displayTitle)
-                                    .font(.subheadline.weight(.medium))
-                                    .lineLimit(1)
-                                Text(hit.snippet)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                                HStack(spacing: 6) {
-                                    Text(hit.conversation.updatedAt.aigRelative())
-                                    // Which project the chat is filed in:
-                                    // two chats called "Budget" are told
-                                    // apart by it.
-                                    if let project = projectName(of: hit.conversation) {
-                                        Label(project, systemImage: "folder.fill")
-                                            .labelStyle(.titleAndIcon)
-                                            .lineLimit(1)
-                                            .accessibilityLabel(Text("Project: \(project)"))
-                                    }
-                                }
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                            }
-                            .contentShape(Rectangle())
+                            resultRow(hit)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.dsRow)
+                        .macHover(cornerRadius: DS.Radius.control)
+                        // The row brings its own padding; with the list's
+                        // on top the text would start 28 pt in.
+                        .listRowInsets(EdgeInsets(
+                            top: 0, leading: DS.Space.xs, bottom: 0, trailing: DS.Space.xs
+                        ))
+                        .accessibilityLabel(Text(spokenLabel(for: hit)))
                     }
+                    .listStyle(.plain)
                 }
             }
             .navigationTitle("Search")
@@ -89,9 +85,9 @@ struct ChatSearchView: View {
             // field where it fits.
             .searchable(text: $query, placement: .automatic, prompt: Text("Search chats"))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
-                }
+                // Nothing is confirmed here, so no checkmark: the sheet
+                // only shows, and is left with the close button.
+                DSCloseToolbarItem { dismiss() }
             }
             .task(id: query) {
                 let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -114,6 +110,51 @@ struct ChatSearchView: View {
         // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
         // not inherit these from the window presenting it (no effect on iOS).
         .macControlStyles()
+        #if DEBUG
+        .onAppear {
+            // For the design pictures: the sheet opens with a search made.
+            if let word = ProcessInfo.processInfo.environment["AIG_SEARCH_QUERY"], query.isEmpty {
+                query = word
+            }
+        }
+        #endif
+    }
+
+    private var startState: some View {
+        DSEmptyState(
+            systemImage: "magnifyingglass",
+            title: "Search your chats",
+            message: "Find any message or chat. Nothing is sent anywhere."
+        )
+    }
+
+    /// One result, in the type of every other list of chats: the title,
+    /// the passage with the match marked, when the chat was last active,
+    /// and under them the project it is filed in. (The passage used to be
+    /// caption type, and nothing said where in it the match was.)
+    private func resultRow(_ hit: Hit) -> some View {
+        DSListRow(
+            title: Text(hit.title),
+            subtitle: Text(hit.snippet),
+            meta: Text(hit.conversation.updatedAt.aigRelative())
+        )
+        // Which project the chat is filed in: two chats called "Budget"
+        // are told apart by it.
+        .footnote(projectName(of: hit.conversation).map { name in
+            let folder = Text(Image(systemName: "folder.fill")).foregroundStyle(DS.Palette.project)
+            return Text("\(folder) \(Text(verbatim: name))")
+        })
+    }
+
+    /// What VoiceOver says for a result. Written out, so that the project
+    /// is announced as one ("Project: Travel") and not as a folder symbol.
+    private func spokenLabel(for hit: Hit) -> String {
+        var parts = [hit.conversation.displayTitle, String(hit.snippet.characters)]
+        if let project = projectName(of: hit.conversation) {
+            parts.append(L10n.text("Project: \(project)"))
+        }
+        parts.append(hit.conversation.updatedAt.aigRelative())
+        return parts.joined(separator: ", ")
     }
 
     private func projectName(of conversation: Conversation) -> String? {
@@ -156,7 +197,8 @@ struct ChatSearchView: View {
             return Hit(
                 id: conversation.id,
                 conversation: conversation,
-                snippet: match.snippet ?? conversation.previewText,
+                title: Self.marked(conversation.displayTitle, matching: needle, inTitle: true),
+                snippet: Self.marked(match.snippet ?? conversation.previewText, matching: needle),
                 isTitleMatch: match.snippet == nil
             )
         }
@@ -172,6 +214,37 @@ struct ChatSearchView: View {
         }.value
         cachedIndex = created
         return created
+    }
+
+    /// The text with every occurrence of the words searched for marked,
+    /// so the eye lands on the match and not at the start of the line: in
+    /// a passage (grey, regular) in the primary colour and semibold; in a
+    /// title, which is that already, in the accent. Found the way the
+    /// search finds them: whatever the case, with or without accents.
+    nonisolated static func marked(_ text: String, matching needle: String, inTitle: Bool = false) -> AttributedString {
+        var marked = AttributedString(text)
+        guard !needle.isEmpty else { return marked }
+        var searchFrom = text.startIndex
+        while searchFrom < text.endIndex,
+              let found = text.range(
+                of: needle,
+                options: [.caseInsensitive, .diacriticInsensitive],
+                range: searchFrom..<text.endIndex
+              ) {
+            if let lower = AttributedString.Index(found.lowerBound, within: marked),
+               let upper = AttributedString.Index(found.upperBound, within: marked) {
+                if inTitle {
+                    marked[lower..<upper].foregroundColor = DS.Palette.accent
+                } else {
+                    marked[lower..<upper].foregroundColor = DS.Palette.textPrimary
+                    marked[lower..<upper].font = DS.TextRole.detail.font.weight(.semibold)
+                }
+            }
+            // An empty match cannot happen for a non-empty needle, but a
+            // loop that does not advance must not be possible either.
+            searchFrom = found.isEmpty ? text.index(after: found.lowerBound) : found.upperBound
+        }
+        return marked
     }
 
     /// A short window of text around the match, so the user sees context.

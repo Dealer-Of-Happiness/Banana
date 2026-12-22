@@ -53,6 +53,37 @@ nonisolated enum ProjectInstructionsDraft {
     }
 }
 
+// MARK: - Projects in the side menu
+
+/// Which projects the side menu lists before "Show All".
+nonisolated enum ProjectMenu {
+
+    /// How many projects are listed before "Show All": more than that and
+    /// the chats, which the menu is for, start below the fold.
+    static let collapsedCount = 5
+
+    /// One project as far as the choice is concerned.
+    struct Entry: Equatable, Sendable {
+        var id: UUID
+        var createdAt: Date
+        /// When its newest chat was last active; nil without chats.
+        var lastChatAt: Date?
+
+        /// A project counts as used when it was made or last talked in.
+        var lastUsed: Date { max(createdAt, lastChatAt ?? createdAt) }
+    }
+
+    /// The projects to list while the rest is folded away: the ones used
+    /// most recently, so that a project just made or just talked in is
+    /// never the one hidden. The menu keeps its own order (by name); this
+    /// only says which rows are in it. All of them when they fit.
+    static func visible(_ entries: [Entry], limit: Int = collapsedCount) -> Set<UUID> {
+        guard entries.count > limit else { return Set(entries.map(\.id)) }
+        let recent = entries.sorted { $0.lastUsed > $1.lastUsed }.prefix(limit)
+        return Set(recent.map(\.id))
+    }
+}
+
 // MARK: - What a project has
 
 /// What a project gives its chats, counted: for the line under the

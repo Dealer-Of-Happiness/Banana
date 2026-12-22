@@ -350,7 +350,7 @@ final class AIGoodbyeUITests: XCTestCase {
     @MainActor
     private func dismissSetupIfNeeded(_ app: XCUIApplication) {
         guard app.navigationBars["Set Up"].waitForExistence(timeout: 5) else { return }
-        for label in ["Not now", "Done"] {
+        for label in ["Not Now", "Close"] {
             let button = app.buttons[label].firstMatch
             if button.exists {
                 button.tap()

@@ -54,15 +54,20 @@ struct ProjectPromptPreviewView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DS.Space.l) {
+            VStack(alignment: .leading, spacing: DS.Space.s) {
+                // Set into the card like the blocks under it; the system's
+                // bordered field was a fourth kind of box on this screen.
                 TextField(L10n.text("Type a question to try it"), text: $question, axis: .vertical)
                     .lineLimit(1...3)
-                    .textFieldStyle(.roundedBorder)
+                    .font(DS.TextRole.body.font)
+                    .padding(.horizontal, DS.Space.m)
+                    .padding(.vertical, DS.Space.s)
+                    .frame(minHeight: DS.Size.touchTarget)
+                    .background(DS.Palette.surfaceInset, in: DS.shape(DS.Radius.control))
                     .accessibilityIdentifier("project-preview-question")
                 Text("Notes that are not pinned and passages from files are added when they fit the question.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .dsText(.support)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -94,23 +99,15 @@ struct ProjectPromptPreviewView: View {
                 }
 
                 ForEach(warnings(for: result), id: \.self) { warning in
-                    Label {
-                        Text(warning)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                    }
-                    .font(.footnote)
+                    DSBanner(.warning, message: Text(warning))
                 }
 
                 Text("Built for the model that is selected now: \(appState.engine.selectedModel.name).")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .dsText(.support)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, DS.Space.s)
         .task(id: key) {
             await rebuild()
         }
@@ -121,19 +118,19 @@ struct ProjectPromptPreviewView: View {
     /// report. In the text face, not a monospaced one: on a phone that
     /// broke the prompt into lines of four words.
     private func block(title: String, text: String, isPlaceholder: Bool = false, identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
             Text(title)
-                .font(.footnote.weight(.semibold))
+                .dsText(.groupHeader)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(text)
-                .font(.footnote)
-                .foregroundStyle(isPlaceholder ? .secondary : .primary)
+                .font(DS.TextRole.support.font)
+                .foregroundStyle(isPlaceholder ? DS.Palette.textSecondary : DS.Palette.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(DS.Space.m)
+                .background(DS.Palette.surfaceInset, in: DS.shape(DS.Radius.control))
                 .accessibilityIdentifier(identifier)
         }
     }

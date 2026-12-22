@@ -752,6 +752,22 @@ struct ChatView: View {
 
     // MARK: - Messages Scroll View
 
+    /// The id of the transcript's last row, an empty one. Every "follow
+    /// the newest message" scroll has this one target.
+    ///
+    /// They used to have three: the last message, the typing indicator and
+    /// the streaming bubble. Sending a second message asked for two of
+    /// them in the same update, both animated (the count of messages
+    /// changed: scroll to the user's message; an answer started: scroll to
+    /// the typing indicator). The scroll view then moved to satisfy one,
+    /// which unsettled the other, inside a single layout pass that did not
+    /// end: the app hung with the main thread in SwiftUI's render loop
+    /// (`GraphHost.flushTransactions`, `LazySubviewPlacements`), most
+    /// often when the first words of the answer came late and the typing
+    /// indicator was really laid out. One target cannot disagree with
+    /// itself.
+    private static let transcriptEnd = "transcript-end"
+
     private var messagesScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -870,6 +886,16 @@ struct ChatView: View {
                         TypingIndicator(modelIsLoading: engineIsLoadingModel)
                             .id("typing")
                     }
+
+                    // The end of the transcript: what every scroll that
+                    // follows the newest message goes to (`transcriptEnd`).
+                    // Pulled up by the stack's spacing, so it adds a point
+                    // of height and no gap.
+                    Color.clear
+                        .frame(height: 1)
+                        .padding(.top, -16)
+                        .id(Self.transcriptEnd)
+                        .accessibilityHidden(true)
                 }
                 .padding()
                 .frame(maxWidth: 760)
@@ -941,7 +967,7 @@ struct ChatView: View {
             .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
                 isPinnedToBottom = true
                 guard !demoOpensAtTop else { return }
-                proxy.scrollTo(viewModel.messages.last?.id.uuidString, anchor: .bottom)
+                proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
             }
             .onChange(of: viewModel.messages.count) { _, _ in
                 // A message the user just sent always scrolls; the answer
@@ -950,7 +976,7 @@ struct ChatView: View {
                 guard viewModel.messages.last?.role == .user || isPinnedToBottom else { return }
                 isPinnedToBottom = true
                 withAnimation {
-                    proxy.scrollTo(viewModel.messages.last?.id.uuidString, anchor: .bottom)
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .onChange(of: isInputFocused) { _, focused in
@@ -958,25 +984,25 @@ struct ChatView: View {
                 // hiding the newest messages behind the composer.
                 guard focused, isPinnedToBottom else { return }
                 DispatchQueue.main.async {
-                    proxy.scrollTo(viewModel.messages.last?.id.uuidString, anchor: .bottom)
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .onChange(of: viewModel.streamingText) { _, newValue in
                 if newValue != nil, isPinnedToBottom {
-                    proxy.scrollTo("streaming", anchor: .bottom)
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .onChange(of: viewModel.isGenerating) { _, generating in
                 if generating {
                     isPinnedToBottom = true
-                    withAnimation { proxy.scrollTo("typing", anchor: .bottom) }
+                    withAnimation { proxy.scrollTo(Self.transcriptEnd, anchor: .bottom) }
                 }
             }
             .overlay(alignment: .bottomTrailing) {
                 if !isPinnedToBottom, viewModel.isGenerating {
                     Button {
                         isPinnedToBottom = true
-                        withAnimation { proxy.scrollTo("streaming", anchor: .bottom) }
+                        withAnimation { proxy.scrollTo(Self.transcriptEnd, anchor: .bottom) }
                     } label: {
                         Label("Jump to latest", systemImage: "arrow.down")
                             .font(.caption.weight(.medium))

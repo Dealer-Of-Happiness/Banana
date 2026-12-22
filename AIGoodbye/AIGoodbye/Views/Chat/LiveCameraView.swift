@@ -833,7 +833,7 @@ struct LiveCameraView: View {
     private var viewfinder: some View {
         if camera.failed, CameraDemoScene.isOn {
             CameraDemoScene()
-                .overlay { legibilityScrim }
+                .overlay { CameraScrim(bottom: verticalSizeClass == .compact ? 160 : 340) }
         } else if camera.failed {
             // The same "no camera" as Describe Surroundings, in the dark
             // appearance these screens have.
@@ -844,25 +844,8 @@ struct LiveCameraView: View {
                 // An unlabelled full-screen element VoiceOver stopped on; the
                 // other two camera screens already hide theirs.
                 .accessibilityHidden(true)
-                .overlay { legibilityScrim }
+                .overlay { CameraScrim(bottom: verticalSizeClass == .compact ? 160 : 340) }
         }
-    }
-
-    /// Darkens the picture under the title and under the answer and the
-    /// question field. The camera can be pointed at a white wall or the
-    /// sky: without this the bar's white title and the field's
-    /// placeholder had nothing to stand on.
-    private var legibilityScrim: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 150)
-            Spacer(minLength: 0)
-            LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                .frame(height: verticalSizeClass == .compact ? 160 : 340)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -912,7 +895,7 @@ struct LiveCameraView: View {
             }
             // Shorter when the window is: at 240 pt the answer covered
             // the whole viewfinder on a landscape phone.
-            .frame(maxHeight: verticalSizeClass == .compact ? 120 : 240)
+            .frame(maxWidth: .infinity, maxHeight: verticalSizeClass == .compact ? 120 : 240)
             .dsGlass(in: DS.shape(DS.Radius.card))
             .padding(.horizontal, DS.Space.l)
             .defaultScrollAnchor(.bottom)
@@ -1047,6 +1030,32 @@ struct LiveCameraView: View {
         let remainder = String(text[start...]).trimmingCharacters(in: .whitespacesAndNewlines)
         spokenOffset = text.count
         if !remainder.isEmpty { voice.speak(remainder) }
+    }
+}
+
+// MARK: - Over the picture
+
+/// Darkens a camera picture under the bar's title and, when asked, under
+/// what sits at the bottom of the screen. The camera can be pointed at a
+/// white wall or the sky: without this the bar's white title and a
+/// field's placeholder had nothing to stand on.
+struct CameraScrim: View {
+    /// The height of the darkening at the bottom; none when nil.
+    var bottom: CGFloat?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 150)
+            Spacer(minLength: 0)
+            if let bottom {
+                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: bottom)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

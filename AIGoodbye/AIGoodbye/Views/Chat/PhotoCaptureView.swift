@@ -144,6 +144,8 @@ struct PhotoCaptureView: View {
             CameraPreview(camera: camera)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
+                // The bar's title stays readable over a bright scene.
+                .overlay { CameraScrim() }
         }
     }
 

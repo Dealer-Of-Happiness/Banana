@@ -26,6 +26,7 @@ struct RecordingsView: View {
     /// A delete (or delete all) that could not be written; the recordings
     /// are still there, and the alert says why.
     @State private var deleteFailed = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isSearching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -86,6 +87,23 @@ struct RecordingsView: View {
             .toolbar {
                 // Nothing is confirmed by leaving: a close button, not a checkmark.
                 DSCloseToolbarItem { dismiss() }
+                // The screen's main action, in the recorder's red, in the
+                // bar at the bottom beside the search field, where a thumb
+                // is: the place the system gives the one thing a list is
+                // for. It used to be a small glyph among the top bar's
+                // other glyphs. (The empty library has its own button.)
+                if !store.recordings.isEmpty, store.problem != .unreadable {
+                    DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                    ToolbarSpacer(.fixed, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Record", systemImage: "record.circle") {
+                            showingRecorder = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(DS.Palette.recording)
+                        .accessibilityLabel(Text("New recording"))
+                    }
+                }
             }
             .fullScreenCover(isPresented: $showingRecorder) {
                 RecorderView()
@@ -214,22 +232,6 @@ struct RecordingsView: View {
                 }
             }
         }
-        // The screen's main action, with its name, in the recorder's red,
-        // where a thumb is: it used to be a small glyph among the bar's
-        // other glyphs.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !isSearching {
-                Button {
-                    showingRecorder = true
-                } label: {
-                    Label("Record", systemImage: "record.circle")
-                }
-                .buttonStyle(.dsDestructive(size: .compact))
-                .dsElevation(.floating)
-                .padding(.bottom, DS.Space.s)
-                .accessibilityLabel(Text("New recording"))
-            }
-        }
         .searchable(text: $query, prompt: Text("Search recordings"))
         // An overlay rather than a replacement: `searchable` lives on the
         // list, and swapping the list out would take the search field (and
@@ -251,11 +253,20 @@ struct RecordingsView: View {
         }
     }
 
+    /// The dot between two facts of a row.
+    @ViewBuilder
+    private var rowDot: some View {
+        if !dynamicTypeSize.isAccessibilitySize {
+            Text(verbatim: "·")
+                .accessibilityHidden(true)
+        }
+    }
+
     private func row(for recording: Recording, hit: RecordingSearch.Hit? = nil) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
             Text(recording.title)
                 .dsText(.body)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
             if let snippet = hit?.snippet {
                 // The passage the search found, so the row says why it is
                 // in the results.
@@ -263,21 +274,22 @@ struct RecordingsView: View {
                     .dsText(.detail)
                     .lineLimit(3)
             }
-            // Wraps: at the largest text sizes one line had room for the
-            // date and cut the rest off.
-            DSFlow(spacing: DS.Space.xs) {
+            // One line that wraps when it must. At the largest text sizes
+            // one fact to a line, without the dots: wrapped, they hung at
+            // the ends of the lines.
+            let facts = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.xxs))
+                : AnyLayout(DSFlow(spacing: DS.Space.xs))
+            facts {
                 Text(recording.createdAt.aigFormatted(date: .abbreviated, time: .shortened))
-                Text(verbatim: "·")
-                    .accessibilityHidden(true)
+                rowDot
                 Text(ConversationExporter.durationText(recording.duration))
                     .accessibilityLabel(Text(verbatim: Recording.spokenDuration(recording.duration)))
                 if recording.issue == .transcriptionFailed {
-                    Text(verbatim: "·")
-                        .accessibilityHidden(true)
+                    rowDot
                     Text("No transcript yet")
                 } else if recording.summary == nil {
-                    Text(verbatim: "·")
-                        .accessibilityHidden(true)
+                    rowDot
                     Text("No summary yet")
                 }
                 if recording.audioFileName != nil {

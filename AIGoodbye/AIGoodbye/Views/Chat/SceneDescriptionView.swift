@@ -293,11 +293,13 @@ struct SceneDescriptionView: View {
                 // Dim the viewfinder: this screen is meant to be listened to,
                 // and a dimmer preview saves battery on a long walk.
                 Color.black.opacity(0.35).ignoresSafeArea()
+                CameraScrim()
             }
         } else if CameraDemoScene.isOn {
             ZStack {
                 CameraDemoScene()
                 Color.black.opacity(0.35).ignoresSafeArea()
+                CameraScrim()
             }
         } else {
             Color.black.ignoresSafeArea()
@@ -398,11 +400,12 @@ struct SceneDescriptionView: View {
     @ViewBuilder
     private var detailPicker: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            HStack(spacing: DS.Space.s) {
+            // What it sets, above what is set: side by side the menu's
+            // label took the whole line and "Detail" was squeezed out.
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Detail")
-                    .font(DS.TextRole.body.font)
+                    .font(DS.TextRole.detail.font)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Spacer(minLength: 0)
                 Picker("Detail", selection: $mode) {
                     ForEach(Mode.allCases) { option in
                         Label(option.title, systemImage: option.symbol).tag(option)
@@ -411,9 +414,11 @@ struct SceneDescriptionView: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .tint(DS.Palette.textPrimary)
+                .frame(minHeight: DS.Size.touchTarget)
             }
             .padding(.horizontal, DS.Space.l)
-            .frame(minHeight: DS.Size.touchTarget)
+            .padding(.vertical, DS.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .dsGlass(in: DS.shape(DS.Radius.card))
         } else {
             Picker("Detail", selection: $mode) {
@@ -482,6 +487,7 @@ struct SceneDescriptionView: View {
             .tint(DS.Palette.accentFill)
             .padding(.horizontal, DS.Space.l)
             .padding(.vertical, DS.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .dsGlass(in: DS.shape(DS.Radius.card))
         }
         .padding(.horizontal, DS.Space.l)

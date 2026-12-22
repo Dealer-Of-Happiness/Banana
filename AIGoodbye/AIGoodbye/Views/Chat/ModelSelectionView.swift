@@ -229,11 +229,12 @@ struct ModelSelectionView: View {
                 NavigationLink {
                     DevicesView()
                 } label: {
-                    DSSettingsRow(
-                        "Use a Model on Another Device of Yours", systemImage: "network",
-                        detail: Text("A large model on your own Mac can answer for this device, over your local network.")
-                    )
+                    DSSettingsRow("Use a Model on Another Device of Yours", systemImage: "network")
                 }
+            }
+        } footer: {
+            if link.servingDevices.isEmpty {
+                Text("A large model on your own Mac can answer for this device, over your local network.")
             }
         }
     }

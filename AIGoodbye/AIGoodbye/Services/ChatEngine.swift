@@ -506,6 +506,14 @@ final class ChatEngine: ObservableObject {
                 // while; the default pace finishes in two seconds.
                 let pace: UInt64 = ProcessInfo.processInfo.environment["AIG_SIM_SLOW_ECHO"] == "1"
                     ? 160_000_000 : (demoReply == nil ? 40_000_000 : 85_000_000)
+                // A model thinks before its first word; so does this. With
+                // an answer that started at once, the typing indicator
+                // was never laid out in the Simulator, and what only
+                // happens while it is on screen (an animated scroll of
+                // the transcript that never settled, see
+                // `ChatView.transcriptEnd`) showed up in UI tests only
+                // when the Mac was busy.
+                try? await Task.sleep(nanoseconds: 400_000_000)
                 var shown = ""
                 for word in reply.split(separator: " ", omittingEmptySubsequences: false) {
                     if Task.isCancelled { break }

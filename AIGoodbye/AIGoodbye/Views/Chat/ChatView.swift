@@ -753,19 +753,26 @@ struct ChatView: View {
     // MARK: - Messages Scroll View
 
     /// The id of the transcript's last row, an empty one. Every "follow
-    /// the newest message" scroll has this one target.
+    /// the newest message" scroll goes to it, and none of them is
+    /// animated.
     ///
-    /// They used to have three: the last message, the typing indicator and
-    /// the streaming bubble. Sending a second message asked for two of
-    /// them in the same update, both animated (the count of messages
-    /// changed: scroll to the user's message; an answer started: scroll to
-    /// the typing indicator). The scroll view then moved to satisfy one,
-    /// which unsettled the other, inside a single layout pass that did not
-    /// end: the app hung with the main thread in SwiftUI's render loop
-    /// (`GraphHost.flushTransactions`, `LazySubviewPlacements`), most
-    /// often when the first words of the answer came late and the typing
-    /// indicator was really laid out. One target cannot disagree with
-    /// itself.
+    /// Animated, the scroll that follows a sent message hung the app: with
+    /// the typing indicator laid out under the new message, `withAnimation
+    /// { proxy.scrollTo(...) }` in this lazy stack never settled, and the
+    /// main thread stayed in one SwiftUI update for good
+    /// (`GraphHost.flushTransactions`, `LazySubviewPlacements.placeSubviews`,
+    /// `ScrollViewAdjustedState.adjustOffsetIfNeeded` by turns, sampled in
+    /// the Simulator). It showed only on the second message of a chat (the
+    /// first creates the scroll view, and nothing scrolls) and only when
+    /// the answer's first words came late enough for the indicator to be
+    /// drawn, which is always on a phone and was rare in the Simulator
+    /// until its canned answer was given a first-word delay. Measured with
+    /// that delay: animated, 4 runs of 4 hung (with three scroll targets
+    /// and with this one); not animated, none.
+    ///
+    /// One target instead of three (the last message, the typing
+    /// indicator, the streaming bubble) so that two requests in one
+    /// update, as a sent message makes them, cannot disagree.
     private static let transcriptEnd = "transcript-end"
 
     private var messagesScrollView: some View {
@@ -949,21 +956,7 @@ struct ChatView: View {
             // fired on a cold launch or when coming back from an empty New
             // Chat: the scroll view was created in the same update the
             // messages arrived, so there was no change to observe.
-            //
-            // For where the transcript opens only. As an anchor for every
-            // role it also re-aligned the content to the bottom whenever
-            // its size changed, and a lazy stack's size is an estimate
-            // that changes with what it has laid out. With a transcript
-            // about as tall as its viewport (the second message sent, the
-            // keyboard up) the two never settled: the main thread stayed
-            // in one layout pass for good, in SwiftUI's
-            // `ScrollViewAdjustedState.alignIfNeeded` and
-            // `LazySubviewPlacements.placeSubviews` by turns (sampled in
-            // the Simulator; the app's own closures were not what looped).
-            // Following a streaming answer does not need the anchor: the
-            // `scrollTo` calls below do that while the user is at the
-            // bottom.
-            .defaultScrollAnchor(demoOpensAtTop ? .top : .bottom, for: .initialOffset)
+            .defaultScrollAnchor(demoOpensAtTop ? .top : .bottom)
             .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
                 isPinnedToBottom = true
                 guard !demoOpensAtTop else { return }
@@ -975,9 +968,7 @@ struct ChatView: View {
                 // up to re-read something while it streamed.
                 guard viewModel.messages.last?.role == .user || isPinnedToBottom else { return }
                 isPinnedToBottom = true
-                withAnimation {
-                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
-                }
+                proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
             }
             .onChange(of: isInputFocused) { _, focused in
                 // The keyboard shrinks the scroll view but keeps its offset,
@@ -995,14 +986,14 @@ struct ChatView: View {
             .onChange(of: viewModel.isGenerating) { _, generating in
                 if generating {
                     isPinnedToBottom = true
-                    withAnimation { proxy.scrollTo(Self.transcriptEnd, anchor: .bottom) }
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
                 if !isPinnedToBottom, viewModel.isGenerating {
                     Button {
                         isPinnedToBottom = true
-                        withAnimation { proxy.scrollTo(Self.transcriptEnd, anchor: .bottom) }
+                        proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                     } label: {
                         Label("Jump to latest", systemImage: "arrow.down")
                             .font(.caption.weight(.medium))

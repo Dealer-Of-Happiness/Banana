@@ -70,7 +70,7 @@ final class DeviceLink: ObservableObject {
         server: DeviceLinkServer? = nil, client: DeviceLinkClient? = nil
     ) {
         self.defaults = defaults
-        let store = store ?? DeviceLinkStore(defaults: defaults)
+        let store = store ?? Self.makeStore(defaults: defaults)
         let audit = DeviceLinkAudit()
         self.store = store
         self.server = server ?? DeviceLinkServer(store: store, audit: audit)
@@ -83,6 +83,21 @@ final class DeviceLink: ObservableObject {
                 .sink { [weak self] _ in self?.objectWillChange.send() }
                 .store(in: &cancellables)
         }
+    }
+
+    private static func makeStore(defaults: UserDefaults) -> DeviceLinkStore {
+        #if DEBUG
+        // The isolated copy of the Mac app (ci_scripts/mac-trial.sh) is
+        // signed without the app's identity, and such a copy cannot write
+        // to the Keychain: pairing with it succeeded, the key was not
+        // kept, and the paired device was never told which models there
+        // are. AIG_LINK_MEMORY_KEYS=1 keeps the keys for the length of the
+        // launch instead, so the link can be tested in that copy.
+        if ProcessInfo.processInfo.environment["AIG_LINK_MEMORY_KEYS"] == "1" {
+            return DeviceLinkStore(defaults: defaults, keys: DeviceLinkMemoryKeys())
+        }
+        #endif
+        return DeviceLinkStore(defaults: defaults)
     }
 
     /// Gives the serving side its engine and starts whatever is switched

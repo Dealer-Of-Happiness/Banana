@@ -103,6 +103,8 @@ final class MacCommandCenter: ObservableObject {
             .sink { [weak self] id in
                 self?.selectedModelId = id
                 self?.refreshModels()
+                // After the change is stored: the subtitle reads it.
+                Task { @MainActor [weak self] in self?.refreshChatFacts() }
             }
             .store(in: &cancellables)
         // A download finishing or a model being deleted changes the list.
@@ -226,6 +228,7 @@ final class MacCommandCenter: ObservableObject {
     // MARK: - The window's title, and the chats beside the one in front
 
     private var windowTitle: String?
+    private var windowSubtitle: String?
 
     /// The chats Next Chat and Previous Chat move through: the ones
     /// listed with the chat in front (the same project, or none), newest
@@ -246,11 +249,16 @@ final class MacCommandCenter: ObservableObject {
             appName: "AiGoodbye",
             privateName: L10n.text("Private Chat")
         )
-        guard title != windowTitle else { return }
+        // Under the title: the model that answers, the one thing worth
+        // knowing about a chat at a glance.
+        let subtitle = appState.engine.selectedModel.name
+        guard title != windowTitle || subtitle != windowSubtitle else { return }
         windowTitle = title
+        windowSubtitle = subtitle
         for scene in UIApplication.shared.connectedScenes {
             guard let scene = scene as? UIWindowScene, scene.session.role == .windowApplication else { continue }
             scene.title = title
+            scene.subtitle = subtitle
         }
     }
 
@@ -258,6 +266,7 @@ final class MacCommandCenter: ObservableObject {
     /// Dock after it was closed) takes the title the last one had.
     func applyWindowTitle(to scene: UIWindowScene) {
         if let windowTitle { scene.title = windowTitle }
+        if let windowSubtitle { scene.subtitle = windowSubtitle }
     }
 
     /// Down the list (`forward`) or up, round the ends.

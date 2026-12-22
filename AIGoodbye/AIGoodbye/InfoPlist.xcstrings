@@ -177,7 +177,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye χρησιμοποιεί το μικρόφωνο για φωνητικές συνομιλίες, μετάφραση και την εγγραφή συσκέψεων. Η επεξεργασία του ήχου γίνεται αποκλειστικά στη συσκευή σου και ο ήχος δεν ανεβαίνει ποτέ."
+            "value": "Το AiGoodbye χρησιμοποιεί το μικρόφωνο για φωνητικές συνομιλίες, μετάφραση και την ηχογράφηση συσκέψεων. Η επεξεργασία του ήχου γίνεται αποκλειστικά στη συσκευή σου και ο ήχος δεν ανεβαίνει ποτέ."
           }
         },
         "en": {
@@ -332,12 +332,6 @@
     },
     "NSFaceIDUsageDescription": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye uses Face ID to unlock your private conversations. Nothing about your face ever leaves the device."
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -348,6 +342,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Το AiGoodbye χρησιμοποιεί το Face ID για να ξεκλειδώνει τις ιδιωτικές σου συνομιλίες. Τίποτα σχετικό με το πρόσωπό σου δεν φεύγει ποτέ από τη συσκευή."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye uses Face ID to unlock your private conversations. Nothing about your face ever leaves the device."
           }
         },
         "es": {
@@ -371,7 +371,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye は Face ID を使って、プライベートな会話のロックを解除します。顔に関する情報が端末の外に出ることはありません。"
+            "value": "AiGoodbye は Face ID を使って、プライベートな会話のロックを解除します。顔に関する情報がデバイスの外に出ることはありません。"
           }
         },
         "ko": {
@@ -389,7 +389,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye использует Face ID, чтобы разблокировать ваши личные переписки. Данные о вашем лице никогда не покидают устройство."
+            "value": "AiGoodbye использует Face ID, чтобы разблокировать ваши личные беседы. Данные о вашем лице никогда не покидают устройство."
           }
         },
         "uk": {
@@ -398,16 +398,16 @@
             "value": "AiGoodbye використовує Face ID, щоб розблокувати ваші приватні розмови. Дані про ваше обличчя ніколи не залишають пристрій."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye 使用面容 ID 解锁你的私人对话。有关你面容的任何信息都不会离开本设备。"
-          }
-        },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "AiGoodbye 使用 Face ID 解鎖你的私人對話。有關你面容的任何資訊都不會離開本裝置。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 使用面容 ID 解锁你的私人对话。有关你面容的任何信息都不会离开本设备。"
           }
         }
       }

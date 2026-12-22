@@ -151,27 +151,42 @@ nonisolated enum MemoryExtractor {
         #"^(?:bitte\s+)?(?:denk(?:e)?|erinner(?:e)?\s+dich)\s+(?:bitte\s+)?(?:immer\s+)?daran\s*,?\s*dass\s+(?<f>.+)$"#,
         #"^(?:für\s+dein\s+gedächtnis|fürs\s+gedächtnis|zum\s+merken)\s*[:,]\s*(?<f>.+)$"#,
         // French
-        #"^(?:s['’]il\s+te\s+pla[iî]t,?\s+)?(?:retiens|souviens-toi|rappelle-toi|mémorise|n['’]oublie\s+pas)\s*(?:que\s+|qu['’]|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:s['’]il\s+te\s+pla[iî]t,?\s+)?(?:retiens|souviens-toi|rappelle-toi|mémorise|n['’]oublie\s+pas)\s*(?<p>(?:pour|dans)\s+ce\s+projet\s*)?(?:,?\s*que\s+|,?\s*qu['’]|[:,]\s*)(?<f>.+)$"#,
         // Spanish
-        #"^(?:por\s+favor,?\s+)?(?:recuerda|acuérdate\s+de|memoriza|ten\s+en\s+cuenta|no\s+olvides|guarda\s+en\s+(?:tu\s+)?memoria)\s*(?:que\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:por\s+favor,?\s+)?(?:recuerda|acuérdate\s+de|memoriza|ten\s+en\s+cuenta|no\s+olvides|guarda\s+en\s+(?:tu\s+)?memoria)\s*(?<p>(?:para|en)\s+este\s+proyecto\s*)?(?:,?\s*que\s+|[:,]\s*)(?<f>.+)$"#,
         // Italian
-        #"^(?:per\s+favore,?\s+)?(?:ricorda(?:ti)?|memorizza|tieni\s+a\s+mente|non\s+dimenticare)\s*(?:che\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:per\s+favore,?\s+)?(?:ricorda(?:ti)?|memorizza|tieni\s+a\s+mente|non\s+dimenticare)\s*(?<p>(?:per|in)\s+questo\s+progetto\s*)?(?:,?\s*che\s+|[:,]\s*)(?<f>.+)$"#,
         // Portuguese
-        #"^(?:por\s+favor,?\s+)?(?:lembre(?:-se)?(?:\s+de)?|memorize|não\s+(?:se\s+)?esqueça(?:\s+de)?|tenha\s+em\s+mente)\s*(?:que\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:por\s+favor,?\s+)?(?:lembre(?:-se)?(?:\s+de)?|memorize|não\s+(?:se\s+)?esqueça(?:\s+de)?|tenha\s+em\s+mente)\s*(?<p>(?:para\s+este|neste)\s+projeto\s*)?(?:,?\s*(?:de\s+)?que\s+|[:,]\s*)(?<f>.+)$"#,
         // Russian
-        #"^(?:пожалуйста,?\s+)?(?:запомни|не\s+забудь|не\s+забывай|имей\s+в\s+виду)\s*(?:,?\s*(?:что|що)\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:пожалуйста,?\s+)?(?:запомни|не\s+забудь|не\s+забывай|имей\s+в\s+виду)\s*(?<p>(?:для\s+этого\s+проекта|в\s+этом\s+проекте)\s*)?(?:,?\s*(?:что|що)\s+|[:,]\s*)(?<f>.+)$"#,
         // Ukrainian
-        #"^(?:будь\s+ласка,?\s+)?(?:запам['’ʼ]ятай|не\s+забудь|не\s+забувай|май\s+на\s+увазі)\s*(?:,?\s*що\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:будь\s+ласка,?\s+)?(?:запам['’ʼ]ятай|не\s+забудь|не\s+забувай|май\s+на\s+увазі)\s*(?<p>(?:для\s+цього\s+про[єе]кту|[ву]\s+цьому\s+про[єе]кті)\s*)?(?:,?\s*що\s+|[:,]\s*)(?<f>.+)$"#,
         // Greek
-        #"^(?:σε\s+παρακαλώ,?\s+)?(?:θυμήσου|να\s+θυμάσαι|μην\s+ξεχάσεις|μην\s+ξεχνάς|κράτα\s+στη\s+μνήμη\s+σου)\s*(?:ότι\s+|πως\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?:σε\s+παρακαλώ,?\s+)?(?:θυμήσου|να\s+θυμάσαι|μην\s+ξεχάσεις|μην\s+ξεχνάς|κράτα\s+στη\s+μνήμη\s+σου)\s*(?<p>(?:για\s+αυτό|γι['’]\s*αυτό|σε\s+αυτό|σ['’]\s*αυτό)\s+το\s+έργο\s*)?(?:,?\s*ότι\s+|,?\s*πως\s+|[:,]\s*)(?<f>.+)$"#,
         // Japanese: at the start with a colon, or at the end of the sentence.
-        #"^(?:覚えておいて|覚えて|記憶して|メモして)(?:ください|ね)?[:：、,]\s*(?<f>.+)$"#,
-        #"^(?<f>.+?)(?:ということ|こと|って)?を?(?:覚えておいて|覚えていて|覚えて|記憶して|忘れないで)(?:ください|ね|くれ)?$"#,
+        #"^(?<p>このプロジェクト(?:(?:用に|のために|では)[、,]?|で[、,])\s*)?(?:覚えておいて|覚えて|記憶して|メモして)(?:ください|ね)?[:：、,]\s*(?<f>.+)$"#,
+        #"^(?<p>このプロジェクト(?:(?:用に|のために|では)[、,]?|で[、,])\s*)?(?<f>.+?)(?:ということ|こと|って)?を?(?:覚えておいて|覚えていて|覚えて|記憶して|忘れないで)(?:ください|ね|くれ)?$"#,
         // Korean
-        #"^(?:기억해\s*(?:줘|주세요)?|기억해\s*둬|메모해\s*(?:줘|주세요)?)[:：,]\s*(?<f>.+)$"#,
-        #"^(?<f>.+?)(?:(?:이)?라는|다는)\s*(?:걸|것을|거)\s*(?:기억해\s*(?:줘|주세요|둬)?|잊지\s*마(?:세요)?)$"#,
+        #"^(?<p>이\s*프로젝트(?:(?:에서는|용으로|를\s*위해)[,]?|에서,)\s*)?(?:기억해\s*(?:줘|주세요)?|기억해\s*둬|메모해\s*(?:줘|주세요)?)[:：,]\s*(?<f>.+)$"#,
+        #"^(?<p>이\s*프로젝트(?:(?:에서는|용으로|를\s*위해)[,]?|에서,)\s*)?(?<f>.+?)(?:(?:이)?라는|다는)\s*(?:걸|것을|거)\s*(?:기억해\s*(?:줘|주세요|둬)?|잊지\s*마(?:세요)?)$"#,
         // Chinese
-        #"^(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記低|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<f>.+)$"#,
+        // (Simplified, Traditional and Cantonese; "in this project" comes
+        // before the verb or right after it.)
+        #"^(?:请|請)?(?<p>(?:在|喺|为|為)(?:这个|這個|呢個)(?:项目|項目)(?:里|裡|中|入面|度)?[,，]?\s*)(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記低|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<f>.+)$"#,
+        #"^(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記低|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<p>(?:在|喺|为|為)(?:这个|這個|呢個)(?:项目|項目)(?:里|裡|中|入面|度)?[,，:：]?\s*)?(?<f>.+)$"#,
+        // "For this project, remember that ...": the project named first.
+        // English and German know it after the verb (above); said first it is
+        // the usual order in the other languages too.
+        #"^(?<p>(?:for|in)\s+this\s+project)[,:]?\s+(?:please\s+)?(?:remember|keep\s+in\s+mind|don['’]?t\s+forget|note)\s*(?:,?\s*that\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>(?:für|in)\s+dies(?:es|em)\s+projekt)[,:]?\s+(?:bitte\s+)?(?:merk(?:e)?|notier(?:e)?|speicher(?:e)?)\s+dir\s*(?:bitte\s*)?(?:,?\s*dass\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>(?:pour|dans)\s+ce\s+projet)[,:]?\s+(?:retiens|souviens-toi|rappelle-toi|mémorise|n['’]oublie\s+pas)\s*(?:,?\s*que\s+|,?\s*qu['’]|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>(?:para|en)\s+este\s+proyecto)[,:]?\s+(?:recuerda|memoriza|ten\s+en\s+cuenta|no\s+olvides)\s*(?:,?\s*que\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>(?:per|in)\s+questo\s+progetto)[,:]?\s+(?:ricorda(?:ti)?|memorizza|tieni\s+a\s+mente|non\s+dimenticare)\s*(?:,?\s*che\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>(?:para\s+este|neste)\s+projeto)[,:]?\s+(?:lembre(?:-se)?(?:\s+de)?|memorize|não\s+(?:se\s+)?esqueça(?:\s+de)?|tenha\s+em\s+mente)\s*(?:,?\s*(?:de\s+)?que\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>для\s+этого\s+проекта|в\s+этом\s+проекте)[,:]?\s+(?:запомни|не\s+забудь|не\s+забывай|имей\s+в\s+виду)\s*(?:,?\s*что\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>для\s+цього\s+про[єе]кту|[ву]\s+цьому\s+про[єе]кті)[,:]?\s+(?:запам['’ʼ]ятай|не\s+забудь|не\s+забувай|май\s+на\s+увазі)\s*(?:,?\s*що\s+|[:,]\s*)(?<f>.+)$"#,
+        #"^(?<p>(?:για\s+αυτό|γι['’]\s*αυτό|σε\s+αυτό|σ['’]\s*αυτό)\s+το\s+έργο)[,:]?\s+(?:θυμήσου|να\s+θυμάσαι|μην\s+ξεχάσεις|μην\s+ξεχνάς)\s*(?:,?\s*ότι\s+|,?\s*πως\s+|[:,]\s*)(?<f>.+)$"#,
     ]
 
     private static let explicitForgetPatterns = compile(explicitForgetSources)

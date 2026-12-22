@@ -168,16 +168,22 @@
     },
     "Summarize with ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summarize with ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zusammenfassen mit ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περίληψη με ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarize with ${applicationName}"
           }
         },
         "es": {
@@ -198,6 +204,18 @@
             "value": "Riassumi con ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で要約して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}로 요약해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -216,22 +234,10 @@
             "value": "Зроби підсумок з ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σύνοψη με ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}로 요약해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}で要約して"
+            "value": "用${applicationName}總結"
           }
         },
         "zh-Hans": {
@@ -239,27 +245,27 @@
             "state": "translated",
             "value": "用${applicationName}总结"
           }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用${applicationName}總結"
-          }
         }
       }
     },
     "Start recording with ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start recording with ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Starte eine Aufnahme mit ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ξεκίνα ηχογράφηση με το ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start recording with ${applicationName}"
           }
         },
         "es": {
@@ -280,6 +286,18 @@
             "value": "Inizia a registrare con ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で録音を開始して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}로 녹음 시작해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -298,34 +316,16 @@
             "value": "Почни запис у ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ξεκίνα εγγραφή με το ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}로 녹음 시작해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}で録音を開始して"
+            "value": "用${applicationName}開始錄音"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "用${applicationName}开始录音"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用${applicationName}開始錄音"
           }
         }
       }
@@ -578,16 +578,22 @@
     },
     "Stop recording with ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop recording with ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Stoppe die Aufnahme mit ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σταμάτα την ηχογράφηση με το ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop recording with ${applicationName}"
           }
         },
         "es": {
@@ -608,6 +614,18 @@
             "value": "Ferma la registrazione con ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}の録音を停止して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 녹음 중지해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -626,22 +644,10 @@
             "value": "Зупини запис у ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σταμάτα την εγγραφή με το ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName} 녹음 중지해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}の録音を停止して"
+            "value": "停止${applicationName}嘅錄音"
           }
         },
         "zh-Hans": {
@@ -649,27 +655,27 @@
             "state": "translated",
             "value": "停止${applicationName}的录音"
           }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停止${applicationName}嘅錄音"
-          }
         }
       }
     },
     "Summarize my last recording with ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summarize my last recording with ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fass meine letzte Aufnahme mit ${applicationName} zusammen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κάνε περίληψη της τελευταίας μου ηχογράφησης με το ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarize my last recording with ${applicationName}"
           }
         },
         "es": {
@@ -690,6 +696,18 @@
             "value": "Riassumi la mia ultima registrazione con ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で最後の録音を要約して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}로 마지막 녹음을 요약해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -708,22 +726,10 @@
             "value": "Зроби підсумок мого останнього запису в ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κάνε σύνοψη της τελευταίας μου ηχογράφησης με το ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}로 마지막 녹음을 요약해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}で最後の録音を要約して"
+            "value": "用${applicationName}總結我最近嘅錄音"
           }
         },
         "zh-Hans": {
@@ -731,27 +737,27 @@
             "state": "translated",
             "value": "用${applicationName}总结我最近的录音"
           }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用${applicationName}總結我最近嘅錄音"
-          }
         }
       }
     },
     "Summarize my ${applicationName} recording ${recording}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summarize my ${applicationName} recording ${recording}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fass meine ${applicationName}-Aufnahme ${recording} zusammen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κάνε περίληψη της ηχογράφησής μου ${recording} στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarize my ${applicationName} recording ${recording}"
           }
         },
         "es": {
@@ -772,6 +778,18 @@
             "value": "Riassumi la mia registrazione di ${applicationName} ${recording}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}の録音${recording}を要約して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}의 녹음 ${recording} 요약해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -790,22 +808,10 @@
             "value": "Зроби підсумок мого запису ${recording} в ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κάνε σύνοψη της ηχογράφησής μου ${recording} στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}의 녹음 ${recording} 요약해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}の録音${recording}を要約して"
+            "value": "總結我喺${applicationName}嘅錄音${recording}"
           }
         },
         "zh-Hans": {
@@ -813,27 +819,27 @@
             "state": "translated",
             "value": "总结我在${applicationName}的录音${recording}"
           }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "總結我喺${applicationName}嘅錄音${recording}"
-          }
         }
       }
     },
     "Open my ${applicationName} chat ${target}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open my ${applicationName} chat ${target}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Öffne meinen ${applicationName}-Chat ${target}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άνοιξε τη συνομιλία μου ${target} στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open my ${applicationName} chat ${target}"
           }
         },
         "es": {
@@ -854,6 +860,18 @@
             "value": "Apri la mia chat di ${applicationName} ${target}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}のチャット${target}を開いて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}의 채팅 ${target} 열어 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -872,22 +890,10 @@
             "value": "Відкрий мій чат ${target} в ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Άνοιξε τη συνομιλία μου ${target} στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}의 채팅 ${target} 열어 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}のチャット${target}を開いて"
+            "value": "開我喺${applicationName}嘅聊天${target}"
           }
         },
         "zh-Hans": {
@@ -895,27 +901,27 @@
             "state": "translated",
             "value": "打开我在${applicationName}的聊天${target}"
           }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開我喺${applicationName}嘅對話${target}"
-          }
         }
       }
     },
     "Open my chat ${target} in ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open my chat ${target} in ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Öffne meinen Chat ${target} in ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άνοιξε τη συνομιλία ${target} στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open my chat ${target} in ${applicationName}"
           }
         },
         "es": {
@@ -936,6 +942,18 @@
             "value": "Apri la mia chat ${target} in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でチャット${target}を開いて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 채팅 ${target} 열어 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -954,34 +972,16 @@
             "value": "Відкрий чат ${target} в ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Άνοιξε τη συνομιλία ${target} στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}에서 채팅 ${target} 열어 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}でチャット${target}を開いて"
+            "value": "喺${applicationName}度開聊天${target}"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "在${applicationName}里打开聊天${target}"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喺${applicationName}度開對話${target}"
           }
         }
       }
@@ -1152,16 +1152,22 @@
     },
     "Search my ${applicationName} chats": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search my ${applicationName} chats"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Durchsuche meine ${applicationName}-Chats"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ψάξε στις συνομιλίες μου στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search my ${applicationName} chats"
           }
         },
         "es": {
@@ -1182,6 +1188,18 @@
             "value": "Cerca nelle mie chat di ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}のチャットを検索して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 채팅 검색해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -1200,22 +1218,10 @@
             "value": "Знайди в моїх чатах ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ψάξε στις συνομιλίες μου στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName} 채팅 검색해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}のチャットを検索して"
+            "value": "搵我嘅${applicationName}聊天"
           }
         },
         "zh-Hans": {
@@ -1223,27 +1229,27 @@
             "state": "translated",
             "value": "搜索我的${applicationName}聊天"
           }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搵我嘅${applicationName}對話"
-          }
         }
       }
     },
     "Search my chats in ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search my chats in ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Suche in meinen Chats in ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναζήτηση στις συνομιλίες του ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search my chats in ${applicationName}"
           }
         },
         "es": {
@@ -1264,6 +1270,18 @@
             "value": "Cerca nelle mie chat in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でチャットを検索して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 채팅 검색해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -1282,34 +1300,16 @@
             "value": "Пошукай у чатах у ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αναζήτηση στις συνομιλίες του ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}에서 채팅 검색해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}でチャットを検索して"
+            "value": "喺${applicationName}度搵聊天"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "在${applicationName}里搜索聊天"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喺${applicationName}度搵對話"
           }
         }
       }

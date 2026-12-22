@@ -212,7 +212,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ já está neste aparelho, mas não pôde ser carregado da última vez. Tente novamente ou escolha outro modelo."
+            "value": "%@ já está neste dispositivo, mas não pôde ser carregado da última vez. Tente novamente ou escolha outro modelo."
           }
         },
         "ru": {
@@ -1165,7 +1165,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Голосовой разговор, не касаясь экрана"
+            "value": "Голосовая беседа без нажатий"
           }
         },
         "uk": {
@@ -2074,7 +2074,7 @@
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "端末が追いつかず、約%lld秒分の音声が失われました。文字起こしには影響ありません。"
+                  "value": "デバイスが追いつかず、約%lld秒分の音声が失われました。文字起こしには影響ありません。"
                 }
               }
             }
@@ -2176,7 +2176,7 @@
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "裝置跟唔上，大約 %lld 秒錄音冇咗。文字紀錄唔受影響。"
+                  "value": "裝置跟唔上，大約 %lld 秒錄音冇咗。文字記錄唔受影響。"
                 }
               }
             }
@@ -4192,7 +4192,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye braucht Zugriff auf das Mikrofon für Sprachgespräche. Du kannst ihn in der Einstellungen-App erlauben."
+            "value": "AiGoodbye braucht Zugriff auf das Mikrofon für Sprachunterhaltungen. Du kannst ihn in der Einstellungen-App erlauben."
           }
         },
         "el": {
@@ -4240,7 +4240,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Для голосовых разговоров AiGoodbye нужен доступ к микрофону. Его можно включить в приложении «Настройки»."
+            "value": "Для голосовых бесед AiGoodbye нужен доступ к микрофону. Его можно включить в приложении «Настройки»."
           }
         },
         "uk": {
@@ -4350,7 +4350,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye σταμάτησε ενώ γινόταν εγγραφή. Ό,τι καταγράφηκε μέχρι εκείνη τη στιγμή μπορεί να αποθηκευτεί."
+            "value": "Το AiGoodbye σταμάτησε ενώ γινόταν ηχογράφηση. Ό,τι καταγράφηκε μέχρι εκείνη τη στιγμή μπορεί να αποθηκευτεί."
           }
         },
         "es": {
@@ -4578,7 +4578,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Όλα τα μηνύματα σε αυτήν τη συζήτηση θα διαγραφούν. Αυτό δεν μπορεί να αναιρεθεί."
+            "value": "Όλα τα μηνύματα σε αυτήν τη συνομιλία θα διαγραφούν. Αυτό δεν μπορεί να αναιρεθεί."
           }
         },
         "es": {
@@ -5605,7 +5605,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence는 텍스트를 처리합니다. 모델을 내려받으면 이미지 이해가 추가되고 앱이 지원하는 모든 언어에서 작동합니다."
+            "value": "Apple Intelligence는 텍스트를 처리합니다. 모델을 다운로드하면 이미지 이해가 추가되고 앱이 지원하는 모든 언어에서 작동합니다."
           }
         },
         "pt-BR": {
@@ -5675,7 +5675,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末には Apple Intelligence が内蔵されているため、ダウンロードなしですぐに会話を始められます。"
+            "value": "このデバイスには Apple Intelligence が内蔵されているため、ダウンロードなしですぐに会話を始められます。"
           }
         },
         "ko": {
@@ -6371,7 +6371,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O modelo da Apple integrado ao iOS, que roda no próprio aparelho. Inicia na hora, sem download, e lida bem com perguntas do dia a dia. A análise de imagens usa um modelo de visão baixado."
+            "value": "O modelo da Apple integrado ao iOS, que roda no próprio dispositivo. Inicia na hora, sem download, e lida bem com perguntas do dia a dia. A análise de imagens usa um modelo de visão baixado."
           }
         },
         "ru": {
@@ -7119,7 +7119,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "端末内のプライベート AI に質問できます。回答はすべてあなたの端末で生成されます。"
+            "value": "デバイス内のプライベート AI に質問できます。回答はすべてあなたのデバイスで生成されます。"
           }
         },
         "ko": {
@@ -7551,7 +7551,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ο ήχος διακόπηκε, οπότε η εγγραφή τέθηκε σε παύση. Πάτησε «Συνέχεια» για να συνεχίσεις."
+            "value": "Ο ήχος διακόπηκε, οπότε η ηχογράφηση τέθηκε σε παύση. Πάτησε «Συνέχεια» για να συνεχίσεις."
           }
         },
         "es": {
@@ -9603,7 +9603,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εκκαθάριση όλων των συζητήσεων"
+            "value": "Εκκαθάριση όλων των συνομιλιών"
           }
         },
         "es": {
@@ -10135,7 +10135,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κλείσιμο εγγραφής"
+            "value": "Κλείσιμο ηχογράφησης"
           }
         },
         "es": {
@@ -10949,7 +10949,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Бесіди"
+            "value": "Розмови"
           }
         },
         "zh-HK": {
@@ -11053,7 +11053,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μενού συζητήσεων"
+            "value": "Μενού συνομιλιών"
           }
         },
         "es": {
@@ -11323,7 +11323,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скопировать чат"
+            "value": "Скопировать беседу"
           }
         },
         "uk": {
@@ -11433,7 +11433,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αντιγραφή σύνοψης"
+            "value": "Αντιγραφή περίληψης"
           }
         },
         "es": {
@@ -11451,7 +11451,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia riepilogo"
+            "value": "Copia riassunto"
           }
         },
         "ja": {
@@ -11773,7 +11773,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível exportar este chat"
+            "value": "Não foi possível exportar esta conversa"
           }
         },
         "ru": {
@@ -11791,13 +11791,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "匯出唔到呢個對話"
+            "value": "匯出唔到呢個聊天"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法导出此对话"
+            "value": "无法导出此聊天"
           }
         }
       }
@@ -13497,7 +13497,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διαγραφή συζήτησης;"
+            "value": "Διαγραφή συνομιλίας;"
           }
         },
         "es": {
@@ -13649,7 +13649,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διαγραφή όλων των συζητήσεων;"
+            "value": "Διαγραφή όλων των συνομιλιών;"
           }
         },
         "es": {
@@ -14345,7 +14345,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La description de l'environnement nécessite le modèle visuel %@. Téléchargez-le d'abord depuis l'écran de discussion."
+            "value": "La description de l'environnement nécessite le modèle visuel %@. Téléchargez-le d'abord depuis l'écran de conversation."
           }
         },
         "it": {
@@ -14713,7 +14713,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Απόρριψη εγγραφής"
+            "value": "Απόρριψη ηχογράφησης"
           }
         },
         "es": {
@@ -14789,7 +14789,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Απόρριψη αυτής της εγγραφής;"
+            "value": "Απόρριψη αυτής της ηχογράφησης;"
           }
         },
         "es": {
@@ -15245,7 +15245,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Τα έγγραφα που προσθέτεις εδώ μπορούν να χρησιμοποιηθούν σε κάθε συζήτηση. Αποθηκεύονται μόνο σε αυτή τη συσκευή και το AI τα διαβάζει χωρίς καμία σύνδεση στο ίντερνετ."
+            "value": "Τα έγγραφα που προσθέτεις εδώ μπορούν να χρησιμοποιηθούν σε κάθε συνομιλία. Αποθηκεύονται μόνο σε αυτή τη συσκευή και το AI τα διαβάζει χωρίς καμία σύνδεση στο ίντερνετ."
           }
         },
         "es": {
@@ -17029,7 +17029,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 언어의 음성 모델을 처음 한 번만 내려받는 중입니다."
+            "value": "이 언어의 음성 모델을 처음 한 번만 다운로드하는 중입니다."
           }
         },
         "pt-BR": {
@@ -17783,13 +17783,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "すべての回答は、あなた自身の端末で動くモデルが生成しています。このアプリがインターネットを使うのは、あなたが求めたモデルをダウンロードするときと、追加したいモデルを確認するときだけです。メッセージ、ファイル、録音がどこかへ送られることはありません。"
+            "value": "すべての回答は、あなた自身のデバイスで動くモデルが生成しています。このアプリがインターネットを使うのは、あなたが求めたモデルをダウンロードするときと、追加したいモデルを確認するときだけです。メッセージ、ファイル、録音がどこかへ送られることはありません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모든 답변은 사용자의 기기에서 실행되는 모델이 만듭니다. 앱이 인터넷을 사용하는 경우는 요청한 모델을 내려받을 때와, 추가하려는 모델을 확인할 때뿐입니다. 메시지, 파일, 녹음은 어디로도 전송되지 않습니다."
+            "value": "모든 답변은 사용자의 기기에서 실행되는 모델이 만듭니다. 앱이 인터넷을 사용하는 경우는 요청한 모델을 다운로드할 때와, 추가하려는 모델을 확인할 때뿐입니다. 메시지, 파일, 녹음은 어디로도 전송되지 않습니다."
           }
         },
         "pt-BR": {
@@ -17877,25 +17877,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Все документы из вашей библиотеки будут удалены с этого устройства. Это действие нельзя отменить."
+            "value": "Все документы из вашей базы знаний будут удалены с этого устройства. Это действие нельзя отменить."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Усі документи з вашої бібліотеки буде видалено з цього пристрою. Цю дію не можна скасувати."
+            "value": "Усі документи з вашої бази знань буде видалено з цього пристрою. Цю дію не можна скасувати."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "資料庫入面嘅所有文件都會喺呢部裝置刪除。此操作無法復原。"
+            "value": "知識庫入面嘅所有文件都會喺呢部裝置刪除。此操作無法復原。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "资料库中的所有文稿都将从此设备上删除。此操作无法撤销。"
+            "value": "知识库中的所有文稿都将从此设备上删除。此操作无法撤销。"
           }
         }
       }
@@ -19957,7 +19957,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freihändiges Gespräch"
+            "value": "Freihändige Unterhaltung"
           }
         },
         "el": {
@@ -20005,7 +20005,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Непрерывный разговор"
+            "value": "Непрерывная беседа"
           }
         },
         "uk": {
@@ -20081,7 +20081,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Непрерывный разговор остановлен после двух минут тишины. Нажмите, чтобы начать снова."
+            "value": "Непрерывная беседа остановлен после двух минут тишины. Нажмите, чтобы начать снова."
           }
         },
         "uk": {
@@ -20163,7 +20163,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Непрерывный разговор остановлен: другое приложение заняло звук."
+            "value": "Непрерывная беседа остановлен: другое приложение заняло звук."
           }
         },
         "uk": {
@@ -21419,7 +21419,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Συνέχιση εγγραφής"
+            "value": "Συνέχιση ηχογράφησης"
           }
         },
         "es": {
@@ -21665,7 +21665,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conservés avec la discussion sur cet appareil, jamais envoyés"
+            "value": "Conservés avec la conversation sur cet appareil, jamais envoyés"
           }
         },
         "it": {
@@ -21683,13 +21683,13 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기의 대화와 함께 보관되며 절대 업로드되지 않음"
+            "value": "이 기기의 채팅과 함께 보관되며 절대 업로드되지 않음"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ficam com a conversa neste aparelho, nunca são enviados"
+            "value": "Ficam com a conversa neste dispositivo, nunca são enviados"
           }
         },
         "ru": {
@@ -21707,7 +21707,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "隨對話保存喺本裝置，絕不上載"
+            "value": "隨聊天保存喺本裝置，絕不上載"
           }
         },
         "zh-Hans": {
@@ -22151,25 +22151,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Библиотека"
+            "value": "База знаний"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Бібліотека"
+            "value": "База знань"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "資料庫"
+            "value": "知識庫"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "资料库"
+            "value": "知识库"
           }
         }
       }
@@ -22805,7 +22805,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La caméra en direct nécessite le modèle de vision %@. Téléchargez-le d'abord depuis l'écran de discussion."
+            "value": "La caméra en direct nécessite le modèle de vision %@. Téléchargez-le d'abord depuis l'écran de conversation."
           }
         },
         "it": {
@@ -22829,7 +22829,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A câmera ao vivo precisa do modelo de visão %@. Baixe-o primeiro na tela de chat."
+            "value": "A câmera ao vivo precisa do modelo de visão %@. Baixe-o primeiro na tela de conversa."
           }
         },
         "ru": {
@@ -23179,7 +23179,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Οι μεγάλες συζητήσεις θέλουν λίγο χρόνο για να ξεκινήσουν"
+            "value": "Οι μεγάλες συνομιλίες θέλουν λίγο χρόνο για να ξεκινήσουν"
           }
         },
         "es": {
@@ -23221,7 +23221,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В длинных чатах ответ начинается не сразу"
+            "value": "В длинных беседах ответ начинается не сразу"
           }
         },
         "uk": {
@@ -23981,13 +23981,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Память и библиотека"
+            "value": "Память и база знаний"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пам'ять і бібліотека"
+            "value": "Пам'ять і база знань"
           }
         },
         "zh-HK": {
@@ -25547,7 +25547,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de connexion internet. Le téléchargement du modèle nécessite internet une seule fois ; ensuite, la discussion fonctionne entièrement hors ligne."
+            "value": "Pas de connexion internet. Le téléchargement du modèle nécessite internet une seule fois ; ensuite, la conversation fonctionne entièrement hors ligne."
           }
         },
         "it": {
@@ -25571,7 +25571,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem conexão com a internet. O download do modelo precisa de internet uma vez; depois disso, o chat funciona totalmente offline."
+            "value": "Sem conexão com a internet. O download do modelo precisa de internet uma vez; depois disso, a conversa funciona totalmente offline."
           }
         },
         "ru": {
@@ -25711,7 +25711,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末に収まるモデルがありません"
+            "value": "このデバイスに収まるモデルがありません"
           }
         },
         "ko": {
@@ -27973,7 +27973,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διαβάστηκαν μόνο οι πρώτες %lld σελίδες. Σαρώστε τις υπόλοιπες ξεχωριστά."
+            "value": "Διαβάστηκαν μόνο οι πρώτες %lld σελίδες. Σάρωσε τις υπόλοιπες ξεχωριστά."
           }
         },
         "es": {
@@ -28201,7 +28201,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ανοίγει την εγγραφή συσκέψεων στο AiGoodbye."
+            "value": "Ανοίγει την ηχογράφηση συσκέψεων στο AiGoodbye."
           }
         },
         "es": {
@@ -28407,13 +28407,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在整理筆記"
+            "value": "正在整理備註"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在整理笔记"
+            "value": "正在整理备注"
           }
         }
       }
@@ -29465,25 +29465,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Роли меняют то, как отвечает ИИ. Память и ваша библиотека остаются на этом устройстве."
+            "value": "Роли меняют то, как отвечает ИИ. Память и ваша база знаний остаются на этом устройстве."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ролі змінюють те, як відповідає ШІ. Пам'ять і ваша бібліотека залишаються на цьому пристрої."
+            "value": "Ролі змінюють те, як відповідає ШІ. Пам'ять і ваша база знань залишаються на цьому пристрої."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "角色會改變 AI 嘅回答方式。記憶同你嘅資料庫都留喺呢部裝置。"
+            "value": "角色會改變 AI 嘅回答方式。記憶同你嘅知識庫都留喺呢部裝置。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "角色会改变 AI 的回答方式。记忆和你的资料库都留在这台设备上。"
+            "value": "角色会改变 AI 的回答方式。记忆和你的知识库都留在这台设备上。"
           }
         }
       }
@@ -29651,7 +29651,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Φωτογραφίες, έγγραφα, σάρωση, ζωντανή κάμερα, περιγραφή περιβάλλοντος, μετάφραση και εγγραφή"
+            "value": "Φωτογραφίες, έγγραφα, σάρωση, ζωντανή κάμερα, περιγραφή περιβάλλοντος, μετάφραση και ηχογράφηση"
           }
         },
         "es": {
@@ -30821,7 +30821,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "端末内で動くプライベート AI。オフラインで動作し、サブスクリプションはなく、会話が端末の外に出ることはありません。"
+            "value": "デバイス内で動くプライベート AI。オフラインで動作し、サブスクリプションはなく、会話がデバイスの外に出ることはありません。"
           }
         },
         "ko": {
@@ -30839,7 +30839,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Приватный ИИ прямо на устройстве. Работает офлайн, без подписок, и ваши переписки никогда не покидают устройство."
+            "value": "Приватный ИИ прямо на устройстве. Работает офлайн, без подписок, и ваши беседы никогда не покидают устройство."
           }
         },
         "uk": {
@@ -31715,7 +31715,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διαβάζει τη συζήτηση..."
+            "value": "Διαβάζει τη συνομιλία..."
           }
         },
         "es": {
@@ -31757,7 +31757,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Читаю переписку..."
+            "value": "Читаю беседу..."
           }
         },
         "uk": {
@@ -31815,7 +31815,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末で文字を読み取り中…"
+            "value": "このデバイスで文字を読み取り中…"
           }
         },
         "ko": {
@@ -32095,7 +32095,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εγγραφή"
+            "value": "Ηχογράφηση"
           }
         },
         "es": {
@@ -32259,7 +32259,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistre une réunion, un cours ou un rendez-vous. La transcription, le résumé et les actions sont créés sur cet appareil : rien n'est envoyé."
+            "value": "Enregistrez une réunion, un cours ou un rendez-vous. La transcription, le résumé et les actions sont créés sur cet appareil : rien n'est envoyé."
           }
         },
         "it": {
@@ -32271,7 +32271,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "会議、講義、予約などを録音できます。文字起こし、要約、タスクはすべてこの端末で作成され、どこにもアップロードされません。"
+            "value": "会議、講義、予約などを録音できます。文字起こし、要約、タスクはすべてこのデバイスで作成され、どこにもアップロードされません。"
           }
         },
         "ko": {
@@ -32551,7 +32551,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εγγραφή μόνο ήχου"
+            "value": "Ηχογράφηση μόνο ήχου"
           }
         },
         "es": {
@@ -32627,7 +32627,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η εγγραφή διακόπηκε επειδή μια άλλη εφαρμογή χρειάστηκε το μικρόφωνο. Θα συνεχιστεί αυτόματα."
+            "value": "Η ηχογράφηση διακόπηκε επειδή μια άλλη εφαρμογή χρειάστηκε το μικρόφωνο. Θα συνεχιστεί αυτόματα."
           }
         },
         "es": {
@@ -32803,7 +32803,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "録音はこの端末に留まり、バックアップには含まれません。"
+            "value": "録音はこのデバイスに留まり、バックアップには含まれません。"
           }
         },
         "ko": {
@@ -32931,7 +32931,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ανάκτηση της εγγραφής που διακόπηκε;"
+            "value": "Ανάκτηση της ηχογράφησης που διακόπηκε;"
           }
         },
         "es": {
@@ -34311,7 +34311,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rétablit la créativité, la longueur du contexte, la langue, la parole, le retour haptique et les réglages de téléchargement par défaut. Vos discussions ne sont pas affectées."
+            "value": "Rétablit la créativité, la longueur du contexte, la langue, la parole, le retour haptique et les réglages de téléchargement par défaut. Vos conversations ne sont pas affectées."
           }
         },
         "it": {
@@ -34627,7 +34627,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hugging Face の MLX モデルを端末で実行できます。コミュニティのモデルは当社では検証しておらず、スワイプして削除するとダウンロードしたファイルも消えます。"
+            "value": "Hugging Face の MLX モデルをデバイスで実行できます。コミュニティのモデルは当社では検証しておらず、スワイプして削除するとダウンロードしたファイルも消えます。"
           }
         },
         "ko": {
@@ -37339,7 +37339,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η ομιλία δεν μπόρεσε να αναγνωριστεί για αυτή τη γλώσσα αυτή τη στιγμή, οπότε αυτή η εγγραφή είναι μόνο ήχος. Αποθηκεύεται."
+            "value": "Η ομιλία δεν μπόρεσε να αναγνωριστεί για αυτή τη γλώσσα αυτή τη στιγμή, οπότε αυτή η ηχογράφηση είναι μόνο ήχος. Αποθηκεύεται."
           }
         },
         "es": {
@@ -37491,7 +37491,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η αναγνώριση ομιλίας είναι απενεργοποιημένη για το AiGoodbye, οπότε αυτή η εγγραφή θα είναι μόνο ήχος. Μπορείς να την ενεργοποιήσεις στην εφαρμογή Ρυθμίσεις."
+            "value": "Η αναγνώριση ομιλίας είναι απενεργοποιημένη για το AiGoodbye, οπότε αυτή η ηχογράφηση θα είναι μόνο ήχος. Μπορείς να την ενεργοποιήσεις στην εφαρμογή Ρυθμίσεις."
           }
         },
         "es": {
@@ -37743,7 +37743,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み上げます・100% 端末内で処理"
+            "value": "読み上げます・100% デバイス内で処理"
           }
         },
         "ko": {
@@ -37871,7 +37871,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ξεκίνα μια συζήτηση"
+            "value": "Ξεκίνα μια συνομιλία"
           }
         },
         "es": {
@@ -38175,7 +38175,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Έναρξη εγγραφής"
+            "value": "Έναρξη ηχογράφησης"
           }
         },
         "es": {
@@ -39111,7 +39111,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "どんなテキストも端末内でプライベートに要約できます。ショートカットの「入力からテキストを取得」の後に最適です。"
+            "value": "どんなテキストもデバイス内でプライベートに要約できます。ショートカットの「入力からテキストを取得」の後に最適です。"
           }
         },
         "ko": {
@@ -39315,7 +39315,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η σύνοψη χρειάζεται το μοντέλο %@. Κατέβασέ το πρώτα από την οθόνη συνομιλίας."
+            "value": "Η περίληψη χρειάζεται το μοντέλο %@. Κατέβασέ το πρώτα από την οθόνη συνομιλίας."
           }
         },
         "en": {
@@ -39333,7 +39333,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le résumé nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de discussion."
+            "value": "Le résumé nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de conversation."
           }
         },
         "it": {
@@ -39351,7 +39351,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "요약에는 %@ 모델이 필요합니다. 먼저 대화 화면에서 다운로드하세요."
+            "value": "요약에는 %@ 모델이 필요합니다. 먼저 채팅 화면에서 다운로드하세요."
           }
         },
         "pt-BR": {
@@ -39375,7 +39375,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "總結需要 %@ 模型。請先喺對話畫面下載。"
+            "value": "總結需要 %@ 模型。請先喺聊天畫面下載。"
           }
         },
         "zh-Hans": {
@@ -39421,7 +39421,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末で要約中…"
+            "value": "このデバイスで要約中…"
           }
         },
         "ko": {
@@ -39473,7 +39473,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σύνοψη"
+            "value": "Περίληψη"
           }
         },
         "es": {
@@ -39491,7 +39491,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Riepilogo"
+            "value": "Riassunto"
           }
         },
         "ja": {
@@ -40801,7 +40801,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI はこの端末で動作します。入力した内容がアップロードされることはありません。"
+            "value": "AI はこのデバイスで動作します。入力した内容がアップロードされることはありません。"
           }
         },
         "ko": {
@@ -41035,7 +41035,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "音声を最後まで保存できませんでした（端末の空き容量が不足している可能性があります）。文字起こしは完全です。"
+            "value": "音声を最後まで保存できませんでした（デバイスの空き容量が不足している可能性があります）。文字起こしは完全です。"
           }
         },
         "ko": {
@@ -41111,7 +41111,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "音声を最後まで保存できませんでした。端末の空き容量が不足している可能性があります。"
+            "value": "音声を最後まで保存できませんでした。デバイスの空き容量が不足している可能性があります。"
           }
         },
         "ko": {
@@ -41239,7 +41239,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η συσκευή ήχου άλλαξε, οπότε η εγγραφή τέθηκε σε παύση. Πάτησε «Συνέχεια»."
+            "value": "Η συσκευή ήχου άλλαξε, οπότε η ηχογράφηση τέθηκε σε παύση. Πάτησε «Συνέχεια»."
           }
         },
         "es": {
@@ -41315,7 +41315,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η συσκευή ήχου άλλαξε. Η εγγραφή συνεχίστηκε."
+            "value": "Η συσκευή ήχου άλλαξε. Η ηχογράφηση συνεχίστηκε."
           }
         },
         "es": {
@@ -42275,25 +42275,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось прочитать индекс библиотеки, поэтому ничего нельзя добавить, пока он не будет восстановлен. Перезапустите приложение и попробуйте снова."
+            "value": "Не удалось прочитать индекс базы знаний, поэтому ничего нельзя добавить, пока он не будет восстановлен. Перезапустите приложение и попробуйте снова."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося прочитати індекс бібліотеки, тому нічого не можна додати, доки його не буде відновлено. Перезапустіть застосунок і спробуйте знову."
+            "value": "Не вдалося прочитати індекс бази знань, тому нічого не можна додати, доки його не буде відновлено. Перезапустіть застосунок і спробуйте знову."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法讀取資料庫索引，修復前無法加入任何內容。請重新啟動 App 再試。"
+            "value": "無法讀取知識庫索引，修復前無法加入任何內容。請重新啟動 App 再試。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法读取资料库索引，修复前无法添加任何内容。请重新启动应用后重试。"
+            "value": "无法读取知识库索引，修复前无法添加任何内容。请重新启动应用后重试。"
           }
         }
       }
@@ -42847,7 +42847,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν υπάρχει αρκετός ελεύθερος χώρος για εγγραφή. Ελευθέρωσε χώρο και δοκίμασε ξανά."
+            "value": "Δεν υπάρχει αρκετός ελεύθερος χώρος για ηχογράφηση. Ελευθέρωσε χώρο και δοκίμασε ξανά."
           }
         },
         "es": {
@@ -42999,7 +42999,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτή η συζήτηση είναι πολύ μεγάλη για το Apple Intelligence. Ξεκίνα μια νέα συνομιλία ή άλλαξε σε ένα μοντέλο που έχει ληφθεί."
+            "value": "Αυτή η συνομιλία είναι πολύ μεγάλη για το Apple Intelligence. Ξεκίνα μια νέα συνομιλία ή άλλαξε σε ένα μοντέλο που έχει ληφθεί."
           }
         },
         "es": {
@@ -43075,7 +43075,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτή η συζήτηση θα διαγραφεί οριστικά."
+            "value": "Αυτή η συνομιλία θα διαγραφεί οριστικά."
           }
         },
         "es": {
@@ -43175,13 +43175,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末には Apple Intelligence がないため、AiGoodbye が回答するにはモデルを 1 つダウンロードする必要があります。最初の一度だけです。"
+            "value": "このデバイスには Apple Intelligence がないため、AiGoodbye が回答するにはモデルを 1 つダウンロードする必要があります。最初の一度だけです。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에는 Apple Intelligence가 없어 AiGoodbye가 답하려면 모델을 하나 내려받아야 합니다. 처음 한 번뿐입니다."
+            "value": "이 기기에는 Apple Intelligence가 없어 AiGoodbye가 답하려면 모델을 하나 다운로드해야 합니다. 처음 한 번뿐입니다."
           }
         },
         "pt-BR": {
@@ -43251,13 +43251,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末にはダウンロード版モデル用の空きメモリが足りないため、画像の理解は利用できません。それ以外はApple Intelligenceで動作します。"
+            "value": "このデバイスにはダウンロード版モデル用の空きメモリが足りないため、画像の理解は利用できません。それ以外はApple Intelligenceで動作します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기는 내려받는 모델을 돌릴 만한 여유 메모리가 없어 이미지 이해 기능은 사용할 수 없습니다. 나머지는 Apple Intelligence로 동작합니다."
+            "value": "이 기기는 다운로드하는 모델을 돌릴 만한 여유 메모리가 없어 이미지 이해 기능은 사용할 수 없습니다. 나머지는 Apple Intelligence로 동작합니다."
           }
         },
         "pt-BR": {
@@ -43327,7 +43327,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末はAIモデルを動かすための空きメモリが足りません。他のアプリを閉じると改善することがあります。そのあとAiGoodbyeを開き直してください。"
+            "value": "このデバイスはAIモデルを動かすための空きメモリが足りません。他のアプリを閉じると改善することがあります。そのあとAiGoodbyeを開き直してください。"
           }
         },
         "ko": {
@@ -44537,7 +44537,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αυτή η εγγραφή δεν έχει αποθηκευτεί ακόμη."
+            "value": "Αυτή η ηχογράφηση δεν έχει αποθηκευτεί ακόμη."
           }
         },
         "es": {
@@ -44871,7 +44871,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "팁: 어떤 채팅에서든 「...를 기억해 줘」라고 쓰면 여기에 저장됩니다."
+            "value": "팁: 어떤 채팅에서든 「기억해 줘: ...」라고 쓰면 여기에 저장됩니다."
           }
         },
         "pt-BR": {
@@ -45397,7 +45397,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この端末で文字起こし中"
+            "value": "このデバイスで文字起こし中"
           }
         },
         "ko": {
@@ -45601,7 +45601,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η απομαγνητοφώνηση δεν είναι διαθέσιμη αυτή τη στιγμή, οπότε αυτή η εγγραφή θα είναι μόνο ήχος."
+            "value": "Η απομαγνητοφώνηση δεν είναι διαθέσιμη αυτή τη στιγμή, οπότε αυτή η ηχογράφηση θα είναι μόνο ήχος."
           }
         },
         "es": {
@@ -45677,7 +45677,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Η απομαγνητοφώνηση σταμάτησε, αλλά η εγγραφή συνεχίζεται. Ο ήχος αποθηκεύεται."
+            "value": "Η απομαγνητοφώνηση σταμάτησε, αλλά η ηχογράφηση συνεχίζεται. Ο ήχος αποθηκεύεται."
           }
         },
         "es": {
@@ -46005,7 +46005,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "テキストを端末内でプライベートに翻訳します。インターネット接続は不要です。ショートカットの「クリップボードを取得」の後に最適です。"
+            "value": "テキストをデバイス内でプライベートに翻訳します。インターネット接続は不要です。ショートカットの「クリップボードを取得」の後に最適です。"
           }
         },
         "ko": {
@@ -46227,7 +46227,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traduction nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de discussion."
+            "value": "La traduction nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de conversation."
           }
         },
         "it": {
@@ -46245,7 +46245,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "번역에는 %@ 모델이 필요합니다. 먼저 대화 화면에서 다운로드하세요."
+            "value": "번역에는 %@ 모델이 필요합니다. 먼저 채팅 화면에서 다운로드하세요."
           }
         },
         "pt-BR": {
@@ -46269,7 +46269,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻譯需要 %@ 模型。請先喺對話畫面下載。"
+            "value": "翻譯需要 %@ 模型。請先喺聊天畫面下載。"
           }
         },
         "zh-Hans": {
@@ -46975,7 +46975,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ξεκλείδωσε τις ιδιωτικές σου συζητήσεις"
+            "value": "Ξεκλείδωσε τις ιδιωτικές σου συνομιλίες"
           }
         },
         "es": {
@@ -48361,7 +48361,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Όταν είναι κλειδωμένη, οι συζητήσεις σου παραμένουν κρυφές μέχρι να ξεκλειδώσεις την εφαρμογή."
+            "value": "Όταν είναι κλειδωμένη, οι συνομιλίες σου παραμένουν κρυφές μέχρι να ξεκλειδώσεις την εφαρμογή."
           }
         },
         "es": {
@@ -49829,7 +49829,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あなたの会話は 100% 端末内"
+            "value": "あなたの会話は 100% デバイス内"
           }
         },
         "ko": {
@@ -49847,7 +49847,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши переписки: 100% на устройстве"
+            "value": "Ваши беседы: 100% на устройстве"
           }
         },
         "uk": {
@@ -49957,7 +49957,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Οι συζητήσεις σου είναι κλειδωμένες"
+            "value": "Οι συνομιλίες σου είναι κλειδωμένες"
           }
         },
         "es": {
@@ -50513,7 +50513,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "録音を保存できませんでした。端末の空き容量が不足している可能性があります。"
+            "value": "録音を保存できませんでした。デバイスの空き容量が不足している可能性があります。"
           }
         },
         "ko": {
@@ -50935,7 +50935,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google 的 Gemma 4 E2B（4-bit）。設計高效，多語言對話和圖像理解都很出色。需要配備 8 GB 或以上 RAM 的裝置。Gemma 根據《Gemma 使用條款》（ai.google.dev/gemma/terms）提供，並受其約束。"
+            "value": "Google 的 Gemma 4 E2B（4-bit）。設計高效，多語言聊天和圖像理解都很出色。需要配備 8 GB 或以上 RAM 的裝置。Gemma 根據《Gemma 使用條款》（ai.google.dev/gemma/terms）提供，並受其約束。"
           }
         },
         "zh-Hans": {
@@ -51489,7 +51489,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 2B (4-bit). Η νεότερη γενιά Qwen σε περίπου ίδιο μέγεθος με το Qwen3 Vision 2B: γρήγορο, παρακολουθεί καλά τη συζήτηση και λειτουργεί σε πολλές γλώσσες. Απαιτεί συσκευή με τουλάχιστον 6 GB RAM."
+            "value": "Qwen3.5 2B (4-bit). Η νεότερη γενιά Qwen σε περίπου ίδιο μέγεθος με το Qwen3 Vision 2B: γρήγορο, παρακολουθεί καλά τη συνομιλία και λειτουργεί σε πολλές γλώσσες. Απαιτεί συσκευή με τουλάχιστον 6 GB RAM."
           }
         },
         "es": {
@@ -52097,7 +52097,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το %@ χρειάζεται περισσότερη μνήμη από όση επιτρέπει το iOS σε μια εφαρμογή σε αυτή τη συσκευή. Επιλέξτε μικρότερο μοντέλο."
+            "value": "Το %@ χρειάζεται περισσότερη μνήμη από όση επιτρέπει το iOS σε μια εφαρμογή σε αυτή τη συσκευή. Επίλεξε μικρότερο μοντέλο."
           }
         },
         "es": {
@@ -52173,7 +52173,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το %1$@ χρειάζεται περίπου %2$@ GB μνήμης, αλλά το AiGoodbye έχει αυτή τη στιγμή ελεύθερα μόνο περίπου %3$@ GB. Κλείστε και ανοίξτε ξανά το AiGoodbye και δοκιμάστε πάλι."
+            "value": "Το %1$@ χρειάζεται περίπου %2$@ GB μνήμης, αλλά το AiGoodbye έχει αυτή τη στιγμή ελεύθερα μόνο περίπου %3$@ GB. Κλείσε και άνοιξε ξανά το AiGoodbye και δοκίμασε πάλι."
           }
         },
         "es": {
@@ -52553,7 +52553,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ανοίγει ένα email προς τον προγραμματιστή με τη συσκευή, την έκδοση της εφαρμογής και το μοντέλο ήδη συμπληρωμένα. Οι συνομιλίες σας δεν περιλαμβάνονται ποτέ."
+            "value": "Ανοίγει ένα email προς τον προγραμματιστή με τη συσκευή, την έκδοση της εφαρμογής και το μοντέλο ήδη συμπληρωμένα. Οι συνομιλίες σου δεν περιλαμβάνονται ποτέ."
           }
         },
         "es": {
@@ -52705,7 +52705,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Παρακαλούμε κρατήστε τα στοιχεία παρακάτω. Μας βοηθούν να βρούμε το πρόβλημα."
+            "value": "Παρακαλούμε κράτησε τα στοιχεία παρακάτω. Μας βοηθούν να βρούμε το πρόβλημα."
           }
         },
         "es": {
@@ -52957,13 +52957,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI モデルは Hugging Face から一度だけダウンロードされます（Hugging Face に接続できない地域では、同一のファイルを ModelScope からダウンロードします）。モデルにより約 1〜6 GB なので Wi-Fi を推奨します。ダウンロード後はすべて完全にオフラインで動作します。モデルは「設定」からいつでも削除できます。自分のモデルを名前で追加する場合、アプリはまずその公開リポジトリのファイル一覧（数キロバイト）を取得し、サイズと端末で動作するかを確認します。送信されるのはモデル名だけで、あなたのコンテンツが送られることはありません。"
+            "value": "AI モデルは Hugging Face から一度だけダウンロードされます（Hugging Face に接続できない地域では、同一のファイルを ModelScope からダウンロードします）。モデルにより約 1〜6 GB なので Wi-Fi を推奨します。ダウンロード後はすべて完全にオフラインで動作します。モデルは「設定」からいつでも削除できます。自分のモデルを名前で追加する場合、アプリはまずその公開リポジトリのファイル一覧（数キロバイト）を取得し、サイズとデバイスで動作するかを確認します。送信されるのはモデル名だけで、あなたのコンテンツが送られることはありません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 모델은 Hugging Face에서 한 번만 내려받습니다(Hugging Face에 연결할 수 없는 곳에서는 동일한 파일을 ModelScope에서 받습니다). 모델에 따라 약 1~6 GB이므로 Wi-Fi를 권장합니다. 다운로드 후에는 모든 기능이 완전히 오프라인으로 작동합니다. 모델은 설정에서 언제든 삭제할 수 있습니다. 직접 모델을 이름으로 추가하면 앱이 먼저 해당 공개 저장소의 파일 목록(수 킬로바이트)을 가져와 크기와 기기에서 실행 가능한지 확인합니다. 전송되는 것은 모델 이름뿐이며, 사용자의 콘텐츠는 절대 전송되지 않습니다."
+            "value": "AI 모델은 Hugging Face에서 한 번만 다운로드합니다(Hugging Face에 연결할 수 없는 곳에서는 동일한 파일을 ModelScope에서 받습니다). 모델에 따라 약 1~6 GB이므로 Wi-Fi를 권장합니다. 다운로드 후에는 모든 기능이 완전히 오프라인으로 작동합니다. 모델은 설정에서 언제든 삭제할 수 있습니다. 직접 모델을 이름으로 추가하면 앱이 먼저 해당 공개 저장소의 파일 목록(수 킬로바이트)을 가져와 크기와 기기에서 실행 가능한지 확인합니다. 전송되는 것은 모델 이름뿐이며, 사용자의 콘텐츠는 절대 전송되지 않습니다."
           }
         },
         "pt-BR": {
@@ -53191,7 +53191,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hugging Face와 ModelScope 모두에서 모델을 내려받지 못했습니다. 연결을 확인하고 다시 시도해 주세요."
+            "value": "Hugging Face와 ModelScope 모두에서 모델을 다운로드하지 못했습니다. 연결을 확인하고 다시 시도해 주세요."
           }
         },
         "pt-BR": {
@@ -53501,7 +53501,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3.5 0.8B (4 bits). A versão mais leve do menor Qwen3.5, para aparelhos que não rodam a completa. Entende fotos e muitos idiomas, mas erra contas e fatos com frequência."
+            "value": "Qwen3.5 0.8B (4 bits). A versão mais leve do menor Qwen3.5, para dispositivos que não rodam a completa. Entende fotos e muitos idiomas, mas erra contas e fatos com frequência."
           }
         },
         "ru": {
@@ -53811,7 +53811,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Короткие записи не пересказываются. В расшифровке и так всё есть."
+            "value": "Для коротких записей резюме не составляется. В расшифровке и так всё есть."
           }
         },
         "uk": {
@@ -53823,7 +53823,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "短嘅錄音唔會做摘要，逐字稿已經講晒。"
+            "value": "短嘅錄音唔會做摘要，文字記錄已經講晒。"
           }
         },
         "zh-Hans": {
@@ -57003,25 +57003,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Резервная копия: это один файл со всем, что вы создали: чаты с изображениями и документами, проекты, память, роли, ваша библиотека, записи и настройки. Она зашифрована кодовой фразой, которую знаете только вы. Модели ИИ в неё не входят: их можно загрузить заново."
+            "value": "Резервная копия представляет собой один файл со всем, что вы создали: чаты с изображениями и документами, проекты, память, роли, ваша база знаний, записи и настройки. Она зашифрована кодовой фразой, которую знаете только вы. Модели ИИ в неё не входят: их можно загрузить заново."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Резервна копія: це один файл з усім, що ви створили: чати із зображеннями й документами, проєкти, пам'ять, ролі, ваша бібліотека, записи та налаштування. Її зашифровано кодовою фразою, яку знаєте лише ви. Моделі ШІ до неї не входять: їх можна завантажити знову."
+            "value": "Резервна копія являє собою один файл з усім, що ви створили: чати із зображеннями й документами, проєкти, пам'ять, ролі, ваша база знань, записи та налаштування. Її зашифровано кодовою фразою, яку знаєте лише ви. Моделі ШІ до неї не входять: їх можна завантажити знову."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "備份係一個檔案，入面有你建立嘅所有嘢：對話同入面嘅圖片、文件，仲有項目、記憶、角色、你嘅資料庫、錄音同設定。佢會用只有你知嘅密碼短語加密。AI 模型唔包括喺入面，可以再下載過。"
+            "value": "備份係一個檔案，入面有你建立嘅所有嘢：聊天同入面嘅圖片、文件，仲有項目、記憶、角色、你嘅知識庫、錄音同設定。佢會用只有你知嘅密碼短語加密。AI 模型唔包括喺入面，可以再下載過。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "备份是一个文件，里面有你创建的全部内容：聊天及其中的图片和文稿、项目、记忆、角色、你的资料库、录音和设置。它用只有你知道的密码短语加密。AI 模型不包含在内，可以重新下载。"
+            "value": "备份是一个文件，里面有你创建的全部内容：聊天及其中的图片和文稿、项目、记忆、角色、你的知识库、录音和设置。它用只有你知道的密码短语加密。AI 模型不包含在内，可以重新下载。"
           }
         }
       }
@@ -57487,73 +57487,73 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus, solange du es nicht einschaltest. Deine Chats, Projekte, dein Gedächtnis, deine Personas und deine Bibliothek werden auf diesem Gerät verschlüsselt, mit einem Schlüssel aus deinem iCloud-Schlüsselbund, und erst dann in deinem iCloud Drive gespeichert. Apple kann sie nicht lesen, und wir auch nicht. Inkognito-Chats, Aufnahmen und Einstellungen werden nicht synchronisiert."
+            "value": "Aus, solange du es nicht einschaltest. Deine Chats, Projekte, dein Gedächtnis, deine Personas und deine Bibliothek werden auf diesem Gerät verschlüsselt, mit einem Schlüssel aus deinem iCloud-Schlüsselbund, und erst dann in deinem iCloud Drive gespeichert. Apple kann sie nicht lesen, und wir auch nicht. Private Chats, Aufnahmen und Einstellungen werden nicht synchronisiert."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ανενεργός μέχρι να τον ενεργοποιήσεις. Οι συνομιλίες, τα έργα, η μνήμη, οι χαρακτήρες και η βιβλιοθήκη σου κρυπτογραφούνται σε αυτή τη συσκευή, με κλειδί που φυλάσσεται στην Κλειδοθήκη iCloud, και μόνο τότε αποθηκεύονται στο iCloud Drive σου. Η Apple δεν μπορεί να τα διαβάσει, ούτε κι εμείς. Οι ανώνυμες συνομιλίες, οι ηχογραφήσεις και οι ρυθμίσεις δεν συγχρονίζονται."
+            "value": "Ανενεργός μέχρι να τον ενεργοποιήσεις. Οι συνομιλίες, τα έργα, η μνήμη, οι χαρακτήρες και η βιβλιοθήκη σου κρυπτογραφούνται σε αυτή τη συσκευή, με κλειδί που φυλάσσεται στην Κλειδοθήκη iCloud, και μόνο τότε αποθηκεύονται στο iCloud Drive σου. Η Apple δεν μπορεί να τα διαβάσει, ούτε κι εμείς. Οι ιδιωτικές συνομιλίες, οι ηχογραφήσεις και οι ρυθμίσεις δεν συγχρονίζονται."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivada hasta que tú la actives. Tus chats, proyectos, memoria, personalidades y biblioteca se cifran en este dispositivo, con una clave guardada en tu llavero de iCloud, y solo entonces se almacenan en tu iCloud Drive. Apple no puede leerlos, y nosotros tampoco. Los chats de incógnito, las grabaciones y los ajustes no se sincronizan."
+            "value": "Desactivada hasta que tú la actives. Tus chats, proyectos, memoria, personalidades y biblioteca se cifran en este dispositivo, con una clave guardada en tu llavero de iCloud, y solo entonces se almacenan en tu iCloud Drive. Apple no puede leerlos, y nosotros tampoco. Los chats privados, las grabaciones y los ajustes no se sincronizan."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivée tant que vous ne l'activez pas. Vos conversations, vos projets, votre mémoire, vos personnalités et votre bibliothèque sont chiffrés sur cet appareil, avec une clé conservée dans votre trousseau iCloud, et seulement ensuite stockés dans votre iCloud Drive. Apple ne peut pas les lire, et nous non plus. Les conversations incognito, les enregistrements et les réglages ne sont pas synchronisés."
+            "value": "Désactivée tant que vous ne l'activez pas. Vos conversations, vos projets, votre mémoire, vos personnalités et votre bibliothèque sont chiffrés sur cet appareil, avec une clé conservée dans votre trousseau iCloud, et seulement ensuite stockés dans votre iCloud Drive. Apple ne peut pas les lire, et nous non plus. Les conversations privées, les enregistrements et les réglages ne sont pas synchronisés."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disattivata finché non la attivi tu. Chat, progetti, memoria, personalità e libreria vengono cifrati su questo dispositivo, con una chiave conservata nel tuo portachiavi iCloud, e solo dopo archiviati nel tuo iCloud Drive. Apple non può leggerli, e nemmeno noi. Le chat in incognito, le registrazioni e le impostazioni non vengono sincronizzate."
+            "value": "Disattivata finché non la attivi tu. Chat, progetti, memoria, personalità e libreria vengono cifrati su questo dispositivo, con una chiave conservata nel tuo portachiavi iCloud, e solo dopo archiviati nel tuo iCloud Drive. Apple non può leggerli, e nemmeno noi. Le chat private, le registrazioni e le impostazioni non vengono sincronizzate."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オンにするまではオフです。チャット、プロジェクト、記憶、ペルソナ、ライブラリは、iCloudキーチェーンに保管される鍵を使ってこのデバイス上で暗号化され、そのあとでiCloud Driveに保存されます。Appleにも私たちにも読めません。シークレットチャット、録音、設定は同期されません。"
+            "value": "オンにするまではオフです。チャット、プロジェクト、記憶、ペルソナ、ライブラリは、iCloudキーチェーンに保管される鍵を使ってこのデバイス上で暗号化され、そのあとでiCloud Driveに保存されます。Appleにも私たちにも読めません。プライベートチャット、録音、設定は同期されません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "직접 켜기 전에는 꺼져 있습니다. 채팅, 프로젝트, 기억, 페르소나, 라이브러리는 iCloud 키체인에 보관되는 키로 이 기기에서 암호화된 다음에야 iCloud Drive에 저장됩니다. Apple도 저희도 읽을 수 없습니다. 시크릿 채팅, 녹음, 설정은 동기화되지 않습니다."
+            "value": "직접 켜기 전에는 꺼져 있습니다. 채팅, 프로젝트, 기억, 페르소나, 라이브러리는 iCloud 키체인에 보관되는 키로 이 기기에서 암호화된 다음에야 iCloud Drive에 저장됩니다. Apple도 저희도 읽을 수 없습니다. 비공개 채팅, 녹음, 설정은 동기화되지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desativada até você ativar. Suas conversas, projetos, memória, personalidades e biblioteca são criptografados neste dispositivo, com uma chave guardada nas suas Chaves do iCloud, e só então armazenados no seu iCloud Drive. A Apple não consegue ler esses dados, e nós também não. Conversas anônimas, gravações e ajustes não são sincronizados."
+            "value": "Desativada até você ativar. Suas conversas, projetos, memória, personalidades e biblioteca são criptografados neste dispositivo, com uma chave guardada nas suas Chaves do iCloud, e só então armazenados no seu iCloud Drive. A Apple não consegue ler esses dados, e nós também não. Conversas privadas, gravações e ajustes não são sincronizados."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выключена, пока вы её не включите. Ваши чаты, проекты, память, роли и библиотека шифруются на этом устройстве ключом, который хранится в вашей Связке ключей iCloud, и только потом сохраняются в вашем iCloud Drive. Apple не может их прочитать, и мы тоже. Чаты инкогнито, записи и настройки не синхронизируются."
+            "value": "Выключена, пока вы её не включите. Ваши чаты, проекты, память, роли и база знаний шифруются на этом устройстве ключом, который хранится в вашей Связке ключей iCloud, и только потом сохраняются в вашем iCloud Drive. Apple не может их прочитать, и мы тоже. Приватные чаты, записи и настройки не синхронизируются."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вимкнена, доки ви її не ввімкнете. Ваші чати, проєкти, пам'ять, ролі та бібліотека шифруються на цьому пристрої ключем, який зберігається у вашій В'язці iCloud, і лише потім зберігаються у вашому iCloud Drive. Apple не може їх прочитати, і ми теж. Чати інкогніто, записи та налаштування не синхронізуються."
+            "value": "Вимкнена, доки ви її не ввімкнете. Ваші чати, проєкти, пам'ять, ролі та база знань шифруються на цьому пристрої ключем, який зберігається у вашій В'язці iCloud, і лише потім зберігаються у вашому iCloud Drive. Apple не може їх прочитати, і ми теж. Приватні чати, записи та налаштування не синхронізуються."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你唔開，佢就係關閉。你嘅對話、項目、記憶、角色同資料庫會先喺呢部裝置加密，條密鑰放喺你嘅 iCloud 鑰匙圈，之後先會儲存喺你嘅 iCloud Drive。Apple 睇唔到，我哋都睇唔到。無痕對話、錄音同設定唔會同步。"
+            "value": "你唔開，佢就係關閉。你嘅聊天、項目、記憶、角色同知識庫會先喺呢部裝置加密，條密鑰放喺你嘅 iCloud 鑰匙圈，之後先會儲存喺你嘅 iCloud Drive。Apple 睇唔到，我哋都睇唔到。私密聊天、錄音同設定唔會同步。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "除非你打开，否则保持关闭。你的聊天、项目、记忆、角色和资料库会先在这台设备上加密，密钥保存在你的 iCloud 钥匙串中，然后才存入你的 iCloud Drive。Apple 读不到，我们也读不到。无痕聊天、录音和设置不会同步。"
+            "value": "除非你打开，否则保持关闭。你的聊天、项目、记忆、角色和知识库会先在这台设备上加密，密钥保存在你的 iCloud 钥匙串中，然后才存入你的 iCloud Drive。Apple 读不到，我们也读不到。私密聊天、录音和设置不会同步。"
           }
         }
       }
@@ -59207,25 +59207,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это навсегда удалит с этого устройства все чаты, изображения, документы, проекты, память, роли, вашу библиотеку и записи. Сначала синхронизация iCloud будет выключена, поэтому данные на других ваших устройствах останутся. Это действие нельзя отменить."
+            "value": "Это навсегда удалит с этого устройства все чаты, изображения, документы, проекты, память, роли, вашу базу знаний и записи. Сначала синхронизация iCloud будет выключена, поэтому данные на других ваших устройствах останутся. Это действие нельзя отменить."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Це назавжди видалить із цього пристрою всі чати, зображення, документи, проєкти, пам'ять, ролі, вашу бібліотеку та записи. Спершу синхронізацію iCloud буде вимкнено, тож дані на інших ваших пристроях залишаться. Цю дію не можна скасувати."
+            "value": "Це назавжди видалить із цього пристрою всі чати, зображення, документи, проєкти, пам'ять, ролі, вашу базу знань та записи. Спершу синхронізацію iCloud буде вимкнено, тож дані на інших ваших пристроях залишаться. Цю дію не можна скасувати."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "呢個操作會由呢部裝置永久刪除所有對話、圖片、文件、項目、記憶、角色、你嘅資料庫同錄音。會先關閉 iCloud 同步，所以你其他裝置嘅資料會保留。此操作無法復原。"
+            "value": "呢個操作會由呢部裝置永久刪除所有聊天、圖片、文件、項目、記憶、角色、你嘅知識庫同錄音。會先關閉 iCloud 同步，所以你其他裝置嘅資料會保留。此操作無法復原。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这将从这台设备上永久删除所有聊天、图片、文稿、项目、记忆、角色、你的资料库和录音。会先关闭 iCloud 同步，所以你其他设备上的数据会保留。此操作无法撤销。"
+            "value": "这将从这台设备上永久删除所有聊天、图片、文稿、项目、记忆、角色、你的知识库和录音。会先关闭 iCloud 同步，所以你其他设备上的数据会保留。此操作无法撤销。"
           }
         }
       }
@@ -59283,25 +59283,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это навсегда удалит с этого устройства все чаты, изображения, документы, проекты, память, роли, вашу библиотеку и записи. Настройки и загруженные модели ИИ останутся. Это действие нельзя отменить."
+            "value": "Это навсегда удалит с этого устройства все чаты, изображения, документы, проекты, память, роли, вашу базу знаний и записи. Настройки и загруженные модели ИИ останутся. Это действие нельзя отменить."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Це назавжди видалить із цього пристрою всі чати, зображення, документи, проєкти, пам'ять, ролі, вашу бібліотеку та записи. Налаштування й завантажені моделі ШІ залишаться. Цю дію не можна скасувати."
+            "value": "Це назавжди видалить із цього пристрою всі чати, зображення, документи, проєкти, пам'ять, ролі, вашу базу знань та записи. Налаштування й завантажені моделі ШІ залишаться. Цю дію не можна скасувати."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "呢個操作會由呢部裝置永久刪除所有對話、圖片、文件、項目、記憶、角色、你嘅資料庫同錄音。設定同已下載嘅 AI 模型會保留。此操作無法復原。"
+            "value": "呢個操作會由呢部裝置永久刪除所有聊天、圖片、文件、項目、記憶、角色、你嘅知識庫同錄音。設定同已下載嘅 AI 模型會保留。此操作無法復原。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这将从这台设备上永久删除所有聊天、图片、文稿、项目、记忆、角色、你的资料库和录音。设置和已下载的 AI 模型会保留。此操作无法撤销。"
+            "value": "这将从这台设备上永久删除所有聊天、图片、文稿、项目、记忆、角色、你的知识库和录音。设置和已下载的 AI 模型会保留。此操作无法撤销。"
           }
         }
       }
@@ -60171,7 +60171,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le trascrizioni e i riepiloghi delle registrazioni sono sempre inclusi. L'audio vero e proprio occupa molto spazio, quindi viene incluso solo se attivi questa opzione."
+            "value": "Le trascrizioni e i riassunti delle registrazioni sono sempre inclusi. L'audio vero e proprio occupa molto spazio, quindi viene incluso solo se attivi questa opzione."
           }
         },
         "ja": {
@@ -60195,7 +60195,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Расшифровки и краткие изложения записей включаются всегда. Само аудио занимает много места, поэтому оно включается, только если вы включите этот параметр."
+            "value": "Расшифровки и резюме записей включаются всегда. Само аудио занимает много места, поэтому оно включается, только если вы включите этот параметр."
           }
         },
         "uk": {
@@ -61259,25 +61259,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Документы библиотеки"
+            "value": "Документы базы знаний"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Документи бібліотеки"
+            "value": "Документи бази знань"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "資料庫文件"
+            "value": "知識庫文件"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "资料库文稿"
+            "value": "知识库文稿"
           }
         }
       }
@@ -62031,7 +62031,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "合併會保留呢部裝置上面所有嘢，再加入備份入面有嘅嘢。兩邊都有嘅同一個項目會保留新啲嗰個，兩邊都有繼續傾落去嘅對話會保留兩邊嘅後續。取代會令呢部裝置同備份一樣。"
+            "value": "合併會保留呢部裝置上面所有嘢，再加入備份入面有嘅嘢。兩邊都有嘅同一個項目會保留新啲嗰個，兩邊都有繼續傾落去嘅聊天會保留兩邊嘅後續。取代會令呢部裝置同備份一樣。"
           }
         },
         "zh-Hans": {
@@ -63597,13 +63597,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリに保存：%@"
+            "value": "記憶に保存：%@"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "메모리에 저장: %@"
+            "value": "기억에 저장: %@"
           }
         },
         "pt-BR": {
@@ -63749,13 +63749,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリを1件使用"
+            "value": "記憶を1件使用"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "메모리 1개 사용"
+            "value": "기억 1개 사용"
           }
         },
         "pt-BR": {
@@ -63825,13 +63825,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリを%lld件使用"
+            "value": "記憶を%lld件使用"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "메모리 %lld개 사용"
+            "value": "기억 %lld개 사용"
           }
         },
         "pt-BR": {
@@ -63965,7 +63965,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'app a transmis ces souvenirs au modèle avec ta question. Tu peux les modifier ou les supprimer dans Réglages, sous Mémoire."
+            "value": "L'app a transmis ces souvenirs au modèle avec votre question. Vous pouvez les modifier ou les supprimer dans Réglages, sous Mémoire."
           }
         },
         "it": {
@@ -63977,13 +63977,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アプリは質問と一緒にこれらのメモリをモデルに渡しました。設定の「メモリ」で変更や削除ができます。"
+            "value": "アプリは質問と一緒にこれらの記憶をモデルに渡しました。設定の「記憶」で変更や削除ができます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱이 질문과 함께 이 메모리를 모델에 전달했습니다. 설정의 메모리에서 바꾸거나 지울 수 있습니다."
+            "value": "앱이 질문과 함께 이 기억을 모델에 전달했습니다. 설정의 기억에서 바꾸거나 지울 수 있습니다."
           }
         },
         "pt-BR": {
@@ -63995,13 +63995,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Приложение передало модели эти воспоминания вместе с твоим вопросом. Изменить или удалить их можно в настройках, в разделе «Память»."
+            "value": "Приложение передало модели эти воспоминания вместе с вашим вопросом. Изменить или удалить их можно в настройках, в разделе «Память»."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Застосунок передав моделі ці спогади разом із твоїм запитанням. Змінити або видалити їх можна в налаштуваннях, у розділі «Пам'ять»."
+            "value": "Застосунок передав моделі ці спогади разом із вашим запитанням. Змінити або видалити їх можна в налаштуваннях, у розділі «Пам'ять»."
           }
         },
         "zh-HK": {
@@ -64181,7 +64181,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το μοντέλο διαβάζει μια σύνοψη των παραπάνω μηνυμάτων και τα παρακάτω μηνύματα λέξη προς λέξη"
+            "value": "Το μοντέλο διαβάζει μια περίληψη των παραπάνω μηνυμάτων και τα παρακάτω μηνύματα λέξη προς λέξη"
           }
         },
         "es": {
@@ -64345,7 +64345,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voici la part de la fenêtre du modèle que cette discussion occupe : ses instructions, ce dont l'app se souvient et les messages que le modèle lit mot pour mot."
+            "value": "Voici la part de la fenêtre du modèle que cette conversation occupe : ses instructions, ce dont l'app se souvient et les messages que le modèle lit mot pour mot."
           }
         },
         "it": {
@@ -64387,7 +64387,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "呢個係呢個對話佔用模型視窗嘅份量：佢嘅指示、應用程式記住嘅嘢，同埋模型逐字讀嘅訊息。"
+            "value": "呢個係呢個聊天佔用模型視窗嘅份量：佢嘅指示、應用程式記住嘅嘢，同埋模型逐字讀嘅訊息。"
           }
         },
         "zh-Hans": {
@@ -64421,7 +64421,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand une discussion ne tient plus, l'app résume ses premiers messages pour le modèle. Ils restent dans la discussion pour toi."
+            "value": "Quand une conversation ne tient plus, l'app résume ses premiers messages pour le modèle. Ils restent dans la conversation pour vous."
           }
         },
         "it": {
@@ -64451,19 +64451,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когда чат перестаёт помещаться, приложение кратко пересказывает модели его самые ранние сообщения. Для тебя они остаются в чате."
+            "value": "Когда чат перестаёт помещаться, приложение кратко пересказывает модели его самые ранние сообщения. Для вас они остаются в чате."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Коли чат більше не вміщується, застосунок стисло переказує моделі його найперші повідомлення. Для тебе вони залишаються в чаті."
+            "value": "Коли чат більше не вміщується, застосунок стисло переказує моделі його найперші повідомлення. Для вас вони залишаються в чаті."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "對話放唔落嘅時候，應用程式會將最早嘅訊息總結畀模型。佢哋仍然留喺對話入面。"
+            "value": "聊天放唔落嘅時候，應用程式會將最早嘅訊息總結畀模型。佢哋仍然留喺聊天入面。"
           }
         },
         "zh-Hans": {
@@ -64889,7 +64889,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "端末内で動くプライベート AI。オフラインで動作し、サブスクリプションはありません。"
+            "value": "デバイス内で動くプライベート AI。オフラインで動作し、サブスクリプションはありません。"
           }
         },
         "ko": {
@@ -65129,31 +65129,31 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Sincronização com o iCloud está ativada: seus chats, projetos, memória, personalidades e biblioteca também ficam no seu iCloud, criptografados de ponta a ponta. Você pode desativá-la em “Seus dados”."
+            "value": "A Sincronização com o iCloud está ativada: suas conversas, projetos, memória, personalidades e biblioteca também ficam no seu iCloud, criptografados de ponta a ponta. Você pode desativá-la em “Seus dados”."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Синхронизация iCloud» включена: ваши чаты, проекты, память, роли и библиотека хранятся также в вашем iCloud со сквозным шифрованием. Выключить её можно в разделе «Ваши данные»."
+            "value": "«Синхронизация iCloud» включена: ваши чаты, проекты, память, роли и база знаний хранятся также в вашем iCloud со сквозным шифрованием. Выключить её можно в разделе «Ваши данные»."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Синхронізацію iCloud» увімкнено: ваші чати, проєкти, пам'ять, ролі та бібліотека зберігаються також у вашому iCloud із наскрізним шифруванням. Вимкнути її можна в розділі «Ваші дані»."
+            "value": "«Синхронізацію iCloud» увімкнено: ваші чати, проєкти, пам'ять, ролі та база знань зберігаються також у вашому iCloud із наскрізним шифруванням. Вимкнути її можна в розділі «Ваші дані»."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "「iCloud 同步」已開啟：你嘅對話、項目、記憶、角色同資料庫亦會以端對端加密嘅方式儲存喺你嘅 iCloud。可以喺「你嘅資料」度熄咗佢。"
+            "value": "「iCloud 同步」已開啟：你嘅聊天、項目、記憶、角色同知識庫亦會以端對端加密嘅方式儲存喺你嘅 iCloud。可以喺「你嘅資料」度熄咗佢。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“iCloud 同步”已打开：你的聊天、项目、记忆、角色和资料库也会以端到端加密的方式保存在你的 iCloud 中。可以在“你的数据”里关闭。"
+            "value": "“iCloud 同步”已打开：你的聊天、项目、记忆、角色和知识库也会以端到端加密的方式保存在你的 iCloud 中。可以在“你的数据”里关闭。"
           }
         }
       }
@@ -65193,7 +65193,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI はこの端末で動作します。"
+            "value": "AI はこのデバイスで動作します。"
           }
         },
         "ko": {
@@ -65433,7 +65433,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardado com o chat neste dispositivo e, criptografado de ponta a ponta, no seu iCloud (a Sincronização com o iCloud está ativada)"
+            "value": "Guardado com a conversa neste dispositivo e, criptografado de ponta a ponta, no seu iCloud (a Sincronização com o iCloud está ativada)"
           }
         },
         "ru": {
@@ -65451,7 +65451,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "同對話一齊儲存喺呢部裝置，並以端對端加密嘅方式儲存喺你嘅 iCloud（「iCloud 同步」已開啟）"
+            "value": "同聊天一齊儲存喺呢部裝置，並以端對端加密嘅方式儲存喺你嘅 iCloud（「iCloud 同步」已開啟）"
           }
         },
         "zh-Hans": {
@@ -65503,7 +65503,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모든 답변은 이 기기에서 실행되는 모델이 만듭니다. 앱은 요청한 모델을 내려받을 때, 추가하려는 모델을 확인할 때, 아래에서 켠 경우 온라인 검색을 할 때, 그리고 ‘iCloud 동기화’가 켜져 있으므로 iCloud의 암호화된 사본을 최신으로 유지할 때에만 인터넷에 연결합니다."
+            "value": "모든 답변은 이 기기에서 실행되는 모델이 만듭니다. 앱은 요청한 모델을 다운로드할 때, 추가하려는 모델을 확인할 때, 아래에서 켠 경우 온라인 검색을 할 때, 그리고 ‘iCloud 동기화’가 켜져 있으므로 iCloud의 암호화된 사본을 최신으로 유지할 때에만 인터넷에 연결합니다."
           }
         },
         "pt-BR": {
@@ -74237,7 +74237,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "画像を保存できませんでした。端末の空き容量が不足している可能性があります。"
+            "value": "画像を保存できませんでした。デバイスの空き容量が不足している可能性があります。"
           }
         },
         "ko": {
@@ -74389,7 +74389,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このアップデートでは、一部の会話を引き継げませんでした。以前の会話のコピーはこの端末に残してあります。お手伝いしますので、ご連絡ください。"
+            "value": "このアップデートでは、一部の会話を引き継げませんでした。以前の会話のコピーはこのデバイスに残してあります。お手伝いしますので、ご連絡ください。"
           }
         },
         "ko": {
@@ -74647,13 +74647,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "跟呢個項目嘅指示同筆記嚟答。項目嘅文件會喺 App 入面用。"
+            "value": "跟呢個項目嘅指示同備註嚟答。項目嘅文件會喺 App 入面用。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按此项目的指示和笔记回答。项目的文稿在应用内使用。"
+            "value": "按此项目的指示和备注回答。项目的文稿在应用内使用。"
           }
         }
       }
@@ -75027,7 +75027,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開對話"
+            "value": "開聊天"
           }
         },
         "zh-Hans": {
@@ -75331,7 +75331,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "呢個對話已經唔喺 AiGoodbye 入面。"
+            "value": "呢個聊天已經唔喺 AiGoodbye 入面。"
           }
         },
         "zh-Hans": {
@@ -76015,13 +76015,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "儲存唔到呢條筆記。可能係空嘅。"
+            "value": "儲存唔到呢條備註。可能係空嘅。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法保存这条笔记。它可能是空的。"
+            "value": "无法保存这条备注。它可能是空的。"
           }
         }
       }
@@ -76611,13 +76611,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Есть краткое изложение"
+            "value": "Есть резюме"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Є стислий виклад"
+            "value": "Є підсумок"
           }
         },
         "zh-HK": {
@@ -76775,7 +76775,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "對話（AiGoodbye 已鎖定）"
+            "value": "聊天（AiGoodbye 已鎖定）"
           }
         },
         "zh-Hans": {
@@ -77079,7 +77079,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開對話"
+            "value": "開聊天"
           }
         },
         "zh-Hans": {
@@ -77155,7 +77155,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "喺 AiGoodbye 開一個對話。"
+            "value": "喺 AiGoodbye 開一個聊天。"
           }
         },
         "zh-Hans": {
@@ -77231,7 +77231,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "邊個對話？"
+            "value": "邊個聊天？"
           }
         },
         "zh-Hans": {
@@ -78371,7 +78371,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開始對話"
+            "value": "開始聊天"
           }
         },
         "zh-Hans": {
@@ -78447,7 +78447,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "用你嘅文字喺 AiGoodbye 開始新對話，仲可以指定項目、角色或者模型。"
+            "value": "用你嘅文字喺 AiGoodbye 開始新聊天，仲可以指定項目、角色或者模型。"
           }
         },
         "zh-Hans": {
@@ -78599,7 +78599,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "對話由咩開始？"
+            "value": "聊天由咩開始？"
           }
         },
         "zh-Hans": {
@@ -78827,7 +78827,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "用${prompt}開始對話"
+            "value": "用${prompt}開始聊天"
           }
         },
         "zh-Hans": {
@@ -78903,7 +78903,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 已鎖定。一解鎖對話就會開始。"
+            "value": "AiGoodbye 已鎖定。一解鎖聊天就會開始。"
           }
         },
         "zh-Hans": {
@@ -78979,7 +78979,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你嘅對話已經喺 AiGoodbye 開咗。"
+            "value": "你嘅聊天已經喺 AiGoodbye 開咗。"
           }
         },
         "zh-Hans": {
@@ -79131,7 +79131,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "呢個項目已經冇咗，所以對話唔屬於任何項目。"
+            "value": "呢個項目已經冇咗，所以聊天唔屬於任何項目。"
           }
         },
         "zh-Hans": {
@@ -79207,7 +79207,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你嘅文字長過一條訊息嘅上限，所以對話由頭 %@ 個字元開始（總共 %@ 個）。"
+            "value": "你嘅文字長過一條訊息嘅上限，所以聊天由頭 %@ 個字元開始（總共 %@ 個）。"
           }
         },
         "zh-Hans": {
@@ -79283,7 +79283,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "搵對話"
+            "value": "搵聊天"
           }
         },
         "zh-Hans": {
@@ -79299,73 +79299,73 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Findet Chats in AiGoodbye über ihren Titel oder über das, was darin gesagt wurde. Inkognito-Chats sind nie dabei."
+            "value": "Findet Chats in AiGoodbye über ihren Titel oder über das, was darin gesagt wurde. Private Chats sind nie dabei."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Βρίσκει συνομιλίες στο AiGoodbye από τον τίτλο τους ή από όσα ειπώθηκαν σε αυτές. Οι ανώνυμες συνομιλίες δεν περιλαμβάνονται ποτέ."
+            "value": "Βρίσκει συνομιλίες στο AiGoodbye από τον τίτλο τους ή από όσα ειπώθηκαν σε αυτές. Οι ιδιωτικές συνομιλίες δεν περιλαμβάνονται ποτέ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encuentra chats en AiGoodbye por su título o por lo que se dijo en ellos. Los chats de incógnito nunca se incluyen."
+            "value": "Encuentra chats en AiGoodbye por su título o por lo que se dijo en ellos. Los chats privados nunca se incluyen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trouve des conversations dans AiGoodbye d'après leur titre ou ce qui s'y est dit. Les conversations incognito ne sont jamais incluses."
+            "value": "Trouve des conversations dans AiGoodbye d'après leur titre ou ce qui s'y est dit. Les conversations privées ne sont jamais incluses."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trova le chat in AiGoodbye dal titolo o da ciò che vi è stato detto. Le chat in incognito non sono mai incluse."
+            "value": "Trova le chat in AiGoodbye dal titolo o da ciò che vi è stato detto. Le chat private non sono mai incluse."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タイトルや会話の内容からAiGoodbyeのチャットを探します。シークレットチャットは決して含まれません。"
+            "value": "タイトルや会話の内容からAiGoodbyeのチャットを探します。プライベートチャットは決して含まれません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "제목이나 대화 내용으로 AiGoodbye의 채팅을 찾습니다. 시크릿 채팅은 절대 포함되지 않습니다."
+            "value": "제목이나 대화 내용으로 AiGoodbye의 채팅을 찾습니다. 비공개 채팅은 절대 포함되지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontra conversas no AiGoodbye pelo título ou pelo que foi dito nelas. Conversas anônimas nunca são incluídas."
+            "value": "Encontra conversas no AiGoodbye pelo título ou pelo que foi dito nelas. Conversas privadas nunca são incluídas."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Находит чаты в AiGoodbye по названию или по тому, что в них было сказано. Чаты инкогнито никогда не включаются."
+            "value": "Находит чаты в AiGoodbye по названию или по тому, что в них было сказано. Приватные чаты никогда не включаются."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Знаходить чати в AiGoodbye за назвою або за тим, що в них було сказано. Чати інкогніто ніколи не включаються."
+            "value": "Знаходить чати в AiGoodbye за назвою або за тим, що в них було сказано. Приватні чати ніколи не включаються."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "用標題或者對話內容嚟搵 AiGoodbye 入面嘅對話。無痕對話永遠唔會包括在內。"
+            "value": "用標題或者聊天內容嚟搵 AiGoodbye 入面嘅聊天。私密聊天永遠唔會包括在內。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按标题或聊天内容查找 AiGoodbye 中的聊天。无痕聊天绝不包含在内。"
+            "value": "按标题或聊天内容查找 AiGoodbye 中的聊天。私密聊天绝不包含在内。"
           }
         }
       }
@@ -79587,7 +79587,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "喺 AiGoodbye 對話入面搵${query}"
+            "value": "喺 AiGoodbye 聊天入面搵${query}"
           }
         },
         "zh-Hans": {
@@ -79663,7 +79663,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "冇對話提到「%@」。"
+            "value": "冇聊天提到「%@」。"
           }
         },
         "zh-Hans": {
@@ -79739,7 +79739,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "有一個對話提到「%@」：%@。"
+            "value": "有一個聊天提到「%@」：%@。"
           }
         },
         "zh-Hans": {
@@ -79815,7 +79815,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "有 %lld 個對話提到「%@」。最近嗰個係%@。"
+            "value": "有 %lld 個聊天提到「%@」。最近嗰個係%@。"
           }
         },
         "zh-Hans": {
@@ -79891,13 +79891,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "加筆記入記憶"
+            "value": "加備註入記憶"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加笔记到记忆"
+            "value": "添加备注到记忆"
           }
         }
       }
@@ -79967,13 +79967,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "將一條筆記存入 AiGoodbye 嘅記憶或者某個項目嘅筆記，等之後嘅對話可以用。只會儲存喺呢部裝置。"
+            "value": "將一條備註存入 AiGoodbye 嘅記憶或者某個項目嘅備註，等之後嘅聊天可以用。只會儲存喺呢部裝置。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把一条笔记存入 AiGoodbye 的记忆或某个项目的笔记，供之后的聊天使用。仅存储在这台设备上。"
+            "value": "把一条备注存入 AiGoodbye 的记忆或某个项目的备注，供之后的聊天使用。仅存储在这台设备上。"
           }
         }
       }
@@ -80043,13 +80043,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "筆記"
+            "value": "備註"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "笔记"
+            "value": "备注"
           }
         }
       }
@@ -80195,7 +80195,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "留空就儲存畀所有對話用。"
+            "value": "留空就儲存畀所有聊天用。"
           }
         },
         "zh-Hans": {
@@ -80347,13 +80347,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已存入「%@」嘅筆記。"
+            "value": "已存入「%@」嘅備註。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已存入“%@”的笔记。"
+            "value": "已存入“%@”的备注。"
           }
         }
       }
@@ -80651,13 +80651,13 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "一條筆記最多 %lld 個字元，所以只儲存咗頭 %lld 個（總共 %lld 個）。"
+            "value": "一條備註最多 %lld 個字元，所以只儲存咗頭 %lld 個（總共 %lld 個）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一条笔记最多 %lld 个字符，因此只保存了前 %lld 个（共 %lld 个）。"
+            "value": "一条备注最多 %lld 个字符，因此只保存了前 %lld 个（共 %lld 个）。"
           }
         }
       }
@@ -80727,7 +80727,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 嘅記憶已經熄咗，喺你開返之前，對話唔會用到佢。"
+            "value": "AiGoodbye 嘅記憶已經熄咗，喺你開返之前，聊天唔會用到佢。"
           }
         },
         "zh-Hans": {
@@ -81475,13 +81475,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Возвращает краткое изложение записи в виде текста. Если запись не указана, берётся самая новая. Короткая запись, у которой ещё нет изложения, излагается сразу, на этом устройстве."
+            "value": "Возвращает резюме записи в виде текста. Если запись не указана, берётся самая новая. Короткая запись, для которой резюме ещё нет, получает его сразу, на этом устройстве."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Повертає стислий виклад запису у вигляді тексту. Якщо запис не вказано, береться найновіший. Короткий запис, який ще не має викладу, викладається одразу, на цьому пристрої."
+            "value": "Повертає підсумок запису у вигляді тексту. Якщо запис не вказано, береться найновіший. Короткий запис, який ще не має підсумку, отримує його одразу, на цьому пристрої."
           }
         },
         "zh-HK": {
@@ -81639,7 +81639,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "項目，1 個對話"
+            "value": "項目，1 個聊天"
           }
         },
         "zh-Hans": {
@@ -81715,7 +81715,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "項目，%lld 個對話"
+            "value": "項目，%lld 個聊天"
           }
         },
         "zh-Hans": {
@@ -82035,73 +82035,73 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finde Chats, Projekte, Aufnahmen und Bibliotheksdokumente über die Systemsuche, Siri und Kurzbefehle. Das System bekommt nur die Titel und je eine Zeile, nie einen Inkognito-Chat, und nichts verlässt dieses Gerät."
+            "value": "Finde Chats, Projekte, Aufnahmen und Bibliotheksdokumente über die Systemsuche, Siri und Kurzbefehle. Das System bekommt nur die Titel und je eine Zeile, nie einen privaten Chat, und nichts verlässt dieses Gerät."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Βρες συνομιλίες, έργα, ηχογραφήσεις και έγγραφα της βιβλιοθήκης από την αναζήτηση του συστήματος, το Siri και τις Συντομεύσεις. Στο σύστημα δίνονται μόνο οι τίτλοι και μία γραμμή από το καθένα, ποτέ μια ανώνυμη συνομιλία, και τίποτα δεν φεύγει από αυτή τη συσκευή."
+            "value": "Βρες συνομιλίες, έργα, ηχογραφήσεις και έγγραφα της βιβλιοθήκης από την αναζήτηση του συστήματος, το Siri και τις Συντομεύσεις. Στο σύστημα δίνονται μόνο οι τίτλοι και μία γραμμή από το καθένα, ποτέ μια ιδιωτική συνομιλία, και τίποτα δεν φεύγει από αυτή τη συσκευή."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encuentra chats, proyectos, grabaciones y documentos de la biblioteca desde la búsqueda del sistema, Siri y Atajos. El sistema solo recibe sus títulos y una línea de cada uno, nunca un chat de incógnito, y nada sale de este dispositivo."
+            "value": "Encuentra chats, proyectos, grabaciones y documentos de la biblioteca desde la búsqueda del sistema, Siri y Atajos. El sistema solo recibe sus títulos y una línea de cada uno, nunca un chat privado, y nada sale de este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retrouvez vos conversations, projets, enregistrements et documents de la bibliothèque depuis la recherche du système, Siri et Raccourcis. Le système ne reçoit que leurs titres et une ligne de chacun, jamais une conversation incognito, et rien ne quitte cet appareil."
+            "value": "Retrouvez vos conversations, projets, enregistrements et documents de la bibliothèque depuis la recherche du système, Siri et Raccourcis. Le système ne reçoit que leurs titres et une ligne de chacun, jamais une conversation privée, et rien ne quitte cet appareil."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trova chat, progetti, registrazioni e documenti della libreria dalla ricerca di sistema, da Siri e da Comandi Rapidi. Al sistema vengono dati solo i titoli e una riga di ciascuno, mai una chat in incognito, e nulla lascia questo dispositivo."
+            "value": "Trova chat, progetti, registrazioni e documenti della libreria dalla ricerca di sistema, da Siri e da Comandi Rapidi. Al sistema vengono dati solo i titoli e una riga di ciascuno, mai una chat privata, e nulla lascia questo dispositivo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "システムの検索、Siri、ショートカットからチャット、プロジェクト、録音、ライブラリの書類を見つけられます。システムに渡すのはタイトルと各1行だけで、シークレットチャットは決して渡さず、このデバイスの外には何も出ません。"
+            "value": "システムの検索、Siri、ショートカットからチャット、プロジェクト、録音、ライブラリの書類を見つけられます。システムに渡すのはタイトルと各1行だけで、プライベートチャットは決して渡さず、このデバイスの外には何も出ません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "시스템 검색, Siri, 단축어에서 채팅, 프로젝트, 녹음, 라이브러리 문서를 찾을 수 있습니다. 시스템에는 제목과 각 한 줄만 전달되고, 시크릿 채팅은 절대 전달되지 않으며, 어떤 것도 이 기기를 떠나지 않습니다."
+            "value": "시스템 검색, Siri, 단축어에서 채팅, 프로젝트, 녹음, 라이브러리 문서를 찾을 수 있습니다. 시스템에는 제목과 각 한 줄만 전달되고, 비공개 채팅은 절대 전달되지 않으며, 어떤 것도 이 기기를 떠나지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontre conversas, projetos, gravações e documentos da biblioteca pela busca do sistema, pela Siri e pelos Atalhos. O sistema recebe apenas os títulos e uma linha de cada um, nunca uma conversa anônima, e nada sai deste dispositivo."
+            "value": "Encontre conversas, projetos, gravações e documentos da biblioteca pela busca do sistema, pela Siri e pelos Atalhos. O sistema recebe apenas os títulos e uma linha de cada um, nunca uma conversa privada, e nada sai deste dispositivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Находите чаты, проекты, записи и документы базы знаний через системный поиск, Siri и Быстрые команды. Системе передаются только названия и по одной строке, чаты инкогнито никогда, и ничего не покидает это устройство."
+            "value": "Находите чаты, проекты, записи и документы базы знаний через системный поиск, Siri и Быстрые команды. Системе передаются только названия и по одной строке, приватные чаты никогда, и ничего не покидает это устройство."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Знаходьте чати, проєкти, записи та документи бази знань через системний пошук, Siri і Швидкі команди. Системі передаються лише назви і по одному рядку, чати інкогніто ніколи, і ніщо не залишає цей пристрій."
+            "value": "Знаходьте чати, проєкти, записи та документи бази знань через системний пошук, Siri і Швидкі команди. Системі передаються лише назви і по одному рядку, приватні чати ніколи, і ніщо не залишає цей пристрій."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "用系統搜尋、Siri 同捷徑嚟搵對話、項目、錄音同知識庫文件。只會畀系統標題同每樣一行內容，永遠唔包括無痕對話，亦都冇嘢會離開呢部裝置。"
+            "value": "用系統搜尋、Siri 同捷徑嚟搵聊天、項目、錄音同知識庫文件。只會畀系統標題同每樣一行內容，永遠唔包括私密聊天，亦都冇嘢會離開呢部裝置。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "通过系统搜索、Siri 和快捷指令查找聊天、项目、录音和知识库文稿。只向系统提供标题和各一行内容，绝不包含无痕聊天，任何内容都不会离开这台设备。"
+            "value": "通过系统搜索、Siri 和快捷指令查找聊天、项目、录音和知识库文稿。只向系统提供标题和各一行内容，绝不包含私密聊天，任何内容都不会离开这台设备。"
           }
         }
       }
@@ -85777,7 +85777,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un appareil jumelé reçoit la réponse du modèle à la requête qu'il envoie, et rien d'autre : il ne peut pas lire les discussions, la mémoire, les documents ni les fichiers de cet appareil. Vos propres questions sur cet appareil passent toujours en premier."
+            "value": "Un appareil jumelé reçoit la réponse du modèle à la requête qu'il envoie, et rien d'autre : il ne peut pas lire les conversations, la mémoire, les documents ni les fichiers de cet appareil. Vos propres questions sur cet appareil passent toujours en premier."
           }
         },
         "it": {
@@ -85819,7 +85819,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已配對的裝置只會得到模型對它所發提示的回答，別無其他：它無法讀取這部裝置上的對話、記憶、文件或檔案。你在這部裝置上自己的提問始終優先。"
+            "value": "已配對的裝置只會得到模型對它所發提示的回答，別無其他：它無法讀取這部裝置上的聊天、記憶、文件或檔案。你在這部裝置上自己的提問始終優先。"
           }
         },
         "zh-Hans": {
@@ -86917,7 +86917,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce qui circule entre les deux appareils : la question telle que l'app la prépare pour le modèle (ses instructions, la discussion jusqu'ici, une image si vous en avez joint une) et la réponse."
+            "value": "Ce qui circule entre les deux appareils : la question telle que l'app la prépare pour le modèle (ses instructions, la conversation jusqu'ici, une image si vous en avez joint une) et la réponse."
           }
         },
         "it": {
@@ -86959,7 +86959,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在兩部裝置之間傳輸的內容：App 為模型準備好的問題(它的指示、到目前為止的對話、你附加的圖片)以及回答。"
+            "value": "在兩部裝置之間傳輸的內容：App 為模型準備好的問題(它的指示、到目前為止的聊天、你附加的圖片)以及回答。"
           }
         },
         "zh-Hans": {
@@ -87069,7 +87069,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'appareil qui répond ne conserve ni la question ni la réponse, et l'autre appareil ne peut pas lire ses discussions, sa mémoire, ses documents ni ses fichiers."
+            "value": "L'appareil qui répond ne conserve ni la question ni la réponse, et l'autre appareil ne peut pas lire ses conversations, sa mémoire, ses documents ni ses fichiers."
           }
         },
         "it": {
@@ -87111,7 +87111,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "負責回答的裝置不會保留問題或回答，另一部裝置也無法讀取它的對話、記憶、文件或檔案。"
+            "value": "負責回答的裝置不會保留問題或回答，另一部裝置也無法讀取它的聊天、記憶、文件或檔案。"
           }
         },
         "zh-Hans": {
@@ -87677,7 +87677,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ sur cet appareil peut prendre la suite, avec toute la discussion."
+            "value": "%@ sur cet appareil peut prendre la suite, avec toute la conversation."
           }
         },
         "it": {
@@ -87719,7 +87719,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部裝置上的 %@ 可以帶着整個對話從這裏繼續。"
+            "value": "這部裝置上的 %@ 可以帶着整個聊天從這裏繼續。"
           }
         },
         "zh-Hans": {
@@ -89139,7 +89139,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모든 답변은 이 기기의 모델이 만들거나, 선택한 경우 로컬 네트워크를 통해 내 다른 기기의 모델이 만듭니다. 앱이 인터넷에 연결하는 경우는 요청한 모델을 내려받을 때, 추가하려는 모델을 확인할 때, 그리고 아래에서 켠 경우의 온라인 검색뿐입니다. 채팅, 파일, 녹음은 다른 누구에게도 전송되지 않습니다."
+            "value": "모든 답변은 이 기기의 모델이 만들거나, 선택한 경우 로컬 네트워크를 통해 내 다른 기기의 모델이 만듭니다. 앱이 인터넷에 연결하는 경우는 요청한 모델을 다운로드할 때, 추가하려는 모델을 확인할 때, 그리고 아래에서 켠 경우의 온라인 검색뿐입니다. 채팅, 파일, 녹음은 다른 누구에게도 전송되지 않습니다."
           }
         },
         "pt-BR": {
@@ -89163,7 +89163,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "每個回答都由這部裝置上的模型產生，或者在你選擇時，由你另一部裝置上的模型經本機網絡產生。App 只會在下載你要求的模型、檢查你想加入的模型，以及你在下方開啟後進行網上查詢時連接互聯網。你的對話、檔案和錄音永遠不會傳送給其他任何人。"
+            "value": "每個回答都由這部裝置上的模型產生，或者在你選擇時，由你另一部裝置上的模型經本機網絡產生。App 只會在下載你要求的模型、檢查你想加入的模型，以及你在下方開啟後進行網上查詢時連接互聯網。你的聊天、檔案和錄音永遠不會傳送給其他任何人。"
           }
         },
         "zh-Hans": {
@@ -91325,7 +91325,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistré depuis une discussion"
+            "value": "Enregistré depuis une conversation"
           }
         },
         "it": {
@@ -91367,7 +91367,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "由對話儲存"
+            "value": "由聊天儲存"
           }
         },
         "zh-Hans": {
@@ -91507,13 +91507,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В этом проекте уже максимальное число документов. Удали один, чтобы добавить другой."
+            "value": "В этом проекте уже максимальное число документов. Удалите один, чтобы добавить другой."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "У цьому проєкті вже максимальна кількість документів. Видали один, щоб додати інший."
+            "value": "У цьому проєкті вже максимальна кількість документів. Видаліть один, щоб додати інший."
           }
         },
         "zh-HK": {
@@ -91553,7 +91553,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les réglages du projet n'ont pas pu être lus, donc rien ne peut être modifié tant qu'ils ne sont pas réparés. Redémarre l'app et réessaie."
+            "value": "Les réglages du projet n'ont pas pu être lus, donc rien ne peut être modifié tant qu'ils ne sont pas réparés. Redémarrez l'app et réessayez."
           }
         },
         "it": {
@@ -91583,13 +91583,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Настройки проекта не удалось прочитать, поэтому ничего нельзя изменить, пока они не будут восстановлены. Перезапусти приложение и попробуй ещё раз."
+            "value": "Настройки проекта не удалось прочитать, поэтому ничего нельзя изменить, пока они не будут восстановлены. Перезапустите приложение и попробуйте ещё раз."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Налаштування проєкту не вдалося прочитати, тому нічого не можна змінити, доки їх не буде відновлено. Перезапусти застосунок і спробуй ще раз."
+            "value": "Налаштування проєкту не вдалося прочитати, тому нічого не можна змінити, доки їх не буде відновлено. Перезапустіть застосунок і спробуйте ще раз."
           }
         },
         "zh-HK": {
@@ -100749,7 +100749,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La réponse nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de discussion."
+            "value": "La réponse nécessite le modèle %@. Téléchargez-le d'abord depuis l'écran de conversation."
           }
         },
         "it": {
@@ -100773,7 +100773,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para responder é preciso o modelo %@. Baixe-o primeiro na tela do chat."
+            "value": "Para responder é preciso o modelo %@. Baixe-o primeiro na tela de conversa."
           }
         },
         "ru": {
@@ -100791,7 +100791,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "回答需要 %@ 模型。請先在對話畫面下載。"
+            "value": "回答需要 %@ 模型。請先在聊天畫面下載。"
           }
         },
         "zh-Hans": {
@@ -100867,7 +100867,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "逐字稿中沒有找到這樣的寫法，請核對：%@"
+            "value": "文字記錄中沒有找到這樣的寫法，請核對：%@"
           }
         },
         "zh-Hans": {
@@ -101095,7 +101095,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "從所有逐字稿中找答案，並顯示答案所依據的片段。"
+            "value": "從所有文字記錄中找答案，並顯示答案所依據的片段。"
           }
         },
         "zh-Hans": {
@@ -101247,7 +101247,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚無逐字稿"
+            "value": "尚無文字記錄"
           }
         },
         "zh-Hans": {
@@ -101767,19 +101767,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось добавить расшифровку в библиотеку знаний. Возможно, на устройстве нет места."
+            "value": "Не удалось добавить расшифровку в базу знаний. Возможно, на устройстве нет места."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося додати розшифровку до бібліотеки знань. Можливо, на пристрої немає місця."
+            "value": "Не вдалося додати розшифровку до базу знань. Можливо, на пристрої немає місця."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法將逐字稿加入知識庫。裝置空間可能不足。"
+            "value": "無法將文字記錄加入知識庫。裝置空間可能不足。"
           }
         },
         "zh-Hans": {
@@ -102767,7 +102767,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "問一問錄音裏說過的內容。答案只來自你的逐字稿，在此裝置上生成，並顯示它所依據的片段。"
+            "value": "問一問錄音裏說過的內容。答案只來自你的文字記錄，在此裝置上生成，並顯示它所依據的片段。"
           }
         },
         "zh-Hans": {
@@ -104415,7 +104415,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에 내장되어 있어 모델을 내려받는 동안 텍스트 질문에 답합니다. 사진은 다운로드가 끝난 뒤에 볼 수 있습니다."
+            "value": "이 기기에 내장되어 있어 모델을 다운로드하는 동안 텍스트 질문에 답합니다. 사진은 다운로드가 끝난 뒤에 볼 수 있습니다."
           }
         },
         "pt-BR": {
@@ -107683,7 +107683,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모든 답변은 이 기기에서 실행되는 모델이 만듭니다. 앱이 인터넷에 연결하는 경우는 요청한 모델을 내려받을 때, 추가하려는 모델을 확인할 때, 그리고 아래에서 켠 경우의 온라인 검색뿐입니다. 채팅, 파일, 녹음은 어디로도 전송되지 않습니다."
+            "value": "모든 답변은 이 기기에서 실행되는 모델이 만듭니다. 앱이 인터넷에 연결하는 경우는 요청한 모델을 다운로드할 때, 추가하려는 모델을 확인할 때, 그리고 아래에서 켠 경우의 온라인 검색뿐입니다. 채팅, 파일, 녹음은 어디로도 전송되지 않습니다."
           }
         },
         "pt-BR": {
@@ -107707,7 +107707,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "每個回答都由喺呢部裝置上執行嘅模型產生。App 只會喺下載你要求嘅模型、檢查你想加入嘅模型，同埋你喺下面開咗之後做網上查詢嗰陣先會連接網絡。你嘅對話、檔案同錄音永遠唔會傳送去任何地方。"
+            "value": "每個回答都由喺呢部裝置上執行嘅模型產生。App 只會喺下載你要求嘅模型、檢查你想加入嘅模型，同埋你喺下面開咗之後做網上查詢嗰陣先會連接網絡。你嘅聊天、檔案同錄音永遠唔會傳送去任何地方。"
           }
         },
         "zh-Hans": {
@@ -111389,7 +111389,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permet à l'app de rechercher un terme sur Wikipédia et de lire un lien que tu lui envoies."
+            "value": "Permet à l'app de rechercher un terme sur Wikipédia et de lire un lien que vous lui envoyez."
           }
         },
         "it": {
@@ -111419,13 +111419,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Позволяет приложению найти термин в Википедии и прочитать ссылку, которую ты ему отправишь."
+            "value": "Позволяет приложению найти термин в Википедии и прочитать ссылку, которую вы ему отправите."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дає змогу застосунку знайти термін у Вікіпедії та прочитати посилання, яке ти йому надішлеш."
+            "value": "Дає змогу застосунку знайти термін у Вікіпедії та прочитати посилання, яке ви йому надішлете."
           }
         },
         "zh-HK": {
@@ -111465,7 +111465,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé tant que tu ne l'actives pas. Désactivé, rien ici ne se connecte à Internet."
+            "value": "Désactivé tant que vous ne l'activez pas. Désactivé, rien ici ne se connecte à Internet."
           }
         },
         "it": {
@@ -111495,13 +111495,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выключено, пока ты не включишь. Пока выключено, ничто здесь не подключается к интернету."
+            "value": "Выключено, пока вы не включите. Пока выключено, ничто здесь не подключается к интернету."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вимкнено, доки ти не ввімкнеш. Доки вимкнено, ніщо тут не підключається до інтернету."
+            "value": "Вимкнено, доки ви не ввімкнете. Доки вимкнено, ніщо тут не підключається до інтернету."
           }
         },
         "zh-HK": {
@@ -111541,7 +111541,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce qui est envoyé : les mots de recherche tirés de ta question, ou le lien lui-même. Jamais la conversation, tes fichiers ni quoi que ce soit d'autre de cet appareil."
+            "value": "Ce qui est envoyé : les mots de recherche tirés de votre question, ou le lien lui-même. Jamais la conversation, vos fichiers ni quoi que ce soit d'autre de cet appareil."
           }
         },
         "it": {
@@ -111559,31 +111559,31 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보내는 것: 질문에서 뽑은 검색어 또는 링크 자체입니다. 대화, 파일 등 이 기기의 다른 내용은 절대 보내지 않습니다."
+            "value": "보내는 것: 질문에서 뽑은 검색어 또는 링크 자체입니다. 채팅, 파일 등 이 기기의 다른 내용은 절대 보내지 않습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O que é enviado: as palavras de busca tiradas da sua pergunta, ou o próprio link. Nunca a conversa, seus arquivos ou qualquer outra coisa deste aparelho."
+            "value": "O que é enviado: as palavras de busca tiradas da sua pergunta, ou o próprio link. Nunca a conversa, seus arquivos ou qualquer outra coisa deste dispositivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Что отправляется: поисковые слова из твоего вопроса или сама ссылка. Никогда чат, твои файлы или что-то ещё с этого устройства."
+            "value": "Что отправляется: поисковые слова из вашего вопроса или сама ссылка. Никогда чат, ваши файлы или что-то ещё с этого устройства."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Що надсилається: пошукові слова з твого питання або саме посилання. Ніколи чат, твої файли чи щось інше з цього пристрою."
+            "value": "Що надсилається: пошукові слова з вашого запитання або саме посилання. Ніколи чат, ваші файли чи щось інше з цього пристрою."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "傳送嘅內容：由你嘅問題入面攞出嚟嘅搜尋字詞，或者條連結本身。絕對唔會傳送對話、你嘅檔案或者呢部機上面嘅其他嘢。"
+            "value": "傳送嘅內容：由你嘅問題入面攞出嚟嘅搜尋字詞，或者條連結本身。絕對唔會傳送聊天、你嘅檔案或者呢部機上面嘅其他嘢。"
           }
         },
         "zh-Hans": {
@@ -111717,7 +111717,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai direto deste aparelho para esse site. Não há nenhum servidor nosso no meio e não são usados cookies nem contas."
+            "value": "Vai direto deste dispositivo para esse site. Não há nenhum servidor nosso no meio e não são usados cookies nem contas."
           }
         },
         "ru": {
@@ -111997,7 +111997,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lecture d'un lien que tu as envoyé : %@"
+            "value": "Lecture d'un lien que vous avez envoyé : %@"
           }
         },
         "it": {
@@ -112027,13 +112027,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чтение ссылки из твоего сообщения: %@"
+            "value": "Чтение ссылки из вашего сообщения: %@"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Читання посилання з твого повідомлення: %@"
+            "value": "Читання посилання з вашого повідомлення: %@"
           }
         },
         "zh-HK": {

@@ -112,7 +112,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "100% 端末内で処理"
+            "value": "100% デバイス内で処理"
           }
         },
         "ko": {
@@ -407,7 +407,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Discussion"
+            "value": "Conversation"
           }
         },
         "it": {
@@ -1611,7 +1611,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εγγραφή"
+            "value": "Ηχογράφηση"
           }
         },
         "es": {
@@ -1662,16 +1662,16 @@
             "value": "Запис"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "录音"
-          }
-        },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "錄音"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录音"
           }
         }
       }
@@ -1763,7 +1763,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Γίνεται εγγραφή"
+            "value": "Γίνεται ηχογράφηση"
           }
         },
         "es": {
@@ -1814,16 +1814,16 @@
             "value": "Триває запис"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在录音"
-          }
-        },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "錄緊音"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在录音"
           }
         }
       }

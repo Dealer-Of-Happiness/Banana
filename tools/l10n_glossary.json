@@ -35,7 +35,8 @@
     "uk": "чат",
     "zh-HK": "聊天",
     "zh-Hans": "聊天"
-   }
+   },
+   "unless_english": "chat now|come back and chat|chat privately|Chat and write|Just Chat|multilingual chat|start chatting"
   },
   {
    "term": "conversation",
@@ -126,7 +127,10 @@
     "uk": "модел",
     "zh-HK": "模型",
     "zh-Hans": "模型"
-   }
+   },
+   "except": [
+    "Add and use this model"
+   ]
   },
   {
    "term": "recording",
@@ -150,7 +154,7 @@
    "term": "Online lookup",
    "english": "\\bonline lookup\\b",
    "expect": {
-    "de": "Online-Suche",
+    "de": "Online-Such",
     "el": "διαδικτυακή αναζήτηση|Διαδικτυακή αναζήτηση|διαδικτυακής αναζήτησης|διαδικτυακή αναζήτησ",
     "es": "búsqueda en línea",
     "fr": "recherche en ligne",
@@ -158,8 +162,8 @@
     "ja": "オンライン検索",
     "ko": "온라인 검색",
     "pt-BR": "busca online",
-    "ru": "поиск[а-я]* в интернете",
-    "uk": "пошук[а-яіїє]* в інтернеті",
+    "ru": "поиск.{0,25}в интернете",
+    "uk": "пошук.{0,25}в інтернеті",
     "zh-HK": "網上查詢",
     "zh-Hans": "在线查询"
    }
@@ -168,9 +172,9 @@
    "term": "paired device",
    "english": "\\bpair(ed|ing)?\\b",
    "expect": {
-    "de": "koppel|Kopplung",
+    "de": "koppel|Kopplung|Kopple|koppl",
     "el": "ζεύξ|ζευγ",
-    "es": "enlaza|enlace",
+    "es": "enl[aá]z",
     "fr": "jumel",
     "it": "abbin",
     "ja": "ペアリング",
@@ -205,7 +209,7 @@
    "english": "\\bsync",
    "expect": {
     "de": "synchron|Sync",
-    "el": "συγχρον",
+    "el": "συγχρον|συγχρόν",
     "es": "sincroniz",
     "fr": "synchronis",
     "it": "sincronizz",
@@ -243,7 +247,7 @@
     "de": "Persona",
     "el": "χαρακτήρ|χαρακτηρ",
     "es": "persona",
-    "fr": "persona",
+    "fr": "personnalité",
     "it": "persona",
     "ja": "ペルソナ",
     "ko": "페르소나",
@@ -297,7 +301,7 @@
    "expect": {
     "de": "usammenfass|usammengefass|fass",
     "el": "περίληψ|περιλήψ|συνοψ|σύνοψ",
-    "es": "resum",
+    "es": "res[uú]m",
     "fr": "résum",
     "it": "riassu",
     "ja": "要約",
@@ -384,7 +388,7 @@
   {
    "term": "AI",
    "english": "\\bAI\\b",
-   "unless_english": "AI model address",
+   "unless_english": "ai\\.google|aigoodbye\\.ai|AI model address",
    "expect": {
     "de": "KI",
     "el": "AI|ΤΝ",

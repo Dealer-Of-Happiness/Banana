@@ -415,7 +415,10 @@ def _strip_multiline(segments):
 
 def scan_swift(path) -> list[Literal]:
     """Every string literal of a Swift file, comments skipped."""
-    src = Path(path).read_text(encoding="utf-8")
+    return scan_source(Path(path).read_text(encoding="utf-8"), path)
+
+
+def scan_source(src: str, path="") -> list[Literal]:
     starts = [0]
     for m in re.finditer("\n", src):
         starts.append(m.end())

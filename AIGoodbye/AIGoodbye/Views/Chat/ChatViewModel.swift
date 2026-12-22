@@ -57,6 +57,10 @@ class ChatViewModel: ObservableObject {
         /// For a spoken question, the language it was spoken in. It decides
         /// the answer's language instead of a guess from the words.
         var spokenLanguage: AppLanguage? = nil
+        /// The globe in the composer was on for this message: look what
+        /// it asks about up online (only ever with the online lookup
+        /// switched on in Settings, see `OnlineLookup`).
+        var lookUp: Bool = false
     }
 
     /// What each chat has learned about the people in it (see `PeopleGuard`).
@@ -87,6 +91,25 @@ class ChatViewModel: ObservableObject {
             if let memoryNotice, memoryNotice != oldValue { Self.announce(memoryNotice) }
         }
     }
+    /// Facts the app offers to remember, by the user message they were
+    /// found in: the row under that message ("Remember: ...? Save / Not
+    /// now"). In memory only; an offer nobody took is gone after a relaunch.
+    @Published var memorySuggestions: [UUID: [MemoryExtractor.Suggestion]] = [:]
+    /// The first message the model still reads word for word; the ones
+    /// before it are in the summary of this chat's older turns. The
+    /// "earlier messages summarized" marker stands in front of it.
+    @Published var summaryMarkerMessageId: UUID?
+    /// The globe in the composer: the next message is looked up online.
+    @Published var lookUpNextMessage = false
+    /// What the model's session for this chat was started with: the
+    /// system prompt's signature, the model, and where its history
+    /// begins. A turn whose prompt differs starts a new session.
+    var sessionKey: String?
+    /// The index over earlier chats and what it was built from (see
+    /// `recalledExchanges`).
+    var recallIndex: ChatRecall.Index?
+    var recallFingerprint: Int?
+
     /// The answer that just finished in the chat on screen - not one loaded
     /// with a chat, whose arrival also grows `messages`. The view moves
     /// VoiceOver to it and considers asking for a rating.
@@ -186,16 +209,22 @@ class ChatViewModel: ObservableObject {
         lastRequest = nil
         modelWaitTask?.cancel()
         modelWaitTask = nil
+        // An offer to remember belongs to the chat it was made in, and
+        // so does the globe.
+        memorySuggestions.removeAll()
+        lookUpNextMessage = false
         currentConversationId = conversation?.id
         restoreDraft()
 
         // Sessions rebuild lazily on the next message.
         appState?.engine.resetSessions()
+        sessionKey = nil
 
         if let conversation = conversation {
             messages = conversation.messages.sorted { $0.timestamp < $1.timestamp }
             loadCachedImages(for: conversation)
         }
+        restoreSummaryMarker()
     }
 
     // MARK: - Drafts
@@ -337,6 +366,8 @@ class ChatViewModel: ObservableObject {
             conversation.attachedDocumentIds.removeAll()
             conversation.attachedImageIds.removeAll()
             appState?.conversationManager.updateConversation(conversation)
+            // The summary of the older turns is the chat's text too.
+            ChatContextStore.shared.remove(conversation.id)
         }
         clearPendingDocument()
 
@@ -353,7 +384,10 @@ class ChatViewModel: ObservableObject {
         consentRequest = nil
         modelWaitTask?.cancel()
         modelWaitTask = nil
+        memorySuggestions.removeAll()
+        summaryMarkerMessageId = nil
         appState?.engine.resetSessions()
+        sessionKey = nil
     }
 
     // MARK: - Memory

@@ -44,12 +44,16 @@ nonisolated enum TurnContext {
         noNamedPerson: Bool = false,
         hasImage: Bool = false,
         pictureFollowUp: Bool = false,
+        projectInstructions: Bool = false,
+        toolFact: String? = nil,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String {
         guard let note = note(for: question, appLanguage: appLanguage, personKnown: personKnown,
                               introducedName: introducedName, noNamedPerson: noNamedPerson,
-                              hasImage: hasImage, pictureFollowUp: pictureFollowUp, now: now, timeZone: timeZone) else {
+                              hasImage: hasImage, pictureFollowUp: pictureFollowUp,
+                              projectInstructions: projectInstructions, toolFact: toolFact,
+                              now: now, timeZone: timeZone) else {
             return prompt
         }
         return hasImage ? prompt + "\n\n" + note : note + "\n\n" + prompt
@@ -65,6 +69,14 @@ nonisolated enum TurnContext {
     /// - Parameter noNamedPerson: the model was asked who the message is
     ///   about and named nobody ("Infos über Berlin"), so there is no person
     ///   to be careful about.
+    /// - Parameter projectInstructions: the chat is in a project with
+    ///   instructions. The sentence that names the answer language is then
+    ///   left out: under "always answer in formal German" it said "(Answer
+    ///   in English.)" to an English question, and the instruction was
+    ///   followed in none of 12 chats; without the sentence, in all of the
+    ///   held-out ones (`evals/RESULTS.md`).
+    /// - Parameter toolFact: what a tool worked out for a part of the
+    ///   message (`ToolResult.modelFact`), given to the model as a fact.
     static func note(
         for question: String,
         appLanguage: AppLanguage,
@@ -73,19 +85,29 @@ nonisolated enum TurnContext {
         noNamedPerson: Bool = false,
         hasImage: Bool = false,
         pictureFollowUp: Bool = false,
+        projectInstructions: Bool = false,
+        toolFact: String? = nil,
         now: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String? {
         let language = replyLanguage(for: question, appLanguage: appLanguage)
         let phrases = Phrases.for(language ?? .english)
         var parts: [String] = []
-        let weather = asksAboutLiveWeather(question)
+        // A pasted text: its weekdays are not a question about today and
+        // its names not a question about a person. With the date in front
+        // of a pasted mail the 2B model wrote "Friday (December 26)" into
+        // its summary.
+        let pasted = !hasImage && isLongOrPasted(question)
+        let weather = !pasted && asksAboutLiveWeather(question)
         if weather {
             // Not the date as well: given "today is Friday, 13 November",
             // the model put it at the top of a forecast it made up.
             parts.append(phrases.weatherNote)
-        } else if asksAboutDateOrTime(question) {
+        } else if !pasted, asksAboutDateOrTime(question) {
             parts.append(phrases.now(dateLine(now: now, timeZone: timeZone, language: language)))
+        }
+        if let toolFact, !toolFact.isEmpty {
+            parts.append(toolFact)
         }
         if let introducedName {
             parts.append(phrases.userIntro(introducedName))
@@ -99,7 +121,7 @@ nonisolated enum TurnContext {
             parts.append(phrases.codeAboutUnknownPerson(name))
         } else if personKnown == false {
             parts.append(phrases.unknownPersonCertain)
-        } else if personKnown == nil, !noNamedPerson, asksWhoSomeoneIs(question) {
+        } else if personKnown == nil, !noNamedPerson, !pasted, asksWhoSomeoneIs(question) {
             parts.append(phrases.unknownPerson)
         }
         // "... und exportiere ihn als PDF": asked that, the smallest model
@@ -114,7 +136,10 @@ nonisolated enum TurnContext {
             calendar.timeZone = timeZone
             parts.append(phrases.codeNote(year: calendar.component(.year, from: now), web: asksForWebPage(question)))
         }
-        if language != nil {
+        // Not when the project says which language to use, and not when
+        // the message does: "Answer in French: ..." got the note "(Answer
+        // in English.)", the language the request is written in.
+        if language != nil, !projectInstructions, !namesAnswerLanguage(question) {
             parts.append(phrases.answerIn)
         }
         // "Was ist auf diesem Bild?" about an artist's logo whose lettering
@@ -135,6 +160,29 @@ nonisolated enum TurnContext {
         guard !parts.isEmpty else { return nil }
         return "(" + parts.joined(separator: " ") + ")"
     }
+
+    /// A message that is a text to work on rather than a question: longer
+    /// than 200 characters, or of several lines.
+    static func isLongOrPasted(_ message: String) -> Bool {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count > 200 || text.contains("\n")
+    }
+
+    /// The message says which language the answer is to be in ("Answer in
+    /// French: ...", "auf Englisch", "日本語で").
+    static func namesAnswerLanguage(_ message: String) -> Bool {
+        namedLanguagePatterns.contains { $0.firstMatch(in: message, range: NSRange(message.startIndex..., in: message)) != nil }
+    }
+
+    private static let namedLanguagePatterns: [NSRegularExpression] = [
+        #"\b(?:in|into|to|auf|ins|en|em|al|in das|in die|in het|na|po)\s+(?:english|englisch|englische|german|deutsch|deutsche|french|französisch|français|francés|spanish|spanisch|español|espagnol|italian|italienisch|italiano|italien|portuguese|portugiesisch|português|japanese|japanisch|russian|russisch|chinese|chinesisch|korean|koreanisch|greek|griechisch|ukrainian|ukrainisch|dutch|polish|anglais|allemand|inglés|alemán|inglese|tedesco|inglês|alemão|francês|русском|английском|немецком|українській|англійській)\b"#,
+        #"по-(?:русски|английски|немецки|французски|испански)|(?:українською|англійською|німецькою|російською)"#,
+        #"на\s+(?:русском|английском|немецком|французском|українській|англійській)"#,
+        #"στα\s+(?:ελληνικά|αγγλικά|γερμανικά|γαλλικά)"#,
+        #"(?:日本語|英語|ドイツ語|フランス語|中国語|韓国語)で"#,
+        #"(?:한국어|영어|독일어|일본어|중국어|프랑스어)로"#,
+        #"用(?:中文|英文|英语|英語|德语|德語|日语|日語|法语|法語|韩语|韓語|廣東話|粤语)"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
 
     /// An answer about a picture without a "Yes" nobody asked for.
     ///

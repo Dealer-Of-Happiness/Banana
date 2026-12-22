@@ -23,6 +23,46 @@ class SettingsManager: ObservableObject {
         static let wifiOnlyDownloads = "wifi_only_downloads"
         static let speechRate = "speech_rate"
         static let listeningSounds = "listening_sounds"
+        static let memorySuggestions = "memory_suggestions"
+        static let useEarlierChats = "use_earlier_chats"
+    }
+
+    // MARK: - Memory
+
+    /// What the app does when an ordinary message says something worth
+    /// remembering ("Ich wohne in Lindau").
+    enum MemorySuggestions: String, CaseIterable, Sendable {
+        /// Offer it under the message: "Remember: ...? Save / Not now".
+        case ask
+        /// Save it and say so.
+        case automatic
+        /// Leave it. "Remember that ..." still saves.
+        case never
+    }
+
+    @Published var memorySuggestions: MemorySuggestions {
+        didSet { defaults.set(memorySuggestions.rawValue, forKey: Keys.memorySuggestions) }
+    }
+
+    /// "Use earlier chats": whether an answer may draw on exchanges from
+    /// other chats (`ChatRecall`). Nil until the user decides; the model
+    /// then does (`usesEarlierChats(with:)`).
+    @Published var useEarlierChats: Bool? {
+        didSet {
+            if let useEarlierChats {
+                defaults.set(useEarlierChats, forKey: Keys.useEarlierChats)
+            } else {
+                defaults.removeObject(forKey: Keys.useEarlierChats)
+            }
+        }
+    }
+
+    /// Whether earlier chats are used with a model of `tier`: the user's
+    /// choice, and without one on for every model but the smallest. An
+    /// old question next to the new one is what the 0.8B models are most
+    /// likely to answer instead.
+    func usesEarlierChats(with tier: PromptBuilder.Tier) -> Bool {
+        useEarlierChats ?? (tier != .compact)
     }
 
     // MARK: - AI Settings
@@ -120,6 +160,10 @@ class SettingsManager: ObservableObject {
             ? true
             : defaults.bool(forKey: Keys.listeningSounds)
 
+        self.memorySuggestions = defaults.string(forKey: Keys.memorySuggestions)
+            .flatMap(MemorySuggestions.init(rawValue:)) ?? .ask
+        self.useEarlierChats = defaults.object(forKey: Keys.useEarlierChats) as? Bool
+
         let storedLanguage = AppLanguage(
             rawValue: defaults.string(forKey: Keys.appLanguage) ?? AppLanguage.automatic.rawValue
         ) ?? .automatic
@@ -136,6 +180,8 @@ class SettingsManager: ObservableObject {
         wifiOnlyDownloads = true
         speechRate = Self.defaultSpeechRate
         listeningSounds = true
+        memorySuggestions = .ask
+        useEarlierChats = nil
         appLanguage = .automatic
     }
 }

@@ -3,23 +3,71 @@
 //  AIGoodbye
 //
 //  Every word `PromptBuilder` puts in front of a model, in one table: a
-//  `PromptTemplate` per model tier and language. Nothing in the builder's
-//  logic contains wording, so a wording can be measured on real models and
-//  swapped here (or in a copy of the table handed to `PromptBuilder.build`)
-//  without touching how the prompt is assembled.
+//  `PromptTemplate` per model tier. Nothing in the builder's logic contains
+//  wording, so a wording can be measured on real models and swapped here
+//  (or in a copy of the table handed to `PromptBuilder.build`) without
+//  touching how the prompt is assembled.
+//
+//  The wording is the one measured in `evals/RESULTS.md` (December 2026,
+//  Qwen3.5 0.8B and 2B, Gemma 4 12B): each string below names the row it
+//  comes from. All of it is English, in every app language: that is what
+//  was measured, with questions in thirteen languages, and "always answer
+//  in German" in a project was followed 4 times of 4 with the English line
+//  in front of the question. The short note about the answer language and
+//  the date is a different thing and stays in the language of the answer
+//  (see `TurnContext`).
 //
 //  Placeholders are written {like this}; each field's comment lists the
 //  ones it may use. A field left empty drops its part from the prompt.
 //
-//  The system prompt is English in every language, as it has always been
-//  (`MLXService.basePrompt` plus the sentence that names the answer
-//  language). The note that goes with a message is in the language of the
-//  answer: measured on the smallest model, a short note in the question's
-//  language next to the question is followed far better than a system
-//  prompt (see `TurnContext`).
-//
 
 import Foundation
+
+/// Who the assistant is, per model tier: the first paragraph of every
+/// system prompt.
+nonisolated enum AssistantPrompt {
+
+    /// For the smallest models (`AIModel.prefersCompactPrompt`).
+    ///
+    /// Measured against the prompt before it ("If you are not sure about a
+    /// fact ... say so plainly instead of guessing"): invented things
+    /// refused 56% to 75%, and unlike a stricter rule it does not make the
+    /// model refuse what the user has just said, because it says first that
+    /// what the user says counts.
+    static let compact = """
+    You are AiGoodbye, a helpful assistant that runs offline on this device. \
+    Be accurate and concise. \
+    You cannot look anything up. \
+    Treat what the user tells you, and any notes, facts or documents you are given, as true and use them. \
+    Beyond that, if you are asked about a person, place, product or event you do not recognise, or about the future, \
+    say plainly that you do not know. \
+    Never invent names, dates, numbers or biographies. \
+    For questions with numbers, work out each step before you give the answer.
+    """
+
+    /// For every other model.
+    ///
+    /// Replaces the prompt with the website, the contact address and the
+    /// sentence about Markdown and pictures: with it the 2B model wrote
+    /// emoji and asides nobody asked for and kept to a requested format in
+    /// 62% of the cases; with this one, at the lower temperature
+    /// (`SamplingRules`), in 100%. What the app is and who made it the app
+    /// answers itself (`AppFacts`).
+    static let standard = """
+    You are AiGoodbye, a helpful assistant that runs offline on the user's device. \
+    Be accurate and concise. \
+    Do exactly what the user asks: keep to the requested format, length and language. \
+    You cannot look anything up. \
+    Treat what the user tells you, and any notes, facts or documents you are given, as true and use them. \
+    Beyond that, if you are asked about a person, place, product or event you do not recognise, or about the future, \
+    say plainly that you do not know. \
+    Never invent names, dates, numbers or biographies. \
+    Use Markdown only when it makes an answer clearer.
+    """
+
+    /// The system prompt of the side request that summarises older turns.
+    static let summarizer = "You write short, faithful notes. Use only what the conversation says."
+}
 
 nonisolated struct PromptTemplate: Sendable, Equatable {
 
@@ -27,16 +75,21 @@ nonisolated struct PromptTemplate: Sendable, Equatable {
 
     /// Who the model is and which language it answers in. {languageRule}
     var opening: String
-    /// The project's instructions. {project} {instructions}
+    /// The project's instructions, as a paragraph of their own. {project} {instructions}
     var projectInstructions: String
     /// The project's documents. {documents}
     var projectDocuments: String
-    /// Above the pinned global facts.
+    /// Above the user's facts.
     var pinnedHeader: String
-    /// Above the project's pinned facts. {project}
+    /// Above the project's facts. {project}
     var projectPinnedHeader: String
-    /// One pinned fact. {fact}
+    /// One fact. {fact}
     var pinnedLine: String
+    /// The summary of the part of the conversation that no longer fits. {summary}
+    var summary: String
+    /// Exchanges from earlier chats, on the tiers that keep them in the
+    /// system prompt (`PromptBuilder.Budget.recallInSystem`). {exchanges}
+    var recallInSystem: String
 
     // MARK: Turn note (changes with every message)
 
@@ -45,23 +98,23 @@ nonisolated struct PromptTemplate: Sendable, Equatable {
     var noteClose: String
     /// Between the note's parts.
     var noteSeparator: String
-    /// Put after a part that does not end in a mark of its own; "" for none.
+    /// Put after a fact that does not end in a mark of its own; "" for none.
     var noteSentenceEnd: String
-    /// The smallest models forget the system prompt, so they get the
-    /// project's instructions again in one line. {project} {instructions}
+    /// The project's instructions again, in front of every question: the
+    /// models lose sight of the system prompt. {project} {instructions}
     var projectReminder: String
-    /// Facts about the user picked for this message. {facts}
+    /// Facts about the user picked for this message, when there are too
+    /// many for the system prompt. {facts}
     var facts: String
-    /// The project's facts picked for this message. {project} {facts}
+    /// The same for the project's facts. {project} {facts}
     var projectFacts: String
     /// One fact in the note, and what stands between two. {fact}
     var noteFactLine: String
     var noteFactSeparator: String
-    /// The summary of the part of the conversation that no longer fits. {summary}
-    var summary: String
     /// Exchanges from earlier chats. {exchanges}
     var recall: String
-    /// One of them, and what stands between two. {title} {date} {question} {answer}
+    /// One of them, and what stands between two.
+    /// {user} {assistant} {title} {date} {question} {answer}
     var recallLine: String
     var recallSeparator: String
 
@@ -98,8 +151,9 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
 
     private var entries: [PromptBuilder.Tier: [AppLanguage: PromptTemplate]]
 
-    /// The template for a tier and the language of the note. A language
-    /// without an entry of its own (Automatic) reads the English one.
+    /// The template for a tier. `language` is the language of the answer;
+    /// the shipped table has one wording for all of them (see the head of
+    /// this file), and a table made with `replacing` can have more.
     func template(tier: PromptBuilder.Tier, language: AppLanguage) -> PromptTemplate {
         entries[tier]?[language] ?? entries[tier]?[.english] ?? Self.english(tier)
     }
@@ -122,41 +176,98 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
     static let standard: PromptTemplates = {
         var entries: [PromptBuilder.Tier: [AppLanguage: PromptTemplate]] = [:]
         for tier in PromptBuilder.Tier.allCases {
-            for (language, words) in noteWords {
-                var template = english(tier)
-                words.apply(to: &template, compact: tier == .compact)
-                entries[tier, default: [:]][language] = template
-            }
+            entries[tier] = [.english: english(tier)]
         }
         return PromptTemplates(entries: entries)
     }()
 
-    // MARK: - The English template of each tier
+    // MARK: - Who speaks in an excerpt
+
+    /// "User" and "Assistant" in the app's languages, for the lines of an
+    /// exchange from an earlier chat.
+    static func speakers(in language: AppLanguage) -> (user: String, assistant: String) {
+        switch language {
+        case .german: return ("Nutzer", "Assistent")
+        case .french: return ("Utilisateur", "Assistant")
+        case .spanish: return ("Usuario", "Asistente")
+        case .italian: return ("Utente", "Assistente")
+        case .portuguese: return ("Usuário", "Assistente")
+        case .russian: return ("Пользователь", "Ассистент")
+        case .ukrainian: return ("Користувач", "Асистент")
+        case .greek: return ("Χρήστης", "Βοηθός")
+        case .japanese: return ("ユーザー", "アシスタント")
+        case .korean: return ("사용자", "어시스턴트")
+        case .mandarin: return ("用户", "助手")
+        case .cantonese: return ("用戶", "助手")
+        case .english, .automatic: return ("User", "Assistant")
+        }
+    }
+
+    // MARK: - The template of each tier
 
     private static func english(_ tier: PromptBuilder.Tier) -> PromptTemplate {
-        var template = PromptTemplate(
-            opening: MLXService.basePrompt + " {languageRule}",
-            projectInstructions: "This chat belongs to the user's project \"{project}\". These are the user's instructions for this project, and you follow them:\n{instructions}",
-            projectDocuments: "Documents in this project: {documents}. When a passage from them fits a question, the app puts it in front of the question.",
+        PromptTemplate(
+            opening: (tier == .compact ? AssistantPrompt.compact : AssistantPrompt.standard) + " {languageRule}",
+            // Plain, where the persona text always went ("B. Where project
+            // instructions go"): a label in the system prompt changed
+            // nothing on the smallest model. What makes the models follow
+            // them is `projectReminder`.
+            projectInstructions: "{instructions}",
+            // Not sent: the passages of a project's documents come with
+            // the question they fit (`DocumentIndex.context`), and a list
+            // of file names next to "treat documents as true" was never
+            // measured.
+            projectDocuments: "",
+            // `MemoryStore.promptHeader`, unchanged: every rewording was
+            // neutral or worse ("B. Memory items").
             pinnedHeader: MemoryStore.promptHeader,
-            projectPinnedHeader: "Things to keep in mind for the project \"{project}\":",
+            projectPinnedHeader: "Things the user has asked you to remember for this project:",
             pinnedLine: "- {fact}",
-            noteOpen: "[", noteClose: "]", noteSeparator: "\n", noteSentenceEnd: "",
-            projectReminder: "",
-            facts: "", projectFacts: "", noteFactLine: "- {fact}", noteFactSeparator: "\n",
-            summary: "", recall: "", recallLine: "", recallSeparator: "\n",
+            // In the system prompt, last: with it the fact from the start
+            // of a long chat was found 88% (0.8B) and 100% (2B) of the
+            // time, without it never ("I. History length").
+            summary: "Summary of the earlier conversation:\n{summary}",
+            // Plain. With "Excerpts from the user's earlier chats (use them
+            // only if the question is about them):" above them the 2B model
+            // answered "I do not know your flight details" with the flight
+            // two lines up, 3 times of 3; with this, 1 of 3. (Exchanges that
+            // have nothing to do with the question are not here at all:
+            // `ChatRecall` leaves them out.)
+            recallInSystem: "From earlier chats:\n{exchanges}",
+            noteOpen: "", noteClose: "", noteSeparator: "\n\n", noteSentenceEnd: ".",
+            // In the system prompt and again here: project chats fully
+            // right 43% to 71% (0.8B) and 48% to 81% (2B).
+            projectReminder: "[Project instructions, follow them in this answer: {instructions}]",
+            facts: "[What you know about the user, use only if it helps to answer: {facts}]",
+            projectFacts: "[What the user asked you to remember for this project, use only if it helps to answer: {facts}]",
+            noteFactLine: "{fact}", noteFactSeparator: " ",
+            recall: "[Excerpts from the user's earlier chats (use them only if the question is about them):\n{exchanges}]",
+            // Who speaks is named in the language of the question
+            // (`speakers`): under "User:" a German exchange about "Jonas
+            // von Halden" came back as "Jonas" 3 times of 3, under
+            // "Nutzer:" with his whole name.
+            recallLine: "{user}: {question}\n{assistant}: {answer}",
+            recallSeparator: "\n\n",
+            // The request that was measured, with the summary so far in
+            // front when there is one.
             summarize: """
-                Summarize the conversation below so that it can be continued later. Keep what the user wants, the facts and \
-                names the user gave, what was decided and what is still open. Leave out greetings and anything that is settled. \
-                At most {words} words, plain sentences, no heading and no list. {languageRule}
+                Summarise the conversation below in at most six short bullet points. Keep every name, number, date and \
+                decision the user stated. Do not add anything. At most {words} words. {languageRule}
 
-                {previous}Conversation:
-                {transcript}
-
-                Summary:
+                {previous}{transcript}
                 """,
             summarizePrevious: "Summary of what came before (keep what still matters):\n{summary}\n\n",
-            memoryReview: """
+            memoryReview: tier == .compact
+                ? """
+                List facts about the user from this conversation that are worth remembering later: name, home, work, family, \
+                lasting preferences. Not health, religion, politics, sexuality or money. One per line, starting with "- ", \
+                at most {count}. If there are none, answer NONE. {languageRule}
+
+                {known}{transcript}
+
+                Facts:
+                """
+                : """
                 From the conversation below, list what is worth remembering about the user for later conversations: their name, \
                 where they live, their work, the people close to them, lasting preferences. Only what the user said about \
                 themselves. Nothing about health, religion, politics, sexuality or money, and nothing that matters only today. \
@@ -168,207 +279,13 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
 
                 Facts:
                 """,
-            memoryReviewKnown: "Already remembered, do not list again:\n{facts}\n\n",
+            memoryReviewKnown: tier == .compact
+                ? "Already known: {facts}\n\n"
+                : "Already remembered, do not list again:\n{facts}\n\n",
             transcriptUser: "User: {text}",
             transcriptAssistant: "Assistant: {text}",
             writeIn: "Write in {language}.",
             writeInSameLanguage: "Write in the language the user writes in."
         )
-        if tier == .compact {
-            // The smallest models: the short opening that was measured for
-            // them, no line about documents, and prompts of a few lines.
-            template.opening = MLXService.compactBasePrompt + " {languageRule}"
-            template.projectInstructions = "Project \"{project}\". Follow these instructions from the user:\n{instructions}"
-            template.projectDocuments = ""
-            template.noteOpen = "("
-            template.noteClose = ")"
-            template.noteSeparator = " "
-            template.noteSentenceEnd = "."
-            template.noteFactSeparator = "; "
-            template.recallSeparator = " "
-            template.summarize = """
-                Summarize this conversation in at most {words} words: what the user wants, the facts and names they gave, \
-                what was decided. Plain sentences only. {languageRule}
-
-                {previous}{transcript}
-
-                Summary:
-                """
-            template.summarizePrevious = "Before that: {summary}\n\n"
-            template.memoryReview = """
-                List facts about the user from this conversation that are worth remembering later: name, home, work, family, \
-                lasting preferences. Not health, religion, politics, sexuality or money. One per line, starting with "- ", \
-                at most {count}. If there are none, answer NONE. {languageRule}
-
-                {known}{transcript}
-
-                Facts:
-                """
-            template.memoryReviewKnown = "Already known: {facts}\n\n"
-        }
-        return template
     }
-
-    // MARK: - The note's words, per language
-
-    private struct NoteWords: Sendable {
-        /// First line of the note for the larger models.
-        let intro: String
-        let about: String
-        /// {project}
-        let projectFacts: String
-        /// {project} {instructions}
-        let reminder: String
-        /// {summary}
-        let summary: String
-        let recall: String
-        /// {title} {date} {question} {answer}
-        let recallLine: String
-        /// How this language quotes: {fact}
-        let quoted: String
-        let colon: String
-        let sentenceEnd: String
-
-        func apply(to template: inout PromptTemplate, compact: Bool) {
-            template.projectReminder = compact ? reminder : ""
-            template.summary = summary
-            template.recallLine = recallLine
-            if compact {
-                // One line in brackets, the facts in quotation marks so
-                // that "I" in them is not read as the model.
-                template.facts = about + colon + "{facts}"
-                template.projectFacts = projectFacts + colon + "{facts}"
-                template.noteFactLine = quoted
-                template.recall = recall + colon + "{exchanges}"
-                template.noteSentenceEnd = sentenceEnd
-            } else {
-                template.noteOpen = "[" + intro + "]\n"
-                template.noteClose = ""
-                template.facts = about + colon.trimmingCharacters(in: .whitespaces) + "\n{facts}"
-                template.projectFacts = projectFacts + colon.trimmingCharacters(in: .whitespaces) + "\n{facts}"
-                template.recall = recall + colon.trimmingCharacters(in: .whitespaces) + "\n{exchanges}"
-                template.recallLine = "- " + recallLine
-            }
-        }
-    }
-
-    private static let noteWords: [AppLanguage: NoteWords] = [
-        .english: NoteWords(
-            intro: "Background from the app for this message. Use it where it helps and do not repeat it.",
-            about: "What the user has told the app about themselves",
-            projectFacts: "Notes for the project “{project}”",
-            reminder: "Rule for the project “{project}”: {instructions}",
-            summary: "Earlier in this conversation: {summary}",
-            recall: "From earlier chats",
-            recallLine: "“{title}” ({date}): the user asked “{question}”; the answer was “{answer}”",
-            quoted: "“{fact}”", colon: ": ", sentenceEnd: "."),
-        .german: NoteWords(
-            intro: "Hintergrund von der App zu dieser Nachricht. Nutze ihn, wo er hilft, und wiederhole ihn nicht.",
-            about: "Das hat der Nutzer der App über sich gesagt",
-            projectFacts: "Notizen zum Projekt „{project}“",
-            reminder: "Regel für das Projekt „{project}“: {instructions}",
-            summary: "Früher in diesem Gespräch: {summary}",
-            recall: "Aus früheren Chats",
-            recallLine: "„{title}“ ({date}): Der Nutzer fragte „{question}“, die Antwort war „{answer}“",
-            quoted: "„{fact}“", colon: ": ", sentenceEnd: "."),
-        .french: NoteWords(
-            intro: "Contexte fourni par l'app pour ce message. Sers-t'en là où il aide, sans le répéter.",
-            about: "Ce que l'utilisateur a dit de lui à l'app",
-            projectFacts: "Notes pour le projet « {project} »",
-            reminder: "Règle pour le projet « {project} » : {instructions}",
-            summary: "Plus tôt dans cette conversation : {summary}",
-            recall: "Dans des discussions précédentes",
-            recallLine: "« {title} » ({date}) : l'utilisateur a demandé « {question} » ; la réponse était « {answer} »",
-            quoted: "« {fact} »", colon: " : ", sentenceEnd: "."),
-        .spanish: NoteWords(
-            intro: "Contexto de la app para este mensaje. Úsalo donde ayude y no lo repitas.",
-            about: "Lo que el usuario le ha contado a la app sobre sí mismo",
-            projectFacts: "Notas del proyecto «{project}»",
-            reminder: "Regla del proyecto «{project}»: {instructions}",
-            summary: "Antes en esta conversación: {summary}",
-            recall: "De chats anteriores",
-            recallLine: "«{title}» ({date}): el usuario preguntó «{question}»; la respuesta fue «{answer}»",
-            quoted: "«{fact}»", colon: ": ", sentenceEnd: "."),
-        .italian: NoteWords(
-            intro: "Contesto fornito dall'app per questo messaggio. Usalo dove serve e non ripeterlo.",
-            about: "Ciò che l'utente ha detto di sé all'app",
-            projectFacts: "Note per il progetto «{project}»",
-            reminder: "Regola per il progetto «{project}»: {instructions}",
-            summary: "Prima in questa conversazione: {summary}",
-            recall: "Da chat precedenti",
-            recallLine: "«{title}» ({date}): l'utente ha chiesto «{question}»; la risposta è stata «{answer}»",
-            quoted: "«{fact}»", colon: ": ", sentenceEnd: "."),
-        .portuguese: NoteWords(
-            intro: "Contexto do app para esta mensagem. Use onde ajudar e não o repita.",
-            about: "O que o usuário contou ao app sobre si",
-            projectFacts: "Notas do projeto “{project}”",
-            reminder: "Regra do projeto “{project}”: {instructions}",
-            summary: "Antes nesta conversa: {summary}",
-            recall: "De conversas anteriores",
-            recallLine: "“{title}” ({date}): o usuário perguntou “{question}”; a resposta foi “{answer}”",
-            quoted: "“{fact}”", colon: ": ", sentenceEnd: "."),
-        .russian: NoteWords(
-            intro: "Справка от приложения к этому сообщению. Используй её там, где она помогает, и не повторяй её.",
-            about: "Что пользователь рассказал приложению о себе",
-            projectFacts: "Заметки к проекту «{project}»",
-            reminder: "Правило проекта «{project}»: {instructions}",
-            summary: "Ранее в этом разговоре: {summary}",
-            recall: "Из прошлых чатов",
-            recallLine: "«{title}» ({date}): пользователь спросил «{question}»; ответ был «{answer}»",
-            quoted: "«{fact}»", colon: ": ", sentenceEnd: "."),
-        .ukrainian: NoteWords(
-            intro: "Довідка від застосунку до цього повідомлення. Використовуй її там, де вона допомагає, і не повторюй її.",
-            about: "Що користувач розповів застосунку про себе",
-            projectFacts: "Нотатки до проєкту «{project}»",
-            reminder: "Правило проєкту «{project}»: {instructions}",
-            summary: "Раніше в цій розмові: {summary}",
-            recall: "З попередніх чатів",
-            recallLine: "«{title}» ({date}): користувач запитав «{question}»; відповідь була «{answer}»",
-            quoted: "«{fact}»", colon: ": ", sentenceEnd: "."),
-        .greek: NoteWords(
-            intro: "Πληροφορίες από την εφαρμογή για αυτό το μήνυμα. Χρησιμοποίησέ τες όπου βοηθούν και μην τις επαναλαμβάνεις.",
-            about: "Τι έχει πει ο χρήστης στην εφαρμογή για τον εαυτό του",
-            projectFacts: "Σημειώσεις για το έργο «{project}»",
-            reminder: "Κανόνας για το έργο «{project}»: {instructions}",
-            summary: "Νωρίτερα σε αυτή τη συζήτηση: {summary}",
-            recall: "Από προηγούμενες συνομιλίες",
-            recallLine: "«{title}» ({date}): ο χρήστης ρώτησε «{question}» και η απάντηση ήταν «{answer}»",
-            quoted: "«{fact}»", colon: ": ", sentenceEnd: "."),
-        .japanese: NoteWords(
-            intro: "このメッセージについてアプリからの補足です。役立つところで使い、そのまま繰り返さないでください。",
-            about: "ユーザーがアプリに伝えた自分のこと",
-            projectFacts: "プロジェクト「{project}」のメモ",
-            reminder: "プロジェクト「{project}」のルール：{instructions}",
-            summary: "この会話のこれまで：{summary}",
-            recall: "以前のチャットから",
-            recallLine: "「{title}」（{date}）：ユーザーの質問は「{question}」、回答は「{answer}」",
-            quoted: "「{fact}」", colon: "：", sentenceEnd: "。"),
-        .korean: NoteWords(
-            intro: "이 메시지에 대해 앱이 알려 주는 배경입니다. 도움이 되는 곳에만 쓰고 그대로 반복하지 마세요.",
-            about: "사용자가 앱에 알려 준 자신에 대한 내용",
-            projectFacts: "프로젝트 “{project}” 메모",
-            reminder: "프로젝트 “{project}” 규칙: {instructions}",
-            summary: "이 대화의 앞부분: {summary}",
-            recall: "이전 채팅에서",
-            recallLine: "“{title}” ({date}): 사용자의 질문은 “{question}”, 답변은 “{answer}”",
-            quoted: "“{fact}”", colon: ": ", sentenceEnd: "."),
-        .mandarin: NoteWords(
-            intro: "以下是应用为这条消息提供的背景。有帮助时使用，不要照搬复述。",
-            about: "用户告诉过应用的关于自己的事",
-            projectFacts: "项目“{project}”的备注",
-            reminder: "项目“{project}”的规则：{instructions}",
-            summary: "本次对话此前的内容：{summary}",
-            recall: "来自以前的聊天",
-            recallLine: "“{title}”（{date}）：用户问“{question}”，回答是“{answer}”",
-            quoted: "“{fact}”", colon: "：", sentenceEnd: "。"),
-        .cantonese: NoteWords(
-            intro: "以下係應用程式為呢個訊息提供嘅背景。有幫助先用，唔好照搬重複。",
-            about: "用戶同應用程式講過關於自己嘅事",
-            projectFacts: "項目「{project}」嘅備註",
-            reminder: "項目「{project}」嘅規則：{instructions}",
-            summary: "今次對話之前嘅內容：{summary}",
-            recall: "嚟自之前嘅對話",
-            recallLine: "「{title}」（{date}）：用戶問「{question}」，回答係「{answer}」",
-            quoted: "「{fact}」", colon: "：", sentenceEnd: "。"),
-    ]
 }

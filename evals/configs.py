@@ -110,6 +110,19 @@ SYS_STANDARD4 = ("You are AiGoodbye, a helpful assistant that runs offline on th
                  + IDK4 + " Use Markdown only when it makes an answer clearer.")
 
 DELTAS = {
+    # The real thing: nothing of the above is used. run.py sends what a chat has (question, project,
+    # facts, earlier chats, passages, earlier messages) and the harness puts the prompt together with
+    # the app's own sources: PromptBuilder, TurnPrompt, TurnContext, PeopleGuard, ChatRecall, SamplingRules.
+    "app": {"app": True},
+    # With "app": the setting "Use earlier chats" switched on or off by the user, instead of the
+    # default (on, except for the smallest models).
+    "recall_on": {"use_earlier_chats": True},
+    "recall_off": {"use_earlier_chats": False},
+    # With "app": choices the app has made, against the other one. Where recalled exchanges go
+    # (the app: the system prompt), and the words above them there.
+    "recall_note": {"recall_in_system": False},
+    "recall_system": {"recall_in_system": True},
+    "recall_plain": {"recall_header": "From earlier chats:\n{exchanges}"},
     # A. system prompt wording
     "sys_full": {"system": APP_BASE},
     "sys_compact": {"system": APP_COMPACT},
@@ -204,7 +217,8 @@ BUNDLES = {
 }
 
 
-# What RESULTS.md recommends, per tier. "ship" resolves to it.
+# What RESULTS.md recommends, per tier, as run.py emulates it. "ship" resolves to it.
+# "app" is the same recommendation as the app's code implements it.
 SHIP = {"compact": "c4", "standard": "c5+t03", "large": "c5"}
 
 

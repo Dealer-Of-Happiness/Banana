@@ -91,57 +91,42 @@ final class MLXService: ObservableObject {
 
     private let settings: SettingsManager
 
-    /// Brand and behavior instructions sent to every model.
+    /// Who the assistant is, for every model but the smallest: the wording
+    /// measured in `evals/RESULTS.md` (`AssistantPrompt.standard`).
     ///
-    /// Without the developer's name: the smallest model put "Dmitry
-    /// Mikhaylov (Dealer Of Happiness)" into two descriptions of
-    /// screenshots that did not show it, as if it were in the picture. Who
-    /// made the app the app says itself (`AppFacts`,
-    /// `TurnContext.mentionsDeveloper`).
-    nonisolated static let basePrompt = """
-    You are AiGoodbye, a helpful AI assistant. \
-    Official website: aigoodbye.ai. Contact: marketing@dealerofhappiness.com. \
-    You run completely offline on the user's device; no data ever leaves the phone. \
-    Be concise, helpful, and friendly. Use Markdown formatting (bold, lists, code blocks) when it makes answers clearer. \
-    When analyzing images, describe what you see clearly and answer questions about the visual content.
-    """
+    /// Until 4.0 this was the brand prompt (website, contact address,
+    /// Markdown, pictures). That one is no longer sent to any model: with
+    /// it the 2B model added emoji and asides and broke requested formats.
+    /// Without the developer's name, as before: the smallest model put
+    /// "Dmitry Mikhaylov (Dealer Of Happiness)" into two descriptions of
+    /// screenshots that did not show it. Who made the app the app says
+    /// itself (`AppFacts`, `TurnContext.mentionsDeveloper`).
+    nonisolated static let basePrompt = AssistantPrompt.standard
 
     /// What the smallest models get instead of `basePrompt` (see
-    /// `AIModel.prefersCompactPrompt`): who they are in one clause, then the
-    /// two habits that made the most difference to their answers - saying
-    /// "I don't know" instead of inventing, and working sums out step by step.
-    nonisolated static let compactBasePrompt = """
-    You are AiGoodbye, a helpful assistant that runs offline on this device. \
-    Be accurate and concise. \
-    If you are not sure about a fact, or you do not know who someone is, say so plainly instead of guessing. \
-    For questions with numbers, work out each step before you give the answer.
-    """
+    /// `AIModel.prefersCompactPrompt`): shorter, with the instruction to
+    /// work sums out step by step (`AssistantPrompt.compact`).
+    nonisolated static let compactBasePrompt = AssistantPrompt.compact
 
-    /// Full system prompt: brand and behavior, the response-language rule,
-    /// the active persona, and anything the user asked the app to remember.
+    /// The system prompt of a session nobody gave instructions to: who the
+    /// assistant is, the response-language rule, the active persona and
+    /// the user's facts, as `PromptBuilder` writes them for a chat outside
+    /// any project. The chat itself passes its own instructions
+    /// (`ChatViewModel.startSession`), which also know the chat's project
+    /// and the summary of its older turns.
     ///
-    /// - Parameter memoryTokens: how much of the window remembered facts may
-    ///   take (the newest that fit go in). Apple Intelligence passes
-    ///   `AppleIntelligenceService.memoryBudgetTokens`; downloaded models an
-    ///   eighth of the window they actually get.
+    /// - Parameter memoryTokens: an eighth of the window the model gets,
+    ///   which is how every caller has always said how large the window
+    ///   is. Zero leaves the facts out.
     ///
     /// - Parameter model: the model it is for; the smallest get
     ///   `compactBasePrompt`. Nil (Apple Intelligence, tests) means the full one.
     @MainActor
     static func systemPrompt(for language: AppLanguage, memoryTokens: Int, model: AIModel? = nil) -> String {
-        let base = model?.prefersCompactPrompt == true ? compactBasePrompt : basePrompt
-        var prompt = base + " " + language.modelInstruction
-
-        let persona = PersonaStore.shared.activeInstructions
-        if !persona.isEmpty {
-            prompt += "\n\n" + persona
-        }
-
-        let memory = MemoryStore.shared.promptBlock(maxTokens: memoryTokens)
-        if !memory.isEmpty {
-            prompt += "\n\n" + memory
-        }
-        return prompt
+        var input = PromptBuilder.liveInput(
+            question: "", appLanguage: language, model: model, windowTokens: max(2048, memoryTokens * 8), folder: nil)
+        if memoryTokens <= 0 { input.facts = [] }
+        return PromptBuilder.build(input).system
     }
 
     /// Language-only prompt for contexts without user personalization
@@ -840,7 +825,7 @@ final class MLXService: ObservableObject {
             // The smallest models get a fraction of the Creativity setting:
             // see `AIModel.temperatureScale`.
             temperature: Float(settings.temperature * model.temperatureScale),
-            topP: 0.9,
+            topP: SamplingRules.topP,
             repetitionPenalty: model.repetitionPenalty,
             repetitionContextSize: 64
         )
@@ -968,6 +953,12 @@ final class MLXService: ObservableObject {
     /// `answerTokenLimit` rather than finishing. Set when that stream ends.
     private(set) var lastAnswerReachedLimit = false
 
+    /// How the last answer from `respondStream` was generated (tokens and
+    /// tokens per second, as the engine counted them), for the details
+    /// kept with the answer. Nil until an answer finished, and after one
+    /// that was stopped before the engine reported.
+    private(set) var lastGenerationStats: GenerationStats?
+
     // MARK: - Generation
 
     /// The loaded model's Chinese, Japanese and Korean tokens (see
@@ -1043,6 +1034,7 @@ final class MLXService: ObservableObject {
             let promptTokens = Self.weightedLength(of: prompt) / 3 + (userImage == nil ? 0 : 600)
             self.activeGenerations += 1
             self.lastAnswerReachedLimit = false
+            self.lastGenerationStats = nil
 
             let task = Task {
                 defer { Task { @MainActor in self.activeGenerations = max(0, self.activeGenerations - 1) } }
@@ -1053,10 +1045,17 @@ final class MLXService: ObservableObject {
                     // than left with code that stops mid-tag.
                     let stream = session.streamDetails(to: prompt, images: userImage.map { [$0] } ?? [])
                     var reachedLimit = false
+                    var stats: GenerationStats?
                     for try await item in stream {
                         if Task.isCancelled { break }
                         if let info = item.info {
                             reachedLimit = info.stopReason == .length
+                            if info.generateTime > 0, info.generationTokenCount > 0 {
+                                stats = GenerationStats(
+                                    duration: info.generateTime,
+                                    rate: Double(info.generationTokenCount) / info.generateTime,
+                                    unit: .tokens, count: info.generationTokenCount)
+                            }
                             continue
                         }
                         guard let chunk = item.chunk else { continue }
@@ -1064,7 +1063,11 @@ final class MLXService: ObservableObject {
                         continuation.yield(ChatTemplateOptions.visibleAnswer(accumulated))
                     }
                     let limited = reachedLimit
-                    await MainActor.run { self.lastAnswerReachedLimit = limited }
+                    let measured = stats
+                    await MainActor.run {
+                        self.lastAnswerReachedLimit = limited
+                        self.lastGenerationStats = measured
+                    }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: MLXError.generationFailed(self.friendlyMessage(for: error)))
@@ -1091,6 +1094,25 @@ final class MLXService: ObservableObject {
         let session = ChatSession(
             container,
             instructions: "You are a careful assistant.",
+            generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
+            additionalContext: Self.chatTemplateContext
+        )
+        guard let raw = try? await session.respond(to: prompt) else { return nil }
+        return ChatTemplateOptions.visibleAnswer(raw)
+    }
+
+    /// One request to the loaded model outside the chat: its answer, or
+    /// nil when no model is loaded or it failed. On a throwaway session
+    /// with its own instructions, so the chat's session and cache are
+    /// untouched. Greedy: what is asked for here (the summary of older
+    /// turns) should be the same every time.
+    func complete(_ prompt: String, instructions: String, maxTokens: Int) async -> String? {
+        guard let container = modelContainer else { return nil }
+        activeGenerations += 1
+        defer { activeGenerations = max(0, activeGenerations - 1) }
+        let session = ChatSession(
+            container,
+            instructions: instructions,
             generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
             additionalContext: Self.chatTemplateContext
         )

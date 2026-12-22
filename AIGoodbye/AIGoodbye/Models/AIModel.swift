@@ -60,8 +60,7 @@ struct AIModel: Identifiable, Codable, Equatable {
     /// sentence - and in long answers it doesn't loop at 1.05.
     /// Qwen3.6 is the same family and gets the same.
     var repetitionPenalty: Float {
-        let id = (huggingFaceId ?? "").lowercased()
-        return id.contains("qwen3.5") || id.contains("qwen3.6") ? 1.05 : 1.15
+        SamplingRules.repetitionPenalty(huggingFaceId: huggingFaceId)
     }
 }
 
@@ -650,9 +649,11 @@ extension AIModel {
     /// answer simple questions far more reliably with little randomness: at
     /// the default 0.7 the 0.8B model got "3 apples, give 1 away, buy 4" right
     /// in 2 runs of 5; at 0.1, in 4 of 5 (and every time with none). The
-    /// 2B and larger models were right either way, so they keep the setting.
+    /// 2B models get 0.43 (0.3 at the default setting), where they keep to
+    /// a requested format far more often; larger ones keep the setting.
+    /// The rule and its measurements are in `SamplingRules`.
     var temperatureScale: Double {
-        sizeBytes < 1_100_000_000 ? 0.15 : 1.0
+        SamplingRules.temperatureScale(sizeBytes: sizeBytes, huggingFaceId: huggingFaceId)
     }
 
     static func model(withId id: String) -> AIModel? {

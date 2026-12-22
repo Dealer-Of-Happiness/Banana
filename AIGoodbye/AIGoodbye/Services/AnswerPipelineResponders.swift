@@ -14,6 +14,115 @@ import Foundation
 
 nonisolated extension AnswerPipeline {
 
+    // MARK: - Memory
+
+    /// "Remember that ...", "Forget ...", "What do you remember about
+    /// me?": the app does it and says what it did (`MemoryAnswers`). A
+    /// model answers "I'll remember that" and has nowhere to put it, and
+    /// asked what it remembers, lists what it imagines.
+    static func memory(_ context: AnswerContext) async -> AppAnswer? {
+        guard !context.hasImage, let memory = context.memory else { return nil }
+        let language = context.replyLanguage
+        let message = DocumentAnswers.withoutAttachmentLabel(context.prompt)
+
+        // "Yes" to the question the app asked before deleting everything.
+        if let asked = context.previousAnswer, isConfirmation(message) {
+            let count = await memory.facts().global.count
+            let languages = AppLanguage.allCases.filter { $0 != .automatic }
+            if count > 0, languages.contains(where: { MemoryAnswers.confirmForgetAll(count: count, language: $0) == asked }) {
+                let removed = await memory.forgetAll()
+                return AppAnswer(MemoryAnswers.forgotAll(count: removed, language: language), kind: .memory)
+            }
+        }
+
+        guard let command = MemoryExtractor.command(in: message) else { return nil }
+        switch command {
+        case .save(let text, let saidForProject):
+            guard memory.isEnabled else {
+                // "Remember that..." with memory off used to do nothing at
+                // all, while the model cheerfully answered that it would.
+                return AppAnswer(MemoryAnswers.memoryOff(language: language), kind: .memory)
+            }
+            let scope = memoryScope(of: text, saidForProject: saidForProject, inProject: memory.projectName != nil)
+            let outcome = await memory.save(scope.text, scope.toProject)
+            var answer = AppAnswer(MemoryAnswers.saved(outcome, projectName: memory.projectName, language: language), kind: .memory)
+            switch outcome {
+            case .added(let fact), .replaced(_, let fact): answer.savedFact = fact.text
+            case .alreadyKnown, .rejected: break
+            }
+            return answer
+        case .forget(let query, let explicit):
+            // A bare "forget the last idea" is about the conversation
+            // unless a fact says what it names: then the model answers.
+            if !explicit, await memory.matches(query).isEmpty { return nil }
+            let removed = await memory.forget(query)
+            return AppAnswer(MemoryAnswers.forgot(removed, query: query, language: language), kind: .memory)
+        case .forgetAll:
+            // Asked first; the "yes" is handled above.
+            let count = await memory.facts().global.count
+            return AppAnswer(MemoryAnswers.confirmForgetAll(count: count, language: language), kind: .memory)
+        case .list:
+            let stored = await memory.facts()
+            return AppAnswer(
+                MemoryAnswers.list(global: stored.global, project: stored.project, projectName: memory.projectName,
+                                   language: language),
+                kind: .memory
+            )
+        }
+    }
+
+    /// Where a fact the user asked to have remembered goes. In a project's
+    /// chat that is the project, unless they say it is for everywhere
+    /// ("... for all my chats", "... überall"); those words are not part
+    /// of the fact.
+    static func memoryScope(of text: String, saidForProject: Bool, inProject: Bool) -> (text: String, toProject: Bool) {
+        guard inProject else { return (text, false) }
+        if saidForProject { return (text, true) }
+        // Only at the start or the end of what was said: "Ich war schon
+        // überall in Europa" is a fact with the word in it.
+        for words in everywhereWords {
+            for pattern in ["^(?:" + words + #")\s*[,:]?\s*"#, #"\s*[,;]?\s*(?:"# + words + ")$"] {
+                guard let range = text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { continue }
+                var rest = text
+                rest.removeSubrange(range)
+                rest = rest.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:."))
+                // Only the scope and no fact: saved as said, to the project.
+                guard rest.count >= 2 else { return (text, true) }
+                return (rest, false)
+            }
+        }
+        return (text, true)
+    }
+
+    /// "For every chat", as the app's languages say it.
+    private static let everywhereWords: [String] = [
+        #"(?:and\s+)?not\s+(?:just|only)\s+(?:for|in)\s+this\s+project|(?:for|in|across)\s+(?:all|every)\s+(?:of\s+)?(?:my\s+)?(?:chats?|conversations?|projects?)|everywhere"#,
+        #"nicht\s+nur\s+(?:für|in)\s+dies(?:es|em)\s+projekt|(?:für|in)\s+allen?\s+(?:meinen?\s+)?(?:chats|unterhaltungen|gesprächen?|projekten?)|überall"#,
+        #"pour\s+(?:toutes\s+les|tous\s+les)\s+(?:discussions|conversations|projets)|partout"#,
+        #"para\s+todos\s+los\s+(?:chats|proyectos)|para\s+todas\s+las\s+conversaciones|en\s+todas\s+partes"#,
+        #"per\s+tutte\s+le\s+(?:chat|conversazioni)|per\s+tutti\s+i\s+progetti|ovunque"#,
+        #"para\s+todas\s+as\s+conversas|para\s+todos\s+os\s+(?:chats|projetos)|em\s+todo\s+lugar"#,
+        #"для\s+всех\s+(?:чатов|проектов)|везде|для\s+всіх\s+(?:чатів|проєктів)|усюди|всюди"#,
+        #"για\s+όλες\s+τις\s+συνομιλίες|παντού"#,
+        #"(?:すべての|全ての)(?:チャット|プロジェクト)で|모든\s*(?:채팅|프로젝트)에서|(?:在|喺)?所有(?:聊天|对话|對話|项目|項目)(?:中|里|裡|入面)?"#,
+    ]
+
+    /// A bare yes, in the app's languages.
+    static func isConfirmation(_ message: String) -> Bool {
+        let bare = message.lowercased()
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .!,。！、").union(.whitespacesAndNewlines))
+        return confirmations.contains(bare)
+    }
+
+    private static let confirmations: Set<String> = [
+        "yes", "yes please", "yes, please", "yep", "yeah", "sure", "ok", "okay", "do it", "go ahead", "yes, delete them",
+        "ja", "ja bitte", "ja, bitte", "mach das", "klar", "jawohl", "ja, lösch sie", "oui", "oui s'il te plaît", "vas-y",
+        "d'accord", "sí", "si", "sí, por favor", "hazlo", "claro", "sì", "sì, grazie", "fallo", "certo", "sim",
+        "sim, por favor", "pode", "да", "да, пожалуйста", "давай", "так", "так, будь ласка", "давай так", "ναι",
+        "ναι, παρακαλώ", "はい", "お願いします", "はい、お願いします", "네", "예", "응", "是", "是的", "好", "好的", "係",
+        "好呀", "可以",
+    ]
+
     // MARK: - A document's or an answer's own text
 
     /// "Sag mir, was da als reiner Text steht": the document's own text,
@@ -205,6 +314,15 @@ nonisolated extension AnswerPipeline {
     /// smallest model named a famous entrepreneur and a date in 2019.
     static func appFacts(_ context: AnswerContext) -> AppAnswer? {
         guard !context.hasImage, context.documentId == nil else { return nil }
+        // "Kannst du mir etwas über diese App erzählen?" under a
+        // screenshot: "diese App" is the one in the picture. When that is
+        // AiGoodbye, `ownApp` has answered; when it is another app, the
+        // model describes the picture, and the app must not list what the
+        // assistant can do.
+        if context.hasPictureInChat, asksAboutThisApp(context),
+           !context.prompt.localizedCaseInsensitiveContains("goodbye") {
+            return nil
+        }
         return AppFacts.answer(
             for: context.prompt, assistant: context.assistant, language: context.replyLanguage,
             personaActive: context.personaActive, timeZone: context.timeZone
@@ -279,6 +397,27 @@ nonisolated extension AnswerPipeline {
         guard !context.hasImage else { return nil }
         return Places.answer(for: context.prompt, language: context.replyLanguage, knownNames: context.knownNames)
             .map { AppAnswer($0, kind: .places) }
+    }
+
+    // MARK: - Sums, dates and units
+
+    /// What `Tools` works out for this message, if it reads it as a sum,
+    /// a date question or a conversion.
+    static func toolResult(_ context: AnswerContext) -> ToolResult? {
+        Tools.result(for: context.prompt, language: context.replyLanguage, now: context.now(), timeZone: context.timeZone)
+    }
+
+    /// The tool's result as a source for the answer.
+    static func source(of result: ToolResult) -> SourceReference {
+        SourceReference(kind: .tool, title: result.tool.rawValue, quote: result.input)
+    }
+
+    /// "Was ist 17 mal 23?": the exact result, stated by the app. A
+    /// result that is only a part of the request goes to the model as a
+    /// fact instead (`toolMaterial`).
+    static func tools(_ context: AnswerContext) -> AppAnswer? {
+        guard !context.hasImage, let result = toolResult(context), result.answersWholeQuestion else { return nil }
+        return AppAnswer(result.answer, kind: .tool, sources: [source(of: result)])
     }
 
     /// Today's date, worked out by the app.

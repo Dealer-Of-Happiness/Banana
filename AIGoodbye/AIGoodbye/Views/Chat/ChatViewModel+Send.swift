@@ -26,10 +26,6 @@ extension ChatViewModel {
 
         guard !text.isEmpty || image != nil || documentName != nil else { return }
 
-        // "Remember that ..." saves to private memory before answering, and
-        // always tells the user what was saved.
-        captureMemoryIfRequested(text)
-
         // Clear composer state, and the saved draft with it.
         inputText = ""
         UserDefaults.standard.removeObject(forKey: Self.draftKey(for: currentConversationId))
@@ -39,6 +35,9 @@ extension ChatViewModel {
         pendingDocumentContent = nil
         pendingDocumentId = nil
         errorBanner = nil
+        // The globe counts for this message only.
+        let lookUp = lookUpNextMessage
+        lookUpNextMessage = false
 
         // Build model prompt and display text.
         let prompt: String
@@ -67,7 +66,7 @@ extension ChatViewModel {
             displayMessage = text
         }
 
-        let request = PendingRequest(
+        var request = PendingRequest(
             prompt: prompt,
             displayMessage: displayMessage,
             hiddenContext: hiddenContext,
@@ -79,28 +78,9 @@ extension ChatViewModel {
             documentId: documentName != nil ? documentId : nil,
             transientContext: summarySeed
         )
+        request.lookUp = lookUp
 
         await perform(request)
-    }
-
-    /// Saves an explicit "remember that ..." request into private memory.
-    /// Returns true when something was saved, so the UI can confirm it.
-    @discardableResult
-    private func captureMemoryIfRequested(_ message: String) -> Bool {
-        guard let fact = MemoryStore.requestedFact(in: message) else { return false }
-        guard MemoryStore.shared.isEnabled else {
-            // "Remember that..." with memory off used to do nothing at all,
-            // while the model cheerfully answered that it would remember.
-            memoryNotice = L10n.text("Memory is off, so this wasn't saved. Turn it on in Settings.")
-            return false
-        }
-        MemoryStore.shared.add(fact)
-        // The system prompt changed, so the live session must be rebuilt.
-        appState?.engine.resetSessions()
-        // Never store something about the user silently: say what was saved
-        // and where to remove it.
-        memoryNotice = L10n.text("Saved to memory: \(fact)")
-        return true
     }
 
     /// Voice mode entry point: sends spoken text as a normal chat turn.
@@ -109,7 +89,6 @@ extension ChatViewModel {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         errorBanner = nil
-        captureMemoryIfRequested(trimmed)
         var request = PendingRequest(
             prompt: trimmed,
             displayMessage: trimmed,
@@ -183,6 +162,9 @@ extension ChatViewModel {
                 hiddenContext: request.hiddenContext
             )
             messages.append(userMessage)
+            // Something in it worth remembering is offered under it (or
+            // saved, or left alone: the user's choice in Settings).
+            offerMemory(from: request.prompt, for: userMessage, in: conv)
 
             if let image = request.image, let imageId = request.imageId {
                 imageCache[imageId] = image
@@ -243,27 +225,47 @@ extension ChatViewModel {
             var reachedLimit = false
             // Which of the app's own answers this turn got, if one.
             var answeredBy: AppAnswer.Kind?
+            // Kept with the answer: what it rests on (a tool's result,
+            // the remembered facts it was given, a web page), the model
+            // that wrote it and how fast.
+            var sources: [SourceReference] = []
+            var modelName: String?
+            var stats: GenerationStats?
 
             do {
+                // The chat's project (its folder) and whether it is
+                // incognito, read once before the first suspension: the
+                // chat can be deleted while its documents are searched,
+                // and a deleted SwiftData object must not be read again.
+                let folder = self.folder(of: conversation)
+                let isIncognito = conversation?.isIncognito ?? false
+                let attachedDocumentIds = conversation?.attachedDocumentIds ?? []
+                let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
+                // A project's documents take part in every chat of the
+                // project the way the library's do in every chat: a
+                // passage comes along when it fits the question. Whole,
+                // on every turn, they would crowd the conversation out of
+                // the window ("what's the weather like" with five
+                // thousand characters of a contract in front).
+                let projectDocumentIds = ProjectStore.shared.documentIds(for: folder?.id)
+                let backgroundIds = Set(libraryIds + projectDocumentIds).subtracting(attachedDocumentIds)
+                let projectOnlyIds = Set(projectDocumentIds).subtracting(attachedDocumentIds).subtracting(libraryIds)
+                let searchableIds = Array(Set(attachedDocumentIds).union(backgroundIds))
+                let windowTokens = self.windowTokens(for: routedModel)
+
                 // The document brain: pull the passages relevant to THIS
-                // question out of the attached documents. Runs inside the
+                // question out of the chat's documents. Runs inside the
                 // cancellable task, and off the main actor, so Stop works and
                 // the UI stays responsive while it searches. Used for this
                 // generation only - never written into history, which would
                 // crowd out the conversation itself.
-                var generationPrompt = request.prompt
+                var passages: String?
                 // The documents' text, when the answer is about them: its
                 // dates are checked against it afterwards (`DocumentFacts`).
                 var documentSource: String?
                 // The same documents whole, once each: what the app looks
                 // up itself (see `DocumentAnswers`).
                 var documentFullText: String?
-                let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
-                // Read once, before the first suspension: the chat can be
-                // deleted while its documents are searched, and a deleted
-                // SwiftData object must not be read again.
-                let attachedDocumentIds = conversation?.attachedDocumentIds ?? []
-                let searchableIds = Array(Set(attachedDocumentIds + libraryIds))
                 // A question about the screenshot sent after the document:
                 // given the document's passages with "Ist AiGoodbye im
                 // Screenshot zu sehen?", the smallest model answered about
@@ -278,73 +280,111 @@ extension ChatViewModel {
                     else { return false }
                     return PictureAnswers.refersToPicture(request.prompt) && !PictureAnswers.refersToDocument(request.prompt)
                 }()
+                // Documents attached to this chat, not the ones in the
+                // background of every chat.
+                let attachedHere = searchableIds.filter { !backgroundIds.contains($0) }
                 if request.image == nil, !searchableIds.isEmpty {
                     // Budgeted against the window the ROUTED backend has, in
                     // weighted characters (~3 per token). Apple Intelligence
                     // works in 4096 tokens for instructions, transcript and
                     // answer together; sizing passages to the Settings
                     // context window (8K-32K) blew that every second turn.
-                    let windowTokens = routedModel.backend == .appleIntelligence
-                        ? AppleIntelligenceService.contextWindowTokens
-                        : MLXService.effectiveContextWindow(for: routedModel, requested: appState.settings.contextWindow)
                     let budgetTokens = max(300, windowTokens / 4)
                     let budget = min(budgetTokens * 3, 12000)
-                    // Documents attached to this chat, not the library in
-                    // the background of every chat: whole, for what the app
-                    // looks up itself, even when a question has no words
-                    // to search for ("Von wann bis wann?").
-                    let attachedHere = searchableIds.filter { !libraryIds.contains($0) }
+                    // Whole, for what the app looks up itself, even when a
+                    // question has no words to search for ("Von wann bis
+                    // wann?").
                     var wholeTexts: [String] = []
                     if !attachedHere.isEmpty {
-                        for id in searchableIds {
+                        for id in searchableIds where !projectOnlyIds.contains(id) {
                             if let full = await DocumentIndex.shared.fullText(for: id) { wholeTexts.append(full) }
                         }
                         documentFullText = wholeTexts.joined(separator: "\n\n")
                     }
                     if !aboutLatestPicture, let retrieved = await DocumentIndex.shared.context(
                         for: request.prompt, documentIds: searchableIds,
-                        libraryIds: Set(libraryIds), budget: budget
+                        libraryIds: backgroundIds, budget: budget
                     ) {
-                        // A CV with a section of schooling: asked "War ich in
-                        // den U.S.A. und in Kanada?", the smallest model said
-                        // "Ja, du hast in den USA und Kanada gearbeitet" in 7
-                        // answers of 8 when the U.S.A. were schools; told to
-                        // keep each entry in its section, in none.
-                        let lead = DocumentFacts.listsSchooling(retrieved)
-                            ? "Using the document text above when it is relevant, answer. Keep every entry in the section it is listed under: schooling is not work."
-                            : "Using the document text above when it is relevant, answer:"
-                        generationPrompt = "\(retrieved)\n\n\(lead)\n\(request.prompt)"
+                        passages = retrieved
                         if !attachedHere.isEmpty {
                             documentSource = ([retrieved] + wholeTexts).joined(separator: "\n")
                         }
-                    } else if let seed = request.transientContext {
-                        generationPrompt = "\(seed)\n\n\(request.prompt)"
                     }
-                } else if let seed = request.transientContext {
-                    generationPrompt = "\(seed)\n\n\(request.prompt)"
                 }
+                // The question with its passages and the line that says
+                // how to use them (see `TurnPrompt`).
+                var body = TurnPrompt.body(
+                    question: request.prompt, passages: passages,
+                    keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false,
+                    seed: request.transientContext
+                )
                 try Task.checkCancellation()
 
                 // What code can answer exactly, the app answers itself,
-                // before the model is asked: a document's or a picture's
-                // text, where a name came from, what the app is, ages and
-                // dates from the chat's documents, places, today's date.
-                // One call; the responders and their order are in
-                // `AnswerPipeline`.
+                // before the model is asked: a memory command, a
+                // document's or a picture's text, where a name came from,
+                // what the app is, ages and dates from the chat's
+                // documents, places, sums, today's date. One call; the
+                // responders and their order are in `AnswerPipeline`.
                 let pictureInChat = pictureInReach(of: request)
                 let answerContext = makeAnswerContext(
                     for: request, model: routedModel, appLanguage: appState.settings.appLanguage,
                     ownDocumentIds: attachedDocumentIds.filter { !libraryIds.contains($0) },
-                    documentFullText: documentFullText, pictureInChat: pictureInChat
+                    documentFullText: documentFullText, pictureInChat: pictureInChat,
+                    memory: memoryActions(folder: folder)
                 )
-                let appAnswer = await AnswerPipeline.answer(for: answerContext)
-                // What a tool worked out for the model goes in front of the
-                // question. No tool exists yet (see
-                // `AnswerPipeline.toolMaterial`), so nothing is added.
+                var appAnswer = await AnswerPipeline.answer(for: answerContext)
+                // What a tool worked out for a part of the message goes to
+                // the model as a fact, in the note in front of the
+                // question.
+                var toolFact: String?
                 if appAnswer == nil, let material = await AnswerPipeline.toolMaterial(for: answerContext) {
-                    generationPrompt = material.text + "\n\n" + generationPrompt
+                    toolFact = material.text
+                    sources.append(material.source)
                 }
                 try Task.checkCancellation()
+
+                // Online, only with the switch in Settings on: the page
+                // behind a link in the message, or (the globe in the
+                // composer) the Wikipedia article for what it asks about.
+                // The model then answers from that text alone.
+                let answerLanguage = answerContext.replyLanguage
+                let lookupIsOn = OnlineLookup.isEnabled() && request.image == nil
+                var grounded: OnlineLookup.Source?
+                // Said under the answer when a lookup the user asked for
+                // gave nothing and the model answered by itself.
+                var lookupNotice: String?
+                if appAnswer == nil, lookupIsOn {
+                    // A third of the window for the page; the rest is for
+                    // the instructions and the answer.
+                    let room = max(600, windowTokens / 3) * 3
+                    if let link = LinkReader.link(in: request.prompt) {
+                        do {
+                            let page = try await LinkReader.read(link)
+                            grounded = page.source
+                            body = OnlineLookup.groundedPrompt(
+                                question: request.prompt, source: page.source,
+                                text: String(page.text.prefix(room)), language: answerLanguage)
+                        } catch let failure as OnlineLookup.Failure {
+                            // A model that cannot open the link writes a
+                            // summary of what such a page might say. The
+                            // app says why it could not read it instead.
+                            appAnswer = AppAnswer(OnlineLookup.message(for: failure, language: answerLanguage), kind: .lookup)
+                        }
+                    } else if request.lookUp {
+                        do {
+                            let article = try await OnlineLookup.article(for: request.prompt, language: answerLanguage)
+                            let source = article.source(language: answerLanguage)
+                            grounded = source
+                            body = OnlineLookup.groundedPrompt(
+                                question: request.prompt, source: source,
+                                text: String(article.extract.prefix(room)), language: answerLanguage)
+                        } catch let failure as OnlineLookup.Failure {
+                            lookupNotice = OnlineLookup.message(for: failure, language: answerLanguage)
+                        }
+                    }
+                    try Task.checkCancellation()
+                }
 
                 // No text recognition is run on the picture for the model.
                 // Tried in 3.6.0: with the recognized words beside the
@@ -370,13 +410,14 @@ extension ChatViewModel {
                         // rebuilds its session from the saved chat.
                         resetSession(appAnswer.sessionReset, engine: appState.engine)
                         answeredBy = appAnswer.kind
+                        sources.append(contentsOf: appAnswer.sources)
+                        if let fact = appAnswer.savedFact, generationToken == token {
+                            memoryNotice = L10n.text("Saved to memory: \(fact)")
+                        }
                         break
                     }
-                    // Build the session once per conversation; reuse it
-                    // between turns. History must end after an assistant
-                    // turn: trailing user turns are pending questions
-                    // (including the one being asked now) and are delivered
-                    // via streamResponse instead.
+                    let appLanguage = request.spokenLanguage ?? appState.settings.appLanguage
+                    let tier = PromptBuilder.Tier.tier(for: routedModel)
                     // New code after code in the chat, on the smallest
                     // models: written without the earlier messages, which
                     // it otherwise copied (see `TurnContext.asksForNewCode`).
@@ -386,40 +427,156 @@ extension ChatViewModel {
                             request.prompt,
                             earlierAnswers: historyForModel.filter { $0.role == MessageRole.assistant.rawValue }.map(\.content)
                         )
+
+                    // A long chat: the turns that no longer fit the window
+                    // are summarised by the model, once, instead of being
+                    // dropped without a word (see `ChatContextStore`). The
+                    // summary goes into the system prompt and the history
+                    // starts after the turns it stands for.
+                    let spoken = spokenBeforeQuestion()
+                    var context = ChatContextStore.State(
+                        summary: nil, coveredCount: 0, verbatimFrom: 0, didSummarize: false, isPending: false)
+                    if let conversationId, !freshForCode {
+                        let engine = appState.engine
+                        context = await ChatContextStore.shared.prepare(
+                            conversationId: conversationId, turns: Self.turns(of: spoken), windowTokens: windowTokens,
+                            language: appLanguage, tier: tier, persist: !isIncognito
+                        ) { prompt in
+                            let answer = await engine.complete(
+                                model: routedModel, prompt: prompt, instructions: AssistantPrompt.summarizer, maxTokens: 400)
+                            return answer.map(PromptBuilder.summaryParagraph(fromModelAnswer:))
+                        }
+                        try Task.checkCancellation()
+                        if generationToken == token { showSummaryMarker(covered: context.coveredCount) }
+                    }
+
+                    // Exchanges from earlier chats that fit the question.
+                    let recalled = request.image == nil
+                        ? await recalledExchanges(for: request.prompt, excluding: conversationId, folderId: folder?.id, tier: tier)
+                        : []
+                    try Task.checkCancellation()
+
+                    // What the model reads besides the conversation: the
+                    // system prompt of its session and the note for this
+                    // message (see `PromptBuilder`).
+                    let input = PromptBuilder.liveInput(
+                        question: request.prompt, appLanguage: appLanguage, model: routedModel, windowTokens: windowTokens,
+                        folder: folder, summary: context.summary, recalled: recalled)
+                    let built = PromptBuilder.build(input)
+
+                    // Build the session once per conversation; reuse it
+                    // between turns, and start a new one when what it was
+                    // told has changed (a fact saved, the project's
+                    // instructions edited, older turns summarised).
+                    // History must end after an assistant turn: trailing
+                    // user turns are pending questions (including the one
+                    // being asked now) and are delivered via
+                    // streamResponse instead.
+                    let key = built.signature + "|" + routedModel.id + "|" + String(context.verbatimFrom)
                     if freshForCode {
                         appState.engine.resetSessions()
-                        try await startSession(for: routedModel, history: [], engine: appState.engine)
-                    } else if !appState.engine.hasSession(for: routedModel) {
-                        var history = historyForModel
-                        while history.last?.role == MessageRole.user.rawValue {
-                            history.removeLast()
-                        }
-                        try await startSession(for: routedModel, history: history, engine: appState.engine)
+                        try await startSession(for: routedModel, history: [], instructions: built.system, engine: appState.engine)
+                        sessionKey = nil
+                    } else if !appState.engine.hasSession(for: routedModel) || sessionKey != key {
+                        let history = spoken.dropFirst(context.verbatimFrom).map { ($0.role.rawValue, $0.modelFacingContent) }
+                        try await startSession(
+                            for: routedModel, history: Array(history), instructions: built.system, engine: appState.engine)
+                        sessionKey = key
                     }
 
                     // Questions about people, on the smallest models: who
                     // the message is about and whether the model knows them,
                     // asked on the side first; some answers the app gives
-                    // itself (see `PeopleGuard`).
-                    let appLanguage = request.spokenLanguage ?? appState.settings.appLanguage
+                    // itself (see `PeopleGuard`). Not where that answer
+                    // would be wrong: a chat with a document, a pasted
+                    // text, a name the chat knows (`PeopleGuard.applies`).
                     var people = PeopleGuard.Outcome()
                     var peopleAnswer: AppAnswer?
                     if routedModel.prefersCompactPrompt {
-                        let key = conversationId ?? Self.unsavedChatKey
-                        var state = peopleStates[key] ?? PeopleState()
-                        let mlx = appState.engine.mlx
-                        let result = await AnswerPipeline.people(
-                            for: answerContext,
-                            appLanguage: appLanguage,
-                            fallbackLanguage: AppLanguage(rawValue: L10n.deviceLanguageCode ?? "en") ?? .english,
-                            rememberedFacts: MemoryStore.shared.isEnabled ? MemoryStore.shared.facts.map(\.text) : [],
-                            state: &state,
-                            probe: { prompt, maxTokens in await mlx.probe(prompt, maxTokens: maxTokens) }
-                        )
-                        people = result.outcome
-                        peopleAnswer = result.answer
-                        peopleStates[key] = state
+                        let stateKey = conversationId ?? Self.unsavedChatKey
+                        var state = peopleStates[stateKey] ?? PeopleState()
+                        let earlierUserMessages = messages.dropLast(request.persistUserMessage ? 1 : 0)
+                            .filter { $0.role == .user }.map(\.content)
+                        if grounded == nil, PeopleGuard.applies(
+                            to: request.prompt,
+                            chatHasDocument: !attachedHere.isEmpty || !projectDocumentIds.isEmpty,
+                            knownTexts: input.facts.map(\.text) + [input.project?.instructions ?? ""],
+                            earlierUserMessages: Array(earlierUserMessages),
+                            state: state
+                        ) {
+                            let mlx = appState.engine.mlx
+                            let result = await AnswerPipeline.people(
+                                for: answerContext,
+                                appLanguage: appLanguage,
+                                fallbackLanguage: AppLanguage(rawValue: L10n.deviceLanguageCode ?? "en") ?? .english,
+                                rememberedFacts: input.facts.map(\.text),
+                                state: &state,
+                                probe: { prompt, maxTokens in await mlx.probe(prompt, maxTokens: maxTokens) }
+                            )
+                            people = result.outcome
+                            peopleAnswer = result.answer
+                        } else {
+                            // Not about someone unknown, so "er" in the
+                            // next message is not either.
+                            state.lastTurnAboutUnknown = false
+                            state.lastTurnAboutUser = false
+                        }
+                        peopleStates[stateKey] = state
                         try Task.checkCancellation()
+                    }
+
+                    // "Who or what is X?" about something the model does
+                    // not know, with the online lookup switched on: the
+                    // app looks it up instead of saying it does not know.
+                    // The smallest models were asked above; the others are
+                    // asked here, the same side question.
+                    if lookupIsOn, grounded == nil, lookupNotice == nil, passages == nil {
+                        var unknown = people.personKnown == false && peopleAnswer != nil
+                        #if !targetEnvironment(simulator)
+                        if !unknown, !routedModel.prefersCompactPrompt, routedModel.backend == .mlx,
+                           TurnContext.asksWhoSomeoneIs(request.prompt),
+                           let subject = OnlineLookup.searchWords(for: request.prompt) {
+                            unknown = await appState.engine.mlx.probe(TurnContext.identityProbe(for: subject), maxTokens: 4)
+                                .flatMap(TurnContext.yesOrNo) == false
+                            try Task.checkCancellation()
+                        }
+                        #endif
+                        if unknown {
+                            do {
+                                let article = try await OnlineLookup.article(for: request.prompt, language: answerLanguage)
+                                let source = article.source(language: answerLanguage)
+                                grounded = source
+                                body = OnlineLookup.groundedPrompt(
+                                    question: request.prompt, source: source,
+                                    text: String(article.extract.prefix(max(600, windowTokens / 3) * 3)), language: answerLanguage)
+                                people = PeopleGuard.Outcome()
+                                peopleAnswer = nil
+                                // Looked up, so no longer someone the
+                                // chat does not know: "Ist er
+                                // Schauspieler?" next goes to the model,
+                                // which has the answer from the
+                                // article in the chat.
+                                let stateKey = conversationId ?? Self.unsavedChatKey
+                                if var state = peopleStates[stateKey] {
+                                    state.lastTurnAboutUnknown = false
+                                    state.unknownNames.removeAll { request.prompt.localizedCaseInsensitiveContains($0) }
+                                    peopleStates[stateKey] = state
+                                }
+                            } catch let failure as OnlineLookup.Failure {
+                                // Not found or not reachable: the honest
+                                // "I don't know" stands, with one sentence
+                                // about the lookup.
+                                if failure != .nothingToLookUp {
+                                    let sentence = OnlineLookup.message(for: failure, language: answerLanguage)
+                                    if let fixed = peopleAnswer {
+                                        peopleAnswer = AppAnswer(fixed.text + " " + sentence, kind: .people, sessionReset: fixed.sessionReset)
+                                    } else {
+                                        lookupNotice = sentence
+                                    }
+                                }
+                            }
+                            try Task.checkCancellation()
+                        }
                     }
                     if let peopleAnswer {
                         finalText = peopleAnswer.text
@@ -429,6 +586,11 @@ extension ChatViewModel {
                         resetSession(peopleAnswer.sessionReset, engine: appState.engine)
                         answeredBy = peopleAnswer.kind
                         break
+                    }
+                    if grounded != nil {
+                        // The text to answer from is in the prompt: no
+                        // reminder that the person may be unknown.
+                        people = PeopleGuard.Outcome(noNamedPerson: true)
                     }
 
                     // A page or text about someone the model said it does
@@ -452,6 +614,12 @@ extension ChatViewModel {
                         knownNames: NameHints.savedVocabulary(),
                         smallModel: routedModel.prefersCompactPrompt
                     )
+                    // What decides which scripts an answer may use: the
+                    // question, and what the project and the persona say.
+                    // A project that says "always answer in Japanese" must
+                    // not have its characters filtered out of a German
+                    // question's answer.
+                    let scriptPrompt = [body, input.project?.instructions ?? "", input.persona].joined(separator: "\n")
 
                     // The answer language and, for a question about it,
                     // the date and time - taken now, after any download or
@@ -460,25 +628,27 @@ extension ChatViewModel {
                     let stream = appState.engine.respondStream(
                         model: routedModel,
                         prompt: turnPrompt(
-                            generationPrompt,
+                            body,
                             request: request,
                             appLanguage: appLanguage,
                             people: people,
-                            pictureInChat: pictureInChat != nil
+                            pictureInChat: pictureInChat != nil,
+                            built: built,
+                            toolFact: toolFact
                         ),
                         image: request.image,
                         // No Chinese characters in the middle of a German
                         // weather answer (see `ScriptGuard`).
                         blocksCJK: ScriptGuard.blocksCJK(
                             replyLanguage: TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage),
-                            prompt: generationPrompt,
+                            prompt: scriptPrompt,
                             hasImage: request.image != nil
                         ),
                         // Nor a Russian word half in Cyrillic in a German
                         // summary ("Standard-Fорма-Design").
                         blocksCyrillic: ScriptGuard.blocksCyrillic(
                             replyLanguage: TurnContext.replyLanguage(for: request.prompt, appLanguage: appLanguage),
-                            prompt: generationPrompt,
+                            prompt: scriptPrompt,
                             hasImage: request.image != nil
                         )
                     )
@@ -491,6 +661,7 @@ extension ChatViewModel {
                         // typing stutter on older phones.
                         let clock = ContinuousClock()
                         var lastShown: ContinuousClock.Instant?
+                        var firstSnapshot: ContinuousClock.Instant?
                         var modelText = ""
                         var checkedLength = 0
                         for try await snapshot in stream {
@@ -509,6 +680,7 @@ extension ChatViewModel {
                             modelText = shown.modelText
                             finalText = shown.text
                             let now = clock.now
+                            if firstSnapshot == nil { firstSnapshot = now }
                             if stoppedLooping || lastShown.map({ now - $0 >= .milliseconds(80) }) ?? true,
                                generationToken == token {
                                 streamingText = finalText
@@ -531,7 +703,43 @@ extension ChatViewModel {
                         )
                         finalText = finished.text
                         if finished.reachedLimit { reachedLimit = true }
-                        if freshForCode { appState.engine.resetSessions() }
+                        if !finalText.isEmpty {
+                            // Where the answer's facts come from, said under
+                            // it (Wikipedia's text is quoted under its
+                            // licence), or why the lookup gave nothing.
+                            if let grounded {
+                                finalText += "\n\n" + grounded.line(language: answerLanguage)
+                            } else if let lookupNotice {
+                                finalText += "\n\n*(" + lookupNotice + ")*"
+                            }
+                        }
+                        // The page's text was in this turn's prompt and
+                        // must not stay in the session's history.
+                        if freshForCode || grounded != nil {
+                            appState.engine.resetSessions()
+                            sessionKey = nil
+                        }
+
+                        // What the answer rests on and how it was made,
+                        // kept with it (see the finalizer below).
+                        modelName = routedModel.name
+                        let relevant = Set(built.relevantFactIds)
+                        if !relevant.isEmpty {
+                            MemoryStore.shared.markUsed(built.relevantFactIds)
+                            let byId = Dictionary(input.facts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                            sources.append(contentsOf: built.relevantFactIds.compactMap { byId[$0] }.map {
+                                SourceReference(kind: .memory, title: $0.text)
+                            })
+                        }
+                        if built.hasProjectInstructions, let folder {
+                            sources.append(SourceReference(kind: .project, title: folder.name))
+                        }
+                        if let grounded {
+                            sources.append(SourceReference(kind: .web, title: grounded.title, quote: grounded.quote, url: grounded.url))
+                        }
+                        stats = Self.generationStats(
+                            engine: routedModel.backend == .mlx ? appState.engine.mlx.lastGenerationStats : nil,
+                            characters: modelText.count, elapsed: firstSnapshot.map { clock.now - $0 })
                         // Final flush, so the last tokens are never skipped.
                         if generationToken == token, !finalText.isEmpty {
                             streamingText = finalText
@@ -539,6 +747,7 @@ extension ChatViewModel {
                         break
                     } catch AppleIntelligenceError.contextExceeded where attempts == 1 && finalText.isEmpty {
                         appState.engine.resetSessions()
+                        sessionKey = nil
                         continue
                     }
                 }
@@ -586,16 +795,27 @@ extension ChatViewModel {
             let onScreen = conversationId != nil && currentConversationId == conversationId
 
             if !cleaned.isEmpty, conversationAlive, let conv = conversation {
-                // The replacement exists, so the answer it replaces can go.
+                let assistantMessage: Message
                 if let replaced {
-                    appState.conversationManager.deleteMessage(replaced.message)
-                    if onScreen { messages.removeAll { $0.id == replaced.id } }
+                    // Regenerate: the answer it replaces stays as an
+                    // earlier version of the same message, and the new
+                    // text is the one shown.
+                    appState.conversationManager.addVariant(
+                        to: replaced.message, text: cleaned, modelName: modelName,
+                        answeredBy: answeredBy?.rawValue, sources: sources, stats: stats
+                    )
+                    assistantMessage = replaced.message
+                } else {
+                    assistantMessage = appState.conversationManager.addMessage(
+                        to: conv,
+                        role: .assistant,
+                        content: cleaned,
+                        modelName: modelName,
+                        answeredBy: answeredBy?.rawValue,
+                        sources: sources,
+                        stats: stats
+                    )
                 }
-                let assistantMessage = appState.conversationManager.addMessage(
-                    to: conv,
-                    role: .assistant,
-                    content: cleaned
-                )
                 noteAnswerSource(answeredBy, for: assistantMessage.id)
                 if !wasCancelled, !stoppedLooping, !reachedLimit {
                     ReviewPrompter.noteCompletedAnswer()
@@ -603,7 +823,9 @@ extension ChatViewModel {
                 // Only show the bubble if this conversation is still the one
                 // on screen — the user may have switched chats mid-answer.
                 if onScreen {
-                    messages.append(assistantMessage)
+                    if !messages.contains(where: { $0.id == assistantMessage.id }) {
+                        messages.append(assistantMessage)
+                    }
 
                     if appState.settings.hapticFeedbackEnabled {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -630,6 +852,7 @@ extension ChatViewModel {
             // answer, so the next turn rebuilds it from the saved chat.
             if (wasCancelled || stoppedLooping || reachedLimit), isCurrentRun {
                 appState.engine.resetSessions()
+                sessionKey = nil
             }
 
             if let failure, showsOutcome {
@@ -662,9 +885,21 @@ extension ChatViewModel {
         await task.value
     }
 
+    /// How an answer was generated: what the engine counted (tokens), or
+    /// for an engine that does not report (Apple Intelligence) the
+    /// characters shown and the time from the first to the last of them.
+    static func generationStats(engine: GenerationStats?, characters: Int, elapsed: Duration?) -> GenerationStats? {
+        if let engine { return engine }
+        guard let elapsed, characters > 0 else { return nil }
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        guard seconds > 0 else { return nil }
+        return GenerationStats(duration: seconds, rate: Double(characters) / seconds, unit: .characters, count: characters)
+    }
+
     /// An answer being regenerated: hidden while the new one is produced,
-    /// deleted only once that one is saved. The id is kept separately so it
-    /// can be compared without touching the model object.
+    /// and kept as an earlier version of the message once that one is
+    /// saved. The id is kept separately so it can be compared without
+    /// touching the model object.
     private struct ReplacedAnswer {
         let id: UUID
         let message: Message
@@ -729,7 +964,8 @@ extension ChatViewModel {
         appLanguage: AppLanguage,
         ownDocumentIds: [UUID],
         documentFullText: String?,
-        pictureInChat: UIImage?
+        pictureInChat: UIImage?,
+        memory: AnswerContext.Memory? = nil
     ) -> AnswerContext {
         let spoken = request.spokenLanguage ?? appLanguage
         // The picture's text is read in the app's language, whichever
@@ -773,7 +1009,8 @@ extension ChatViewModel {
                 smallModel: model.prefersCompactPrompt
             ),
             personaActive: !PersonaStore.shared.activeInstructions.isEmpty,
-            knownNames: NameHints.savedVocabulary()
+            knownNames: NameHints.savedVocabulary(),
+            memory: memory
         )
     }
 
@@ -786,52 +1023,51 @@ extension ChatViewModel {
         }
     }
 
-    // MARK: - Seams for 4.0
-
-    // The three functions below (and `AnswerPipeline.toolMaterial`,
-    // `noteAnswerSource`) are where 4.0's features meet the send path.
-    // Each does today exactly what `perform` did inline; none of the
-    // features is built.
-
-    /// What a session for this chat is told beyond the engine's own system
-    /// prompt, or nil when there is nothing to add. Nil for every chat
-    /// today. A project's memory and a chat's own instructions are put
-    /// together here; `startSession` hands the result to the engine once
-    /// `ChatEngine.startConversation` takes instructions.
-    func sessionInstructions(for model: AIModel, conversationId: UUID?) -> String? {
-        nil
-    }
+    // MARK: - The session and the prompt
 
     /// Builds the model's session for this chat from `history`: the one
-    /// place the send path starts a session. The engine writes its system
-    /// prompt itself (`MLXService.systemPrompt`); see
-    /// `sessionInstructions` for what will be added to it.
-    func startSession(for model: AIModel, history: [(role: String, content: String)], engine: ChatEngine) async throws {
-        try await engine.startConversation(model: model, history: history)
+    /// place the send path starts a session.
+    ///
+    /// - Parameter instructions: the session's system prompt
+    ///   (`PromptBuilder.Output.system`): who the assistant is, the
+    ///   language, the persona, the chat's project, the user's facts and
+    ///   the summary of older turns.
+    func startSession(
+        for model: AIModel,
+        history: [(role: String, content: String)],
+        instructions: String,
+        engine: ChatEngine
+    ) async throws {
+        try await engine.startConversation(model: model, history: history, instructions: instructions)
     }
 
     /// The prompt the model receives for this turn: the question, with any
-    /// document passages around it, and the app's note for it (see
-    /// `TurnContext.wrap`): the answer language, the date when asked, what
-    /// is known about the person the message is about. What else a turn
-    /// carries in 4.0 (a project's facts that bear on the question, the
-    /// passages an answer must cite) is added here.
+    /// document passages around it, and in front of it the app's two
+    /// notes (see `TurnPrompt.assemble`): `TurnContext`'s (the answer
+    /// language, the date when asked, what is known about the person the
+    /// message is about, a tool's result) and `PromptBuilder`'s (the
+    /// project's instructions once more, facts and earlier exchanges that
+    /// fit the question).
     func turnPrompt(
-        _ generationPrompt: String,
+        _ body: String,
         request: PendingRequest,
         appLanguage: AppLanguage,
         people: PeopleGuard.Outcome,
-        pictureInChat: Bool
+        pictureInChat: Bool,
+        built: PromptBuilder.Output,
+        toolFact: String? = nil
     ) -> String {
-        TurnContext.wrap(
-            generationPrompt,
+        TurnPrompt.assemble(
+            body: body,
             question: request.prompt,
             appLanguage: appLanguage,
+            built: built,
             personKnown: people.personKnown,
             introducedName: people.introducedName,
             noNamedPerson: people.noNamedPerson,
             hasImage: request.image != nil,
-            pictureFollowUp: request.image == nil && pictureInChat
+            pictureFollowUp: request.image == nil && pictureInChat,
+            toolFact: toolFact
         )
     }
 }

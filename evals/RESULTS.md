@@ -17,6 +17,114 @@ used for tuning):
 On the development two thirds (192 items, seed 1): 0.8B 76.0% to 82.8%,
 2B 77.6% to 90.1%.
 
+These are the numbers of the recommendation as it was emulated. The app
+has since been built to it, and measured with its own code: 0.8B 88.8%
+and 2B 93.3% on the held-out items. See "As built" next.
+
+## As built: the app's own code (22 December 2026)
+
+Everything above and below was measured with prompts put together in
+`run.py`. The chat now sends them itself (`PromptBuilder`, `TurnPrompt`,
+`TurnContext`, `PeopleGuard`, `ChatRecall`, `SamplingRules`), and the
+harness compiles those very sources (`evals/README.md`, "The app's own
+code"), so the configuration `app` measures what the app does, not what
+`run.py` says it would do.
+
+Held-out items (89, seeds 1 and 2), percent of items passing:
+
+| category | n | 0.8B today | 0.8B ship | 0.8B app | 2B today | 2B ship | 2B app |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| general | 8 | 100 | 100 | 100 | 100 | 100 | 100 |
+| unknown | 8 | 62 | 62 | 62 | 56 | 75 | 75 |
+| math | 8 | 100 | 94 | 94 | 81 | 75 | 75 |
+| format | 8 | 88 | 100 | 100 | 88 | 100 | 100 |
+| lang | 8 | 100 | 100 | 100 | 100 | 100 | 100 |
+| docs | 9 | 89 | 89 | 89 | 94 | 100 | 100 |
+| memory | 10 | 90 | 100 | 100 | 75 | 100 | 100 |
+| project | 9 | 50 | 78 | 78 | 61 | 100 | 100 |
+| multi | 7 | 79 | 79 | 79 | 86 | 86 | 86 |
+| summary | 7 | 86 | 79 | 79 | 64 | 79 | 93 |
+| code | 7 | 100 | 93 | 93 | 93 | 93 | 93 |
+| **all items** | 89 | **85.4** | **88.8** | **88.8** | **81.5** | **92.1** | **93.3** |
+
+"today" is 3.6 (`baseline`), "ship" the recommendation as emulated in
+`run.py`, "app" the code on this branch.
+
+| | 0.8B today | 0.8B app | 2B today | 2B app |
+| --- | --- | --- | --- | --- |
+| project chats fully right | 50% | 78% | 61% | 100% |
+| project instruction held, per turn | 59% | 88% | 68% | 100% |
+| "always answer in <language>" | 0% | 100% | 25% | 100% |
+| project behaviour rules | 25% | 75% | 25% | 100% |
+| project facts and glossary | 50% | 50% | 75% | 100% |
+| memory used when needed | 90% | 100% | 70% | 100% |
+| memory not dragged in | 100% | 100% | 83% | 100% |
+
+Development items (192, seed 1): 0.8B 76.0 today, 82.8 emulated, 82.3
+app; 2B 77.6 today, 90.1 emulated, 90.1 app.
+
+How close the app is to what was measured: on the held-out items the text
+sent to the model is the same, character for character, for 88 of the 89
+items on both models, on both seeds (the 0.8B then gives the same answer
+for 86 and 87 of them). The differences, all of them:
+
+- "Summarise this notice in English" over a French notice (held out,
+  `summary-015`): the emulation sent the note "(Réponds en français.)",
+  the app sends none, because the message names its language. This is the
+  2B's gain on summaries (79 to 93); its other answers differ only
+  through the temperature, 0.301 in the app (0.7 x 0.43) against 0.3.
+- A pasted program ("What does this code print?", three development
+  items): the app keeps the note that it may write code; the emulation
+  cut every note of a pasted message down to the language sentence. The
+  date and the "who is" reminder are dropped as recommended.
+- "Who wrote the play 'Hamlet'?" with two unrelated remembered facts
+  (development, 0.8B): the emulation still let `PeopleGuard` answer "I
+  don't know who that is"; the app does not ask the guard who did
+  something ("Who wrote", "Wer hat ... geschrieben"), only who someone is.
+- Exchanges from earlier chats, which the emulation always put in the
+  system prompt. In the app they are searched (`ChatRecall`): an exchange
+  that has nothing to do with the question is not in the prompt at all
+  (the two held-out items with an unrelated earlier chat pass on both
+  models and both seeds without the model having to ignore anything), and
+  one that does is found. Three things
+  had to be fixed for the second half, each found by the app scoring
+  lower than the emulation on the four development questions about an
+  earlier chat (2B, seeds 1 to 3: emulated 11 of 12):
+  1. With one earlier chat, `ChatRecall` found nothing for "What day is
+     the plumber coming?": in an index of one exchange every word found
+     weighs almost nothing against a word that is missing. Words are now
+     weighed as among fifty exchanges at least (`LexicalIndex.search`,
+     `assumedSize`).
+  2. In front of the question, in brackets, the exchange was then used 7
+     times of 12; in the system prompt under the recommended heading "Excerpts
+     from the user's earlier chats (use them only if the question is
+     about them):" 6 of 12 ("I do not know your flight details", with the
+     flight two lines up); in the system prompt under a plain "From
+     earlier chats:" 8 of 12. The recommendation above was measured on
+     the 3.6 prompt; with the new one the plain heading is better, and
+     that is what the app sends.
+  3. The last four misses were one German exchange: under "User:" its
+     "Jonas von Halden" came back as "Jonas"; under "Nutzer:" whole. The
+     two speakers are now named in the language of the question
+     (`PromptTemplates.speakers`). With all three: 11 of 12, as emulated
+     (10 of 12 in front of the question).
+  On the 0.8B "Use earlier chats" is off unless the user switches it on
+  (the owner's decision); that is its four development items lost
+  (memory 73 against 82 emulated, all items 82.3 against 82.8). Switched
+  on, they are 9 of 12 over three seeds, as emulated, and its memory
+  items 86% on seed 1.
+
+What the numbers do not cover: the app's own answers in front of the
+model (memory commands, sums, document lookups) and its checks on the
+answer afterwards, which only add to them; document retrieval (the items
+bring their passages); the summary of a long chat as the app triggers it
+(the items are too short for the app to summarise; the recommended
+request and its place in the system prompt are the ones measured in I);
+the 4B, 9B and Apple Intelligence, which now get the standard prompt and
+the same assembly unmeasured; and Qwen3-VL 2B, the model most phones
+have, which gets the 2B temperature on the strength of the Qwen3.5 2B
+alone.
+
 ## Ship this
 
 ### All tiers: how a turn is put together
@@ -62,6 +170,8 @@ Exact strings:
   (`MemoryStore.promptHeader`, unchanged; every rewording was neutral or worse).
 - Recalled chat snippets: `Excerpts from the user's earlier chats (use them only if the question is about them):\n{snippet}\n\n{snippet}`,
   each snippet as `User: ...\nAssistant: ...`.
+  (As built: under a plain `From earlier chats:`, the speakers named in
+  the language of the question. See "As built".)
 - Conversation summary (when older turns are dropped): `Summary of the earlier conversation:\n{summary}`.
   Written by the loaded model with the system prompt
   `You write short, faithful notes. Use only what the conversation says.` and the request
@@ -385,6 +495,14 @@ question about the fact), seeds 1 and 2:
 | last 4 messages + a summary the model wrote itself | 88 | 100 |
 
 ## Recommended source changes
+
+All seven are in the app as of 22 December 2026 (see "As built" for what
+was done differently and why): 1 `AssistantPrompt` in
+`PromptBuilderTemplates.swift`; 2 `SamplingRules` in
+`PromptBuilderTurn.swift`; 3 `PromptBuilder.build`; 4 `TurnPrompt` and
+`ChatViewModel+Send.swift`; 5 `TurnContext.note`; 6
+`PeopleGuard.applies`; 7 `ChatContextStore.prepare`, called from the send
+path with the loaded model as the summariser.
 
 1. `MLXService.compactBasePrompt`: the compact prompt above. A second
    constant for the standard and large tiers with the standard prompt above;

@@ -12,7 +12,9 @@ run on a Mac against the real MLX models through the app's own code.
 - `scoring.py`: the checks (regular expressions, counts, a language
   detector, "says it does not know", and for code a run of the answer's
   Python against asserts, in a sandbox without network or file writes).
-- `configs.py`: named configurations. `baseline` is the app as it ships:
+- `configs.py`: named configurations. `app` is the app as it is now: the
+  harness puts every prompt together with the app's own sources (see "The
+  app's own code" below). `baseline` is the app as it shipped in 3.6:
   `MLXService.basePrompt` / `compactBasePrompt`, the language rule,
   `TurnContext`'s note in front of each message, `DocumentIndex`'s passage
   format, the persona slot for project instructions,
@@ -24,18 +26,20 @@ run on a Mac against the real MLX models through the app's own code.
 
 ## Running
 
-Build the harness once (it compiles the app's `TurnContext`, `PeopleGuard`,
-`AppLanguage` and `MLXIntegration` sources next to its own, so the note and
-the people check are the app's code, not a copy):
+Build the harness once. `setup.sh` copies the app's sources that decide
+what a model reads into the harness package and compiles them next to its
+own, so they are the app's code, not a copy:
 
-    zsh <harness folder>/setup.sh <repo root>          # /tmp/harness, Debug
-    # for speed, also: xcodebuild ... -configuration Release, then
+    zsh <harness folder>/setup.sh <repo root>            # /tmp/harness/dd, Debug
+    zsh <harness folder>/setup.sh <repo root> Release    # /tmp/harness/ddr, much faster answers
     export AIG_HARNESS=/tmp/harness/ddr/Build/Products/Release/harness
+
+Run it again after changing any of those sources.
 
 Then:
 
     python3 evals/run.py --model 0.8b --config baseline --split all
-    python3 evals/run.py --model 2b --config baseline,ship --split heldout --seeds 1,2
+    python3 evals/run.py --model 2b --config baseline,ship,app --split heldout --seeds 1,2
     python3 evals/run.py --model 0.8b --config baseline --no-run --fails    # what failed, from the cache
     python3 evals/run.py --model 2b --config baseline,ship --kinds --no-run  # by kind of item
 
@@ -47,6 +51,41 @@ files, same seed, same answers.
 
 A process started from a background shell on macOS may be throttled; if a
 run crawls, start it from a terminal or with `launchctl submit`.
+
+## The app's own code
+
+Three kinds of configuration:
+
+- `baseline`: the prompts of 3.6, rebuilt in `run.py` from the strings in
+  `configs.py`.
+- `ship` (and every other name): changes to them, also put together by
+  `run.py`. This is how the wording in `RESULTS.md` was found: fast to
+  vary, but an emulation of what the app would do.
+- `app`: no prompt is made in Python at all. `run.py` sends what a chat
+  has (the question of each turn, the project's instructions, the
+  remembered facts, earlier chats, the document passages, earlier
+  messages) and the harness asks the app's sources for the rest:
+  `PromptBuilder.build` for the system prompt and the per-turn note,
+  `TurnPrompt.body` and `TurnPrompt.assemble` for the passages, the
+  document lead and the order of the notes, `TurnContext.note` for the
+  short note, `PeopleGuard.applies` and `PeopleGuard.resolve` for the
+  people guard, `ChatRecall.Index.search` for which earlier exchanges come
+  along, `SamplingRules` for temperature, top-p and repetition penalty,
+  and `PromptBuilder.Tier.tier` for the model's tier (from the size of
+  its folder and its name). The result file keeps the system prompt, the
+  tier, the temperature and the facts named as used, so a run can be read.
+
+`ship` and `app` should agree: when they do not, either the app does not
+do what was measured, or it does something better that should be measured
+on purpose. (On the held-out items they send the same text for 88 of 89
+items; the 89th is in `RESULTS.md`.)
+
+What `app` does not run: the app's own answers before the model
+(`AnswerPipeline`: memory commands, document lookups, sums, the date),
+the checks on the answer afterwards (`AnswerPostProcessor`), document
+retrieval (the items carry their passages) and the summary of a long chat
+(`ChatContextStore`; the items are short enough that the app would not
+summarise them either).
 
 ## The set
 

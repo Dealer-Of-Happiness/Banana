@@ -71,7 +71,24 @@ struct ChatView: View {
     @State private var isPinnedToBottom = true
     /// Whether the transcript is taller than its viewport (a drag on a
     /// short chat is a rubber-band, not a request to stop following).
-    @State private var isScrollable = false
+    ///
+    /// In a box, not in view state: it is written from the scroll view's
+    /// geometry, which is to say during layout, and read only by the drag
+    /// gesture. Nothing on screen depends on it, so nothing should be
+    /// invalidated when it changes.
+    @State private var scrollFacts = ScrollFacts()
+
+    /// What the scroll view reports about itself, for the gesture.
+    private final class ScrollFacts {
+        var isScrollable = false
+    }
+
+    /// The context meter, from the chat's menu.
+    @State private var showingContextMeter = false
+    @State private var shownMeter = ContextMeter(used: 0, available: 0)
+    /// The online lookup's switch (`OnlineLookup`): with it on, the
+    /// composer has a globe.
+    @AppStorage(OnlineLookup.enabledKey) private var onlineLookupEnabled = false
 
     /// Store screenshots want the question at the top of the chat, not the
     /// end of the answer (AIG_DEMO_TOP=1). Debug builds only; always false
@@ -379,6 +396,23 @@ struct ChatView: View {
             } message: {
                 Text(viewModel.scanNotice ?? "")
             }
+            .sheet(isPresented: $showingContextMeter) {
+                ContextMeterSheet(meter: shownMeter, isSummarized: viewModel.summaryMarkerMessageId != nil)
+            }
+            // A failure to save or delete, said once (see
+            // `ConversationManager.lastIssue`): silence here meant a chat
+            // that looked saved and was gone after a restart.
+            .alert(
+                "Storage problem",
+                isPresented: Binding(
+                    get: { appState.conversationManager.lastIssue != nil },
+                    set: { if !$0 { appState.conversationManager.dismissIssue() } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(appState.conversationManager.lastIssue?.message ?? "")
+            }
             .alert(
                 "Clear this chat?",
                 isPresented: $showingClearConfirmation
@@ -673,6 +707,12 @@ struct ChatView: View {
         }
         .disabled(appState.currentConversation == nil)
 
+        // How much of the model's window this chat fills.
+        Button("Context", systemImage: "gauge.with.needle") {
+            shownMeter = viewModel.contextMeter()
+            showingContextMeter = true
+        }
+
         Divider()
 
         Button("Export as Markdown", systemImage: "doc.text") {
@@ -712,6 +752,29 @@ struct ChatView: View {
 
     // MARK: - Messages Scroll View
 
+    /// The id of the transcript's last row, an empty one. Every "follow
+    /// the newest message" scroll goes to it, and none of them is
+    /// animated.
+    ///
+    /// Animated, the scroll that follows a sent message hung the app: with
+    /// the typing indicator laid out under the new message, `withAnimation
+    /// { proxy.scrollTo(...) }` in this lazy stack never settled, and the
+    /// main thread stayed in one SwiftUI update for good
+    /// (`GraphHost.flushTransactions`, `LazySubviewPlacements.placeSubviews`,
+    /// `ScrollViewAdjustedState.adjustOffsetIfNeeded` by turns, sampled in
+    /// the Simulator). It showed only on the second message of a chat (the
+    /// first creates the scroll view, and nothing scrolls) and only when
+    /// the answer's first words came late enough for the indicator to be
+    /// drawn, which is always on a phone and was rare in the Simulator
+    /// until its canned answer was given a first-word delay. Measured with
+    /// that delay: animated, 4 runs of 4 hung (with three scroll targets
+    /// and with this one); not animated, none.
+    ///
+    /// One target instead of three (the last message, the typing
+    /// indicator, the streaming bubble) so that two requests in one
+    /// update, as a sent message makes them, cannot disagree.
+    private static let transcriptEnd = "transcript-end"
+
     private var messagesScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -728,12 +791,17 @@ struct ChatView: View {
                             && message.id == lastMessageId
                         let attachedImageId = message.attachmentType == .image ? message.attachmentId : nil
 
+                        VStack(spacing: 6) {
+                        // Above the first message the model still reads
+                        // word for word in a long chat.
+                        if message.id == viewModel.summaryMarkerMessageId {
+                            SummaryMarker()
+                        }
                         MessageBubble(
                             message: message,
                             image: message.attachmentId.flatMap { viewModel.getImage(for: $0) },
                             onTapImage: imagePreviewAction(for: attachedImageId)
                         )
-                        .id(message.id.uuidString)
                         .accessibilityFocused($focusedMessage, equals: message.id)
                         .contextMenu {
                             Button {
@@ -792,6 +860,26 @@ struct ChatView: View {
                                 Button("View full screen", action: open)
                             }
                         }
+                        // "Remember: ...? Save / Not now" under a message
+                        // that says something worth remembering.
+                        if message.role == .user, let offers = viewModel.memorySuggestions[message.id] {
+                            ForEach(offers) { offer in
+                                MemorySuggestionRow(
+                                    suggestion: offer,
+                                    onSave: { withAnimation { viewModel.acceptSuggestion(offer, for: message.id) } },
+                                    onDismiss: { withAnimation { viewModel.dismissSuggestion(offer, for: message.id) } }
+                                )
+                            }
+                        }
+                        // "Used 2 memories" under an answer that had them.
+                        if message.role == .assistant {
+                            let used = ChatViewModel.memoriesUsed(by: message)
+                            if !used.isEmpty {
+                                UsedMemoriesButton(facts: used)
+                            }
+                        }
+                        }
+                        .id(message.id.uuidString)
                     }
 
                     // Live streaming bubble
@@ -805,6 +893,16 @@ struct ChatView: View {
                         TypingIndicator(modelIsLoading: engineIsLoadingModel)
                             .id("typing")
                     }
+
+                    // The end of the transcript: what every scroll that
+                    // follows the newest message goes to (`transcriptEnd`).
+                    // Pulled up by the stack's spacing, so it adds a point
+                    // of height and no gap.
+                    Color.clear
+                        .frame(height: 1)
+                        .padding(.top, -16)
+                        .id(Self.transcriptEnd)
+                        .accessibilityHidden(true)
                 }
                 .padding()
                 .frame(maxWidth: 760)
@@ -834,20 +932,25 @@ struct ChatView: View {
                         // Only when there is somewhere to scroll: a
                         // rubber-band pull on a short chat unpinned with
                         // no way back until content grew.
-                        if value.translation.height > 0, isScrollable { isPinnedToBottom = false }
+                        if value.translation.height > 0, scrollFacts.isScrollable { isPinnedToBottom = false }
                     }
             )
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentSize.height > geometry.containerSize.height
             } action: { _, scrollable in
-                isScrollable = scrollable
+                // Not view state: see `scrollFacts`.
+                scrollFacts.isScrollable = scrollable
             }
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 let bottom = geometry.contentOffset.y + geometry.containerSize.height
                 return bottom >= geometry.contentSize.height - 120
             } action: { _, atBottom in
                 // Re-pin as soon as the user comes back to the bottom.
-                if atBottom { isPinnedToBottom = true }
+                // Only when that is a change, and after the layout pass
+                // that reported it: view state written inside the pass
+                // starts another one.
+                guard atBottom, !isPinnedToBottom else { return }
+                DispatchQueue.main.async { isPinnedToBottom = true }
             }
             // Open at the newest message. The count-based scroll below never
             // fired on a cold launch or when coming back from an empty New
@@ -857,7 +960,7 @@ struct ChatView: View {
             .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
                 isPinnedToBottom = true
                 guard !demoOpensAtTop else { return }
-                proxy.scrollTo(viewModel.messages.last?.id.uuidString, anchor: .bottom)
+                proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
             }
             .onChange(of: viewModel.messages.count) { _, _ in
                 // A message the user just sent always scrolls; the answer
@@ -865,34 +968,32 @@ struct ChatView: View {
                 // up to re-read something while it streamed.
                 guard viewModel.messages.last?.role == .user || isPinnedToBottom else { return }
                 isPinnedToBottom = true
-                withAnimation {
-                    proxy.scrollTo(viewModel.messages.last?.id.uuidString, anchor: .bottom)
-                }
+                proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
             }
             .onChange(of: isInputFocused) { _, focused in
                 // The keyboard shrinks the scroll view but keeps its offset,
                 // hiding the newest messages behind the composer.
                 guard focused, isPinnedToBottom else { return }
                 DispatchQueue.main.async {
-                    proxy.scrollTo(viewModel.messages.last?.id.uuidString, anchor: .bottom)
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .onChange(of: viewModel.streamingText) { _, newValue in
                 if newValue != nil, isPinnedToBottom {
-                    proxy.scrollTo("streaming", anchor: .bottom)
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .onChange(of: viewModel.isGenerating) { _, generating in
                 if generating {
                     isPinnedToBottom = true
-                    withAnimation { proxy.scrollTo("typing", anchor: .bottom) }
+                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
                 if !isPinnedToBottom, viewModel.isGenerating {
                     Button {
                         isPinnedToBottom = true
-                        withAnimation { proxy.scrollTo("streaming", anchor: .bottom) }
+                        proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
                     } label: {
                         Label("Jump to latest", systemImage: "arrow.down")
                             .font(.caption.weight(.medium))
@@ -1538,6 +1639,26 @@ struct ChatView: View {
                 // has to be able to find it from its name.
                 .accessibilityLabel(Text("Tools and attachments"))
                 .accessibilityHint(Text("Photos, documents, scanning, live camera, describe surroundings, translate and record"))
+
+                // Only with the online lookup switched on in Settings: look
+                // this one message up on Wikipedia. Off again after Send.
+                if onlineLookupEnabled {
+                    Button {
+                        viewModel.lookUpNextMessage.toggle()
+                    } label: {
+                        Image(systemName: "globe")
+                            .font(.title3)
+                            .foregroundStyle(viewModel.lookUpNextMessage ? Color.white : Color.blue)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(viewModel.lookUpNextMessage ? Color.blue : Color.clear))
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .disabled(viewModel.isGenerating)
+                    .accessibilityLabel(Text("Look up online"))
+                    .accessibilityValue(viewModel.lookUpNextMessage ? Text("On") : Text("Off"))
+                    .accessibilityHint(Text("Looks this message up on Wikipedia"))
+                    .accessibilityAddTraits(viewModel.lookUpNextMessage ? .isSelected : [])
+                }
 
                 TextField(
                     composerPlaceholder,

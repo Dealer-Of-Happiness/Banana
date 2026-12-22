@@ -139,7 +139,12 @@ struct ModelCatalogTests {
         #expect(AIModel.qwen35_08B.temperatureScale < 0.5)
         #expect(AIModel.qwen35_08B8.temperatureScale < 0.5)
         #expect(AIModel.smolVLM2.temperatureScale < 0.5)
-        for model in [AIModel.qwen3VL2B, .qwen35_2B, .qwen35_4B, .qwen35_9BPro, .gemma4E2B] {
+        // The 2B models: 0.43, which is 0.3 at the default setting
+        // (evals/RESULTS.md). Larger ones keep the setting.
+        for model in [AIModel.qwen3VL2B, .qwen35_2B] {
+            #expect(model.temperatureScale == 0.43, "\(model.name)")
+        }
+        for model in [AIModel.qwen35_4B, .qwen35_9BPro, .gemma4E2B, .gemma4_12B] {
             #expect(model.temperatureScale == 1.0, "\(model.name)")
         }
     }
@@ -1182,7 +1187,7 @@ struct CompactPromptTests {
     @Test @MainActor func theShortPromptAsksForCareAndSteps() {
         let small = MLXService.systemPrompt(for: .automatic, memoryTokens: 0, model: AIModel.qwen35_08B8)
         #expect(small.hasPrefix(MLXService.compactBasePrompt))
-        #expect(small.contains("say so plainly instead of guessing"))
+        #expect(small.contains("say plainly that you do not know"))
         #expect(small.contains("work out each step"))
         #expect(small.contains(AppLanguage.automatic.modelInstruction))
         #expect(!small.contains("aigoodbye.ai"))

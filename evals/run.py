@@ -140,7 +140,38 @@ def people_check(item, cfg, index, history):
     return not any(name in known for name in names)
 
 
+def app_job_for(item, cfg, seed, history=None, summary=None):
+    """A job for the harness's app mode: what a chat has, and no prompt. The app's own code
+    (PromptBuilder, TurnPrompt, TurnContext, PeopleGuard, ChatRecall, SamplingRules, compiled
+    into the harness from the repository) decides everything the model reads and how it samples."""
+    passages = document_block(item["docs"], "app") if item.get("docs") else None
+    job = {
+        "id": item["id"], "app": True,
+        "params": {"maxTokens": cfg["params"]["maxTokens"], "seed": seed},
+        "turns": [dict({"question": turn["user"]}, **({"passages": passages} if passages else {})) for turn in item["turns"]],
+    }
+    if item.get("project"):
+        job["project"] = {"name": "Project", "instructions": item["project"].get("instructions", "")}
+    if item.get("facts"):
+        job["facts"] = item["facts"]
+    if item.get("recall"):
+        job["recall"] = item["recall"]
+    if cfg.get("use_earlier_chats") is not None:
+        job["useEarlierChats"] = cfg["use_earlier_chats"]
+    if cfg.get("recall_in_system") is not None:
+        job["recallInSystem"] = cfg["recall_in_system"]
+    if cfg.get("recall_header"):
+        job["recallHeader"] = cfg["recall_header"]
+    if summary:
+        job["summary"] = summary
+    if history:
+        job["history"] = history
+    return job
+
+
 def job_for(item, cfg, seed, history=None, summary=None):
+    if cfg.get("app"):
+        return app_job_for(item, cfg, seed, history, summary)
     job = {
         "id": item["id"], "system": system_prompt(item, cfg, summary),
         "params": dict(cfg["params"], seed=seed), "think": cfg["think"],
@@ -200,6 +231,9 @@ def run_item(harness, item, cfg, seed):
     answers = result.get("answers", [])
     record = {"id": item["id"], "answers": answers, "sent": result.get("sent", []), "fixed": result.get("fixed", []),
               "secs": round(result.get("secs", 0), 2), "raw": result.get("rawChars", [])}
+    for key in ("system", "used", "tier", "temperature"):   # app mode: what the app's code decided
+        if key in result:
+            record[key] = result[key]
     if summary is not None:
         record["summary"] = summary
     if result.get("error"):

@@ -81,6 +81,8 @@ nonisolated enum ChatRecall {
     static let maxExchanges = 3000
     /// The share of the question's weight an exchange must contain.
     static let minimumCoverage = 0.5
+    /// The least number of exchanges words are weighed against.
+    static let assumedExchanges = 50
 
     /// The exchanges in `messages`: each user message with the assistant
     /// message that follows it in the same chat. Incognito chats and
@@ -155,7 +157,10 @@ nonisolated enum ChatRecall {
             }
             // A question about an earlier chat has words that chat did not
             // ("what was that idea again"); they count half.
-            let hits = lexical.search(terms, absentTermWeight: 0.5).filter { hit in
+            // Weighed as among fifty exchanges at least: someone with
+            // three earlier chats must be able to ask about one of them
+            // (see `LexicalIndex.search`).
+            let hits = lexical.search(terms, absentTermWeight: 0.5, assumedSize: ChatRecall.assumedExchanges).filter { hit in
                 exchanges[hit.document].conversationId != currentConversationId
                     && hit.coverage >= ChatRecall.minimumCoverage
                     && (hit.matchedTerms >= 2 || (hasRareTerm && terms.count <= 3))

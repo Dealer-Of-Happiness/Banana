@@ -315,50 +315,49 @@ struct AnswerRoutingTests {
 
     /// Messages that go to the wrong place today. Each is written down
     /// with the route it should take and the one it takes; when a pattern
-    /// is fixed, its row fails here and moves up into the table.
-    static let knownMisroutes: [Misroute] = [
-        Misroute(
-            sample: Sample("Stimmen diese Angaben?", .german, .app(.documentCheck), in: .document),
-            actual: .model,
-            why: "The answer before gives the birth date in a sentence (\"wurde am 14.03.1981 in Lindau geboren\"). `DocumentCheck` finds nothing in it to compare, and a question that only asks whether it is right then goes to the model."
-        ),
-        Misroute(
-            sample: Sample("Kannst du mir etwas über diese App erzählen?", .german, .model, in: .pictureOfAnotherApp),
-            actual: .app(.appFacts),
-            why: "Asked under a screenshot of another app, \"diese App\" is the one in the picture. `AppFacts` takes it for AiGoodbye and lists what the assistant can do."
-        ),
-        Misroute(
-            sample: Sample("肯亞喺邊個洲？", .cantonese, .app(.places)),
-            actual: .model,
-            why: "The place list knows Kenya in Chinese as 肯尼亞 only; 肯亞 and Hong Kong's 肯雅 are missing."
-        ),
-        Misroute(
-            sample: Sample("Sag mir bitte, wie spät es ist", .german, .app(.today)),
-            actual: .model,
-            why: "The date is given only for a question that is nothing but the question for it; a request wrapped around it is not recognised."
-        ),
-        Misroute(
-            sample: Sample("Can you tell me what time it is?", .english, .app(.today)),
-            actual: .model,
-            why: "As above, in English."
-        ),
-        Misroute(
-            sample: Sample("Wie heißt du?", .german, .app(.appFacts)),
-            actual: .model,
-            why: "`AppFacts` knows \"Wer bist du?\" but not the question for the assistant's name."
-        ),
-        Misroute(
-            sample: Sample("What's your name?", .english, .app(.appFacts)),
-            actual: .model,
-            why: "As above, in English."
-        ),
+    /// is fixed, its row fails here and moves up into the table. Empty
+    /// since 4.0 (the seven that stood here are in `since4`); the next
+    /// one found goes here.
+    static let knownMisroutes: [Misroute] = []
+
+    /// Messages that went to the wrong place until 4.0 (they stood in
+    /// `knownMisroutes`) and the answers 4.0 added: a sum is worked out by
+    /// the app. Rows of the table like any other; kept apart only because
+    /// the old chain, which the table is also compared with, answered
+    /// them differently, and that difference is the fix.
+    static let since4: [Sample] = [
+        // The answer before gives the birth date in a sentence ("wurde am
+        // 14.03.1981 in Lindau geboren"): compared with the document.
+        Sample("Stimmen diese Angaben?", .german, .app(.documentCheck), in: .document),
+        // Asked under a screenshot of another app, "diese App" is the one
+        // in the picture, not AiGoodbye.
+        Sample("Kannst du mir etwas über diese App erzählen?", .german, .model, in: .pictureOfAnotherApp),
+        // Kenya as Taiwan writes it.
+        Sample("肯亞喺邊個洲？", .cantonese, .app(.places)),
+        // The time, asked for politely.
+        Sample("Sag mir bitte, wie spät es ist", .german, .app(.today)),
+        Sample("Can you tell me what time it is?", .english, .app(.today)),
+        Sample("Kannst du mir sagen, welcher Tag heute ist?", .german, .app(.today)),
+        // The assistant's name.
+        Sample("Wie heißt du?", .german, .app(.appFacts)),
+        Sample("What's your name?", .english, .app(.appFacts)),
+        // Sums, dates and units (`Tools`).
+        Sample("Was ist 17 mal 23?", .german, .app(.tool)),
+        Sample("What is 15% of 80?", .english, .app(.tool)),
+        Sample("Wie viele Tage sind es bis Weihnachten?", .german, .app(.tool)),
+        // Look-alikes that stay where they were.
+        Sample("Wie heißt die Hauptstadt von Kenia?", .german, .model),
+        Sample("Tell me what time works best for a meeting", .english, .model),
     ]
+
+    /// Every row.
+    static let table: [Sample] = samples + since4
 
     // MARK: - The tests
 
     @Test func everyMessageGoesWhereItShould() async {
         var wrong: [String] = []
-        for sample in Self.samples {
+        for sample in Self.table {
             let actual = await Self.route(sample)
             if actual != sample.expected {
                 wrong.append("\(sample) -> \(actual), expected \(sample.expected)")
@@ -407,7 +406,7 @@ struct AnswerRoutingTests {
     }
 
     @Test func theTableIsWideEnough() {
-        let all = Self.samples + Self.knownMisroutes.map(\.sample)
+        let all = Self.table + Self.knownMisroutes.map(\.sample)
         #expect(all.count >= 150)
         let languages = AppLanguage.allCases.filter { $0 != .automatic }
         #expect(languages.count == 13)
@@ -420,7 +419,10 @@ struct AnswerRoutingTests {
         #expect(counts[.german, default: 0] > most && counts[.english, default: 0] > most)
         // Every responder is aimed at, and the model too.
         let aimed = Set(all.map(\.expected.description))
-        for kind in AppAnswer.Kind.allCases where kind != .people {
+        // Not the answers given outside the pipeline (the people guard, a
+        // failed lookup), nor memory, which needs a store
+        // (AnswerPipelineMemoryTests).
+        for kind in AppAnswer.Kind.allCases where ![.people, .lookup, .memory].contains(kind) {
             #expect(aimed.contains(kind.rawValue), "\(kind.rawValue)")
         }
         #expect(aimed.contains("model"))

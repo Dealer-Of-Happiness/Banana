@@ -295,7 +295,16 @@ nonisolated enum DocumentAnswers {
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "?？!！.。¿¡;")))
         guard lower.count <= 60 else { return false }
         return lower.range(of: todayPattern, options: .regularExpression) != nil
+            || politeTodayPatterns.contains { lower.range(of: $0, options: .regularExpression) != nil }
     }
+
+    /// The same question wrapped in a request: "Sag mir bitte, wie spät es
+    /// ist", "Can you tell me what time it is?". Asked that way it went to
+    /// the model, which has no clock.
+    private static let politeTodayPatterns: [String] = [
+        #"^(?:(?:bitte\s+)?sag(?:e|st)?\s+(?:du\s+)?mir(?:\s+bitte)?(?:\s+mal)?|(?:kannst|könntest)\s+du\s+mir(?:\s+bitte)?(?:\s+mal)?\s+sagen|weißt\s+du|ich\s+möchte\s+wissen)[,\s]+(?:wie\s+spät\s+es\s+(?:jetzt\s+|gerade\s+)?ist|wie\s+viel\s+uhr\s+es\s+(?:jetzt\s+|gerade\s+)?ist|welcher\s+(?:wochen)?tag\s+heute\s+ist|welches\s+datum\s+(?:heute\s+ist|wir\s+(?:heute\s+)?haben)|welches\s+jahr\s+wir\s+haben|den\s+wievielten\s+wir\s+heute\s+haben)$"#,
+        #"^(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?tell\s+me|(?:please\s+)?tell\s+me|do\s+you\s+know|i(?:'d|\s+would)\s+like\s+to\s+know)[,\s]+(?:what\s+time\s+it\s+is|what\s+the\s+time\s+is|what\s+day\s+it\s+is(?:\s+today)?|what\s+(?:the\s+|today's\s+)?date\s+(?:it\s+)?is(?:\s+today)?|what\s+year\s+it\s+is|the\s+(?:time|date))(?:[,\s]+(?:now|right\s+now|today|please))*$"#,
+    ]
 
     private static let todayPattern =
         #"^((und|and|also|so|okay|ok)\s+)?(welches jahr (haben wir|ist|ist es|ist heute)|welchen (wochen)?tag haben wir|welcher tag ist (heute|es)|welches datum (ist heute|ist es|haben wir)|der wievielte ist heute|was für ein tag ist heute|welcher wochentag ist heute|wie spät ist es|wie viel uhr ist es|what year is it|which year is it|what('s| is) (the )?(date|year|time|day)|what day is (it|today)|what time is it|quelle heure est-il|quel jour (sommes-nous|est-on|on est)|quelle est la date|en quelle année (sommes-nous|on est)|qué hora es|qué día es hoy|qué fecha es hoy|en qué año estamos|che ore sono|che giorno è oggi|che anno è|in che anno siamo|que horas são|que dia é hoje|em que ano estamos|que ano é|который час|какой сегодня день|какое сегодня число|какой сейчас год|котра година|який сьогодні день|яке сьогодні число|який зараз рік|τι ώρα είναι|τι μέρα είναι σήμερα|τι ημερομηνία έχουμε|τι χρονιά έχουμε|今何時|今日は何日|今日は何曜日|今年は何年|今は何年|지금 몇 시|오늘 며칠|오늘 무슨 요일|올해 몇 년|现在几点|現在幾點|今天几号|今天幾號|今天星期几|今天星期幾|今年是哪一年|现在是哪一年|現在是哪一年|而家幾點|今日幾號|今日星期幾)([,\s]+(denn|eigentlich|jetzt|gerade|bitte|heute|now|today|right now|please|s'il te plaît|s'il vous plaît|por favor|per favore|пожалуйста|будь ласка|παρακαλώ))*(\s*(ですか|か|예요|에요|입니까|야|요|呀|啊|呢|嗎|吗))?$"#

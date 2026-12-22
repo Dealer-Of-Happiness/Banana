@@ -257,20 +257,34 @@ final class ChatEngine: ObservableObject {
     /// app language. (MLX sessions build their own, sized to the model's
     /// window.)
     var currentInstructions: String {
+        // An eighth of Apple Intelligence's 4,096 tokens: the builder then
+        // budgets for that window.
         MLXService.systemPrompt(
             for: settings.appLanguage,
-            memoryTokens: AppleIntelligenceService.memoryBudgetTokens
+            memoryTokens: AppleIntelligenceService.contextWindowTokens / 8
         )
     }
 
     /// Prepare the backend for a conversation (loads model if needed, builds
     /// the session with history). Call on conversation open/switch/edit.
-    func startConversation(model: AIModel, history: [(role: String, content: String)]) async throws {
+    ///
+    /// - Parameter instructions: the session's system prompt, as the chat
+    ///   builds it for this conversation (`PromptBuilder.Output.system`:
+    ///   the chat's project, the user's facts, the summary of older
+    ///   turns). Nil is the prompt of a chat outside any project.
+    func startConversation(
+        model: AIModel,
+        history: [(role: String, content: String)],
+        instructions: String? = nil
+    ) async throws {
         #if targetEnvironment(simulator)
         // Simulator: MLX cannot run; the echo engine needs no setup.
         if model.backend == .appleIntelligence {
-            appleIntelligence.startSession(history: history, instructions: currentInstructions)
+            appleIntelligence.startSession(history: history, instructions: instructions ?? currentInstructions)
         }
+        // What the session was started with, for tests: the echo engine
+        // keeps no session to ask.
+        lastSessionInstructions = instructions
         #if DEBUG
         // Test hook: exercise the real download pipeline (network + progress
         // UI) in the simulator, skipping only the Metal weight loading.
@@ -282,11 +296,44 @@ final class ChatEngine: ObservableObject {
         return
         #else
         if model.backend == .appleIntelligence {
-            appleIntelligence.startSession(history: history, instructions: currentInstructions)
+            appleIntelligence.startSession(history: history, instructions: instructions ?? currentInstructions)
         } else {
             try await load(model)
-            mlx.startSession(model: model, history: history)
+            mlx.startSession(model: model, history: history, instructions: instructions)
         }
+        lastSessionInstructions = instructions
+        #endif
+    }
+
+    /// The instructions the last `startConversation` was given.
+    private(set) var lastSessionInstructions: String?
+
+    /// One request to a model outside the chat's session: the summary of
+    /// a long chat's older turns. Nil when the model could not answer;
+    /// the caller then carries on without (see `ChatContextStore.prepare`).
+    ///
+    /// Loads the model first when it is not in memory: the summary is
+    /// needed before the session is built.
+    func complete(model: AIModel, prompt: String, instructions: String, maxTokens: Int) async -> String? {
+        #if targetEnvironment(simulator)
+        #if DEBUG
+        // UI tests of the "earlier messages summarized" marker: the echo
+        // engine cannot summarise.
+        if ProcessInfo.processInfo.environment["AIG_SIM_SUMMARY"] == "1" {
+            return "The user and the assistant talked about several things earlier in this chat."
+        }
+        #endif
+        return nil
+        #else
+        if model.backend == .appleIntelligence {
+            return await appleIntelligence.complete(prompt, instructions: instructions)
+        }
+        do {
+            try await load(model)
+        } catch {
+            return nil
+        }
+        return await mlx.complete(prompt, instructions: instructions, maxTokens: maxTokens)
         #endif
     }
 
@@ -400,6 +447,8 @@ final class ChatEngine: ObservableObject {
             return Self.simulatorEchoStream(prompt: prompt, hasImage: image != nil, reply: answer)
         }
         #endif
+        // What the model would have been sent, for tests of the send path.
+        lastSimulatorPrompt = prompt
         // Simulator: MLX cannot execute; stream a canned response so the full
         // chat experience (streaming, Stop, Markdown) can be exercised in
         // previews and UI tests. Compiled out of device builds entirely.
@@ -416,14 +465,30 @@ final class ChatEngine: ObservableObject {
     }
 
     #if targetEnvironment(simulator)
+    /// The prompt of the last `respondStream`, in the Simulator only.
+    private(set) var lastSimulatorPrompt: String?
+
+    /// What the canned reply quotes: the question. It is the last
+    /// paragraph of the prompt, after the app's notes (the answer
+    /// language, a project's instructions, excerpts from earlier chats)
+    /// and any document passages; with a picture it is the first, and the
+    /// notes follow. The UI tests look for the question in the reply, and
+    /// a note in front of it must not push it out of the quote.
+    nonisolated static func echoedQuestion(in prompt: String, hasImage: Bool) -> String {
+        let paragraphs = prompt.components(separatedBy: "\n\n")
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return (hasImage ? paragraphs.first : paragraphs.last) ?? prompt
+    }
+
     /// Canned streaming response used only in the iOS Simulator.
     nonisolated static func simulatorEchoStream(prompt: String, hasImage: Bool, reply demoReply: String? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
+                let said = echoedQuestion(in: prompt, hasImage: hasImage)
                 let reply = demoReply ?? """
                 **Simulator test mode.** MLX models need a real device, so this is a canned reply.
 
-                You said: *\(prompt.prefix(120))*\(hasImage ? "\n\nAn image was attached." : "")
+                You said: *\(said.prefix(120))*\(hasImage ? "\n\nAn image was attached." : "")
 
                 Things this reply exercises:
                 - Live **streaming** with the Stop button
@@ -441,6 +506,14 @@ final class ChatEngine: ObservableObject {
                 // while; the default pace finishes in two seconds.
                 let pace: UInt64 = ProcessInfo.processInfo.environment["AIG_SIM_SLOW_ECHO"] == "1"
                     ? 160_000_000 : (demoReply == nil ? 40_000_000 : 85_000_000)
+                // A model thinks before its first word; so does this. With
+                // an answer that started at once, the typing indicator
+                // was never laid out in the Simulator, and what only
+                // happens while it is on screen (an animated scroll of
+                // the transcript that never settled, see
+                // `ChatView.transcriptEnd`) showed up in UI tests only
+                // when the Mac was busy.
+                try? await Task.sleep(nanoseconds: 400_000_000)
                 var shown = ""
                 for word in reply.split(separator: " ", omittingEmptySubsequences: false) {
                     if Task.isCancelled { break }

@@ -33,6 +33,45 @@ nonisolated struct AnswerContext: Sendable {
         }
     }
 
+    /// The app's memory as a memory command needs it ("Remember that
+    /// ...", "Forget ...", "What do you remember about me?"). Closures,
+    /// because the store lives on the main actor and a test has none.
+    struct Memory: Sendable {
+        /// The switch in Settings. Off, nothing is saved.
+        var isEnabled: Bool
+        /// The chat's project, when it is in one: "remember" saves to it
+        /// unless the user says otherwise.
+        var projectName: String?
+        /// Save a fact, to the chat's project or for every chat.
+        var save: @Sendable (_ text: String, _ toProject: Bool) async -> MemorySaveOutcome
+        /// The facts "forget ..." would delete, without deleting them.
+        var matches: @Sendable (_ query: String) async -> [MemoryFact]
+        /// Delete them; returns what was deleted.
+        var forget: @Sendable (_ query: String) async -> [MemoryFact]
+        /// What the chat may use: the user's facts and the project's.
+        var facts: @Sendable () async -> (global: [MemoryFact], project: [MemoryFact])
+        /// Delete the user's facts; returns how many there were.
+        var forgetAll: @Sendable () async -> Int
+
+        init(
+            isEnabled: Bool,
+            projectName: String? = nil,
+            save: @escaping @Sendable (_ text: String, _ toProject: Bool) async -> MemorySaveOutcome,
+            matches: @escaping @Sendable (_ query: String) async -> [MemoryFact],
+            forget: @escaping @Sendable (_ query: String) async -> [MemoryFact],
+            facts: @escaping @Sendable () async -> (global: [MemoryFact], project: [MemoryFact]),
+            forgetAll: @escaping @Sendable () async -> Int
+        ) {
+            self.isEnabled = isEnabled
+            self.projectName = projectName
+            self.save = save
+            self.matches = matches
+            self.forget = forget
+            self.facts = facts
+            self.forgetAll = forgetAll
+        }
+    }
+
     /// A document's name and whole text.
     struct NamedDocument: Equatable, Sendable {
         var name: String
@@ -89,6 +128,9 @@ nonisolated struct AnswerContext: Sendable {
     var personaActive: Bool
     /// The user's word list: names spelled the way the user spells them.
     var knownNames: [String]
+    /// The app's memory. Nil where memory commands are not acted on (a
+    /// test that is about something else).
+    var memory: Memory?
 
     // MARK: - The clock
 
@@ -111,6 +153,7 @@ nonisolated struct AnswerContext: Sendable {
         assistant: AppFacts.Assistant,
         personaActive: Bool = false,
         knownNames: [String] = [],
+        memory: Memory? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: TimeZone = .current
     ) {
@@ -126,6 +169,7 @@ nonisolated struct AnswerContext: Sendable {
         self.assistant = assistant
         self.personaActive = personaActive
         self.knownNames = knownNames
+        self.memory = memory
         self.now = now
         self.timeZone = timeZone
     }

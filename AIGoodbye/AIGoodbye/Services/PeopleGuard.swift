@@ -44,6 +44,83 @@ nonisolated enum PeopleGuard {
         var noNamedPerson = false
     }
 
+    // MARK: - Whether to ask at all
+
+    /// Whether the guard has any business with this message. It answers
+    /// "I don't know who that is" in the model's place, so it must stay
+    /// out of the turns where that is the wrong answer. Of its 11 fixed
+    /// answers on the evaluation set, 6 were wrong (`evals/RESULTS.md`):
+    /// two questions about a person in the attached document, three
+    /// requests to summarise a pasted text, and "Who wrote Hamlet?".
+    ///
+    /// - Parameters:
+    ///   - chatHasDocument: a document is attached to the chat, or the
+    ///     chat's project has documents: the person asked about may be in
+    ///     them.
+    ///   - knownTexts: what the app was told and hands to the model: the
+    ///     remembered facts and the project's instructions.
+    ///   - earlierUserMessages: what the user wrote in this chat before.
+    ///     A name they mentioned in a statement ("My colleague Mara
+    ///     Lindqvist is a designer.") is known to the chat; a name they
+    ///     only asked about is not, or "Ist er Schauspieler?" after "Wer
+    ///     ist Jonas von Halden?" would get the invented career again.
+    static func applies(
+        to question: String,
+        chatHasDocument: Bool,
+        knownTexts: [String] = [],
+        earlierUserMessages: [String] = [],
+        state: PeopleState = PeopleState()
+    ) -> Bool {
+        // A text to work on, not a question about someone.
+        if TurnContext.isLongOrPasted(question) { return false }
+        if chatHasDocument { return false }
+        // The user about themselves: the app's own answer is the right one.
+        if TurnContext.selfIntroductionName(in: question) != nil || TurnContext.asksWhoTheUserIs(question) { return true }
+        if let name = state.userName, question.localizedCaseInsensitiveContains(name) { return true }
+        if state.lastTurnAboutUser, TurnContext.refersBackToSomeone(question) { return true }
+        // "Who wrote Hamlet?": a person is the answer, not the subject.
+        // The name in it is a play, and the model was asked whether it
+        // knows "Hamlet" the person.
+        if asksWhoDidSomething(question) { return false }
+        // A name the chat already knows. Someone the model said it does
+        // not know stays unknown until the user says who they are.
+        let statements = earlierUserMessages.filter { !TurnContext.isQuestionLike($0) && !TurnContext.asksWhoSomeoneIs($0) }
+        let known = (knownTexts + statements).joined(separator: "\n")
+        guard !known.isEmpty else { return true }
+        return !names(in: question).contains { known.contains($0) }
+    }
+
+    /// Words that may be a name: capitalised, three letters or more, not
+    /// the first word of the message.
+    static func names(in question: String) -> [String] {
+        let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let regex = try? NSRegularExpression(pattern: #"(?<![\p{L}\p{N}_-])\p{Lu}[\p{L}\p{N}_-]{2,}"#) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard match.range.location > 0, let range = Range(match.range, in: text) else { return nil }
+            return String(text[range])
+        }
+    }
+
+    /// "Who wrote ...?", "Wer hat ... erfunden?": who did something, as
+    /// opposed to who someone is.
+    static func asksWhoDidSomething(_ question: String) -> Bool {
+        let text = question.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return whoDidPatterns.contains { text.range(of: $0, options: .regularExpression) != nil }
+    }
+
+    private static let whoDidPatterns: [String] = [
+        #"^who\s+(?!is\b|are\b|was\b|were\b|am\b|exactly\b|on\b|the\b)\p{L}{3,}"#,
+        #"^wer\s+(?!ist\b|war\b|sind\b|waren\b|bin\b|bist\b|genau\b|eigentlich\b|denn\b)\p{L}{3,}"#,
+        #"^qui\s+(?:a|ont|avait)\s+\p{L}{3,}"#,
+        #"^¿?qui[eé]n\s+(?!es\b|era\b|fue\b|son\b|soy\b|eres\b)\p{L}{3,}"#,
+        #"^chi\s+(?:ha|hanno|aveva)\s+\p{L}{3,}"#,
+        #"^quem\s+(?!é\b|era\b|foi\b|são\b|sou\b|és\b)\p{L}{3,}"#,
+        #"^кто\s+(?!такой|такая|такие|это|был\b|была\b|есть\b)\p{L}{3,}"#,
+        #"^хто\s+(?!такий|така|такі|це\b|був\b|була\b)\p{L}{3,}"#,
+    ]
+
+    // MARK: - Asking
+
     /// Decide how the model may answer `question`.
     ///
     /// - Parameter probe: asks the loaded model a short side question

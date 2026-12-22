@@ -1,0 +1,140 @@
+{
+  "Tap to talk": {
+    "en": "Click to talk", "de": "Zum Sprechen klicken", "fr": "Cliquez pour parler", "es": "Haz clic para hablar",
+    "it": "Fai clic per parlare", "pt-BR": "Clique para falar", "ja": "クリックして話す", "ko": "클릭하여 말하기"
+  },
+  "Speaking · tap the circle to interrupt": {
+    "en": "Speaking · click the circle to interrupt", "de": "Spricht · Kreis anklicken zum Unterbrechen",
+    "fr": "Je parle · cliquez sur le cercle pour interrompre", "es": "Hablando · haz clic en el círculo para interrumpir",
+    "it": "Sto parlando · fai clic sul cerchio per interrompere", "pt-BR": "Falando · clique no círculo para interromper",
+    "ru": "Говорю · нажмите на круг, чтобы перебить", "uk": "Говорю · натисніть на коло, щоб перервати",
+    "el": "Μιλάει · κάνε κλικ στον κύκλο για διακοπή", "ja": "読み上げ中 · 円をクリックで中断", "ko": "말하는 중 · 원을 클릭하면 끊을 수 있어요"
+  },
+  "Listens again after each answer, without a tap": {
+    "en": "Listens again after each answer, without a click", "de": "Hört nach jeder Antwort wieder zu, ohne Klicken",
+    "fr": "Réécoute après chaque réponse, sans cliquer", "es": "Vuelve a escuchar tras cada respuesta, sin hacer clic",
+    "it": "Ascolta di nuovo dopo ogni risposta, senza fare clic", "pt-BR": "Volta a ouvir após cada resposta, sem clicar",
+    "ja": "答えるたびに、クリックしなくても再び聞き取ります", "ko": "답변이 끝날 때마다 클릭하지 않아도 다시 듣습니다"
+  },
+  "No answer was produced. Tap Try Again, or rephrase the question.": {
+    "en": "No answer was produced. Click Try Again, or rephrase the question.",
+    "de": "Es wurde keine Antwort erzeugt. Klicke auf „Erneut versuchen“ oder formuliere die Frage anders.",
+    "fr": "Aucune réponse n'a été produite. Cliquez sur Réessayer ou reformulez la question.",
+    "es": "No se generó ninguna respuesta. Haz clic en Reintentar o reformula la pregunta.",
+    "it": "Non è stata prodotta alcuna risposta. Fai clic su Riprova oppure riformula la domanda.",
+    "pt-BR": "Nenhuma resposta foi produzida. Clique em “Tentar novamente” ou reformule a pergunta.",
+    "uk": "Відповідь не було створено. Натисніть «Повторити» або переформулюйте запитання.",
+    "ja": "回答が生成されませんでした。「再試行」をクリックするか、質問を言い換えてください。",
+    "ko": "답변이 생성되지 않았습니다. 다시 시도를 클릭하거나 질문을 바꿔 보세요.",
+    "zh-Hans": "未生成回答。请点按“重试”或换个方式提问。"
+  },
+  "Download cancelled, so your message wasn't answered. What was already downloaded is kept - tap Try Again to continue.": {
+    "en": "Download cancelled, so your message wasn't answered. What was already downloaded is kept - click Try Again to continue.",
+    "de": "Download abgebrochen, deine Nachricht wurde daher nicht beantwortet. Das bereits Geladene bleibt erhalten, klicke auf „Erneut versuchen“.",
+    "fr": "Téléchargement annulé, votre message n'a donc pas eu de réponse. Ce qui a déjà été téléchargé est conservé : cliquez sur « Réessayer ».",
+    "es": "Descarga cancelada, así que tu mensaje no se respondió. Lo ya descargado se conserva: haz clic en «Reintentar» para continuar.",
+    "it": "Download annullato, quindi il tuo messaggio non ha ricevuto risposta. Ciò che è già stato scaricato viene conservato: fai clic su «Riprova».",
+    "pt-BR": "Download cancelado, então sua mensagem não foi respondida. O que já foi baixado é mantido: clique em “Tentar novamente” para continuar.",
+    "ja": "ダウンロードをキャンセルしたため、メッセージには回答できませんでした。すでにダウンロードした分は保持されます。「再試行」をクリックしてください。"
+  },
+  "Tap an example and change it to what is true for you. Leave out passwords and card or account numbers.": {
+    "en": "Click an example and change it to what is true for you. Leave out passwords and card or account numbers.",
+    "de": "Klicke auf ein Beispiel und ändere es so, dass es für dich stimmt. Lass Passwörter sowie Karten- und Kontonummern weg.",
+    "fr": "Cliquez sur un exemple et modifiez-le pour qu'il soit vrai pour vous. N'y mettez ni mots de passe ni numéros de carte ou de compte.",
+    "es": "Haz clic en un ejemplo y cámbialo para que sea verdad en tu caso. No pongas contraseñas ni números de tarjeta o de cuenta.",
+    "it": "Fai clic su un esempio e modificalo perché sia vero per te. Lascia fuori password e numeri di carta o di conto.",
+    "pt-BR": "Clique em um exemplo e mude para o que é verdade para você. Deixe de fora senhas e números de cartão ou de conta.",
+    "ru": "Нажмите на пример и измените его так, чтобы он был верен для вас. Не записывайте пароли и номера карт или счетов.",
+    "uk": "Натисніть на приклад і змініть його так, щоб він був правдивим для вас. Не записуйте паролі та номери карток чи рахунків.",
+    "ja": "例をクリックして、自分に当てはまる内容に書き換えてください。パスワードやカード番号、口座番号は書かないでください。",
+    "ko": "예시를 클릭한 다음 나에게 맞는 내용으로 바꾸세요. 비밀번호나 카드 번호, 계좌 번호는 적지 마세요.",
+    "zh-Hans": "点按一个示例，改成符合你实际情况的内容。不要写密码、银行卡号或账号。"
+  },
+  "Tap one to start with it, then change it to fit. Short and concrete works best.": {
+    "en": "Click one to start with it, then change it to fit. Short and concrete works best.",
+    "de": "Klicke auf eines, um damit anzufangen, und passe es dann an. Kurz und konkret funktioniert am besten.",
+    "fr": "Cliquez sur l'un d'eux pour commencer, puis adaptez-le. Court et concret, c'est ce qui marche le mieux.",
+    "es": "Haz clic en uno para empezar con él y luego adáptalo. Lo breve y concreto funciona mejor.",
+    "it": "Fai clic su uno per iniziare, poi adattalo. Breve e concreto funziona meglio.",
+    "pt-BR": "Clique em um para começar e depois adapte. Curto e concreto funciona melhor.",
+    "ru": "Нажмите на пример, чтобы начать с него, затем измените под себя. Лучше всего работает коротко и конкретно.",
+    "uk": "Натисніть на приклад, щоб почати з нього, потім змініть під себе. Найкраще працює коротко й конкретно.",
+    "ja": "クリックして下書きにし、内容に合わせて書き換えてください。短く具体的に書くのが効果的です。",
+    "ko": "하나를 클릭해 시작한 다음 알맞게 고치세요. 짧고 구체적일수록 잘 작동합니다.",
+    "zh-Hans": "点按一个作为开头，再改成适合你的内容。简短、具体的效果最好。"
+  },
+  "Start hands-free and just talk: it listens, translates out loud, then listens again. Or tap a language to take one turn at a time.": {
+    "en": "Start hands-free and just talk: it listens, translates out loud, then listens again. Or click a language to take one turn at a time.",
+    "de": "Starte den freihändigen Modus und sprich einfach: Die App hört zu, übersetzt laut und hört wieder zu. Oder klicke auf eine Sprache, um abwechselnd zu sprechen.",
+    "fr": "Lancez le mode mains libres et parlez : l'app écoute, traduit à voix haute, puis écoute à nouveau. Ou cliquez sur une langue pour parler chacun son tour.",
+    "es": "Activa el modo manos libres y habla: escucha, traduce en voz alta y vuelve a escuchar. O haz clic en un idioma para hablar por turnos.",
+    "it": "Avvia la modalità a mani libere e parla: ascolta, traduce ad alta voce e poi ascolta di nuovo. Oppure fai clic su una lingua per parlare a turno.",
+    "pt-BR": "Ative o modo sem as mãos e fale: o app ouve, traduz em voz alta e ouve de novo. Ou clique em um idioma para falar por vez.",
+    "uk": "Увімкніть безперервну розмову і просто говоріть: застосунок слухає, перекладає вголос і слухає знову. Або натискайте на мову, щоб говорити по черзі.",
+    "ja": "ハンズフリーを開始して話すだけ。聞き取り、翻訳を読み上げ、また聞き取ります。言語をクリックして交互に話すこともできます。",
+    "ko": "핸즈프리를 시작하고 말하기만 하세요. 듣고, 번역을 소리 내어 말한 뒤 다시 듣습니다. 언어를 클릭해 번갈아 말할 수도 있습니다."
+  },
+  "Hands-free stopped after two minutes of silence. Tap to start again.": {
+    "en": "Hands-free stopped after two minutes of silence. Click to start again.",
+    "de": "Freihändiger Modus nach zwei Minuten Stille beendet. Klicke, um ihn neu zu starten.",
+    "fr": "Le mode mains libres s'est arrêté après deux minutes de silence. Cliquez pour le relancer.",
+    "es": "El modo manos libres se detuvo tras dos minutos de silencio. Haz clic para volver a empezar.",
+    "it": "La modalità a mani libere si è interrotta dopo due minuti di silenzio. Fai clic per ricominciare.",
+    "pt-BR": "O modo mãos livres parou após dois minutos de silêncio. Clique para começar de novo.",
+    "uk": "Безперервну розмову зупинено після двох хвилин тиші. Натисніть, щоб почати знову.",
+    "ja": "2分間無音だったため、ハンズフリーを停止しました。クリックすると再開します。",
+    "ko": "2분 동안 소리가 없어 핸즈프리가 중지되었습니다. 클릭하여 다시 시작하세요.",
+    "zh-Hans": "两分钟没有声音，免提已停止。点按即可重新开始。"
+  },
+  "Speech recognition stopped before anything was heard. Tap to try again.": {
+    "en": "Speech recognition stopped before anything was heard. Click to try again.",
+    "de": "Die Spracherkennung wurde beendet, bevor etwas gehört wurde. Klicke, um es erneut zu versuchen.",
+    "fr": "La reconnaissance vocale s'est arrêtée avant d'avoir rien entendu. Cliquez pour réessayer.",
+    "es": "El reconocimiento de voz se detuvo antes de oír nada. Haz clic para intentarlo de nuevo.",
+    "it": "Il riconoscimento vocale si è interrotto prima di sentire qualcosa. Fai clic per riprovare.",
+    "pt-BR": "O reconhecimento de fala parou antes de ouvir qualquer coisa. Clique para tentar de novo.",
+    "uk": "Розпізнавання мовлення зупинилося, нічого не почувши. Натисніть, щоб спробувати ще раз.",
+    "ja": "何も聞き取る前に音声認識が停止しました。クリックしてやり直してください。",
+    "ko": "아무것도 듣기 전에 음성 인식이 중단되었습니다. 클릭하여 다시 시도하세요.",
+    "zh-Hans": "语音识别在听到任何内容之前就停止了。点按以重试。"
+  },
+  "The audio device changed, so recording paused. Tap resume to continue.": {
+    "en": "The audio device changed, so recording paused. Click resume to continue.",
+    "de": "Das Audiogerät hat gewechselt, daher wurde die Aufnahme pausiert. Klicke auf „Fortsetzen“.",
+    "fr": "Le périphérique audio a changé, l'enregistrement est en pause. Cliquez sur « Reprendre ».",
+    "es": "El dispositivo de audio cambió, así que la grabación se pausó. Haz clic en «Reanudar» para continuar.",
+    "it": "Il dispositivo audio è cambiato, quindi la registrazione è in pausa. Fai clic su «Riprendi».",
+    "pt-BR": "O dispositivo de áudio mudou, então a gravação foi pausada. Clique em «Retomar».",
+    "ja": "オーディオ機器が変わったため録音を一時停止しました。「再開」をクリックしてください。"
+  },
+  "Audio was interrupted, so recording paused. Tap resume to continue.": {
+    "en": "Audio was interrupted, so recording paused. Click resume to continue.",
+    "de": "Die Audiowiedergabe wurde unterbrochen, daher wurde die Aufnahme pausiert. Klicke auf „Fortsetzen“.",
+    "fr": "L'audio a été interrompu, l'enregistrement est donc en pause. Cliquez sur « Reprendre » pour continuer.",
+    "es": "El audio se interrumpió, así que la grabación se pausó. Haz clic en «Reanudar» para continuar.",
+    "it": "L'audio è stato interrotto, quindi la registrazione è in pausa. Fai clic su «Riprendi» per continuare.",
+    "pt-BR": "O áudio foi interrompido, então a gravação foi pausada. Clique em «Retomar» para continuar.",
+    "ja": "音声が中断されたため録音を一時停止しました。「再開」をクリックして続けてください。"
+  },
+  "Sharing nearby · Tap to pair": {
+    "en": "Sharing nearby · Click to pair", "de": "Teilt in der Nähe · Zum Koppeln klicken",
+    "fr": "Partage à proximité · Cliquez pour jumeler", "es": "Comparte cerca · Haz clic para enlazar",
+    "it": "Condivide nelle vicinanze · Fai clic per abbinare", "pt-BR": "Compartilhando por perto · Clique para emparelhar",
+    "ru": "Делится рядом · Нажмите, чтобы создать пару", "uk": "Ділиться поруч · Натисніть, щоб створити пару",
+    "el": "Κάνει κοινή χρήση κοντά · Κάνε κλικ για ζεύξη", "ja": "近くで共有中 · クリックしてペアリング",
+    "ko": "근처에서 공유 중 · 클릭하여 페어링", "zh-Hans": "附近正在共享 · 点按配对"
+  },
+  "Managed by iOS": {
+    "en": "Managed by macOS", "de": "Von macOS verwaltet", "fr": "Géré par macOS", "es": "Gestionado por macOS",
+    "it": "Gestito da macOS", "pt-BR": "Gerenciado pelo macOS", "ru": "Управляется macOS", "uk": "Керується macOS",
+    "el": "Υπό τη διαχείριση του macOS", "ja": "macOSが管理", "ko": "macOS에서 관리됨", "zh-Hans": "由 macOS 管理", "zh-HK": "由 macOS 管理"
+  },
+  "Managed by iOS - uses no app storage": {
+    "en": "Managed by macOS - uses no app storage", "de": "Von macOS verwaltet, belegt keinen App-Speicher",
+    "fr": "Géré par macOS, n'utilise pas le stockage de l'app", "es": "Gestionado por macOS: no usa almacenamiento de la app",
+    "it": "Gestito da macOS: non usa spazio dell'app", "pt-BR": "Gerenciado pelo macOS, não usa armazenamento do app",
+    "ru": "Управляется macOS, не использует хранилище приложения", "uk": "Керується macOS, не використовує сховище застосунку",
+    "el": "Υπό τη διαχείριση του macOS, δεν χρησιμοποιεί χώρο της εφαρμογής", "ja": "macOSが管理 - アプリのストレージを使用しません",
+    "ko": "macOS에서 관리됨 - 앱 저장 공간을 사용하지 않음", "zh-Hans": "由 macOS 管理 - 不占用应用储存空间", "zh-HK": "由 macOS 管理 - 不佔用應用程式儲存空間"
+  }
+}

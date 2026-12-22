@@ -34,6 +34,9 @@ struct DevicesView: View {
 
     var body: some View {
         List {
+            // On a Mac that does not share yet: what sharing is for, and
+            // one button for it (empty on iPhone and iPad).
+            MacSharingIntro()
             introduction
             sharing
             asking

@@ -319,6 +319,10 @@ struct ChatView: View {
             .overlay {
                 if isDropTargeted { DropTargetOverlay() }
             }
+            // On a Mac the chat spans the window so that its bar becomes
+            // the window's toolbar; this keeps it clear of the sidebar
+            // (MainView). Nothing on iPhone and iPad.
+            .macSidebarInset()
             .navigationTitle(chatTitle)
             // The model is the one thing worth knowing about a chat at a
             // glance; it used to live in a custom title view, which the

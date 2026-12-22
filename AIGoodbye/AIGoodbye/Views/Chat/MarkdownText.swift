@@ -263,7 +263,7 @@ private struct CodeBlockView: View {
                 // the hardest text in the app to read. Still scales with
                 // Dynamic Type.
                 Text(code)
-                    .font(.system(.footnote, design: .monospaced))
+                    .macScaledFont(.footnote, design: .monospaced)
                     .textSelection(.enabled)
                     .padding(10)
             }

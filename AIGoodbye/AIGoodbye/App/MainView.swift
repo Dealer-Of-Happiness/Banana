@@ -87,7 +87,18 @@ struct MainView: View {
             let listWidth: CGFloat = twoPane ? (fold?.listWidth ?? sidebarWidth) : menuWidth
             let chatStart: CGFloat = twoPane ? (fold?.chatStart ?? sidebarWidth) : menuWidth
             let reveal: CGFloat = twoPane ? (appState.showSidebar ? chatStart : 0) : drawerReveal
-            let chatWidth = twoPane ? max(geometry.size.width - reveal, 0) : geometry.size.width
+            // On a Mac the chat always spans the window, and makes room
+            // for the sidebar with a leading inset inside its navigation
+            // stack (`macSidebarInset`) instead of a narrower frame. macOS moves a navigation bar into the window's own
+            // toolbar (the hamburger beside the traffic lights, the title
+            // and the model in the title bar) only when the bar spans the
+            // window. Beside the sidebar it did not, so the window opened
+            // with a second bar inside it and the chat's title twice, and
+            // changed to the real toolbar the first time the sidebar was
+            // hidden. No effect on iPhone and iPad.
+            let chatSpansWindow = DeviceCapability.isMac && twoPane
+            let chatWidth = twoPane && !chatSpansWindow ? max(geometry.size.width - reveal, 0) : geometry.size.width
+            let chatLeadingInset: CGFloat = chatSpansWindow ? reveal : 0
 
             ZStack(alignment: .leading) {
                 // Laid out at the trailing edge in two-pane mode rather than
@@ -105,6 +116,7 @@ struct MainView: View {
                     .macFileDrop(isEnabled: !appState.chatViewModel.isGenerating) { url, _ in
                         await appState.chatViewModel.processSharedFile(url, displayName: url.lastPathComponent)
                     }
+                    .environment(\.macSidebarInset, chatLeadingInset)
                     .frame(width: chatWidth)
                     .frame(maxWidth: .infinity, alignment: twoPane ? .trailing : .leading)
                     .offset(x: twoPane ? 0 : reveal)

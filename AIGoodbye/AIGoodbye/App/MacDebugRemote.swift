@@ -23,6 +23,24 @@
 //      attach /path/to/file      attach a file as the chat does a shared one
 //      dump name                 chat and engine state into name.txt
 //      sleep 2                   wait, in seconds
+//      textsize bigger           View > Bigger (or smaller, reset)
+//      appear dark               the window in dark (or light, system)
+//      resize 700x600            the window's size, in points
+//      close                     the window's close button
+//      drop /path/to/file        a file dropped onto the window
+//      export markdown           an export written (or pdf); path and
+//                                size go into export.txt
+//      ask Why is the sky blue?  type, send, and wait for the answer
+//      project Lake trip         a new project and a chat in it
+//      instructions Answer in..  the project's instructions
+//      note The ferry leaves..   a note in the project
+//      projectfile /path         a text file into the project
+//      remember I live in..      a fact into memory
+//      counts name               how much is stored, into name.txt
+//      colors name               the palette's colours as the Mac
+//                                resolves them, into name.txt
+//      icloud name               whether the iCloud Drive container of
+//                                the sync resolves, into name.txt
 //
 //  Debug builds for the Mac only. Nothing of this exists in the app
 //  people install.
@@ -115,9 +133,180 @@ enum MacDebugRemote {
             dump(named: argument, appState: appState, folder: folder)
         case "sleep":
             try? await Task.sleep(for: .seconds(Double(argument) ?? 1))
+        case "textsize":
+            switch argument {
+            case "bigger": center.makeTextBigger()
+            case "smaller": center.makeTextSmaller()
+            default: center.resetTextSize()
+            }
+        case "appear":
+            let style: UIUserInterfaceStyle = argument == "dark" ? .dark : (argument == "light" ? .light : .unspecified)
+            for window in windows { window.overrideUserInterfaceStyle = style }
+        case "resize":
+            let parts = argument.split(separator: "x").compactMap { Double($0) }
+            if parts.count == 2, let scene = windows.first?.windowScene {
+                let origin = scene.effectiveGeometry.systemFrame.origin
+                scene.requestGeometryUpdate(.Mac(systemFrame: CGRect(x: origin.x, y: origin.y, width: parts[0], height: parts[1])))
+            }
+        case "close":
+            // Through AppKit by name, as for minimize.
+            if let appClass = NSClassFromString("NSApplication") as? NSObject.Type,
+               let app = appClass.value(forKey: "sharedApplication") as? NSObject,
+               let macWindows = app.value(forKey: "windows") as? [NSObject] {
+                let selector = NSSelectorFromString("performClose:")
+                for macWindow in macWindows where (macWindow.value(forKey: "visible") as? Bool) == true
+                    && macWindow.responds(to: selector) {
+                    macWindow.perform(selector, with: nil)
+                }
+            }
+        case "drop":
+            // What the window does with a file dragged onto it, from the
+            // item provider on: only the drag itself is left out.
+            let url = URL(fileURLWithPath: argument)
+            if let provider = NSItemProvider(contentsOf: url) {
+                _ = MacDropLoader.load([provider], accepting: [.image, .document]) { copy, _ in
+                    await chat.processSharedFile(copy, displayName: copy.lastPathComponent)
+                }
+            }
+        case "export":
+            var line = "no conversation"
+            if let conversation = appState.currentConversation {
+                let file = argument == "pdf"
+                    ? ConversationExporter.pdfFile(for: conversation)
+                    : ConversationExporter.markdownFile(for: conversation)
+                let size = file.flatMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize } ?? 0
+                line = "\(file?.path ?? "failed") bytes: \(size)"
+            }
+            try? line.write(to: folder.appendingPathComponent("export.txt"), atomically: true, encoding: .utf8)
+        case "ask":
+            chat.inputText = argument
+            await chat.sendMessage()
+            // What follows an answer (memory, the summary of a long
+            // chat) runs after it.
+            for _ in 0..<240 where chat.isGenerating {
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            try? await Task.sleep(for: .seconds(1))
+        case "project":
+            let project = appState.conversationManager.createFolder(name: argument)
+            appState.currentConversation = appState.conversationManager.createConversation(folderId: project.id)
+        case "projectchat":
+            if let folderId = appState.currentConversation?.folderId {
+                appState.currentConversation = appState.conversationManager.createConversation(folderId: folderId)
+            }
+        case "instructions":
+            if let folderId = appState.currentConversation?.folderId {
+                try? ProjectStore.shared.setInstructions(argument, for: folderId)
+            }
+        case "note":
+            if let folderId = appState.currentConversation?.folderId {
+                _ = ProjectStore.shared.remember(argument, in: folderId)
+            }
+        case "projectfile":
+            let url = URL(fileURLWithPath: argument)
+            if let folderId = appState.currentConversation?.folderId,
+               let text = try? String(contentsOf: url, encoding: .utf8) {
+                _ = try? await ProjectStore.shared.addDocument(name: url.lastPathComponent, fullText: text, to: folderId)
+            }
+        case "remember":
+            MemoryStore.shared.add(argument)
+        case "counts":
+            counts(named: argument, appState: appState, folder: folder)
+        case "colors":
+            colors(named: argument, folder: folder)
+        case "icloud":
+            // Asking for the container can take seconds and must not be
+            // done on the main thread.
+            let token = FileManager.default.ubiquityIdentityToken != nil
+            let container = await Task.detached {
+                FileManager.default.url(forUbiquityContainerIdentifier: "iCloud.com.aigoodbye.AIGoodbye")?.path
+            }.value
+            try? "signedIn: \(token)\ncontainer: \(container ?? "nil")".write(
+                to: folder.appendingPathComponent("\(argument).txt"), atomically: true, encoding: .utf8
+            )
         default:
             break
         }
+    }
+
+    /// How much is stored, as numbers only: for comparing a store before
+    /// and after an upgrade, and for showing that a private chat left
+    /// nothing behind.
+    private static func counts(named name: String, appState: AppState, folder: URL) {
+        let manager = appState.conversationManager
+        let chats = manager.conversations
+        var lines: [String] = []
+        lines.append("storeLoaded: \(manager.isStoreLoaded) storageError: \(manager.storageError ?? "none")")
+        lines.append("conversations: \(chats.count) private: \(chats.filter(\.isIncognito).count) inProjects: \(chats.filter { $0.folderId != nil }.count)")
+        lines.append("messages: \(chats.reduce(0) { $0 + $1.messages.count })")
+        lines.append("messagesWithAttachment: \(chats.reduce(0) { $0 + $1.messages.filter { $0.attachmentType != nil }.count })")
+        lines.append("folders: \(manager.folders.count)")
+        lines.append("memoryFacts: \(MemoryStore.shared.facts.count)")
+        lines.append("recordings: \(RecordingStore.shared.recordings.count)")
+        lines.append("customPersonas: \(PersonaStore.shared.custom.count)")
+        lines.append("libraryDocuments: \(KnowledgeLibrary.shared.documents.count)")
+        lines.append("projectsWithSettings: \(ProjectStore.shared.projects.count)")
+        lines.append("summaries: \(chats.filter { ChatContextStore.shared.record(for: $0.id) != nil }.count)")
+        // Ids and sizes, never text: a chat's id with its number of
+        // messages and the characters in them.
+        for chat in chats.sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
+            let characters = chat.messages.reduce(0) { $0 + $1.content.count }
+            lines.append("chat \(chat.id.uuidString) messages \(chat.messages.count) characters \(characters) folder \(chat.folderId?.uuidString ?? "none")")
+        }
+        try? lines.joined(separator: "\n").write(
+            to: folder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8
+        )
+    }
+
+    /// The design system's surfaces as this Mac resolves them, with the
+    /// contrast of each against the background it sits on.
+    private static func colors(named name: String, folder: URL) {
+        func luminance(_ color: UIColor) -> Double {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            func channel(_ value: CGFloat) -> Double {
+                let v = Double(value)
+                return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+        }
+        func hex(_ color: UIColor) -> String {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return String(format: "#%02X%02X%02X a%.2f", Int(red * 255), Int(green * 255), Int(blue * 255), Double(alpha))
+        }
+        func contrast(_ first: UIColor, _ second: UIColor) -> Double {
+            let pair = [luminance(first), luminance(second)].sorted()
+            return (pair[1] + 0.05) / (pair[0] + 0.05)
+        }
+        let named: [(String, Color, Color)] = [
+            ("surface on background", DS.Palette.surface, DS.Palette.background),
+            ("surfaceGrouped on backgroundGrouped", DS.Palette.surfaceGrouped, DS.Palette.backgroundGrouped),
+            ("surfaceInset on surfaceGrouped", DS.Palette.surfaceInset, DS.Palette.surfaceGrouped),
+            ("surfaceInset on surface", DS.Palette.surfaceInset, DS.Palette.surface),
+            ("textPrimary on surface", DS.Palette.textPrimary, DS.Palette.surface),
+            ("textSecondary on surface", DS.Palette.textSecondary, DS.Palette.surface),
+            ("textSecondary on background", DS.Palette.textSecondary, DS.Palette.background),
+            ("accent on background", DS.Palette.accent, DS.Palette.background),
+            ("accent on surface", DS.Palette.accent, DS.Palette.surface),
+            ("separator on background", DS.Palette.separator, DS.Palette.background)
+        ]
+        var lines: [String] = []
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(traitsFrom: [
+                UITraitCollection(userInterfaceStyle: style),
+                UITraitCollection(userInterfaceIdiom: UIDevice.current.userInterfaceIdiom)
+            ])
+            lines.append(style == .dark ? "dark" : "light")
+            for (label, front, back) in named {
+                let first = UIColor(front).resolvedColor(with: traits)
+                let second = UIColor(back).resolvedColor(with: traits)
+                lines.append(String(format: "  %@: %@ on %@ contrast %.2f", label, hex(first), hex(second), contrast(first, second)))
+            }
+        }
+        try? lines.joined(separator: "\n").write(
+            to: folder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8
+        )
     }
 
     private static func command(named name: String) -> MacCommand? {
@@ -132,6 +321,7 @@ enum MacDebugRemote {
         case "searchChats": return .searchChats
         case "recordings": return .recordings
         case "sendFeedback": return .sendFeedback
+        case "devices": return .devices
         default: return nil
         }
     }
@@ -209,9 +399,20 @@ enum MacDebugRemote {
         lines.append("pendingImage: \(chat.pendingImage != nil) pendingDocument: \(chat.pendingDocumentName ?? "none")")
         lines.append("isGenerating: \(chat.isGenerating) error: \(chat.errorBanner?.message ?? "none")")
         lines.append("streaming: \(chat.streamingText ?? "nil")")
-        for message in chat.messages {
-            lines.append("[\(message.role)] \(message.content)")
+        if let conversation = appState.currentConversation {
+            lines.append("summaryOfEarlierTurns: \(ChatContextStore.shared.record(for: conversation.id) != nil)")
         }
+        for message in chat.messages {
+            // Who answered (the app itself or a model), with how many
+            // sources and remembered facts.
+            let details = "answeredBy=\(message.answeredBy ?? "-") model=\(message.modelName ?? "-") sources=\(message.sources.count) memories=\(ChatViewModel.memoriesUsed(by: message).count)"
+            lines.append("[\(message.role)] (\(details)) \(message.content)")
+        }
+        // What the Mac build can reach outside its own folder.
+        lines.append("appGroup: \(FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedInbox.appGroup)?.path ?? "nil")")
+        lines.append("iCloudToken: \(FileManager.default.ubiquityIdentityToken != nil)")
+        lines.append("deviceLink: sharing \(DeviceLink.shared.isSharing) state \(DeviceLink.shared.server.state) guests \(DeviceLink.shared.server.guests.count) code \(DeviceLink.shared.server.pairingCode != nil)")
+        lines.append("textSizeStep: \(MacCommandCenter.shared.textSizeStep)")
         // Every window, the screens presented over them, and their
         // navigation bars: a bar that is missing or empty on the Mac is a
         // screen with no way out.
@@ -238,7 +439,7 @@ enum MacDebugRemote {
                 let items = (toolbar?.value(forKey: "items") as? [NSObject])?.map {
                     "\($0.value(forKey: "itemIdentifier") ?? "")|\($0.value(forKey: "label") ?? "")"
                 } ?? []
-                lines.append("mac window '\(macWindow.value(forKey: "title") ?? "")' \(type(of: macWindow)) visible \(macWindow.value(forKey: "visible") ?? "") frame \(macWindow.value(forKey: "frame") ?? "") toolbar \(toolbar != nil) items \(items)")
+                lines.append("mac window '\(macWindow.value(forKey: "title") ?? "")' subtitle '\(macWindow.value(forKey: "subtitle") ?? "")' \(type(of: macWindow)) visible \(macWindow.value(forKey: "visible") ?? "") frame \(macWindow.value(forKey: "frame") ?? "") toolbar \(toolbar != nil) items \(items)")
             }
             if let menu = app.value(forKey: "mainMenu") as? NSObject,
                let menus = menu.value(forKey: "itemArray") as? [NSObject] {

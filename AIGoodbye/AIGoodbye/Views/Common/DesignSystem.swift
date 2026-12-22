@@ -141,6 +141,27 @@ nonisolated enum DS {
             }
         }
 
+        /// The role's font in a Mac window whose text size was changed
+        /// (`MacTextSize`): the same style, that many times larger. At a
+        /// scale of 1, which is every iPhone and iPad, `font` itself.
+        func font(macTextScale scale: CGFloat) -> Font {
+            let scaled: Font?
+            switch self {
+            case .display: scaled = MacTextSize.font(.largeTitle, scale: scale, weight: .bold)
+            case .title: scaled = MacTextSize.font(.title2, scale: scale, weight: .bold)
+            case .sectionTitle: scaled = MacTextSize.font(.headline, scale: scale)
+            case .body: scaled = MacTextSize.font(.body, scale: scale)
+            case .bodyStrong: scaled = MacTextSize.font(.body, scale: scale, weight: .semibold)
+            case .detail: scaled = MacTextSize.font(.subheadline, scale: scale)
+            case .support: scaled = MacTextSize.font(.footnote, scale: scale)
+            case .groupHeader: scaled = MacTextSize.font(.footnote, scale: scale, weight: .semibold)
+            case .meta: scaled = MacTextSize.font(.caption1, scale: scale)
+            case .badge: scaled = MacTextSize.font(.caption2, scale: scale, weight: .semibold)
+            case .code: scaled = MacTextSize.font(.callout, scale: scale, design: .monospaced)
+            }
+            return scaled ?? font
+        }
+
         /// The colour the role is set in when nothing else decides
         /// (a button's label takes its colour from the button).
         var color: Color {

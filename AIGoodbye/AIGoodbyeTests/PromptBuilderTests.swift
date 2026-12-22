@@ -108,6 +108,9 @@ struct PromptBuilderTests {
             "\n\nAct as a careful editor.",
             // The instructions as a paragraph of their own, unlabelled.
             "\n\nAlways answer in bullet points. Use British spelling.\n\n",
+            // The project's files, by name while nobody has read how
+            // they begin.
+            "Files in this project (the part of a file that fits a question is given with the question):\n\"Brief.pdf\", \"Price list.xlsx\"\n\n",
             "Things the user has asked you to remember for this project:\n- The client is called Mara Lindqvist\n- The brochure is due on 12 April",
             MemoryStore.promptHeader + "\n- My name is Jonas von Halden\n- I live in Lindau\n- I'm vegetarian\n- My daughter is called Lotti",
             "\n\nSummary of the earlier conversation:\nThe user is planning a brochure about the lake.",
@@ -115,8 +118,11 @@ struct PromptBuilderTests {
         #expect(!positions.contains(nil), "\(system)")
         #expect(positions.compactMap { $0 } == positions.compactMap { $0 }.sorted())
         #expect(system.hasSuffix("about the lake."))
-        // No list of file names: the passages come with the question.
-        #expect(!system.contains("Brief.pdf"))
+        // With how each file begins, the list has a line for each.
+        var withOpenings = Self.brochure
+        withOpenings.documentOpenings = ["Brief for the spring brochure, due on 12 April.", ""]
+        let listed = Self.build(Self.input(project: withOpenings)).system
+        #expect(listed.hasSuffix("question):\n- \"Brief.pdf\": Brief for the spring brochure, due on 12 April.\n- \"Price list.xlsx\""), "\(listed)")
         #expect(!system.contains("another project"))
         // Few facts: all the chat may use are in the system prompt, in
         // the order they were saved, and none in the note.
@@ -326,10 +332,19 @@ struct PromptBuilderTests {
             #expect(output.system != first.system)
             #expect(signatures.insert(output.signature).inserted)
         }
-        // A list of file names is not in the prompt, so it changes nothing.
+        // The list of the project's files is in the prompt: a file added
+        // or removed starts a new session too.
         changed = base
         changed.project?.documentNames = ["Brief.pdf"]
-        #expect(Self.build(changed).signature == first.signature)
+        #expect(Self.build(changed).signature != first.signature)
+        // Without room for every name the list has as many as fit, and
+        // is reported as cut.
+        var small = base
+        small.project?.documentNames = (1...40).map { "A long file name number \($0) of the spring brochure.pdf" }
+        let cut = Self.build(small)
+        #expect(cut.cut.contains(.projectDocuments))
+        #expect(cut.system.contains("number 1 of the spring brochure.pdf"))
+        #expect(!cut.system.contains("number 40 of the spring brochure.pdf"))
         // The same across launches: not the per-process hash.
         #expect(PromptBuilder.signature(of: "abc") == "e71fa2190541574b")
         #expect(PromptBuilder.signature(of: "") == "cbf29ce484222325")
@@ -527,11 +542,12 @@ struct PromptBuilderTests {
         ]
         let summary = PromptBuilder.summaryPrompt(previous: "The user likes cooking.", turns: turns, language: .german,
                                                   tier: .standard, maxWords: 90, transcriptTokens: 200)
-        // The request that was measured.
-        #expect(summary.hasPrefix("Summarise the conversation below in at most six short bullet points. Keep every name, number, date and decision the user stated. Do not add anything."))
+        // The request that was measured on a long chat (`evals/RESULTS.md`,
+        // "Long chats"): what the user stated, not what was asked.
+        #expect(summary.hasPrefix("Note what the user said about themselves and their plans in the conversation below, in at most six short bullet points: every name, number, date and decision the user stated. Leave out questions the user only asked and what the assistant answered. Do not add anything."))
         #expect(summary.contains("At most 90 words"))
         #expect(summary.contains("Write in German."))
-        #expect(summary.contains("Summary of what came before (keep what still matters):\nThe user likes cooking."))
+        #expect(summary.contains("Notes so far (they still matter):\nThe user likes cooking."))
         #expect(summary.contains("User: I live in Lindau and I'm planning a week of dinners."))
         #expect(summary.contains("Assistant: Here is a plan for seven dinners."))
         #expect(!summary.contains("hidden"))

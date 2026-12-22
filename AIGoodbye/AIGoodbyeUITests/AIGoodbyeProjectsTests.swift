@@ -284,15 +284,17 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let system = element(app, id: "project-preview-system")
         XCTAssertTrue(scroll(app, to: system))
         XCTAssertTrue(system.label.contains(Self.instructionsExample), "The instructions are in what the AI reads: \(system.label)")
-        XCTAssertTrue(system.label.contains(name), "The project is named in it")
         XCTAssertTrue(system.label.contains(note), "The pinned note is in it")
 
-        let files = element(app, id: "project-preview-files")
-        scroll(app, to: files, swipes: 4)
-        XCTAssertTrue(files.exists)
-        let filesHaveIt = NSPredicate(format: "label CONTAINS %@", "1.4 meters")
-        expectation(for: filesHaveIt, evaluatedWith: files)
+        // The message as the model receives it: the passage of the file
+        // that fits the question stands in it, in front of the question.
+        let message = element(app, id: "project-preview-note")
+        scroll(app, to: message, swipes: 4)
+        XCTAssertTrue(message.exists)
+        let messageHasIt = NSPredicate(format: "label CONTAINS %@", "1.4 meters")
+        expectation(for: messageHasIt, evaluatedWith: message)
         waitForExpectations(timeout: 8)
+        XCTAssertTrue(message.label.contains(Self.instructionsExample), "The instructions go with every question: \(message.label)")
 
         app.navigationBars[name].buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars[name].waitForNonExistence(timeout: 5))
@@ -466,8 +468,8 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let system = element(second, id: "project-preview-system")
         scroll(second, to: system)
         snap(second, "08-preview-system")
-        let files = element(second, id: "project-preview-files")
-        scroll(second, to: files)
+        let message = element(second, id: "project-preview-note")
+        scroll(second, to: message)
         snap(second, "09-preview-note-and-files")
         let delete = second.buttons["Delete Project"].firstMatch
         scroll(second, to: delete, swipes: 14)

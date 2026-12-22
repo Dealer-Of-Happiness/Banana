@@ -129,17 +129,17 @@ nonisolated enum PromptBuilder {
             // user switched "Use earlier chats" on for this model: an old
             // question next to the new one is what the smallest models are
             // most likely to answer instead.
-            budget = Budget(persona: 160, projectInstructions: 220, projectDocuments: 0, pinnedFacts: 170, summary: 110,
+            budget = Budget(persona: 160, projectInstructions: 220, projectDocuments: 120, pinnedFacts: 170, summary: 110,
                             systemTotal: 520,
                             projectReminder: 120, facts: 90, recall: 110, noteTotal: 260,
                             maxFacts: 3, recentFacts: 0, maxRecalled: 1, standingFacts: 8, recallInSystem: true)
         case .standard:
-            budget = Budget(persona: 400, projectInstructions: 700, projectDocuments: 60, pinnedFacts: 260, summary: 320,
+            budget = Budget(persona: 400, projectInstructions: 700, projectDocuments: 200, pinnedFacts: 260, summary: 320,
                             systemTotal: 1500,
                             projectReminder: 220, facts: 220, recall: 360, noteTotal: 800,
                             maxFacts: 6, recentFacts: 0, maxRecalled: 2, standingFacts: 8, recallInSystem: true)
         case .large:
-            budget = Budget(persona: 800, projectInstructions: 1600, projectDocuments: 120, pinnedFacts: 450, summary: 600,
+            budget = Budget(persona: 800, projectInstructions: 1600, projectDocuments: 320, pinnedFacts: 450, summary: 600,
                             systemTotal: 3200,
                             projectReminder: 400, facts: 450, recall: 800, noteTotal: 1700,
                             maxFacts: 10, recentFacts: 3, maxRecalled: 3, standingFacts: 12, recallInSystem: true)
@@ -160,12 +160,19 @@ nonisolated enum PromptBuilder {
         /// Names of the project's documents. Their passages reach the model
         /// through `DocumentIndex.context`, not through this builder.
         var documentNames: [String]
+        /// How each of those documents begins (its first lines), in the
+        /// order of `documentNames`; empty when the caller has not read
+        /// them. With them, the list of files in the system prompt says
+        /// what each file is (`PromptTemplate.projectDocuments`).
+        var documentOpenings: [String]
 
-        init(id: UUID, name: String, instructions: String = "", documentNames: [String] = []) {
+        init(id: UUID, name: String, instructions: String = "", documentNames: [String] = [],
+             documentOpenings: [String] = []) {
             self.id = id
             self.name = name
             self.instructions = instructions
             self.documentNames = documentNames
+            self.documentOpenings = documentOpenings
         }
     }
 
@@ -196,6 +203,10 @@ nonisolated enum PromptBuilder {
         var recallInSystem: Bool?
         /// For the dates of recalled chats.
         var timeZone: TimeZone
+        /// Online lookup is switched on in Settings: the opening then says
+        /// that the app may put a text it looked up into the message
+        /// (`AssistantPrompt.opening`). Off, as the app ships.
+        var onlineLookup = false
 
         init(
             question: String,
@@ -298,7 +309,8 @@ nonisolated enum PromptBuilder {
         var cut = Set<Part>()
 
         // System prompt.
-        let opening = fill(template.opening, ["languageRule": input.appLanguage.modelInstruction])
+        let opening = AssistantPrompt.opening(
+            fill(template.opening, ["languageRule": input.appLanguage.modelInstruction]), onlineLookup: input.onlineLookup)
         costs[.opening] = MemoryText.tokenCost(opening)
         var systemParts: [Part: String] = [:]
         var systemLeft = budget.systemTotal
@@ -378,9 +390,36 @@ nonisolated enum PromptBuilder {
                 systemParts[part] = block.text
             case .projectDocuments:
                 guard let names = project?.documentNames, !names.isEmpty, !template.projectDocuments.isEmpty else { continue }
-                let quoted = names.map { "\"" + MemoryText.oneLine($0) + "\"" }.joined(separator: ", ")
-                let text = fill(template.projectDocuments, ["documents": quoted])
-                guard MemoryText.tokenCost(text) <= min(budget.projectDocuments, systemLeft) else {
+                let room = min(budget.projectDocuments, systemLeft)
+                let openings = project?.documentOpenings ?? []
+                let frame = MemoryText.tokenCost(fill(template.projectDocuments, ["documents": ""]))
+                func quoted(_ name: String) -> String { "\"" + MemoryText.oneLine(name) + "\"" }
+                var text = ""
+                // A line for each file: its name and how it begins, every
+                // opening cut to an equal share of the room. Where the
+                // names alone leave no room for that, the names; and
+                // where not even they fit, as many of them as do.
+                if openings.count == names.count, openings.contains(where: { !$0.isEmpty }) {
+                    let nameCost = names.reduce(0) { $0 + MemoryText.tokenCost("- " + quoted($1) + ": ") + 1 }
+                    let share = (room - frame - nameCost) / names.count
+                    if share >= 6 {
+                        let lines = zip(names, openings).map { name, opening -> String in
+                            let start = MemoryText.clip(MemoryText.oneLine(opening), toTokens: share).text
+                            return "- " + quoted(name) + (start.isEmpty ? "" : ": " + start)
+                        }
+                        text = fill(template.projectDocuments, ["documents": lines.joined(separator: "\n")])
+                    }
+                }
+                if text.isEmpty || MemoryText.tokenCost(text) > room {
+                    var listed = names.map(quoted)
+                    text = fill(template.projectDocuments, ["documents": listed.joined(separator: ", ")])
+                    while listed.count > 1, MemoryText.tokenCost(text) > room {
+                        listed.removeLast()
+                        cut.insert(.projectDocuments)
+                        text = fill(template.projectDocuments, ["documents": listed.joined(separator: ", ")])
+                    }
+                }
+                guard MemoryText.tokenCost(text) <= room else {
                     cut.insert(.projectDocuments)
                     continue
                 }

@@ -85,7 +85,51 @@ What `app` does not run: the app's own answers before the model
 the checks on the answer afterwards (`AnswerPostProcessor`), document
 retrieval (the items carry their passages) and the summary of a long chat
 (`ChatContextStore`; the items are short enough that the app would not
-summarise them either).
+summarise them either). The last two are what the scenarios below run.
+
+## Scenarios
+
+Two runs that are whole chats rather than single items, with more of the
+app's own code in them than the `app` configuration has. They have their
+own harness build and their own scripts:
+
+    zsh evals/harness/setup.sh <harness folder>     # builds /tmp/harness-scenarios (Release)
+    python3 evals/scenarios/projects.py --model 0.8b,2b --seeds 1,2,3
+    python3 evals/scenarios/longchat.py --model 0.8b,2b --seeds 1,2,3 --show
+
+`evals/harness/setup.sh` takes the harness folder's sources as they are,
+adds `EvalScenarios.swift` and `ScenarioStubs.swift` from `evals/harness/`
+and these sources of the app: `ChatContextStore`, `DocumentIndex` (with
+`DocumentFacts`), `TurnDocuments`. It builds in a folder of its own and
+reuses the packages `/tmp/harness` has already fetched, so nothing is
+downloaded. The scripts start the harness with a home folder of its own
+(`CFFIXED_USER_HOME`): `DocumentIndex` stores documents under Application
+Support, and an evaluation's files do not belong in this Mac's.
+
+- `scenarios/projects.py`: two projects (one English, one German), each
+  with instructions, three notes and two files, and 27 questions that
+  need the instructions, a note, a file, a file asked for in other words
+  than it uses, the list of files, two of them together, none of it, or
+  something that is in none of them. Every question is a new chat of the
+  project: the passages are retrieved by `DocumentIndex.context` through
+  `TurnDocuments`, as in `ChatViewModel.perform`. `--variants` compares the
+  list of the project's files in the system prompt (`none`, `names`,
+  `openings`); what ships is `PromptTemplates.english`'s `projectDocuments`.
+- `scenarios/longchat.py`: a chat of 43 turns in a 4,096-token window, in
+  English and in German. The rolling summary is `ChatContextStore.prepare`
+  with the loaded model as its summariser; sessions are kept, restarted
+  and retired as `ChatViewModel.perform` and `MLXService` do it. It checks
+  that what the user said in turns 2 to 6 is answered in turns 40 to 43,
+  lists every name or number in a summary that is nowhere in the turns it
+  covers, and reports what the summaries cost in time.
+
+`AIG_SCENARIO_RESULTS=<name>` keeps the answers of another build of the
+harness in `evals/results/<name>`, for a before and after.
+
+What the scenarios do not run: the app's own answers before the model
+(`AnswerPipeline`) and the checks on the answer afterwards
+(`AnswerPostProcessor`), as for `app`; answers are cut at 220 and 160
+tokens.
 
 ## The set
 

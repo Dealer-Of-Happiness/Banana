@@ -166,9 +166,12 @@ final class ChatContextStore {
 
     /// The state as it is, without summarising anything: for opening a
     /// chat, where the model may not even be loaded yet.
-    func state(for conversationId: UUID, turns: [PromptBuilder.Turn], windowTokens: Int) -> State {
+    ///
+    /// - Parameter historyTokens: see `prepare`.
+    func state(for conversationId: UUID, turns: [PromptBuilder.Turn], windowTokens: Int, historyTokens: Int? = nil) -> State {
         let record = record(for: conversationId)
-        let plan = Self.plan(turns: turns, record: record, historyTokens: Self.historyTokens(windowTokens: windowTokens))
+        let plan = Self.plan(turns: turns, record: record,
+                             historyTokens: historyTokens ?? Self.historyTokens(windowTokens: windowTokens))
         return State(summary: plan.covered > 0 ? record?.summary : nil, coveredCount: plan.covered,
                      verbatimFrom: plan.covered, didSummarize: false, isPending: plan.summarizeUpTo != nil)
     }
@@ -184,6 +187,12 @@ final class ChatContextStore {
     ///   - windowTokens: `MLXService.effectiveContextWindow`.
     ///   - language: the app language; the summary is asked for in it (or,
     ///     with Automatic, in the conversation's).
+    ///   - historyTokens: the tokens of history the backend really keeps
+    ///     word for word, when that is not what `historyTokens(windowTokens:)`
+    ///     says. Apple Intelligence seeds a session with far less than
+    ///     half its window (`AppleIntelligenceService.seededHistoryTokens`);
+    ///     sized to the half, the turns between the summary and what was
+    ///     seeded were in neither, and the model had never heard of them.
     ///   - persist: false for a chat that must leave nothing on disk; its
     ///     summary then lives until `remove` or the end of the process.
     ///   - summarize: the model. Gets the complete prompt and returns the
@@ -194,13 +203,14 @@ final class ChatContextStore {
         windowTokens: Int,
         language: AppLanguage,
         tier: PromptBuilder.Tier,
+        historyTokens: Int? = nil,
         persist: Bool = true,
         templates: PromptTemplates = .standard,
         now: Date = Date(),
         summarize: (String) async -> String?
     ) async -> State {
         let stored = record(for: conversationId)
-        let historyTokens = Self.historyTokens(windowTokens: windowTokens)
+        let historyTokens = historyTokens ?? Self.historyTokens(windowTokens: windowTokens)
         let plan = Self.plan(turns: turns, record: stored, historyTokens: historyTokens)
         if stored != nil, plan.covered == 0 {
             // The conversation was edited underneath the summary.
@@ -222,8 +232,11 @@ final class ChatContextStore {
         let prompt = PromptBuilder.summaryPrompt(
             previous: current?.summary, turns: Array(turns[plan.covered..<upTo]), language: language, tier: tier,
             maxWords: words, transcriptTokens: max(300, windowTokens / 3), templates: templates)
-        guard let summary = Self.cleaned(await summarize(prompt), maxTokens: words * 2) else { return state }
+        guard let fresh = Self.cleaned(await summarize(prompt), maxTokens: words * 2) else { return state }
         guard removals[conversationId, default: 0] == removalsBefore else { return state }
+        // What the summary before knew and this one dropped stays: a
+        // small model rewriting its own notes loses a name every time.
+        let summary = Self.keepingFacts(of: current?.summary, in: fresh, maxTokens: words * 2)
 
         let record = Record(conversationId: conversationId, summary: summary, coveredCount: upTo,
                             lastCoveredId: turns[upTo - 1].id, updatedAt: now)
@@ -247,8 +260,111 @@ final class ChatContextStore {
         text = text.replacingOccurrences(
             of: #"^(?:summary|zusammenfassung|résumé|resumen|riassunto|resumo|резюме|підсумок|περίληψη|要約|요약|摘要|总结|總結)\s*[:：]\s*"#,
             with: "", options: [.regularExpression, .caseInsensitive])
+        // Said once: asked for the summary of a long chat, the smallest
+        // model wrote "User's wife and two kids are present." ten times
+        // over, until its tokens ran out, and those were the notes.
+        text = withoutRepeats(sentences(of: text)).filter(isNote).joined(separator: " ")
         let clipped = MemoryText.clip(text, toTokens: maxTokens).text
         return clipped.count >= 12 || (clipped.count >= 6 && clipped.unicodeScalars.contains { $0.value >= 0x2E80 }) ? clipped : nil
+    }
+
+    // MARK: - Keeping what a summary knew
+
+    /// `fresh`, the summary the model has just written, with the sentences
+    /// of `previous` in front of it whose names or numbers it no longer
+    /// has, within `maxTokens`.
+    ///
+    /// The model is given the summary so far and asked to keep what still
+    /// matters. Measured on a chat of 43 turns in a 4,096-token window
+    /// (`evals/RESULTS.md`, "Long chats"): by the second rewriting the
+    /// smallest model had dropped the name the user gave in turn 3, and
+    /// asked for it in turn 40 it said it did not know. A name or a
+    /// number, once in the summary, is now only lost for lack of room,
+    /// and then a sentence without either goes first.
+    nonisolated static func keepingFacts(of previous: String?, in fresh: String, maxTokens: Int) -> String {
+        var new = withoutRepeats(sentences(of: fresh)).filter(isNote)
+        guard let previous, !previous.isEmpty else { return new.joined(separator: " ") }
+        // "Nothing new was stated" is an answer, not a note.
+        new.removeAll { $0.range(of: #"^(none|no new|nothing (new|was))\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
+        let known = Set(new.flatMap(factTokens(in:)))
+        let kept = withoutRepeats(sentences(of: previous)).filter(isNote).filter { sentence in
+            let facts = factTokens(in: sentence)
+            return !facts.isEmpty && !facts.isSubset(of: known)
+        }
+        var all = withoutRepeats(kept + new)
+        func cost() -> Int { MemoryText.tokenCost(all.joined(separator: " ")) }
+        // Too long: the newest sentence that names nothing goes first,
+        // then one from the middle. What was said at the start of the
+        // chat is what a summary is for, and what was said last is what
+        // has just left the window.
+        while all.count > 1, cost() > maxTokens {
+            if let plain = all.lastIndex(where: { factTokens(in: $0).isEmpty }) {
+                all.remove(at: plain)
+            } else {
+                all.remove(at: all.count / 2)
+            }
+        }
+        return MemoryText.clip(all.joined(separator: " "), toTokens: maxTokens).text
+    }
+
+    /// Whether a sentence of a model's summary is a note about the user:
+    /// not a question the user asked, and not what the assistant did.
+    /// The request says to leave both out; the 2B wrote them all the
+    /// same ("Assistant: Declined code access and external info
+    /// requests.", "User: How do I keep sandwiches fresh on a day
+    /// trip?"), and five rewritings later they had pushed the sister's
+    /// name out of the summary.
+    nonisolated static func isNote(_ sentence: String) -> Bool {
+        let text = sentence.trimmingCharacters(in: .whitespaces)
+        if text.hasSuffix("?") || text.hasSuffix("？") { return false }
+        return text.range(of: #"^(assistant|assistent|asistente|assistente|ассистент|асистент|βοηθός|アシスタント|어시스턴트|助手)\s*[:：]"#,
+                          options: [.regularExpression, .caseInsensitive]) == nil
+    }
+
+    /// A summary's sentences, as `PromptBuilder.summaryParagraph` wrote them.
+    nonisolated static func sentences(of text: String) -> [String] {
+        text.replacingOccurrences(of: #"(?<=[.!?。！？])\s+"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?<=[。！？])"#, with: "\n", options: .regularExpression)
+            .components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// `sentences` without the ones said before, whatever their case or
+    /// their last mark.
+    nonisolated static func withoutRepeats(_ sentences: [String]) -> [String] {
+        var seen = Set<String>()
+        return sentences.filter { sentence in
+            let plain = sentence.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".!?。！？ "))
+            return !plain.isEmpty && seen.insert(plain).inserted
+        }
+    }
+
+    /// The names and numbers of a sentence: its digits (without the marks
+    /// between them) and its capitalised words after the first. In a
+    /// script without capitals every sentence of a summary counts as one.
+    nonisolated static func factTokens(in sentence: String) -> Set<String> {
+        var tokens = Set<String>()
+        let words = sentence.split(whereSeparator: { $0.isWhitespace })
+        if sentence.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) {
+            tokens.insert(sentence)
+            return tokens
+        }
+        // A capital at the start of the sentence, or after a label
+        // ("Plan: Suggest a boat name"), says nothing about the word.
+        var positional = true
+        for word in words {
+            let core = word.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+            if !positional, core.count >= 3, let first = core.first, first.isUppercase { tokens.insert(core.lowercased()) }
+            positional = word.hasSuffix(":") || word.hasSuffix("：")
+        }
+        if let numbers = try? NSRegularExpression(pattern: #"\d[\d.,:]*\d|\d"#) {
+            let ns = sentence as NSString
+            for match in numbers.matches(in: sentence, range: NSRange(location: 0, length: ns.length)) {
+                tokens.insert(ns.substring(with: match.range).filter(\.isNumber))
+            }
+        }
+        return tokens
     }
 
     // MARK: - Deleting

@@ -121,6 +121,11 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
     var quote: String?
     var quoteLocation: Location?
     var url: URL?
+    /// For a document: where the passage the model was given stands in
+    /// the document's text (`DocumentIndex.fullText`), whether or not the
+    /// answer quotes it (see `DocumentCitations`). Nil for a quote the app
+    /// found outside any passage, and in answers saved before 4.0.
+    var passage: Location?
 
     init(
         id: UUID = UUID(),
@@ -129,7 +134,8 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
         documentId: UUID? = nil,
         quote: String? = nil,
         quoteLocation: Location? = nil,
-        url: URL? = nil
+        url: URL? = nil,
+        passage: Location? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -138,9 +144,10 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
         self.quote = quote
         self.quoteLocation = quoteLocation
         self.url = url
+        self.passage = passage
     }
 
-    private enum CodingKeys: String, CodingKey { case id, kind, title, documentId, quote, quoteLocation, url }
+    private enum CodingKeys: String, CodingKey { case id, kind, title, documentId, quote, quoteLocation, url, passage }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -151,6 +158,7 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
         quote = try container.decodeIfPresent(String.self, forKey: .quote)
         quoteLocation = try container.decodeIfPresent(Location.self, forKey: .quoteLocation)
         url = try container.decodeIfPresent(URL.self, forKey: .url)
+        passage = try container.decodeIfPresent(Location.self, forKey: .passage)
     }
 }
 

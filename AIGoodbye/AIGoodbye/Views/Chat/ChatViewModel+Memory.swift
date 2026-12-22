@@ -25,9 +25,21 @@ extension ChatViewModel {
     /// downloaded model in the Settings value, capped by what its cache
     /// may cost on this device.
     func windowTokens(for model: AIModel) -> Int {
-        model.backend == .appleIntelligence
-            ? AppleIntelligenceService.contextWindowTokens
-            : MLXService.effectiveContextWindow(for: model, requested: appState?.settings.contextWindow ?? 8192)
+        LiveTurn.windowTokens(for: model, requested: appState?.settings.contextWindow ?? 8192)
+    }
+
+    /// The history the model's session really holds word for word, when
+    /// it is less than half the window: Apple Intelligence's, whose
+    /// session is seeded with what its instructions leave of 2,000
+    /// tokens. Nil for a downloaded model (`ChatContextStore.historyTokens`).
+    func historyTokens(for model: AIModel) -> Int? {
+        guard model.backend == .appleIntelligence else { return nil }
+        let window = windowTokens(for: model)
+        // The longest the system prompt gets: the opening and everything
+        // the builder may add to it in this window.
+        let ceiling = MemoryText.tokenCost(AssistantPrompt.standard) + 40
+            + PromptBuilder.budget(for: PromptBuilder.Tier.tier(for: model), windowTokens: window).systemTotal
+        return AppleIntelligenceService.seededHistoryTokens(instructionCeiling: ceiling)
     }
 
     // MARK: - Memory commands
@@ -99,6 +111,12 @@ extension ChatViewModel {
 
     /// "Save" on a suggestion.
     func acceptSuggestion(_ suggestion: MemoryExtractor.Suggestion, for messageId: UUID) {
+        // Offered before the chat was made incognito: no longer to be
+        // saved, whatever is tapped.
+        if appState?.currentConversation?.isIncognito == true {
+            memorySuggestions.removeAll()
+            return
+        }
         if save(suggestion) {
             memoryNotice = L10n.text("Saved to memory: \(suggestion.text)")
         }
@@ -163,9 +181,10 @@ extension ChatViewModel {
             summaryMarkerMessageId = nil
             return
         }
+        let model = appState.engine.selectedModel
         let state = ChatContextStore.shared.state(
             for: id, turns: Self.turns(of: spokenBeforeQuestion()),
-            windowTokens: windowTokens(for: appState.engine.selectedModel))
+            windowTokens: windowTokens(for: model), historyTokens: historyTokens(for: model))
         showSummaryMarker(covered: state.coveredCount)
     }
 
@@ -180,7 +199,8 @@ extension ChatViewModel {
         var summary: String?
         var verbatimFrom = 0
         if let id = currentConversationId {
-            let state = ChatContextStore.shared.state(for: id, turns: turns, windowTokens: window)
+            let state = ChatContextStore.shared.state(
+                for: id, turns: turns, windowTokens: window, historyTokens: historyTokens(for: model))
             summary = state.summary
             verbatimFrom = state.verbatimFrom
         }
@@ -213,11 +233,16 @@ extension ChatViewModel {
         let candidates = appState.conversationManager.conversations
             .filter { !$0.isIncognito && $0.id != conversationId && $0.messageCount > 0 }
             .prefix(Self.recalledChatLimit)
+        // What the index was built from. A chat deleted, cleared, moved to
+        // another project or made incognito changes it, and the index is
+        // built again before this question is answered: nothing of a
+        // deleted chat is recalled once it is gone.
         var hasher = Hasher()
         for conversation in candidates {
             hasher.combine(conversation.id)
             hasher.combine(conversation.updatedAt)
             hasher.combine(conversation.messageCount)
+            hasher.combine(conversation.folderId)
         }
         let fingerprint = hasher.finalize()
         if recallIndex == nil || recallFingerprint != fingerprint {
@@ -233,7 +258,12 @@ extension ChatViewModel {
             recallIndex = await Task.detached(priority: .userInitiated) { ChatRecall.Index(messages: past) }.value
             recallFingerprint = fingerprint
         }
-        return recallIndex?.search(question, excluding: conversationId, inFolder: folderId, limit: 3) ?? []
+        // A chat in a project recalls from that project's chats, and from
+        // another project's only when the question names it.
+        let scope = ChatRecall.scope(
+            for: question, inFolder: folderId,
+            folders: appState.conversationManager.folders.map { (id: $0.id, name: $0.name) })
+        return recallIndex?.search(question, excluding: conversationId, inFolder: folderId, onlyInFolders: scope, limit: 3) ?? []
     }
 
     /// How many of the newest chats are searched.

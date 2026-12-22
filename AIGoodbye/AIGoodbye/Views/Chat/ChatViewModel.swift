@@ -105,6 +105,22 @@ class ChatViewModel: ObservableObject {
     /// system prompt's signature, the model, and where its history
     /// begins. A turn whose prompt differs starts a new session.
     var sessionKey: String?
+    /// What the running session was sent with its messages, besides its
+    /// instructions: notes and documents that can be deleted while the
+    /// session lives (see `SessionMaterial`).
+    var sessionMaterial = SessionMaterial()
+    /// How an online lookup reaches the network. The app's own session;
+    /// tests answer its requests from a table.
+    var lookupTransport: OnlineLookup.Transport = .live
+    /// Where the Online lookup and iCloud sync switches are read. The
+    /// app's settings; a test has its own, so that it turns no switch the
+    /// other tests (or the app it runs in) can see.
+    var switches: UserDefaults = .standard
+    /// Whether the model knows who or what a question is about, asked on
+    /// the side before an online lookup (`modelKnows`). Nil is the routed
+    /// model itself; a test answers in its place, since the Simulator has
+    /// no model to ask.
+    var knowsSubject: ((String) async -> Bool?)?
     /// The index over earlier chats and what it was built from (see
     /// `recalledExchanges`).
     var recallIndex: ChatRecall.Index?

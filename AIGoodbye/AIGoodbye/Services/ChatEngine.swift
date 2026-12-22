@@ -443,7 +443,13 @@ final class ChatEngine: ObservableObject {
     ///
     /// - Parameter blocksCJK: keep Chinese, Japanese and Korean characters
     ///   out of the answer (on-device models; see `ScriptGuard`).
-    func respondStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false) -> AsyncThrowingStream<String, Error> {
+    /// - Parameter temperature: the sampling temperature for this answer,
+    ///   as it is to be used. Nil is the chat's: the Creativity setting,
+    ///   scaled for the model (`SamplingRules.temperatureScale`). A caller
+    ///   whose answers must not vary with that slider passes its own (a
+    ///   recording's summary, see `RecordingSummarizer`).
+    func respondStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false,
+                       temperature: Double? = nil) -> AsyncThrowingStream<String, Error> {
         // A utility (a translation, a summary, the camera, Siri) holds the
         // engine while it generates; a chat answer never does. Only chat
         // answers are kept short on a hot device and get the app's line
@@ -456,7 +462,8 @@ final class ChatEngine: ObservableObject {
             level: { ThermalMonitor.currentLevel },
             waitForCooling: { await ThermalMonitor.shared.waitUntilBelowCritical(timeout: ThermalPolicy.coolDownWait) },
             make: { [self] in
-                rawStream(model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
+                rawStream(model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic,
+                          temperature: temperature)
             },
             onCut: { [weak self] in
                 // The session's cache now ends in an answer the app cut
@@ -506,7 +513,8 @@ final class ChatEngine: ObservableObject {
     }
 
     /// The answer itself, from whichever backend the model runs on.
-    private func rawStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool, blocksCyrillic: Bool) -> AsyncThrowingStream<String, Error> {
+    private func rawStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool, blocksCyrillic: Bool,
+                           temperature: Double?) -> AsyncThrowingStream<String, Error> {
         #if targetEnvironment(simulator)
         #if DEBUG
         // App Store preview video: the sample question gets its sample
@@ -517,24 +525,28 @@ final class ChatEngine: ObservableObject {
         #endif
         // What the model would have been sent, for tests of the send path.
         lastSimulatorPrompt = prompt
+        lastSimulatorTemperature = temperature
         // Simulator: MLX cannot execute; stream a canned response so the full
         // chat experience (streaming, Stop, Markdown) can be exercised in
         // previews and UI tests. Compiled out of device builds entirely.
         if model.backend != .appleIntelligence || !appleIntelligence.isAvailable {
             return Self.simulatorEchoStream(prompt: prompt, hasImage: image != nil)
         }
-        return appleIntelligence.respondStream(prompt: prompt, temperature: settings.temperature)
+        return appleIntelligence.respondStream(prompt: prompt, temperature: temperature ?? settings.temperature)
         #else
         if model.backend == .appleIntelligence {
-            return appleIntelligence.respondStream(prompt: prompt, temperature: settings.temperature)
+            return appleIntelligence.respondStream(prompt: prompt, temperature: temperature ?? settings.temperature)
         }
-        return mlx.respondStream(prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
+        return mlx.respondStream(prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic,
+                                 temperature: temperature)
         #endif
     }
 
     #if targetEnvironment(simulator)
     /// The prompt of the last `respondStream`, in the Simulator only.
     private(set) var lastSimulatorPrompt: String?
+    /// And the temperature it was given; nil for the chat's own.
+    private(set) var lastSimulatorTemperature: Double?
 
     /// What the canned reply quotes: the question. It is the last
     /// paragraph of the prompt, after the app's notes (the answer

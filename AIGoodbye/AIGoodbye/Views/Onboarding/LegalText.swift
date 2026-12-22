@@ -17,7 +17,9 @@ enum LegalText {
     /// model. Claiming otherwise on the first screen is what an App Review
     /// reviewer reads before deciding whether to believe the rest.
     static var tagline: String {
-        L10n.text("Private, on-device AI. Works offline, no subscriptions, your conversations never leave your device.")
+        // "Your conversations never leave your device" is said while that
+        // is so: with Online lookup or iCloud sync on, it is left out.
+        ScreenTruth.tagline(.current())
     }
 
     /// Every section, as About & Legal shows them. Order matters: privacy
@@ -53,15 +55,19 @@ enum LegalText {
                 // "No servers of ours": the model files come from Hugging
                 // Face's, and the optional lookup asks Wikipedia's. What
                 // the sentence promises is that the app has none itself.
-                body: L10n.text("All AI runs directly on your device, and your conversations never leave it. There are no servers of ours, no accounts, no tracking, and no data collection. What you talk about stays yours."),
+                // With Online lookup or iCloud sync on, the switch is
+                // named here in place of "never leave it".
+                body: ScreenTruth.onDevice(.current()),
                 icon: "lock.shield.fill"
             ),
             (
                 title: L10n.text("Model Downloads"),
-                // A Mac also offers models of 15 to over 200 GB.
-                body: DeviceCapability.isMac
+                // A Mac also offers models of 15 to over 200 GB. "After
+                // the download, everything works fully offline" is
+                // followed by what does not, when Online lookup is on.
+                body: ScreenTruth.withLookup(DeviceCapability.isMac
                     ? L10n.text("AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - from about 1 GB to well over 100 GB for the largest Mac models, so a fast connection is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.")
-                    : L10n.text("AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - about 1 to 6 GB depending on the model, so Wi-Fi is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content."),
+                    : L10n.text("AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - about 1 to 6 GB depending on the model, so Wi-Fi is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content."), .current()),
                 icon: "arrow.down.circle.fill"
             ),
             (

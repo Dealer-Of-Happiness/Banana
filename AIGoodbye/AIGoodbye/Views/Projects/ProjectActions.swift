@@ -82,7 +82,8 @@ enum ProjectActions {
         }
         manager.deleteFolder(folder, deleteContents: withChats)
         // A chat that stays was told the project's instructions when its
-        // session started; the next message starts one without them.
-        appState.engine.resetSessions()
+        // session started. Its next message is built without them, the
+        // system prompt's signature differs, and the chat starts a new
+        // session by itself (`ChatViewModel.perform`).
     }
 }

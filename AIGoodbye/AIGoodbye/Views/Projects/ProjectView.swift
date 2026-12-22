@@ -159,7 +159,6 @@ struct ProjectView: View {
             .safeAreaInset(edge: .bottom) {
                 MemoryNoticeBar(notice: $notice) { restored in
                     memory.restore(restored)
-                    noteChange()
                 }
             }
         }
@@ -173,7 +172,6 @@ struct ProjectView: View {
         .sheet(item: $editingFact) { fact in
             MemoryFactEditor(fact: fact) { draft in
                 memory.apply(draft, to: fact)
-                noteChange()
             } onDelete: {
                 delete(fact)
             }
@@ -250,11 +248,13 @@ struct ProjectView: View {
 
     // MARK: - Actions
 
-    /// Something the model reads changed. The session of an open chat was
-    /// started with the old text, so the next message starts a new one.
-    func noteChange() {
-        appState.engine.resetSessions()
-    }
+    // Nothing here tells the engine that what the model reads has changed
+    // (new instructions, a note, a file, another persona). The chat finds
+    // out by itself with the next message: the session's key holds the
+    // system prompt's signature, and a note or a file the session was
+    // given that is gone restarts it too (`ChatViewModel.SessionMaterial`).
+    // Resetting from here as well only cost an open chat its session for
+    // changes that never reach its prompt.
 
     func startChat() {
         let chat = ProjectActions.blankChat(in: folderId, manager: appState.conversationManager)
@@ -271,8 +271,6 @@ struct ProjectView: View {
         appState.conversationManager.renameFolder(folder, to: newName)
         appState.objectWillChange.send()
         name = newName
-        // The project's name is in the prompt.
-        noteChange()
     }
 
     func deleteProject(withChats: Bool) {
@@ -287,18 +285,15 @@ struct ProjectView: View {
         guard outcome != .rejected else { return }
         newFact = ""
         notice = MemoryNotice.saved(outcome)
-        noteChange()
     }
 
     func delete(_ fact: MemoryFact) {
         memory.delete(fact)
         notice = .deleted([fact])
-        noteChange()
     }
 
     func togglePin(_ fact: MemoryFact) {
         memory.setPinned(!fact.isPinned, for: fact)
-        noteChange()
     }
 
     // MARK: Files
@@ -338,13 +333,11 @@ struct ProjectView: View {
 
     private func finish(_ report: ProjectFileImporter.Report) {
         if let text = report.error ?? report.notice { message = text }
-        if report.error == nil { noteChange() }
     }
 
     func remove(_ document: ProjectDocument) {
         do {
             try projects.removeDocument(document.id, from: folderId)
-            noteChange()
         } catch {
             message = error.localizedDescription
         }

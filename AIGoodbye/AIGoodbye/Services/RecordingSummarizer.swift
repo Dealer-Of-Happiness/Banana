@@ -385,6 +385,14 @@ enum RecordingSummarizer {
         }
     }
 
+    /// The temperature a summary is written at with `model`.
+    @MainActor
+    static func temperature(for model: AIModel) -> Double {
+        SamplingRules.faithfulTemperature(
+            sizeBytes: model.sizeBytes, huggingFaceId: model.huggingFaceId,
+            isAppleIntelligence: model.backend == .appleIntelligence)
+    }
+
     /// One question, one clean session, the whole answer as a string.
     @MainActor
     private static func answer(_ prompt: String, model: AIModel, engine: ChatEngine, instructions: String,
@@ -395,8 +403,12 @@ enum RecordingSummarizer {
         // (see `ScriptGuard`).
         let blocksCJK = ScriptGuard.blocksCJK(replyLanguage: language, prompt: prompt, hasImage: false)
         let blocksCyrillic = ScriptGuard.blocksCyrillic(replyLanguage: language, prompt: prompt, hasImage: false)
+        // The measured temperature for the model, not the Creativity
+        // slider: that is for chats, and a summary written at 1.0 adds
+        // what nobody said (`SamplingRules.faithfulTemperature`).
         for try await snapshot in engine.respondStream(model: model, prompt: prompt, image: nil,
-                                                       blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic) {
+                                                       blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic,
+                                                       temperature: temperature(for: model)) {
             final = snapshot
         }
         return final.trimmingCharacters(in: .whitespacesAndNewlines)

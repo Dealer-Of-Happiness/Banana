@@ -13,8 +13,48 @@ import SwiftUI
 import SwiftData
 import Combine
 
+/// What only an application delegate is told: that a background download
+/// the system carried on with after the app was suspended, or ended, has
+/// finished.
+///
+/// A model's weights travel on a background URLSession (`FileDownload`).
+/// When the big file is done and the app is not running, iOS starts the
+/// app in the background and calls this. The app then takes the file
+/// over, checks it, and marks the model installed (`MLXService
+/// .resumeInterruptedDownloads`), so the model is simply there the next
+/// time the user looks, instead of "Not downloaded" until they tap
+/// Download a second time.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        // Held until the session's delegate has taken delivery
+        // (`FileDownload.urlSessionDidFinishEvents`): iOS suspends the app
+        // again the moment this is called.
+        BackgroundSessionEvents.hold({ completionHandler() }, for: identifier)
+        Task { @MainActor in
+            // A download running in this process owns the session and gets
+            // the events itself (the app was only suspended). Otherwise the
+            // app was started for this: pick the transfer up.
+            if !FileDownload.isLive(identifier) {
+                await EngineHost.shared.engine.mlx.resumeInterruptedDownloads()
+            }
+            // Whatever happened, iOS gets its answer: a session nobody
+            // claimed (its record is gone, the model was deleted) would
+            // otherwise leave the handler waiting, and the system counts
+            // that against the app's background time.
+            // Harmless `try?`: nothing cancels this task.
+            try? await Task.sleep(for: .seconds(20))
+            BackgroundSessionEvents.finished(identifier: identifier)
+        }
+    }
+}
+
 @main
 struct AIGoodbyeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
     @AppStorage("hasAcceptedTerms") private var hasAcceptedTerms = false
     @Environment(\.scenePhase) private var scenePhase
@@ -37,7 +77,15 @@ struct AIGoodbyeApp: App {
                     // Only on real backgrounding: `.inactive` also fires for
                     // Control Center, banners and the biometric prompt.
                     lock.lockIfNeeded()
+                    // The Privacy Center's record must not lose its last
+                    // entries to a write that was still waiting its turn.
+                    NetworkAudit.shared.saveNow()
                 case .active:
+                    // A model download the system finished, or is still
+                    // running, from before the app was last ended.
+                    if hasAcceptedTerms {
+                        Task { await appState.engine.mlx.resumeInterruptedDownloads() }
+                    }
                     Task { await lock.unlockOnForeground() }
                     // Apple Intelligence can finish downloading its model, or
                     // be switched on in Settings, while the app sits in the
@@ -286,6 +334,10 @@ class AppState: ObservableObject {
         // Start recording our own network requests so the Privacy Center can
         // show the user exactly what this app does (and doesn't) send.
         NetworkAudit.begin()
+
+        // A tone and a tap when the chat starts on an answer and when it is
+        // done, for people who cannot watch the Send button (`AnswerCues`).
+        AnswerCues.shared.follow(chatViewModel.$isGenerating, settings: settings)
     }
 
     /// When the last memory warning arrived, so a repeat can escalate.
@@ -394,14 +446,20 @@ class AppState: ObservableObject {
         // (they may have opened the app to read a chat or record), and on a
         // phone that is already throttling it only makes things worse. The
         // first message loads the model on demand, as it would anyway.
-        #if !targetEnvironment(simulator)
-        let model = engine.selectedModel
-        if model.backend == .mlx && model.isDownloaded && !Self.shouldSpareEnergy {
-            Task { [engine] in
+        Task { [engine] in
+            #if !targetEnvironment(simulator)
+            let model = engine.selectedModel
+            if model.backend == .mlx && model.isDownloaded && !Self.shouldSpareEnergy {
+                // Harmless `try?`: see above, the first message retries
+                // the load and shows the real reason.
                 try? await engine.mlx.loadModel(model)
             }
+            #endif
+            // After the warm-up, never beside it: one model moves at a
+            // time. A download the app was ended in the middle of carries
+            // on here without the user doing anything.
+            await engine.mlx.resumeInterruptedDownloads()
         }
-        #endif
     }
 
     /// Low Power Mode, or a phone already at `.serious` / `.critical`
@@ -516,10 +574,9 @@ class AppState: ObservableObject {
         state.consumeSharedContent()
     }
 
-    /// Shared text longer than this becomes a document instead of a prompt.
-    /// Matches the Summarize intent's cap: well inside Apple Intelligence's
-    /// 4,096-token window once instructions and the answer are counted.
-    private static let sharedTextDocumentThreshold = 3_000
+    /// Shared text longer than this becomes a document instead of a prompt
+    /// (see `Limits`, where every such number lives).
+    private static let sharedTextDocumentThreshold = Limits.sharedTextCharacters
 
     /// Pick up anything the share extension left for us and drop it into the
     /// composer of a fresh chat.

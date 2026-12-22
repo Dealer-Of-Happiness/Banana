@@ -376,6 +376,11 @@ final class ChatEngine: ObservableObject {
             throw CancellationError()
         } catch {
             noteLoadFailure(for: model)
+            lastLoadFailure = LoadFailure(
+                modelId: model.id,
+                message: error.localizedDescription,
+                smallerModelId: smallerAlternative(for: error)?.id
+            )
             throw error
         }
     }
@@ -392,6 +397,70 @@ final class ChatEngine: ObservableObject {
     /// - Parameter blocksCJK: keep Chinese, Japanese and Korean characters
     ///   out of the answer (on-device models; see `ScriptGuard`).
     func respondStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool = false, blocksCyrillic: Bool = false) -> AsyncThrowingStream<String, Error> {
+        // A utility (a translation, a summary, the camera, Siri) holds the
+        // engine while it generates; a chat answer never does. Only chat
+        // answers are kept short on a hot device and get the app's line
+        // saying so: a note inside a translation would be a wrong
+        // translation.
+        let isChatAnswer = !utilityInUse
+        let asked = Date()
+        return HeatGovernor.stream(
+            appliesNotes: isChatAnswer,
+            phrases: ThermalPhrases.for(TurnContext.uiLanguage(settings.appLanguage)),
+            level: { ThermalMonitor.currentLevel },
+            waitForCooling: { await ThermalMonitor.shared.waitUntilBelowCritical(timeout: ThermalPolicy.coolDownWait) },
+            make: { [self] in
+                rawStream(model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
+            },
+            onCut: { [weak self] in
+                // The session's cache now ends in an answer the app cut
+                // off; the next turn rebuilds it from the saved chat.
+                self?.mlx.dropSession()
+                self?.appleIntelligence.dropSession()
+                guard model.backend == .mlx else { return nil }
+                HeatHistory.noteHotAnswer(modelId: model.id)
+                guard let smaller = HeatHistory.suggestion(for: model) else { return nil }
+                return ThermalPhrases.for(TurnContext.uiLanguage(self?.settings.appLanguage ?? .automatic))
+                    .smallerModel.replacingOccurrences(of: "{model}", with: smaller.name)
+            },
+            onEnd: { [weak self] outcome in
+                self?.noteAnswerEnded(outcome, model: model, asked: asked)
+            }
+        )
+    }
+
+    /// After every answer: remember a hot one, and measure a normal one
+    /// for the speed the model picker shows.
+    private func noteAnswerEnded(_ outcome: HeatGovernor.Outcome, model: AIModel, asked: Date) {
+        ThermalMonitor.shared.refresh()
+        let counted = model.backend == .mlx ? mlx.takeLastGeneration() : nil
+        if outcome.wasHot {
+            // A throttled chip is not the model's speed, so a hot answer
+            // is counted as heat and not as a measurement.
+            if model.backend == .mlx, !outcome.wasCut { HeatHistory.noteHotAnswer(modelId: model.id) }
+            return
+        }
+        guard !outcome.wasCancelled, let wait = outcome.secondsToFirstWord,
+              let spent = outcome.generationSeconds else { return }
+        let sample: SpeedMath.Sample
+        if let counted, counted.seconds > 0 {
+            sample = SpeedMath.Sample(
+                tokens: counted.tokens, generationSeconds: counted.seconds,
+                secondsToFirstWord: wait, isEstimate: false
+            )
+        } else {
+            // Apple Intelligence reports no token count: three weighted
+            // characters to a token, as everywhere else in the app.
+            sample = SpeedMath.Sample(
+                tokens: SpeedMath.estimatedTokens(weightedCharacters: MLXService.weightedLength(of: outcome.text)),
+                generationSeconds: spent, secondsToFirstWord: wait, isEstimate: true
+            )
+        }
+        ModelSpeedStore.shared.record(sample, modelId: model.id)
+    }
+
+    /// The answer itself, from whichever backend the model runs on.
+    private func rawStream(model: AIModel, prompt: String, image: UIImage?, blocksCJK: Bool, blocksCyrillic: Bool) -> AsyncThrowingStream<String, Error> {
         #if targetEnvironment(simulator)
         #if DEBUG
         // App Store preview video: the sample question gets its sample
@@ -496,6 +565,36 @@ final class ChatEngine: ObservableObject {
 
     func noteLoadSucceeded(for model: AIModel) {
         failedToLoad.remove(model.id)
+        if lastLoadFailure?.modelId == model.id { lastLoadFailure = nil }
+    }
+
+    // MARK: - A model that did not fit
+
+    /// Why the last load failed, kept for the screens the user is sent to
+    /// next (Setup, the picker): the reason in words, and the smaller
+    /// model that would fit, so "couldn't be loaded" comes with a way on.
+    struct LoadFailure: Equatable {
+        var modelId: String
+        var message: String
+        var smallerModelId: String?
+    }
+
+    @Published private(set) var lastLoadFailure: LoadFailure?
+
+    /// The next smaller model that fits, when `error` says a model did not
+    /// fit in memory. For a screen that shows the error and wants to offer
+    /// the way out as a button.
+    func smallerAlternative(for error: Error) -> AIModel? {
+        guard case MLXError.modelDoesNotFit(_, let smallerId) = error, let smallerId else { return nil }
+        return AIModel.model(withId: smallerId)
+    }
+
+    /// Switch to `model`, the smaller one offered after a failed load, and
+    /// forget the failure it answers.
+    func switchToSmallerModel(_ model: AIModel) {
+        lastLoadFailure = nil
+        approveDownload(for: model)
+        select(model)
     }
 
     var status: Status {

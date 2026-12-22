@@ -11,6 +11,8 @@ import SwiftUI
 struct ModelsSettingsView: View {
     @ObservedObject var modelManager = ModelManager.shared
     @ObservedObject private var customStore = CustomModelStore.shared
+    /// Each model's measured speed on this device.
+    @ObservedObject private var speeds = ModelSpeedStore.shared
     @EnvironmentObject var appState: AppState
 
     @State private var showDeleteConfirmation = false
@@ -47,6 +49,8 @@ struct ModelsSettingsView: View {
             Button("Delete", role: .destructive) {
                 modelManager.deleteModel(model)
                 appState.engine.modelWasDeleted(model)
+                // Its speed goes with it: a later download is measured anew.
+                speeds.clear(modelId: model.id)
                 modelToDelete = nil
             }
 
@@ -69,6 +73,21 @@ struct ModelsSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
+
+            // The overview: which model holds how much of that total,
+            // largest first. The rows below carry the Delete buttons.
+            ForEach(storedModels, id: \.model.id) { entry in
+                HStack {
+                    Text(entry.model.name)
+                        .font(.subheadline)
+                    Spacer(minLength: 8)
+                    Text(AIModel.formattedBytes(entry.bytes))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
 
             if let freeBytes {
                 HStack {
@@ -95,6 +114,18 @@ struct ModelsSettingsView: View {
         case .iPad: L10n.text("Free on this iPad")
         case .mac: L10n.text("Free on this Mac")
         }
+    }
+
+    /// Every model with files on this device and what they occupy, largest
+    /// first, one row per repository (a custom entry can name a built-in's).
+    private var storedModels: [(model: AIModel, bytes: Int64)] {
+        var seen = Set<String>()
+        return AIModel.allModels.compactMap { model -> (model: AIModel, bytes: Int64)? in
+            guard let repository = model.huggingFaceId?.lowercased(), seen.insert(repository).inserted else { return nil }
+            let bytes = modelManager.downloadedSizeBytes(for: model)
+            return bytes > 0 ? (model, bytes) : nil
+        }
+        .sorted { $0.bytes > $1.bytes }
     }
 
     private var listedBuiltInModels: [AIModel] {
@@ -218,6 +249,25 @@ struct ModelsSettingsView: View {
                     Text("Not downloaded")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                // Whether a model is worth its gigabytes: what it is good
+                // at, what not, and how fast it has really been here.
+                Text(model.guideGoodAt + " " + model.guideNotFor)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let speed = speeds.speed(for: model.id) {
+                    Label {
+                        Text(ModelSpeedStore.summary(for: speed))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "speedometer")
+                            .foregroundStyle(.blue)
+                    }
+                    .font(.caption)
+                    .accessibilityLabel(Text(ModelSpeedStore.spokenSummary(for: speed)))
                 }
             }
             .accessibilityElement(children: .combine)

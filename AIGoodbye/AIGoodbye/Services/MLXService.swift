@@ -18,6 +18,7 @@ import Foundation
 import UIKit
 import Combine
 import Network
+import os
 import MLX
 import MLXLMCommon
 import MLXLLM
@@ -68,6 +69,18 @@ final class MLXService: ObservableObject {
     private var diskPollTask: Task<Void, Never>?
     private var pathMonitor: NWPathMonitor?
     private var pathIsExpensive = false
+    /// Whether there is a network at all, and when the path last became a
+    /// different one (another Wi-Fi, Wi-Fi to cellular, back online). A
+    /// transfer that stays silent after such a change is restarted from
+    /// its resume data (see `DownloadRecovery`).
+    private var pathIsOnline = true
+    private var pathSignature: String?
+    private var lastNetworkChange: Date?
+    private var networkChangeHandled = false
+    private var recoveryRestarts = 0
+    private var lastRecoveryRestart: Date?
+
+    private static let log = Logger(subsystem: "com.aigoodbye.AIGoodbye", category: "Downloads")
     private var settingsWatch: AnyCancellable?
     /// The transfer currently running inside `performLoad`, so a settings
     /// change can restart it without cancelling the load that owns it.
@@ -158,10 +171,23 @@ final class MLXService: ObservableObject {
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
             let expensive = path.isExpensive || path.usesInterfaceType(.cellular)
+            let online = path.status == .satisfied
+            // Which network this is, as far as the system tells: the
+            // interfaces in use. Another Wi-Fi keeps the type but changes
+            // the gateway, so those are part of it.
+            let signature = online
+                ? (path.availableInterfaces.map(\.name) + path.gateways.map { "\($0)" }).joined(separator: ",")
+                : "offline"
             let service = self
             Task { @MainActor in
                 guard let service else { return }
                 service.pathIsExpensive = expensive
+                service.pathIsOnline = online
+                if let known = service.pathSignature, known != signature {
+                    service.lastNetworkChange = Date()
+                    service.networkChangeHandled = false
+                }
+                service.pathSignature = signature
                 service.refreshWiFiWait()
             }
         }
@@ -193,11 +219,31 @@ final class MLXService: ObservableObject {
     /// Load (and download if needed) the given model. Safe to call repeatedly
     /// and concurrently: overlapping calls for the same model share one load.
     func loadModel(_ model: AIModel) async throws {
+        try await run(model, downloadOnly: false)
+    }
+
+    /// Fetch a model's files without loading its weights: for a download
+    /// that continues after a relaunch, where nothing asked for the model
+    /// to be in memory (and, in the background, nothing may touch the GPU).
+    /// Shares one transfer with any load of the same model that is already
+    /// under way; a later `loadModel` finds the files and only loads.
+    func downloadOnly(_ model: AIModel) async throws {
+        try await run(model, downloadOnly: true)
+    }
+
+    private func run(_ model: AIModel, downloadOnly: Bool) async throws {
         guard model.backend == .mlx, model.huggingFaceId != nil else {
             throw MLXError.unsupportedBackend(model.name)
         }
 
-        if modelContainer != nil && loadedModelId == model.id { return }
+        // What "done" means for this caller: the weights in memory, or the
+        // files on disk.
+        func isDone() -> Bool {
+            downloadOnly
+                ? ModelManager.shared.isModelDownloaded(model)
+                : modelContainer != nil && loadedModelId == model.id
+        }
+        if isDone() { return }
 
         // Join an in-flight load for the same model, or supersede one for a
         // different model. Looped, because a join can legitimately finish
@@ -205,11 +251,13 @@ final class MLXService: ObservableObject {
         // returning "success" then leaves every later message failing
         // against a model that isn't there.
         while true {
-            if modelContainer != nil && loadedModelId == model.id { return }
+            if isDone() { return }
 
             guard let inflight = inFlightLoad else { break }
             guard inflight.modelId == model.id else {
                 inflight.task.cancel()
+                // Harmless `try?`: the superseded load's own caller gets
+                // its error; here only its end is awaited.
                 _ = try? await inflight.task.value
                 break
             }
@@ -218,16 +266,17 @@ final class MLXService: ObservableObject {
             // yet. (Testing the registry instead of the weights, as this
             // once did, made a joiner that resumed first unload the model
             // that had just finished loading and load it a second time.)
-            if modelContainer != nil && loadedModelId == model.id { return }
+            if isDone() { return }
             // The join succeeded but left nothing loaded (`unload()` ran in
-            // between): drop the stale entry and start a fresh load rather
-            // than reporting a model that isn't there.
+            // between, or the load joined was a download only): drop the
+            // stale entry and start a fresh load rather than reporting a
+            // model that isn't there.
             if inFlightLoad?.id == inflight.id { inFlightLoad = nil; break }
         }
 
         nextLoadId += 1
         let loadId = nextLoadId
-        let task = Task { try await self.performLoad(model) }
+        let task = Task { try await self.performLoad(model, downloadOnly: downloadOnly) }
         let entry = (id: loadId, modelId: model.id, task: task)
         inFlightLoad = entry
         // Always clears its own entry, joiners or not: they hold the task
@@ -274,57 +323,88 @@ final class MLXService: ObservableObject {
         try Task.checkCancellation()
     }
 
-    private func performLoad(_ model: AIModel) async throws {
+    /// Why `model` cannot load here, as an error that says what it needs,
+    /// what there is, and which smaller model would fit: the screens that
+    /// show it offer that model as a button (`ChatEngine.smallerAlternative`).
+    private func doesNotFit(_ model: AIModel, _ shortfall: ModelFit.Shortfall) -> MLXError {
+        // In the app language's number style ("3,5" in German), not
+        // printf's fixed "3.5".
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1)).locale(L10n.locale)
+        let need: Double, have: Double
+        switch shortfall {
+        case .tooLargeForDevice(let neededGB, let budgetGB): (need, have) = (neededGB, budgetGB)
+        case .notEnoughFreeNow(let neededGB, let freeGB): (need, have) = (neededGB, freeGB)
+        }
+        let smaller = model.nextSmaller(fitting: shortfall.limitGB)
+        return .modelDoesNotFit(
+            reason: ModelFit.message(
+                model: model.name, shortfall: shortfall,
+                needText: need.formatted(style), haveText: max(have, 0).formatted(style),
+                smaller: smaller?.fitCandidate
+            ),
+            smallerModelId: smaller?.id
+        )
+    }
+
+    private func performLoad(_ model: AIModel, downloadOnly: Bool = false) async throws {
         guard let hfId = model.huggingFaceId else {
             throw MLXError.unsupportedBackend(model.name)
         }
 
-        // Before any weights exist, so the cache limit is in place for them.
-        Self.configureMetalIfNeeded()
+        // A download that only fetches files leaves the loaded model, and
+        // the memory questions, alone: nothing is about to be loaded.
+        if !downloadOnly {
+            // Before any weights exist, so the cache limit is in place for them.
+            Self.configureMetalIfNeeded()
 
-        // Memory preflight, before spending minutes downloading something
-        // that would be killed the moment it loads. Two different answers:
-        // a model that can never fit this device says so (closing apps
-        // cannot help) - checked before unloading, so refusing it costs the
-        // working model nothing - and one that fits but finds too little
-        // free right now says what would help.
-        if !model.fitsThisDevice() {
-            throw MLXError.modelLoadFailed(
-                L10n.text("\(model.name) needs more memory than iOS lets an app use on this device. Choose a smaller model.")
-            )
-        }
+            // Memory preflight, before spending minutes downloading something
+            // that would be killed the moment it loads. Two different answers:
+            // a model that can never fit this device says so (closing apps
+            // cannot help) - checked before unloading, so refusing it costs the
+            // working model nothing - and one that fits but finds too little
+            // free right now says what would help. Both name the next
+            // smaller model that does fit.
+            if !model.fitsThisDevice() {
+                throw doesNotFit(model, .tooLargeForDevice(
+                    neededGB: model.memoryNeededGB, budgetGB: DeviceCapability.modelMemoryBudgetGB
+                ))
+            }
 
-        // Switching models: free the previous one first, and give the
-        // allocator its cached buffers back before measuring.
-        unload()
-        #if !targetEnvironment(simulator)
-        Memory.clearCache()
-        #endif
+            // Switching models: free the previous one first, and give the
+            // allocator its cached buffers back before measuring.
+            unload()
+            #if !targetEnvironment(simulator)
+            Memory.clearCache()
+            #endif
 
-        // Other apps don't count here: iOS gives each app its own limit. A
-        // shortfall now means this app is holding memory it shouldn't, which
-        // a restart clears - "close other apps" was advice that couldn't help.
-        // A model that has loaded here before is tried anyway: it fit then.
-        let neededGB = model.memoryNeededGB
-        if !DeviceCapability.canLoad(neededGB: neededGB),
-           !ModelManager.shared.hasLoadedBefore(model) {
-            // In the app language's number style ("3,5" in German), not
-            // printf's fixed "3.5".
-            let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1)).locale(L10n.locale)
-            let needText = neededGB.formatted(style)
-            let hasText = DeviceCapability.usableMemoryGBExactDecimal.formatted(style)
-            throw MLXError.modelLoadFailed(
-                L10n.text("\(model.name) needs about \(needText) GB of memory, but AiGoodbye has only about \(hasText) GB free right now. Quit and reopen AiGoodbye, then try again.")
-            )
+            // Other apps don't count here: iOS gives each app its own limit. A
+            // shortfall now means this app is holding memory it shouldn't, which
+            // a restart clears - "close other apps" was advice that couldn't help.
+            // A model that has loaded here before is tried anyway: it fit then.
+            let neededGB = model.memoryNeededGB
+            if !DeviceCapability.canLoad(neededGB: neededGB),
+               !ModelManager.shared.hasLoadedBefore(model) {
+                throw doesNotFit(model, .notEnoughFreeNow(
+                    neededGB: neededGB, freeGB: DeviceCapability.usableMemoryGBExactDecimal
+                ))
+            }
         }
 
         let wasDownloaded = ModelManager.shared.isModelDownloaded(model)
 
         // Preflight: a 1.8-5.8 GB download onto a nearly full disk fails late
         // and confusingly. Check up front and say so clearly.
-        if !wasDownloaded {
+        // Not for a download that is being picked up again: its largest
+        // file may be complete in the system's own storage, where this sum
+        // does not see it, and the phone would be called full for a model
+        // it already holds.
+        let isPickingUp = !TransferLedger.shared.records(repository: hfId).isEmpty
+        if !wasDownloaded, !isPickingUp {
             let alreadyHave = ModelManager.shared.downloadedSizeBytes(for: model)
             let needed = max(model.sizeBytes - alreadyHave, 0) + 300_000_000 // headroom
+            // Harmless `try?`: when the volume will not say how much is
+            // free, the download simply starts, and a full disk is reported
+            // by the transfer itself.
             if let free = try? URL.documentsDirectory
                 .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
                 .volumeAvailableCapacityForImportantUsage,
@@ -433,12 +513,26 @@ final class MLXService: ObservableObject {
                             : L10n.text("The download couldn't be completed. Check that Wi-Fi is connected and try again.")
                     )
                 }
+                // The library's downloader fetches and loads in one call,
+                // so a download that must not load has no second way.
+                if downloadOnly {
+                    throw MLXError.modelLoadFailed(
+                        L10n.text("The download couldn't be completed. Check your internet connection and try again.")
+                    )
+                }
                 // Library fallback still runs; show byte progress from disk,
                 // and record the transfers it is about to make so the
                 // Privacy Center's log stays honest.
                 NetworkAudit.noteLibraryDownload(files: ModelPrefetcher.plannedLibraryURLs(for: model))
                 startDiskPollProgress(for: model)
             }
+        }
+
+        if downloadOnly {
+            // The files are in place: every screen that lists models hears
+            // of it now, without the weights ever being loaded.
+            ModelManager.shared.noteModelInstalled(model)
+            return
         }
 
         // Text-only models (which a user can add themselves) are not VLMs and
@@ -579,12 +673,18 @@ final class MLXService: ObservableObject {
         lastDownloadActivity = Date()
         throughputSamples = []
         estimatedSecondsRemaining = nil
+        // A network change from before this download says nothing about it.
+        lastNetworkChange = nil
+        networkChangeHandled = false
+        recoveryRestarts = 0
+        lastRecoveryRestart = nil
 
         // Warn when no bytes have moved for a while (bad Wi-Fi, captive
         // portal, etc.) so the user is never stuck staring at a frozen bar.
         stallMonitor?.cancel()
         stallMonitor = Task { [weak self] in
             while !Task.isCancelled {
+                // Harmless `try?`: a cancelled sleep ends the loop below.
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 guard let self, self.isDownloading else { break }
                 // Parked for Wi-Fi is not a stall; the chip says so instead.
@@ -592,6 +692,7 @@ final class MLXService: ObservableObject {
                    Date().timeIntervalSince(self.lastDownloadActivity) > 45 {
                     self.isDownloadStalled = true
                 }
+                self.recoverStalledTransferIfNeeded(now: Date())
                 // No progress callbacks arrive while nothing moves, so the
                 // estimate is refreshed here too: it must not keep promising
                 // "2 min left" through a stall.
@@ -639,6 +740,77 @@ final class MLXService: ObservableObject {
     /// (kept current by the path monitor started in `init`).
     private func isOnExpensivePath() -> Bool { pathIsExpensive }
 
+    /// Restart the running transfer from its resume data when it has gone
+    /// silent on a working network (see `DownloadRecovery` for when). The
+    /// same restart a change of the Wi-Fi-only setting makes: the transfer
+    /// is cancelled with its bytes kept, and `performLoad` starts it again.
+    private func recoverStalledTransferIfNeeded(now: Date) {
+        guard let job = prefetchJob, !restartPrefetch else { return }
+        let action = DownloadRecovery.action(for: DownloadRecovery.Snapshot(
+            secondsWithoutProgress: now.timeIntervalSince(lastDownloadActivity),
+            isOnline: pathIsOnline,
+            isParkedForWiFi: isWaitingForWiFi,
+            secondsSinceNetworkChange: lastNetworkChange.map { now.timeIntervalSince($0) },
+            networkChangeHandled: networkChangeHandled,
+            restartsWithoutProgress: recoveryRestarts,
+            secondsSinceLastRestart: lastRecoveryRestart.map { now.timeIntervalSince($0) }
+        ))
+        guard case .restart(let reason) = action else { return }
+        Self.log.notice("Restarting the transfer from its resume data: \(reason.rawValue, privacy: .public), restart \(self.recoveryRestarts + 1)")
+        if reason == .networkChanged { networkChangeHandled = true }
+        recoveryRestarts += 1
+        lastRecoveryRestart = now
+        restartPrefetch = true
+        job.cancel()
+    }
+
+    /// Carry on with model downloads the app was ended in the middle of.
+    ///
+    /// The system keeps a background transfer going after the app is gone
+    /// (`TransferLedger` has the list). Called at launch, when the app
+    /// comes to the front, and when iOS starts the app in the background
+    /// because such a transfer finished: the file is moved into place and
+    /// checked, the rest of the model (if anything is missing) is fetched,
+    /// and the model shows as installed without the user doing anything.
+    /// Files only; the weights load when a chat first needs them.
+    func resumeInterruptedDownloads() async {
+        for repository in TransferLedger.shared.interruptedRepositories {
+            // One model moves at a time, and whatever the user started in
+            // this session goes first.
+            guard inFlightLoad == nil else { return }
+            guard let model = AIModel.allModels.first(where: {
+                $0.huggingFaceId?.lowercased() == repository.lowercased()
+            }) else {
+                // A model the user has removed from their list since.
+                TransferLedger.shared.removeAll(repository: repository)
+                continue
+            }
+            // Only what is not being seen through by a download in this
+            // process already.
+            let waiting = TransferLedger.shared.records(repository: repository)
+                .filter { !FileDownload.isLive($0.identifier) }
+            guard !waiting.isEmpty else { continue }
+            ModelManager.shared.refreshDiskState()
+            do {
+                try await downloadOnly(model)
+                // Also when the model turned out to be complete already and
+                // nothing ran: a record left standing would bring this
+                // method back on every return to the app.
+                TransferLedger.shared.removeAll(repository: repository)
+                Self.log.notice("Picked up the download of \(repository, privacy: .public) after a relaunch")
+            } catch is CancellationError {
+                return
+            } catch {
+                // Not shown: nobody is waiting on this screen for it. The
+                // model stays "not downloaded", and its Download button
+                // continues from the bytes already here and reports what
+                // goes wrong then.
+                Self.log.error("Could not pick up the download of \(repository, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                TransferLedger.shared.removeAll(repository: repository)
+            }
+        }
+    }
+
     private func refreshWiFiWait() {
         let waiting = isDownloading && settings.wifiOnlyDownloads && pathIsExpensive
         if waiting != isWaitingForWiFi { isWaitingForWiFi = waiting }
@@ -655,6 +827,9 @@ final class MLXService: ObservableObject {
         if done > downloadedBytes {
             lastDownloadActivity = Date()
             isDownloadStalled = false
+            // Bytes are moving again: the next silence starts its count
+            // of restarts from the beginning.
+            recoveryRestarts = 0
         }
         downloadedBytes = done
         totalDownloadBytes = max(total, 1)
@@ -707,6 +882,7 @@ final class MLXService: ObservableObject {
                 // started and would never move.
                 let bytes = ModelManager.shared.currentSizeOnDisk(for: model)
                 self.noteDownloadProgress(done: bytes, total: max(model.sizeBytes, bytes))
+                // Harmless `try?`: a cancelled sleep ends the loop above.
                 try? await Task.sleep(nanoseconds: 700_000_000)
             }
         }
@@ -715,47 +891,13 @@ final class MLXService: ObservableObject {
     #if DEBUG
     /// Test hook: run only the download phase (no Metal weight loading), so
     /// the full download UX can be exercised in the iOS Simulator.
-    /// Launch with AIG_SIM_TEST_DOWNLOAD=1 to activate.
+    /// Launch with AIG_SIM_TEST_DOWNLOAD=1 to activate. The same code a
+    /// download picked up after a relaunch runs (`downloadOnly`), so the
+    /// simulated download also exercises the join, the restart from resume
+    /// data and the ledger.
     func debugDownloadOnly(_ model: AIModel) async throws {
-        // Joined like the real load is: the setup screen and the first
-        // message both arrive here, and two prefetches of one file would
-        // open two background sessions under the same identifier.
-        if let inflight = debugDownloadTask {
-            try await Timeout.awaitCancellable(inflight)
-            return
-        }
-        let task = Task { [self] in
-            guard let hfId = model.huggingFaceId,
-                  let repoDir = ModelManager.shared.modelDirectory(for: model) else { return }
-            beginDownloadState(expectedBytes: model.sizeBytes)
-            // As the real load does, so the chip names the model being
-            // fetched rather than the selected one.
-            loadingModelName = model.name
-            defer {
-                endDownloadState()
-                loadingModelName = nil
-            }
-            try await ModelPrefetcher().prefetch(hfId: hfId, into: repoDir) { [weak self] done, total in
-                let service = self
-                Task { @MainActor in
-                    service?.noteDownloadProgress(done: done, total: total)
-                }
-            }
-            ModelManager.shared.noteModelInstalled(model)
-        }
-        debugDownloadTask = task
-        defer { debugDownloadTask = nil }
-        // Cancellable, like the real load: `task.value` on an unstructured
-        // task is not a cancellation point, so Stop would otherwise wait
-        // for the whole download.
-        try await withTaskCancellationHandler {
-            try await Timeout.awaitCancellable(task)
-        } onCancel: {
-            task.cancel()
-        }
+        try await downloadOnly(model)
     }
-
-    private var debugDownloadTask: Task<Void, Error>?
     #endif
 
     func unload() {
@@ -968,6 +1110,19 @@ final class MLXService: ObservableObject {
     /// `answerTokenLimit` rather than finishing. Set when that stream ends.
     private(set) var lastAnswerReachedLimit = false
 
+    /// What the engine itself counted for the last answer: tokens written
+    /// and the seconds that took. For the speed shown in the model picker
+    /// (`ModelSpeedStore`); nil when the answer was stopped before the
+    /// engine reported.
+    private var lastGeneration: (tokens: Int, seconds: Double)?
+
+    /// The last answer's count, once: the next answer must not be measured
+    /// with this one's figures.
+    func takeLastGeneration() -> (tokens: Int, seconds: Double)? {
+        defer { lastGeneration = nil }
+        return lastGeneration
+    }
+
     // MARK: - Generation
 
     /// The loaded model's Chinese, Japanese and Korean tokens (see
@@ -1043,6 +1198,7 @@ final class MLXService: ObservableObject {
             let promptTokens = Self.weightedLength(of: prompt) / 3 + (userImage == nil ? 0 : 600)
             self.activeGenerations += 1
             self.lastAnswerReachedLimit = false
+            self.lastGeneration = nil
 
             let task = Task {
                 defer { Task { @MainActor in self.activeGenerations = max(0, self.activeGenerations - 1) } }
@@ -1053,10 +1209,12 @@ final class MLXService: ObservableObject {
                     // than left with code that stops mid-tag.
                     let stream = session.streamDetails(to: prompt, images: userImage.map { [$0] } ?? [])
                     var reachedLimit = false
+                    var counted: (tokens: Int, seconds: Double)?
                     for try await item in stream {
                         if Task.isCancelled { break }
                         if let info = item.info {
                             reachedLimit = info.stopReason == .length
+                            counted = (info.generationTokenCount, info.generateTime)
                             continue
                         }
                         guard let chunk = item.chunk else { continue }
@@ -1064,7 +1222,11 @@ final class MLXService: ObservableObject {
                         continuation.yield(ChatTemplateOptions.visibleAnswer(accumulated))
                     }
                     let limited = reachedLimit
-                    await MainActor.run { self.lastAnswerReachedLimit = limited }
+                    let generation = counted
+                    await MainActor.run {
+                        self.lastAnswerReachedLimit = limited
+                        self.lastGeneration = generation
+                    }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: MLXError.generationFailed(self.friendlyMessage(for: error)))
@@ -1214,6 +1376,10 @@ final class MLXService: ObservableObject {
 enum MLXError: LocalizedError {
     case modelNotLoaded
     case modelLoadFailed(String)
+    /// The model needs more memory than there is. `reason` says how much
+    /// and names the next smaller model that fits; `smallerModelId` is
+    /// that model, for a screen that offers it as a button.
+    case modelDoesNotFit(reason: String, smallerModelId: String?)
     case generationFailed(String)
     case unsupportedBackend(String)
 
@@ -1221,7 +1387,7 @@ enum MLXError: LocalizedError {
         switch self {
         case .modelNotLoaded:
             return L10n.text("The AI model isn't ready yet. Download or select a model in Settings.")
-        case .modelLoadFailed(let reason):
+        case .modelLoadFailed(let reason), .modelDoesNotFit(let reason, _):
             return L10n.text("Couldn't load the model: \(reason)")
         case .generationFailed(let reason):
             return L10n.text("Couldn't generate a response: \(reason)")

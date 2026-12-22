@@ -23,7 +23,25 @@ enum LegalText {
     /// Every section, as About & Legal shows them. Order matters: privacy
     /// first, contact last.
     static var sections: [(title: String, body: String, icon: String)] {
-        onboardingSections + [contact]
+        var all = onboardingSections
+        // After the downloads, the only other way the app can connect: the
+        // lookup the user may switch on. In the full text, not among the
+        // consent cards, because nobody agrees to it by starting the app:
+        // it is off, and the switch explains itself where it is offered.
+        all.insert(onlineLookup, at: 2)
+        return all + [contact]
+    }
+
+    /// The opt-in online lookup, in `OnlineLookup`'s own words, so the
+    /// legal text and the switch in the Privacy Center cannot drift apart.
+    private static var onlineLookup: (title: String, body: String, icon: String) {
+        let explanation = OnlineLookup.Explanation.self
+        return (
+            title: L10n.text("Online Lookup (Optional)"),
+            body: [explanation.offByDefault, explanation.summary, explanation.whatIsSent,
+                   explanation.whoReceivesIt, explanation.direct, explanation.audit].joined(separator: " "),
+            icon: "globe"
+        )
     }
 
     /// The consent screen's cards: everything except Contact, which asks
@@ -32,7 +50,10 @@ enum LegalText {
         [
             (
                 title: L10n.text("Your Conversations: 100% On Device"),
-                body: L10n.text("All AI runs directly on your device, and your conversations never leave it. There are no servers, no accounts, no tracking, and no data collection. What you talk about stays yours."),
+                // "No servers of ours": the model files come from Hugging
+                // Face's, and the optional lookup asks Wikipedia's. What
+                // the sentence promises is that the app has none itself.
+                body: L10n.text("All AI runs directly on your device, and your conversations never leave it. There are no servers of ours, no accounts, no tracking, and no data collection. What you talk about stays yours."),
                 icon: "lock.shield.fill"
             ),
             (
@@ -45,7 +66,9 @@ enum LegalText {
             ),
             (
                 title: L10n.text("Apple Intelligence"),
-                body: L10n.text("On supported devices, the app can also use Apple's built-in on-device model. It starts instantly with no download at all. Like everything else in the app, it is fully offline."),
+                // Not "like everything else in the app": with the online
+                // lookup switched on, not everything is.
+                body: L10n.text("On supported devices, the app can also use Apple's built-in on-device model. It starts instantly with no download at all, and it runs fully offline too."),
                 icon: "sparkles"
             ),
             (
@@ -54,8 +77,10 @@ enum LegalText {
                 icon: "exclamationmark.triangle.fill"
             ),
             (
-                title: L10n.text("One-Time Purchase"),
-                body: L10n.text("AiGoodbye is a one-time purchase. There are no subscriptions, no in-app purchases and no ads."),
+                // The app is free again (it was a paid app for a few
+                // builds from 3.6.10); these are the strings from before.
+                title: L10n.text("Free to Use"),
+                body: L10n.text("AiGoodbye is free. There are no subscriptions, no in-app purchases and no ads."),
                 icon: "checkmark.seal.fill"
             )
         ]

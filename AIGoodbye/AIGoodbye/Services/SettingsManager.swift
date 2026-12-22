@@ -9,6 +9,7 @@ import Foundation
 import SwiftUI
 import Combine
 import AVFoundation
+import UIKit
 
 class SettingsManager: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -137,6 +138,38 @@ class SettingsManager: ObservableObject {
         speechRate = Self.defaultSpeechRate
         listeningSounds = true
         appLanguage = .automatic
+        resetReliabilitySettings()
+    }
+
+    // MARK: - Reliability, privacy and accessibility (feat/reliability)
+    //
+    // Everything this block needs is inside it, the reset included, so it
+    // merges cleanly beside the keys other branches add above.
+
+    /// The opt-in online lookup (`OnlineLookup`): off until the user turns
+    /// it on in the Privacy Center, and off again after a reset. The key is
+    /// `OnlineLookup`'s own, which the lookup reads directly, so the switch
+    /// and the code that connects can never disagree.
+    @Published var onlineLookupEnabled: Bool = OnlineLookup.isEnabled() {
+        didSet { OnlineLookup.setEnabled(onlineLookupEnabled) }
+    }
+
+    private static let answerSoundsKey = "answer_sounds"
+
+    /// A short tone when the AI starts on an answer and when it is done
+    /// (`AnswerCues`). Until the user chooses, it is on for people using
+    /// VoiceOver, who have no other sign that the app is working, and off
+    /// for everyone else.
+    @Published var answerSounds: Bool = UserDefaults.standard.object(forKey: SettingsManager.answerSoundsKey) as? Bool
+        ?? UIAccessibility.isVoiceOverRunning {
+        didSet { UserDefaults.standard.set(answerSounds, forKey: Self.answerSoundsKey) }
+    }
+
+    private func resetReliabilitySettings() {
+        onlineLookupEnabled = false
+        answerSounds = UIAccessibility.isVoiceOverRunning
+        // Back to "not chosen", so the default follows VoiceOver again.
+        UserDefaults.standard.removeObject(forKey: Self.answerSoundsKey)
     }
 }
 

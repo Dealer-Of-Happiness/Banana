@@ -188,7 +188,8 @@ struct ThinkingTests {
 struct LegalTextTests {
 
     @Test func legalCopyIsCompleteAndOffline() {
-        #expect(LegalText.sections.count == 6)
+        // Seven since 4.0: the optional online lookup has a section of its own.
+        #expect(LegalText.sections.count == 7)
         let allText = LegalText.sections.map { $0.title + " " + $0.body }.joined(separator: " ")
         // The one source of truth must reflect the offline reality.
         #expect(!allText.lowercased().contains("api key"))

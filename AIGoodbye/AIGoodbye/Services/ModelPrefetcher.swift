@@ -21,6 +21,7 @@
 
 import CryptoKit
 import Foundation
+import os
 
 /// Thrown from the download delegate's queue as well as from the main actor,
 /// so it must not pick up the module's main-actor default.
@@ -90,6 +91,48 @@ final class ModelPrefetcher {
     /// queue; throttle/hop as needed on the receiving side.
     /// When true, downloads are refused on cellular (models are 1-6 GB).
     var wifiOnly: Bool = true
+
+    /// Where this prefetcher writes down the transfers it hands to the
+    /// system. The app's own; the tests give it one of theirs.
+    var ledger: TransferLedger = .shared
+
+    /// Failures that used to vanish in a `try?` are written here (Console,
+    /// or a sysdiagnose a user sends in): a resume blob that could not be
+    /// saved, a sidecar that could not be written, a file that could not be
+    /// read for its checksum.
+    nonisolated static let log = Logger(subsystem: "com.aigoodbye.AIGoodbye", category: "Downloads")
+
+    /// Deletes a file that may or may not be there. A file that is already
+    /// gone is the wanted outcome; anything else (a permissions problem, a
+    /// volume that went read-only) is logged, because the leftover is then
+    /// still taking up space or will be mistaken for a finished download.
+    nonisolated static func remove(_ url: URL, what: String) {
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            guard !isMissingFileError(error) else { return }
+            log.error("Could not delete \(what, privacy: .public) \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Parks resume data next to its file. Losing it is not fatal, the
+    /// transfer starts over, but on a 5.8 GB file that is an hour of
+    /// someone's evening, so the reason is at least on record.
+    nonisolated static func park(_ resumeData: Data, at resumeFile: URL) {
+        do {
+            try resumeData.write(to: resumeFile, options: .atomic)
+        } catch {
+            log.error("Resume data for \(resumeFile.deletingPathExtension().lastPathComponent, privacy: .public) not saved: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Where the library's loader looks for the per-file metadata sidecars.
+    nonisolated static func metadataDirectory(in repoDir: URL) -> URL {
+        repoDir
+            .appendingPathComponent(".cache", isDirectory: true)
+            .appendingPathComponent("huggingface", isDirectory: true)
+            .appendingPathComponent("download", isDirectory: true)
+    }
 
     /// Per-model manifest of the URLs this prefetcher transfers, kept beside
     /// the files. A delete needs it to reach the background sessions by
@@ -235,12 +278,42 @@ final class ModelPrefetcher {
         progress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws {
         let pinned = BuiltInModelManifests.manifest(for: hfId)
+
+        // First, whatever the system went on downloading after the app was
+        // ended mid-transfer: no listing and no network are needed to take
+        // a finished file over, so this works in Airplane Mode and in the
+        // few seconds iOS gives an app it relaunched in the background.
+        //
+        // What happened here is kept apart from the sources' attempts: two
+        // failed sources mean "none could deliver", a pick-up followed by
+        // one failed source does not.
+        var prelude: [String] = []
+        if try await collectInterruptedTransfers(hfId: hfId, into: repoDir, pinned: pinned, progress: progress) {
+            prelude.append("picked up after relaunch")
+            if let pinned, !ModelManager.isMissingPinnedFiles(pinned, in: repoDir) {
+                // That was the last file. Every pinned file is checked
+                // once more, because the ones from before the interruption
+                // were only checked in a process that no longer exists.
+                do {
+                    try await Self.verifyPinnedFiles(pinned, in: repoDir)
+                    UserDefaults.standard.set(true, forKey: ModelManager.verifiedKey(hfId: hfId, commit: pinned.commit))
+                    DownloadDiagnostics.record("\(hfId) - " + prelude.joined(separator: "; "))
+                    return
+                } catch {
+                    // A file that differs was deleted by the check; the
+                    // sources below fetch it again.
+                    Self.log.error("Files picked up for \(hfId, privacy: .public) failed the check: \(DownloadDiagnostics.shortReason(error), privacy: .public)")
+                    prelude.append("check: \(DownloadDiagnostics.shortReason(error))")
+                }
+            }
+        }
+
+        var attempts: [String] = []
         let order = Self.sourceOrder(
             hasPinnedManifest: pinned != nil,
             preferred: Self.preferredSource,
             inMainlandChina: Self.isLikelyMainlandChina
         )
-        var attempts: [String] = []
         for source in order {
             do {
                 try await prefetch(hfId: hfId, into: repoDir, from: source, pinned: pinned, progress: progress)
@@ -251,13 +324,13 @@ final class ModelPrefetcher {
                     UserDefaults.standard.set(true, forKey: ModelManager.verifiedKey(hfId: hfId, commit: pinned.commit))
                 }
                 attempts.append("\(source.displayName): ok")
-                DownloadDiagnostics.record("\(hfId) - " + attempts.joined(separator: "; "))
+                DownloadDiagnostics.record("\(hfId) - " + (prelude + attempts).joined(separator: "; "))
                 return
             } catch {
                 try Task.checkCancellation()
                 if error is CancellationError { throw error }
                 attempts.append("\(source.displayName): \(DownloadDiagnostics.shortReason(error))")
-                DownloadDiagnostics.record("\(hfId) - " + attempts.joined(separator: "; "))
+                DownloadDiagnostics.record("\(hfId) - " + (prelude + attempts).joined(separator: "; "))
                 let isLast = source == order.last
                 if isLast || !Self.isUnreachable(error) {
                     // Every source tried and none delivered: say what each
@@ -309,6 +382,7 @@ final class ModelPrefetcher {
                 throw PrefetchError.listingFailed(status: 0)
             }
             let (treeData, treeResponse) = try await Self.apiSession.data(from: treeURL)
+            NetworkAudit.noteReceived(Int64(treeData.count), from: treeURL)
             let listingStatus = (treeResponse as? HTTPURLResponse)?.statusCode ?? 0
             guard listingStatus == 200 else {
                 throw PrefetchError.listingFailed(status: listingStatus)
@@ -334,10 +408,13 @@ final class ModelPrefetcher {
                 // - a failure here must not forfeit the fast path). After the
                 // listing, so a blocked Hugging Face fails over on the first
                 // request rather than the second.
+                // Harmless `try?` twice: without the hash the sidecar is
+                // written with an empty one, which the loader accepts.
                 if let infoURL = URL(string: "https://\(hfHost)/api/models/\(hfId)"),
                    let (data, response) = try? await Self.apiSession.data(from: infoURL),
                    (response as? HTTPURLResponse)?.statusCode == 200,
                    let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    NetworkAudit.noteReceived(Int64(data.count), from: infoURL)
                     commitHash = info["sha"] as? String
                 }
             }
@@ -383,10 +460,7 @@ final class ModelPrefetcher {
         let totalBytes = files.reduce(Int64(0)) { $0 + $1.actualSize }
         progress(0, totalBytes)
 
-        let metaDir = repoDir
-            .appendingPathComponent(".cache", isDirectory: true)
-            .appendingPathComponent("huggingface", isDirectory: true)
-            .appendingPathComponent("download", isDirectory: true)
+        let metaDir = Self.metadataDirectory(in: repoDir)
 
         // 3. Download the files. One at a time on iPhone and iPad, where a
         // model is one or two files and the big weights file dominates.
@@ -425,6 +499,72 @@ final class ModelPrefetcher {
         }
     }
 
+    /// Sees through the transfers of this model that an earlier life of the
+    /// app handed to the system and never saw the end of (`TransferLedger`).
+    /// A file the system finished meanwhile is moved into place and
+    /// checked; one that is still running is adopted and awaited; one that
+    /// died continues from its resume data. Returns whether there was
+    /// anything to see through.
+    ///
+    /// A failure here is not yet the download's failure: the record is
+    /// dropped and the caller fetches the file from its sources like any
+    /// other. Internal for the tests.
+    func collectInterruptedTransfers(
+        hfId: String,
+        into repoDir: URL,
+        pinned: PinnedModelManifest?,
+        progress: @escaping @Sendable (Int64, Int64) -> Void
+    ) async throws -> Bool {
+        // Not the ones a download in this process is running right now:
+        // those have an owner.
+        let records = ledger.records(repository: hfId)
+            .filter { !FileDownload.isLive($0.identifier) }
+        guard !records.isEmpty else { return false }
+
+        let metaDir = Self.metadataDirectory(in: repoDir)
+        let total = pinned.map { $0.files.reduce(Int64(0)) { $0 + $1.size } }
+            ?? records.reduce(Int64(0)) { $0 + $1.size }
+        for record in records {
+            try Task.checkCancellation()
+            // The bar shows the files already in place plus this one's
+            // bytes, so a download that was at 80% comes back at 80%.
+            let inPlace = Self.bytesInPlace(pinned, in: repoDir, excluding: record.path)
+            let file = RepoFile(type: "file", path: record.path, size: record.size, oid: record.etag, lfs: nil)
+            do {
+                try await fetchFile(
+                    file, from: record.url, source: Source(rawValue: record.source) ?? .huggingFace,
+                    hfId: hfId, into: repoDir, expectedHash: record.sha256,
+                    commitHash: record.commit, metaDir: metaDir
+                ) { bytesSoFar in
+                    progress(inPlace + bytesSoFar, max(total, inPlace + bytesSoFar))
+                }
+            } catch {
+                try Task.checkCancellation()
+                if error is CancellationError { throw error }
+                Self.log.error("Transfer of \(record.path, privacy: .public) could not be picked up: \(DownloadDiagnostics.shortReason(error), privacy: .public)")
+            }
+            // Seen through, one way or the other. (A file that was already
+            // complete returns before anything is handed over again, so
+            // `fetchFile` did not cross this one out itself.)
+            ledger.remove(identifier: record.identifier)
+        }
+        return true
+    }
+
+    /// Bytes of a built-in model's files that are in `directory` at their
+    /// full size, leaving out `excluding` (the file in transit).
+    nonisolated static func bytesInPlace(_ pinned: PinnedModelManifest?, in directory: URL, excluding: String) -> Int64 {
+        guard let pinned else { return 0 }
+        return pinned.files.reduce(Int64(0)) { sum, file in
+            guard file.path != excluding else { return sum }
+            let path = directory.appendingPathComponent(file.path).path
+            // Harmless `try?`: a file that is not there has no attributes,
+            // and then it simply does not count.
+            let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int64
+            return size == file.size ? sum + file.size : sum
+        }
+    }
+
     /// One file of a model, with retries, resume data and the size and
     /// checksum checks. `onBytes` gets the bytes of this file so far.
     private func fetchFile(
@@ -447,14 +587,25 @@ final class ModelPrefetcher {
         let resumeFile = FileDownload.resumeDataFile(for: destination, source: source)
         let expectedSize = file.actualSize
 
+        // Every transfer handed to the system is written down first, and
+        // crossed out when this function ends, whichever way it ends. What
+        // is still written down at the next launch is therefore exactly
+        // what the app was ended in the middle of (a `defer` does not run
+        // in a process that is killed), and `collectInterruptedTransfers`
+        // sees it through.
+        var handedOver = Set<String>()
+        defer { handedOver.forEach { ledger.remove(identifier: $0) } }
+
         // Already fully downloaded (size matches)? Count it and move on.
         // For a built-in model the bytes must also match: a file can reach
         // full size and the app be killed before it was checked.
+        // Harmless `try?`: no attributes means no file, which is the
+        // ordinary case of a download that has not started.
         if expectedSize > 0,
            let attrs = try? FileManager.default.attributesOfItem(atPath: destination.path),
            (attrs[.size] as? Int64) == expectedSize,
            await Self.matches(destination, sha256: expectedHash) {
-            try? FileManager.default.removeItem(at: resumeFile)
+            Self.remove(resumeFile, what: "stale resume data")
             writeSidecarIfNeeded(for: file, commitHash: commitHash, metaDir: metaDir)
             return
         }
@@ -463,10 +614,17 @@ final class ModelPrefetcher {
         // data for a file in a subfolder is parked next to it, and the
         // cancel path must never create directories itself (it can run
         // moments after the user deleted the model).
-        try? FileManager.default.createDirectory(
-            at: destination.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
+        do {
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+        } catch {
+            // Not thrown: the transfer's own move into place fails on the
+            // same folder a moment later and reports it to the user. This
+            // line is what tells the two apart in a log.
+            Self.log.error("Folder for \(file.path, privacy: .public) not created: \(error.localizedDescription, privacy: .public)")
+        }
 
         var attempt = 0
         // ModelScope has a second address for every file; a refusal or
@@ -498,15 +656,25 @@ final class ModelPrefetcher {
                     url = broken
                 }
                 #endif
+                let identifier = FileDownload.sessionIdentifier(for: url)
+                ledger.note(TransferRecord(
+                    identifier: identifier, url: url, repository: hfId, path: file.path,
+                    size: expectedSize, sha256: expectedHash, etag: file.lfs?.oid ?? file.oid,
+                    commit: commitHash, source: source.rawValue, startedAt: Date()
+                ))
+                handedOver.insert(identifier)
                 try await download.run(url: url, resumeData: resumeData, timeout: 30)
 
                 // Verify size when known: a truncated weights file would
                 // otherwise surface later as a cryptic load failure.
                 if expectedSize > 0 {
+                    // Harmless `try?`: unreadable attributes count as the
+                    // wrong size, which is thrown just below.
                     let written = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? Int64
                     if written != expectedSize {
-                        try? FileManager.default.removeItem(at: destination)
-                        try? FileManager.default.removeItem(at: resumeFile)
+                        Self.log.error("\(file.path, privacy: .public) arrived with \(written ?? -1) bytes, expected \(expectedSize)")
+                        Self.remove(destination, what: "truncated file")
+                        Self.remove(resumeFile, what: "resume data")
                         throw PrefetchError.sizeMismatch
                     }
                 }
@@ -514,12 +682,12 @@ final class ModelPrefetcher {
                 // ones, from either source. Not retried: a server that
                 // serves the wrong file will serve it again.
                 if !(await Self.matches(destination, sha256: expectedHash)) {
-                    try? FileManager.default.removeItem(at: destination)
-                    try? FileManager.default.removeItem(at: resumeFile)
+                    Self.remove(destination, what: "file that failed its checksum")
+                    Self.remove(resumeFile, what: "resume data")
                     throw PrefetchError.checksumMismatch
                 }
                 // The file is complete; its resume data is stale now.
-                try? FileManager.default.removeItem(at: resumeFile)
+                Self.remove(resumeFile, what: "stale resume data")
                 break
             } catch let error as PrefetchError where error.isChecksumMismatch {
                 throw error
@@ -530,13 +698,14 @@ final class ModelPrefetcher {
                 let harvested = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
                 if let harvested {
                     resumeData = harvested
-                    try? harvested.write(to: resumeFile, options: .atomic)
+                    Self.park(harvested, at: resumeFile)
                 }
                 try Task.checkCancellation()
                 if harvested == nil {
                     resumeData = nil
-                    try? FileManager.default.removeItem(at: resumeFile)
+                    Self.remove(resumeFile, what: "stale resume data")
                 }
+                Self.log.notice("\(file.path, privacy: .public): attempt \(attempt + 1) failed (\(DownloadDiagnostics.shortReason(error), privacy: .public)), resume data \(harvested == nil ? "none" : "kept", privacy: .public)")
                 // A full disk won't heal with retries, and neither will a
                 // gated repository or a missing file (4xx).
                 if MLXService.isOutOfSpace(error) { throw error }
@@ -567,11 +736,13 @@ final class ModelPrefetcher {
         writeSidecarIfNeeded(for: file, commitHash: commitHash, metaDir: metaDir)
 
         // Clear any stale partial download the library may have left behind.
+        // Harmless `try?`: the folder is only there when the library's own
+        // downloader ran before, and without it there is nothing to clear.
         let parent = metaDir.appendingPathComponent(file.path).deletingLastPathComponent()
         if let leftovers = try? FileManager.default.contentsOfDirectory(atPath: parent.path) {
             let fileName = (file.path as NSString).lastPathComponent
             for name in leftovers where name.hasPrefix(fileName + ".") && name.hasSuffix(".incomplete") {
-                try? FileManager.default.removeItem(at: parent.appendingPathComponent(name))
+                Self.remove(parent.appendingPathComponent(name), what: "partial download left by the library")
             }
         }
 
@@ -591,12 +762,18 @@ final class ModelPrefetcher {
         guard !etag.isEmpty else { return }
         let metaPath = metaDir.appendingPathComponent(file.path + ".metadata")
         guard !FileManager.default.fileExists(atPath: metaPath.path) else { return }
-        try? FileManager.default.createDirectory(
-            at: metaPath.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
         let contents = "\(commitHash ?? "")\n\(etag)\n\(Date().timeIntervalSince1970)\n"
-        try? contents.write(to: metaPath, atomically: true, encoding: .utf8)
+        do {
+            try FileManager.default.createDirectory(
+                at: metaPath.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try contents.write(to: metaPath, atomically: true, encoding: .utf8)
+        } catch {
+            // Not thrown: installed models load straight from their
+            // folder, and only the library's fallback path reads this.
+            Self.log.notice("Sidecar for \(file.path, privacy: .public) not written: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: - Transfer manifest and background-session teardown
@@ -605,18 +782,31 @@ final class ModelPrefetcher {
     /// from both may still be alive in the system, and a delete must reach
     /// every one of them.
     private static func writeTransferManifest(urls: [URL], in repoDir: URL) {
-        try? FileManager.default.createDirectory(at: repoDir, withIntermediateDirectories: true)
         let manifest = repoDir.appendingPathComponent(transferManifestName)
-        var strings: [String] = []
-        if let data = FileManager.default.contents(atPath: manifest.path),
-           let existing = try? JSONDecoder().decode([String].self, from: data) {
-            strings = existing
-        }
+        var strings = readTransferManifest(at: manifest)
         for url in urls.map(\.absoluteString) where !strings.contains(url) {
             strings.append(url)
         }
-        guard let data = try? JSONEncoder().encode(strings) else { return }
-        try? data.write(to: manifest, options: .atomic)
+        do {
+            try FileManager.default.createDirectory(at: repoDir, withIntermediateDirectories: true)
+            try JSONEncoder().encode(strings).write(to: manifest, options: .atomic)
+        } catch {
+            // Without the manifest a later "Remove" cannot reach transfers
+            // the system kept running, so it must not fail unseen. The
+            // download itself fails on the same folder and tells the user.
+            log.error("Transfer manifest for \(repoDir.lastPathComponent, privacy: .public) not written: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// The URLs listed in a transfer manifest; empty when there is none.
+    private static func readTransferManifest(at manifest: URL) -> [String] {
+        guard let data = FileManager.default.contents(atPath: manifest.path) else { return [] }
+        do {
+            return try JSONDecoder().decode([String].self, from: data)
+        } catch {
+            log.error("Transfer manifest \(manifest.path, privacy: .public) unreadable: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
     }
 
     /// The Hugging Face file URLs planned for this model: what the library's
@@ -640,9 +830,7 @@ final class ModelPrefetcher {
     static func plannedTransferURLs(for model: AIModel) -> [URL] {
         guard let repoDir = ModelManager.shared.modelDirectory(for: model) else { return [] }
         let manifest = repoDir.appendingPathComponent(transferManifestName)
-        guard let data = FileManager.default.contents(atPath: manifest.path),
-              let strings = try? JSONDecoder().decode([String].self, from: data) else { return [] }
-        return strings.compactMap { URL(string: $0) }
+        return readTransferManifest(at: manifest).compactMap { URL(string: $0) }
     }
 
     /// Stop any transfer the system is still running for this model.
@@ -664,6 +852,10 @@ final class ModelPrefetcher {
             let config = URLSessionConfiguration.background(withIdentifier: identifier)
             config.sessionSendsLaunchEvents = false
             URLSession(configuration: config).invalidateAndCancel()
+        }
+        // Nothing of this model is left to pick up at the next launch.
+        if let hfId = model.huggingFaceId {
+            TransferLedger.shared.removeAll(repository: hfId)
         }
     }
 
@@ -700,7 +892,7 @@ final class ModelPrefetcher {
     static func matches(_ file: URL, sha256 expected: String?) async -> Bool {
         guard let expected else { return true }
         let actual = await Task.detached(priority: .utility) {
-            try? Self.sha256(of: file)
+            Self.fingerprint(of: file)
         }.value
         return actual == expected.lowercased()
     }
@@ -712,7 +904,7 @@ final class ModelPrefetcher {
         pinned.files.compactMap { file in
             let url = directory.appendingPathComponent(file.path)
             guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-            return (try? sha256(of: url)) == file.sha256.lowercased() ? nil : file.path
+            return fingerprint(of: url) == file.sha256.lowercased() ? nil : file.path
         }
     }
 
@@ -726,7 +918,7 @@ final class ModelPrefetcher {
         }.value
         guard mismatched.isEmpty else {
             for path in mismatched {
-                try? FileManager.default.removeItem(at: directory.appendingPathComponent(path))
+                remove(directory.appendingPathComponent(path), what: "file that failed its checksum")
             }
             throw PrefetchError.checksumMismatch
         }
@@ -736,6 +928,8 @@ final class ModelPrefetcher {
     /// weights file never sits in memory.
     nonisolated static func sha256(of file: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: file)
+        // Harmless `try?`: the handle was only read from, and it closes
+        // itself when it goes away.
         defer { try? handle.close() }
         var hasher = SHA256()
         while true {
@@ -747,6 +941,19 @@ final class ModelPrefetcher {
             if finished { break }
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The file's SHA-256, or nil when it cannot be read. A file that cannot
+    /// be read is treated as one that does not match (it is deleted and
+    /// fetched again), but the two are different faults, and only the log
+    /// can tell them apart afterwards.
+    nonisolated static func fingerprint(of file: URL) -> String? {
+        do {
+            return try sha256(of: file)
+        } catch {
+            log.error("Could not read \(file.lastPathComponent, privacy: .public) for its checksum: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     /// Whether an error means a file that should be on disk is not (Cocoa or
@@ -915,7 +1122,12 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
                 // the 1.8 GB weights file again from zero.
                 let identifier = Self.sessionIdentifier(for: url)
                 let config = URLSessionConfiguration.background(withIdentifier: identifier)
-                config.sessionSendsLaunchEvents = false
+                // The system wakes the app, or starts it again in the
+                // background, when this file is done: a model that
+                // finishes while the app is not running is moved into
+                // place then (see `AppDelegate` and `TransferLedger`)
+                // instead of waiting for the user to tap Download again.
+                config.sessionSendsLaunchEvents = true
                 config.isDiscretionary = false
                 config.timeoutIntervalForRequest = timeout
                 // Multi-gigabyte downloads shouldn't eat a cellular plan.
@@ -993,7 +1205,7 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
                 let resumeFile = self.resumeFile
                 task.cancel(byProducingResumeData: { data in
                     guard let data else { return }
-                    try? data.write(to: resumeFile, options: .atomic)
+                    ModelPrefetcher.park(data, at: resumeFile)
                 })
             } else {
                 // No task yet: `getAllTasks` sees `cancelled` and creates
@@ -1086,6 +1298,15 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
         cont?.resume(throwing: error ?? CancellationError())
     }
 
+    /// Every event the system had queued for this session while the app
+    /// was suspended or gone has been delivered, the finished file
+    /// included. Only now may the handler iOS gave the app delegate be
+    /// called: the system suspends the app again as soon as it is.
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        guard let identifier = session.configuration.identifier else { return }
+        BackgroundSessionEvents.finished(identifier: identifier)
+    }
+
     /// Stable per-URL identifier of the background session that transfers
     /// it. Internal so `ModelPrefetcher.cancelBackgroundTransfers` can
     /// reach a session no `FileDownload` holds any more.
@@ -1097,11 +1318,17 @@ nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unc
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         noteRedirectTarget(of: task)
+        // The Privacy Center lists each request with its size. What this
+        // transfer brought in, which after a resume is the rest of the
+        // file, not all of it.
+        if error == nil, let asked = task.originalRequest?.url {
+            NetworkAudit.noteReceived(task.countOfBytesReceived, from: asked)
+        }
         // Park resume data before anyone observes completion, so it is on
         // disk by the time the caller decides what to do next.
         if let error,
            let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-            try? data.write(to: resumeFile, options: .atomic)
+            ModelPrefetcher.park(data, at: resumeFile)
         }
 
         lock.lock()

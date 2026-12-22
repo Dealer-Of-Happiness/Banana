@@ -13,7 +13,7 @@ import Foundation
 
 /// When to ask for an App Store rating: after a completed answer, once at
 /// least five answers have completed on at least two different days, and
-/// only once per app version. A paid app with no nag lives on ratings, and
+/// only once per app version. An app with no nag lives on ratings, and
 /// until now only unhappy users found the rating page. Counters stay in
 /// UserDefaults on the device.
 enum ReviewPrompter {

@@ -18,6 +18,7 @@
 
 import Foundation
 import NaturalLanguage
+import os
 
 /// A passage of a document, with its keyword tokens precomputed once.
 /// Plain data, deliberately `nonisolated`: it is produced inside the
@@ -36,6 +37,63 @@ actor DocumentIndex {
 
     static let shared = DocumentIndex()
     private init() {}
+
+    /// Where storage failures go that used to vanish in a `try?`. A
+    /// document that cannot be read contributes nothing to an answer, and
+    /// without a line here nobody could tell that from a document that
+    /// simply did not match the question.
+    private static let log = Logger(subsystem: "com.aigoodbye.AIGoodbye", category: "Documents")
+
+    /// Documents whose text is on disk but could not be read (the device
+    /// was locked, the file is damaged). Kept so the chat can say which
+    /// document an answer had to do without; see `unreadableDocuments`.
+    private var unreadable: Set<UUID> = []
+
+    /// The names of the documents among `ids` that could not be read since
+    /// the last call, and forgets them: the caller tells the user once.
+    func unreadableDocuments(among ids: [UUID]) -> [String] {
+        let failed = ids.filter { unreadable.contains($0) }
+        unreadable.subtract(failed)
+        return failed.map { documentName(for: $0) ?? "document" }
+    }
+
+    /// What to tell the user about documents that could not be read, with
+    /// the one thing that fixes it.
+    nonisolated static func unreadableMessage(names: [String]) -> String {
+        let list = names.joined(separator: ", ")
+        return L10n.text("This answer could not use \(list): the app couldn't read its saved text. Try again, and if it keeps happening, attach the document once more.")
+    }
+
+    /// A document's stored text, or nil when it is gone or unreadable. A
+    /// file that is simply not there is the ordinary case of a deleted
+    /// document; anything else is logged and remembered.
+    private func readText(for id: UUID) -> String? {
+        let url = Self.textURL(for: id)
+        do {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            unreadable.remove(id)
+            return text
+        } catch {
+            if FileManager.default.fileExists(atPath: url.path) {
+                Self.log.error("Document \(id.uuidString, privacy: .public) could not be read: \(error.localizedDescription, privacy: .public)")
+                unreadable.insert(id)
+            }
+            return nil
+        }
+    }
+
+    /// Deletes one of a document's files, logging anything but "already
+    /// gone": a text file that stays behind is a copy of the user's
+    /// document the app no longer lists and so can no longer delete.
+    private static func remove(_ url: URL) {
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            let ns = error as NSError
+            if ns.domain == NSCocoaErrorDomain, ns.code == NSFileNoSuchFileError { return }
+            log.error("Could not delete \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
+    }
 
     /// Chunk cache, bounded so a session with many documents can't grow
     /// without limit next to a multi-gigabyte model.
@@ -75,7 +133,13 @@ actor DocumentIndex {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("AiGoodbyeDocs", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            } catch {
+                // Not thrown from here: `store` fails on the same folder a
+                // moment later and tells the user the document was not saved.
+                log.error("Documents folder not created: \(error.localizedDescription, privacy: .public)")
+            }
         }
         ConversationManager.includeInBackup(dir)
         return dir
@@ -100,15 +164,22 @@ actor DocumentIndex {
             try fullText.write(to: textURL, atomically: true, encoding: .utf8)
             try name.write(to: Self.nameURL(for: id), atomically: true, encoding: .utf8)
         } catch {
-            try? FileManager.default.removeItem(at: textURL)
-            try? FileManager.default.removeItem(at: Self.nameURL(for: id))
+            Self.log.error("Document \(id.uuidString, privacy: .public) not stored: \(error.localizedDescription, privacy: .public)")
+            Self.remove(textURL)
+            Self.remove(Self.nameURL(for: id))
             throw error
         }
         // Encrypt at rest while the device is locked.
-        try? FileManager.default.setAttributes(
-            [.protectionKey: FileProtectionType.complete],
-            ofItemAtPath: textURL.path
-        )
+        do {
+            try FileManager.default.setAttributes(
+                [.protectionKey: FileProtectionType.complete],
+                ofItemAtPath: textURL.path
+            )
+        } catch {
+            // The document is saved and usable; it only has the device's
+            // default protection instead of the stronger one.
+            Self.log.error("Document \(id.uuidString, privacy: .public) not given complete protection: \(error.localizedDescription, privacy: .public)")
+        }
         cache(Self.chunk(fullText, documentName: name), for: id)
         nameCache[id] = name
         return id
@@ -121,6 +192,8 @@ actor DocumentIndex {
 
     func documentName(for id: UUID) -> String? {
         if let cached = nameCache[id] { return cached }
+        // Harmless `try?`: a document without a readable name is shown and
+        // quoted as "document"; its text is what matters.
         let name = try? String(contentsOf: Self.nameURL(for: id), encoding: .utf8)
         if let name { nameCache[id] = name }
         return name
@@ -133,8 +206,9 @@ actor DocumentIndex {
         chunkCache[id] = nil
         cacheOrder.removeAll { $0 == id }
         nameCache[id] = nil
-        try? FileManager.default.removeItem(at: Self.textURL(for: id))
-        try? FileManager.default.removeItem(at: Self.nameURL(for: id))
+        unreadable.remove(id)
+        Self.remove(Self.textURL(for: id))
+        Self.remove(Self.nameURL(for: id))
     }
 
     /// Delete stored text for documents no longer referenced by any chat.
@@ -147,11 +221,21 @@ actor DocumentIndex {
     func removeDocuments(notIn keepIds: Set<UUID>) {
         let dir = Self.documentsDirectory()
         let cutoff = Date().addingTimeInterval(-300)
-        guard let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
+        let files: [String]
+        do {
+            files = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        } catch {
+            // Nothing is deleted then, which is the safe side: orphaned
+            // text waits for the next launch's sweep.
+            Self.log.error("Documents folder not listed for the sweep: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         for file in files {
             let base = (file as NSString).deletingPathExtension
             guard let id = UUID(uuidString: base), !keepIds.contains(id) else { continue }
             let url = dir.appendingPathComponent(file)
+            // Harmless `try?`: a file that will not say when it was made
+            // is treated as old, like every file before this check existed.
             if let created = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
                created > cutoff {
                 continue
@@ -185,7 +269,7 @@ actor DocumentIndex {
             cacheOrder.append(id)
             return cached
         }
-        guard let text = try? String(contentsOf: Self.textURL(for: id), encoding: .utf8) else { return [] }
+        guard let text = readText(for: id) else { return [] }
         let name = documentName(for: id) ?? "document"
         let chunks = Self.chunk(text, documentName: name)
         cache(chunks, for: id)
@@ -256,6 +340,8 @@ actor DocumentIndex {
             // Cheap check first: a weighted character is at most four bytes
             // of UTF-8, so a file more than four times the budget can't fit.
             let url = Self.textURL(for: id)
+            // Harmless `try?`: a size that cannot be read counts as too
+            // big, and the document goes through the passage ranking.
             let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? Int.max
             guard bytes <= budget * 4 else { return nil }
             guard let text = fullText(for: id) else { continue }
@@ -286,7 +372,7 @@ actor DocumentIndex {
     /// A document's full extracted text, trimmed; nil when it is gone or
     /// empty.
     func fullText(for id: UUID) -> String? {
-        guard let text = try? String(contentsOf: Self.textURL(for: id), encoding: .utf8) else { return nil }
+        guard let text = readText(for: id) else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }

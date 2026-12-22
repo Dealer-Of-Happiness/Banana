@@ -42,7 +42,7 @@ struct PhotoCaptureView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark") {
+                    Button(role: .close) {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Cancel taking a photo"))
@@ -59,7 +59,7 @@ struct PhotoCaptureView: View {
                     }
                 } else {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Use Photo", systemImage: "checkmark") {
+                        Button("Use Photo", systemImage: "checkmark", role: .confirm) {
                             if let captured { onImageCaptured(captured) }
                         }
                     }
@@ -138,16 +138,8 @@ struct PhotoCaptureView: View {
                 .ignoresSafeArea()
                 .accessibilityLabel(Text("The photo you just took"))
         } else if camera.failed {
-            VStack(spacing: 12) {
-                Image(systemName: "video.slash.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.white.opacity(0.7))
-                Text("The camera isn't available. Check camera permission in the Settings app.")
-                    .foregroundStyle(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The same "no camera" as the other two camera screens.
+            CameraUnavailableView()
         } else {
             CameraPreview(camera: camera)
                 .ignoresSafeArea()
@@ -163,26 +155,26 @@ struct PhotoCaptureView: View {
         let stack = Group {
             if let interruption = camera.interruption {
                 Label(interruption, systemImage: "video.slash")
-                    .font(.footnote)
-                    .padding(10)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .font(DS.TextRole.support.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .padding(DS.Space.m)
+                    .dsGlass(in: DS.shape(DS.Radius.control))
             }
             if captured != nil {
                 Button {
                     captured = nil
                 } label: {
-                    // Size and shape INSIDE the label: a button's hit area
-                    // is its label, so a frame on the Button only moved
-                    // the pixels and left the target the height of a line
-                    // of text.
+                    // Size INSIDE the label: a button's hit area is its
+                    // label, so a frame on the Button only moved the
+                    // pixels and left the target the height of a line of
+                    // text.
                     Label("Retake", systemImage: "arrow.counterclockwise")
-                        .font(.headline)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 44)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .contentShape(Capsule())
+                        .font(DS.TextRole.sectionTitle.font)
+                        .padding(.horizontal, DS.Space.s)
+                        .frame(minHeight: DS.Size.touchTarget - DS.Space.s)
                 }
-                .buttonStyle(.plain)
+                // Glass: what is behind it is the photo.
+                .buttonStyle(.glass)
             } else {
                 shutter
             }
@@ -191,14 +183,14 @@ struct PhotoCaptureView: View {
         if compact {
             HStack {
                 Spacer()
-                VStack(spacing: 16) { stack }
-                    .padding(.trailing, 20)
+                VStack(spacing: DS.Space.l) { stack }
+                    .padding(.trailing, DS.Space.xl)
             }
         } else {
             VStack {
                 Spacer()
-                VStack(spacing: 16) { stack }
-                    .padding(.bottom, 24)
+                VStack(spacing: DS.Space.l) { stack }
+                    .padding(.bottom, DS.Space.xl)
             }
         }
     }

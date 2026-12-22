@@ -22,6 +22,11 @@ struct RecorderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dsAnimate) private var animate
+    /// The timer: large, and growing with the text size up to a point
+    /// (`timerSize`), so it never pushes the controls off the screen.
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledTimer: CGFloat = 52
 
     enum Stage: Equatable { case ready, capturing, saving, finished }
 
@@ -64,10 +69,10 @@ struct RecorderView: View {
                 // the icon in its vertical bar, and a text-only button
                 // would vanish from the closed phone entirely.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(
-                        stage == .finished ? "Done" : "Close",
-                        systemImage: stage == .finished ? "checkmark" : "xmark"
-                    ) {
+                    // The system's close button in every stage. It used to
+                    // turn into a checkmark once the recording was saved,
+                    // though nothing is confirmed by leaving.
+                    Button(role: .close) {
                         close()
                     }
                     .accessibilityLabel(Text("Close recorder"))
@@ -183,9 +188,21 @@ struct RecorderView: View {
             if recorder.phase != .idle && !isStopping { recorder.cancel() }
             ScreenAwake.set(.recorder, false)
         }
-        .onChange(of: recorder.phase) { _, phase in
+        .onChange(of: recorder.phase) { old, phase in
             // Keep the screen awake only while actually capturing.
             ScreenAwake.set(.recorder, (phase == .recording))
+            // Said out loud for VoiceOver: the timer and the red bars
+            // tell everyone else that it runs, or that it is held.
+            switch phase {
+            case .recording where old != .recording: announce(L10n.text("Recording"))
+            case .paused: announce(L10n.text("Paused"))
+            default: break
+            }
+        }
+        .onChange(of: stage) { _, stage in
+            if stage == .finished, saved != nil {
+                announce(L10n.text("Saved to Recordings. You'll find it in the menu."))
+            }
         }
         .onChange(of: recorder.reachedLimit) { _, hit in
             // Four hours is the cap: save what we have rather than leaving a
@@ -231,31 +248,36 @@ struct RecorderView: View {
                     transcriptBlock
                 }
             } else {
-                VStack(spacing: 0) {
-                    statusBlock
-
-                    Divider()
-
-                    transcriptBlock
-
-                    Divider()
-
-                    // Its full height first: at accessibility text sizes the
-                    // transcript took the space and squeezed "Start
-                    // recording" and the toggle to one truncated line.
-                    controlBlock
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                // The text scrolls; the timer above it and the controls
+                // below it are attached to its edges and keep their full
+                // height. At the largest text sizes the controls used to
+                // cover the end of the explanation.
+                transcriptBlock
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        statusBlock
+                            .background(DS.Palette.backgroundGrouped)
+                    }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        controlBlock
+                    }
+                    // One column on an iPad, not a button 1000 pt wide.
+                    .dsReadableWidth()
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
+    }
+
+    /// Half as large again at most.
+    private var timerSize: CGFloat {
+        verticalSizeClass == .compact ? 34 : min(scaledTimer, 78)
     }
 
     private var statusBlock: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: DS.Space.m) {
             Text(ConversationExporter.durationText(recorder.elapsed))
-                .font(.system(size: verticalSizeClass == .compact ? 34 : 46, weight: .light, design: .rounded))
+                .font(.system(size: timerSize, weight: .light, design: .rounded))
                 .monospacedDigit()
+                .foregroundStyle(DS.Palette.textPrimary)
                 .contentTransition(.numericText())
                 // "1 minute, 23 seconds": VoiceOver reads "1:23" as a time
                 // of day.
@@ -270,9 +292,10 @@ struct RecorderView: View {
                 // First use of a language downloads a system speech model,
                 // which can take minutes. Silence here looked like a dead
                 // button, and invited the second tap that broke the session.
-                VStack(spacing: 6) {
+                VStack(spacing: DS.Space.s) {
                     if recorder.preparingProgress > 0 {
                         ProgressView(value: recorder.preparingProgress)
+                            .tint(DS.Palette.accent)
                             .frame(maxWidth: 240)
                         Text("Downloading the speech model for this language, once.")
                     } else {
@@ -280,49 +303,47 @@ struct RecorderView: View {
                         Text("Getting the microphone ready...")
                     }
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .dsText(.support)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
+                .padding(.horizontal, DS.Space.l)
                 .accessibilityElement(children: .combine)
             } else if let notice = recorder.notice {
                 Text(notice)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .dsText(.support)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, DS.Space.l)
             } else if recorder.phase == .paused {
-                Text("Paused")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
+                // A symbol and a word, not an orange word alone.
+                DSChip("Paused", systemImage: "pause.fill", tint: .warning)
             } else if recorder.phase == .recording {
-                Label(
-                    recorder.transcribes
+                DSChip(
+                    title: Text(recorder.transcribes
                         ? L10n.text("Transcribing on this device")
-                        : L10n.text("Recording audio only"),
+                        : L10n.text("Recording audio only")),
                     systemImage: "lock.fill"
                 )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, verticalSizeClass == .compact ? 10 : 20)
+        .padding(.vertical, verticalSizeClass == .compact ? DS.Space.m : DS.Space.l)
         .frame(maxWidth: .infinity)
     }
 
+    /// The recorder's signature: a row of bars that light up red with the
+    /// sound. Red here means "recording", which is the convention.
     private var levelMeter: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DS.Space.xs) {
             ForEach(0..<24, id: \.self) { index in
                 let threshold = Double(index) / 24
                 let lit = recorder.phase == .recording && recorder.level > threshold
                 Capsule()
-                    .fill(lit ? Color.red : Color.secondary.opacity(0.25))
+                    .fill(lit ? DS.Palette.recording : DS.Palette.separator)
                     // Reduce Motion: the bars still light up with the level,
                     // but stay a fixed height instead of bouncing.
                     .frame(width: 5, height: lit && !reduceMotion ? 10 + CGFloat(recorder.level) * 22 : 10)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: recorder.level)
+        .dsAnimation(.quick, value: recorder.level)
         .frame(height: 34)
         .accessibilityHidden(true)
     }
@@ -341,211 +362,225 @@ struct RecorderView: View {
     private var transcriptBlock: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if recorder.transcript.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "waveform.badge.mic")
-                            .font(.system(size: 42))
-                            .foregroundStyle(.secondary)
-                        Text(stage == .ready
-                             ? L10n.text("Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded.")
-                             : L10n.text("Listening..."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.top, verticalSizeClass == .compact ? 16 : 50)
-                    .padding(.horizontal, 32)
-                } else {
+                if !recorder.transcript.isEmpty {
                     // Only the tail is rendered while capturing. Laying out a
                     // three-hour transcript several times a second is what
                     // made this screen stutter and the phone run hot; the
                     // whole thing is shown on the result screen.
                     Text(visibleTranscript)
-                        .font(.body)
+                        .dsText(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
-                        .padding()
+                        .padding(DS.Space.l)
                         .id("transcript")
+                } else if stage == .ready {
+                    DSEmptyState(
+                        systemImage: "waveform",
+                        title: "Ready to Record",
+                        message: "Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded."
+                    )
+                } else {
+                    Text("Listening...")
+                        .dsText(.detail)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, verticalSizeClass == .compact ? DS.Space.l : DS.Space.xxl)
+                        .padding(.horizontal, DS.Space.xl)
                 }
             }
+            // No rubber band while everything fits.
+            .scrollBounceBehavior(.basedOnSize)
             .onChange(of: recorder.transcript) { _, _ in
-                withAnimation { proxy.scrollTo("transcript", anchor: .bottom) }
+                animate(.standard) { proxy.scrollTo("transcript", anchor: .bottom) }
             }
         }
     }
 
     private var controlBlock: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DS.Space.m) {
             if permissionDenied {
-                Text("AiGoodbye needs microphone access to record. You can enable it in the Settings app.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-
-            HStack(spacing: 16) {
-                if stage == .ready {
-                    Button {
-                        beginRecording()
-                    } label: {
-                        Label(
-                            isPreparing ? L10n.text("Getting ready...") : L10n.text("Start recording"),
-                            systemImage: isPreparing ? "hourglass" : "record.circle.fill"
-                        )
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.red.opacity(0.15)))
-                        .foregroundStyle(isPreparing ? Color.secondary : Color.tintedRed)
-                    }
-                    .buttonStyle(.plain)
-                    // Two taps used to start two sessions on top of each
-                    // other, because everything in between is asynchronous
-                    // and the screen looked completely idle throughout.
-                    .disabled(isPreparing)
-                } else {
-                    Button {
-                        if recorder.phase == .recording { recorder.pause() } else { recorder.resume() }
-                    } label: {
-                        Label(
-                            recorder.phase == .recording ? L10n.text("Pause") : L10n.text("Resume"),
-                            systemImage: recorder.phase == .recording ? "pause.fill" : "play.fill"
-                        )
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isStopping)
-
-                    Button {
-                        Task { await stopRecording() }
-                    } label: {
-                        Label("Stop and save", systemImage: "stop.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(0.15)))
-                            .foregroundStyle(Color.tintedBlue)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isStopping)
-                }
+                DSBanner(.warning, message: Text("AiGoodbye needs microphone access to record. You can enable it in the Settings app."))
             }
 
             if stage == .ready {
-                Toggle(isOn: Binding(
-                    get: { store.keepsAudio },
-                    set: { store.keepsAudio = $0 }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Keep the audio")
-                        if verticalSizeClass != .compact {
-                            // Primary: secondary gray on the bar material
-                            // measured below 4.5:1.
-                            Text("Off by default. The transcript is kept either way.")
-                                .font(.caption)
-                                .foregroundStyle(.primary)
-                        }
+                keepAudioRow
+
+                // Red and solid: the one action of this screen, and red
+                // means "record". It used to be a pale tint here and a
+                // solid red in Recordings.
+                Button {
+                    beginRecording()
+                } label: {
+                    Label(
+                        isPreparing ? L10n.text("Getting ready...") : L10n.text("Start Recording"),
+                        systemImage: isPreparing ? "hourglass" : "record.circle"
+                    )
+                }
+                .buttonStyle(.dsDestructive)
+                // Two taps used to start two sessions on top of each
+                // other, because everything in between is asynchronous
+                // and the screen looked completely idle throughout.
+                .disabled(isPreparing)
+            } else {
+                // Side by side with Stop the wider one; one above the
+                // other at the largest text sizes, Stop first.
+                let pair = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: DS.Space.s))
+                    : AnyLayout(RecorderButtonPair())
+                pair {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        stopButton
+                        pauseButton
+                    } else {
+                        pauseButton
+                        stopButton
                     }
                 }
-                .font(.subheadline)
             }
         }
-        .padding()
-        .background(.bar)
+        .padding(DS.Space.l)
+        .background(DS.Palette.backgroundGrouped)
+    }
+
+    private var pauseButton: some View {
+        Button {
+            if recorder.phase == .recording { recorder.pause() } else { recorder.resume() }
+        } label: {
+            Label(
+                recorder.phase == .recording ? L10n.text("Pause") : L10n.text("Resume"),
+                systemImage: recorder.phase == .recording ? "pause.fill" : "play.fill"
+            )
+        }
+        .buttonStyle(.dsSecondary)
+        .disabled(isStopping)
+    }
+
+    private var stopButton: some View {
+        Button {
+            Task { await stopRecording() }
+        } label: {
+            Label("Stop and Save", systemImage: "stop.fill")
+        }
+        .buttonStyle(.dsPrimary)
+        .disabled(isStopping)
+    }
+
+    /// Above the button, in a card of its own: it is a choice made before
+    /// recording, and used to hang under the button like a footnote.
+    private var keepAudioRow: some View {
+        Toggle(isOn: Binding(
+            get: { store.keepsAudio },
+            set: { store.keepsAudio = $0 }
+        )) {
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                Text("Keep the Audio")
+                    .dsText(.body)
+                // No room for it on a landscape phone or at the largest
+                // text sizes; VoiceOver has it as the hint.
+                if verticalSizeClass != .compact, !dynamicTypeSize.isAccessibilitySize {
+                    Text("Off by default. The transcript is kept either way.")
+                        .dsText(.support)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .toggleStyle(.dsAdaptive)
+        .accessibilityHint(Text("Off by default. The transcript is kept either way."))
+        .dsCard(.grouped, padding: DS.Space.m)
     }
 
     // MARK: - Result
 
     private var resultScreen: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: DS.Space.l) {
                 if stage == .saving {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ProgressView(value: summaryProgress)
-                        Text(summaryStep.isEmpty ? L10n.text("Summarizing on this device...") : summaryStep)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: DS.Space.s) {
+                        DSProgressRow(
+                            title: Text(summaryStep.isEmpty ? L10n.text("Summarizing on this device...") : summaryStep),
+                            progress: summaryProgress
+                        )
                         Button {
                             summaryTask?.cancel()
                             stage = .finished
                         } label: {
-                            // The 44 pt target is part of the label, so the
-                            // whole of it is tappable - a frame outside the
-                            // button only pads the layout, not the hit area.
-                            Text("Skip summary")
-                                .font(.subheadline)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
+                            Text("Skip Summary")
                         }
+                        .buttonStyle(.dsSecondary(.compact))
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+                    .dsCard(.grouped)
+                } else if saved != nil {
+                    // Where it went, first: this is what was asked for.
+                    DSBanner(.success, message: Text("Saved to Recordings. You'll find it in the menu."))
                 }
 
                 if let failure = summaryFailed {
-                    Label(failure, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    DSBanner(.warning, message: Text(failure))
                 }
 
                 // What the recorder had to say at the end (audio not saved
                 // to the end, no words recognized, a gap). It used to be set
                 // and never shown: this screen replaced the one that showed it.
                 if let notice = recorder.notice {
-                    Label(notice, systemImage: "info.circle")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    DSBanner(.info, message: Text(notice))
                 }
 
                 if let saved {
-                    Text(saved.title)
-                        .font(.title2.bold())
+                    VStack(alignment: .leading, spacing: DS.Space.xs) {
+                        Text(saved.title)
+                            .dsText(.title)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
 
-                    Text("\(saved.createdAt.aigFormatted(date: .abbreviated, time: .shortened)) · \(ConversationExporter.durationText(saved.duration))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        Text("\(saved.createdAt.aigFormatted(date: .abbreviated, time: .shortened)) · \(ConversationExporter.durationText(saved.duration))")
+                            .dsText(.meta)
+                    }
 
                     if let summary = saved.summary, !summary.isEmpty {
                         MarkdownText(content: summary)
+                            .dsCard(.grouped)
                     }
 
                     if !saved.transcript.isEmpty {
                         if RecordingSummarizer.isWorthSummarizing(saved.transcript) {
-                            DisclosureGroup(L10n.text("Transcript")) {
+                            DisclosureGroup {
                                 Text(saved.transcript)
-                                    .font(.callout)
+                                    .dsText(.body)
                                     .textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.top, 6)
+                                    .padding(.top, DS.Space.s)
+                            } label: {
+                                Text("Transcript")
+                                    .dsText(.sectionTitle)
+                                    .frame(minHeight: DS.Size.touchTarget - DS.Space.l)
                             }
-                            .font(.headline)
+                            .dsCard(.grouped)
                         } else {
                             // A few sentences get no summary (the words say
                             // it all), so the words are shown instead of
                             // being folded away under a disclosure.
                             Text(saved.transcript)
-                                .font(.body)
+                                .dsText(.body)
                                 .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .dsCard(.grouped)
                         }
                     }
 
                     if saved.issue != nil, saved.audioFileName != nil {
-                        Label("Open it in Recordings to transcribe the audio again.", systemImage: "arrow.clockwise")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        DSBanner(.info, message: Text("Open it in Recordings to transcribe the audio again."))
                     }
-
-                    Text("Saved to Recordings. You'll find it in the menu.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 4)
                 }
             }
-            .padding()
+            .padding(DS.Space.l)
+            .dsReadableWidth()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
+    }
+
+    /// For VoiceOver; everyone else sees the state change.
+    private func announce(_ text: String) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        UIAccessibility.post(notification: .announcement, argument: text)
     }
 
     // MARK: - Actions
@@ -707,5 +742,38 @@ struct RecorderView: View {
         store.clearCheckpoint(id: recording.id)
         savedId = recording.id
         stage = .finished
+    }
+}
+
+/// Pause and Stop side by side, Stop the wider: two fifths and three
+/// fifths of the width, the same height.
+private struct RecorderButtonPair: Layout {
+    var spacing: CGFloat = DS.Space.m
+
+    private func widths(in width: CGFloat, count: Int) -> [CGFloat] {
+        guard count == 2 else { return Array(repeating: width, count: count) }
+        let room = max(width - spacing, 0)
+        return [room * 0.4, room * 0.6]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        let width = proposal.width ?? 320
+        let widths = widths(in: width, count: subviews.count)
+        let height = zip(subviews, widths)
+            .map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }
+            .max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        let widths = widths(in: bounds.width, count: subviews.count)
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths) {
+            subview.place(
+                at: CGPoint(x: x, y: bounds.minY),
+                proposal: ProposedViewSize(width: width, height: bounds.height)
+            )
+            x += width + spacing
+        }
     }
 }

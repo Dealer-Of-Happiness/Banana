@@ -49,115 +49,77 @@ struct ModelDownloadConsentSheet: View {
             // Scrollable content so the buttons below stay reachable at
             // large Dynamic Type sizes.
             ScrollView {
-                VStack(spacing: 20) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 44))
-                        .foregroundStyle(.blue)
-                        .accessibilityHidden(true)
+                VStack(spacing: DS.Space.l) {
+                    DSSheetHeader(
+                        systemImage: "arrow.down.circle",
+                        title: Text("Download \(model.name)?"),
+                        message: Text(reason)
+                    )
 
-                    Text("Download \(model.name)?")
-                        .font(.title3.bold())
-                        .multilineTextAlignment(.center)
-
-                    Text(reason)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label {
-                            Text("One-time download of \(model.size)")
-                        } icon: {
-                            Image(systemName: "arrow.down.circle")
-                        }
+                    VStack(alignment: .leading, spacing: DS.Space.m) {
+                        fact(Text("One-time download of \(model.size)"), systemImage: "arrow.down.circle")
                         if isOnWiFi {
-                            Label {
-                                Text("Wi-Fi recommended")
-                            } icon: {
-                                Image(systemName: "wifi")
-                            }
+                            fact(Text("Wi-Fi recommended"), systemImage: "wifi")
+                        } else if wifiOnlyDownloads {
+                            // The tile carries the colour; the sentence stays
+                            // in the text colour, which can be read.
+                            fact(
+                                Text("You're not on Wi-Fi. This is a large download - it will wait until you are, unless you turn that off in Settings."),
+                                systemImage: "wifi.slash", tint: .warning
+                            )
                         } else {
-                            // Colour on the icon only: orange caption text
-                            // fails contrast in light mode.
-                            Label {
-                                if wifiOnlyDownloads {
-                                    Text("You're not on Wi-Fi. This is a large download - it will wait until you are, unless you turn that off in Settings.")
-                                } else {
-                                    Text("You're not on Wi-Fi. This large download will use mobile data.")
-                                }
-                            } icon: {
-                                Image(systemName: "wifi.slash")
-                                    .foregroundStyle(.orange)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
+                            fact(
+                                Text("You're not on Wi-Fi. This large download will use mobile data."),
+                                systemImage: "wifi.slash", tint: .warning
+                            )
                         }
-                        Label {
-                            Text("Works fully offline afterward")
-                        } icon: {
-                            Image(systemName: "airplane")
-                        }
-                        Label {
-                            Text("You can delete it anytime in Settings")
-                        } icon: {
-                            Image(systemName: "trash")
-                        }
+                        fact(Text("Works fully offline afterward"), systemImage: "airplane")
+                        fact(Text("You can delete it anytime in Settings"), systemImage: "trash")
                         if let freeBytes {
-                            Label {
-                                Text(Self.freeHereText(Self.formatted(freeBytes)))
-                            } icon: {
-                                Image(systemName: "internaldrive")
-                            }
+                            fact(Text(Self.freeHereText(Self.formatted(freeBytes))), systemImage: "internaldrive")
                             if lacksSpace {
-                                Label {
-                                    Text(L10n.text("Free up about \(Self.formatted(neededBytes - freeBytes)) first."))
-                                } icon: {
-                                    Image(systemName: "exclamationmark.triangle.fill")
-                                        .foregroundStyle(.orange)
-                                }
-                                .fixedSize(horizontal: false, vertical: true)
+                                fact(
+                                    Text(L10n.text("Free up about \(Self.formatted(neededBytes - freeBytes)) first.")),
+                                    systemImage: "exclamationmark.triangle.fill", tint: .warning
+                                )
                             }
                         }
                     }
-                    .font(.subheadline)
-                    .padding(.horizontal)
+                    .dsCard(.grouped)
                 }
-                .padding(.top, 24)
-                .frame(maxWidth: 500)
-                .frame(maxWidth: .infinity)
+                .dsScreenMargin()
+                .padding(.bottom, DS.Space.l)
+                .dsReadableWidth()
             }
             // No rubber-band when everything fits, so a scroll that does
             // happen (accessibility sizes) reads as "there is more".
             .scrollBounceBehavior(.basedOnSize)
 
-            VStack(spacing: 10) {
+            VStack(spacing: DS.Space.xs) {
                 Button {
                     onApprove()
                 } label: {
                     Text("Download")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.dsPrimary)
                 // Agreeing to a download that the loader then refuses for
                 // lack of space only produced a failure banner.
                 .disabled(lacksSpace)
 
                 Button(action: onCancel) {
-                    // The frame lives inside the label: applied to the
-                    // button it only moves layout, not the tappable area.
                     Text("Not Now")
-                        .font(.subheadline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.dsQuiet)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 16)
-            .frame(maxWidth: 500)
+            .dsScreenMargin()
+            .padding(.bottom, DS.Space.m)
+            .dsReadableWidth()
         }
+        // The sheet carries a decision and several lines to read. As
+        // system glass at the medium detent, the composer's buttons and an
+        // attached photo showed through the text.
+        .presentationBackground(DS.Palette.backgroundGrouped)
         // The system's grabber, not a drawn one: this sheet is a bottom
         // sheet on a phone, but a centered form on a wide window and a
         // full-height one in landscape, where a painted capsule would lie.
@@ -170,6 +132,20 @@ struct ModelDownloadConsentSheet: View {
             monitor?.cancel()
             monitor = nil
         }
+    }
+
+    /// One fact about the download: a tile and a sentence, read by
+    /// VoiceOver as one element.
+    private func fact(_ text: Text, systemImage: String, tint: DSTint = .accent) -> some View {
+        HStack(alignment: .center, spacing: DS.Space.m) {
+            DSIconTile(systemImage, tint: tint)
+            text
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private static func formatted(_ bytes: Int64) -> String {

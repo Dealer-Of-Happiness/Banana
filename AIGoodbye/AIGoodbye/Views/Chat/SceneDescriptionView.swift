@@ -126,7 +126,7 @@ struct SceneDescriptionView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") {
+                    Button(role: .close) {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Close describe surroundings"))
@@ -305,7 +305,11 @@ struct SceneDescriptionView: View {
     /// bottom of the screen.
     @ViewBuilder
     private var layout: some View {
-        if verticalSizeClass == .compact {
+        if camera.failed {
+            // Nothing to describe without a camera: say so once, with the
+            // way to the permission, instead of controls that do nothing.
+            CameraUnavailableView()
+        } else if verticalSizeClass == .compact {
             HStack(alignment: .bottom, spacing: 0) {
                 VStack {
                     Spacer(minLength: 0)
@@ -319,11 +323,12 @@ struct SceneDescriptionView: View {
                 .frame(width: 300)
             }
         } else {
-            VStack(spacing: 14) {
+            VStack(spacing: DS.Space.m) {
                 Spacer(minLength: 0)
                 transcriptPanel
                 controls
             }
+            .dsReadableWidth()
         }
     }
 
@@ -331,24 +336,27 @@ struct SceneDescriptionView: View {
     private var transcriptPanel: some View {
         if let notice {
             Text(notice)
-                .font(.subheadline)
-                .padding(14)
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .padding(DS.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal)
+                .dsGlass(in: DS.shape(DS.Radius.card))
+                .padding(.horizontal, DS.Space.l)
                 .accessibilityAddTraits(.isStaticText)
         }
         if !latest.isEmpty {
             ScrollView {
+                // Large: this screen is used by people with low vision.
                 Text(latest)
                     .font(.title3)
+                    .foregroundStyle(DS.Palette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
+                    .padding(DS.Space.l)
                     .textSelection(.enabled)
             }
             .frame(maxHeight: verticalSizeClass == .compact ? .infinity : 260)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal)
+            .dsGlass(in: DS.shape(DS.Radius.card))
+            .padding(.horizontal, DS.Space.l)
             .defaultScrollAnchor(.bottom)
             // `.contain`, or the label lands on a ScrollView that is not an
             // accessibility element and is simply discarded.
@@ -364,29 +372,28 @@ struct SceneDescriptionView: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DS.Space.m) {
             Picker("Detail", selection: $mode) {
                 ForEach(Mode.allCases) { option in
                     Label(option.title, systemImage: option.symbol).tag(option)
                 }
             }
             .pickerStyle(.segmented)
-            .padding(.horizontal)
 
+            // The screen's one main action, and larger than anywhere
+            // else in the app: it is found by feel, or by someone who
+            // sees little of the screen.
             Button {
                 describeNow()
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: DS.Space.m) {
                     Image(systemName: isDescribing ? "waveform" : "eye.fill")
-                        .font(.title2)
-                    Text(isDescribing ? "Looking..." : "Describe now")
-                        .font(.title3.weight(.semibold))
+                    Text(isDescribing ? "Looking..." : "Describe Now")
                 }
-                .frame(maxWidth: .infinity, minHeight: verticalSizeClass == .compact ? 52 : 68)
-                .background(RoundedRectangle(cornerRadius: 18).fill(.ultraThinMaterial))
+                .font(.title3.weight(.semibold))
+                .frame(minHeight: verticalSizeClass == .compact ? 36 : 52)
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal)
+            .buttonStyle(.dsPrimary)
             .accessibilityHint(Text("Describes what the camera is pointed at right now"))
 
             // There was no way to hear a description again once it had been
@@ -396,13 +403,12 @@ struct SceneDescriptionView: View {
                     voice.stopSpeaking()
                     voice.speak(TextRecognizer.speakable(latest))
                 } label: {
-                    Label("Repeat that", systemImage: "arrow.counterclockwise")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(.ultraThinMaterial))
+                    Label("Repeat That", systemImage: "arrow.counterclockwise")
+                        .font(DS.TextRole.sectionTitle.font)
+                        .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget - DS.Space.s)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal)
+                // Glass, not a tint: what is behind it is a camera image.
+                .buttonStyle(.glass)
                 .accessibilityHint(Text("Says the last description again"))
             }
 
@@ -413,12 +419,18 @@ struct SceneDescriptionView: View {
                     prefersContinuous = on
                 }
             )) {
-                Text("Keep describing")
+                Text("Keep Describing")
+                    .font(DS.TextRole.body.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
             }
-            .tint(.blue)
-            .padding(.horizontal)
+            .toggleStyle(.dsAdaptive)
+            .tint(DS.Palette.accentFill)
+            .padding(.horizontal, DS.Space.l)
+            .padding(.vertical, DS.Space.s)
+            .dsGlass(in: DS.shape(DS.Radius.card))
         }
-        .padding(.bottom, 14)
+        .padding(.horizontal, DS.Space.l)
+        .padding(.bottom, DS.Space.m)
     }
 
     // MARK: - Flow

@@ -35,6 +35,9 @@ struct VoiceModeView: View {
     /// Keep listening for this conversation: the stored choice, or on when
     /// the conversation was asked for hands-free from outside the app.
     @State private var keepsListening = false
+    /// Whether Keep Listening has been explained once (`controls`).
+    @AppStorage("voice.keepListeningExplained") private var keepListeningExplained = false
+    @State private var showsKeepListeningHelp = false
     @StateObject private var voice = VoiceService()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -70,23 +73,24 @@ struct VoiceModeView: View {
     @State private var demoTranscript = ""
     #endif
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                LinearGradient(
-                    colors: [Color(.systemBackground), Color.blue.opacity(0.12)],
-                    startPoint: .top, endPoint: .bottom
-                )
-                .ignoresSafeArea()
-
-                layout
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        layoutHeight = height
-                    }
-            }
+            layout
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    layoutHeight = height
+                }
+                // One centred column on an iPad: the ring over the
+                // transcript, not a question at the far right edge and an
+                // answer one line 1000 pt long.
+                .dsReadableWidth(verticalSizeClass == .compact ? .infinity : DS.Size.readableWidth)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The plain page, near black in Dark Mode, where the ring
+                // in the icon's neon looks like the icon. The pale blue
+                // gradient that used to be here was on no other screen.
+                .background(DS.Palette.background.ignoresSafeArea())
             .navigationTitle("Voice Conversation")
             .navigationSubtitle("100% on your device")
             .navigationBarTitleDisplayMode(.inline)
@@ -96,7 +100,7 @@ struct VoiceModeView: View {
                 // system moves it into the vertical bar beside the display
                 // and keeps it where every other app's Close lives.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") {
+                    Button(role: .close) {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Close voice mode"))
@@ -110,9 +114,17 @@ struct VoiceModeView: View {
                         set: { on in
                             keepsListening = on
                             keepListeningChoice = on
+                            // What it means, in words under the button,
+                            // the first time it is switched on.
+                            if on, !keepListeningExplained {
+                                keepListeningExplained = true
+                                showsKeepListeningHelp = true
+                            }
                         }
                     )) {
-                        Label("Keep listening", systemImage: "repeat")
+                        // The symbol Translate uses for hands-free; two
+                        // arrows in a loop read as "repeat" or "refresh".
+                        Label("Keep Listening", systemImage: "infinity")
                     }
                     .toggleStyle(.button)
                     .accessibilityHint(Text("Listens again after each answer, without a tap"))
@@ -243,21 +255,21 @@ struct VoiceModeView: View {
             // half open - the indicator on one side of the fold, the
             // transcript and the button on the other.
             ArrangementView {
-                VStack(spacing: 14) {
+                VStack(spacing: DS.Space.l) {
                     Spacer(minLength: 0)
                     statusIndicator
                     statusText
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding()
+                .padding(DS.Space.l)
             } secondary: {
-                VStack(spacing: 12) {
+                VStack(spacing: DS.Space.m) {
                     transcriptArea
                     controls
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding()
+                .padding(DS.Space.l)
             }
             .arrangementViewStyle(.split)
         } else {
@@ -271,8 +283,8 @@ struct VoiceModeView: View {
     @ViewBuilder
     private var classicLayout: some View {
         if verticalSizeClass == .compact {
-            HStack(spacing: 20) {
-                VStack(spacing: 14) {
+            HStack(spacing: DS.Space.xl) {
+                VStack(spacing: DS.Space.l) {
                     Spacer(minLength: 0)
                     statusIndicator
                     statusText
@@ -280,15 +292,15 @@ struct VoiceModeView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                VStack(spacing: 12) {
+                VStack(spacing: DS.Space.m) {
                     transcriptArea
                     controls
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding()
+            .padding(DS.Space.l)
         } else {
-            VStack(spacing: isCramped ? 12 : 24) {
+            VStack(spacing: isCramped ? DS.Space.m : DS.Space.xl) {
                 Spacer(minLength: 0)
                 statusIndicator
                 statusText
@@ -301,7 +313,7 @@ struct VoiceModeView: View {
                     .layoutPriority(1)
                 controls
             }
-            .padding()
+            .padding(DS.Space.l)
         }
     }
 
@@ -319,7 +331,10 @@ struct VoiceModeView: View {
     /// with large text it took the room the transcript needed.
     private var indicatorSize: CGFloat {
         if verticalSizeClass == .compact { return 120 }
-        guard isCramped, layoutHeight > 0 else { return 190 }
+        guard isCramped, layoutHeight > 0 else {
+            // With an iPad's room the ring takes the upper third.
+            return horizontalSizeClass == .regular ? 240 : 190
+        }
         return min(190, max(96, layoutHeight * 0.2))
     }
 
@@ -330,25 +345,18 @@ struct VoiceModeView: View {
         verticalSizeClass == .compact || isCramped ? .infinity : 220
     }
 
+    /// The ring is the icon's neon come to life, and the screen's main
+    /// control. Its state is told by motion and by the symbol inside,
+    /// never by colour: still when idle, breathing with the voice while
+    /// listening, turning while thinking, pulsing while speaking. With
+    /// Reduce Motion it stands still and the symbol and the caption say it.
     private var statusIndicator: some View {
-        ZStack {
-            Circle()
-                .fill(indicatorColor.opacity(0.15))
-                .frame(width: indicatorSize, height: indicatorSize)
-                // Reduce Motion: a 190 pt circle pulsing ten times a second
-                // is exactly the effect that setting exists to switch off.
-                .scaleEffect(reduceMotion ? 1 : 1 + voice.micLevel * 0.5)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: voice.micLevel)
-
-            Circle()
-                .fill(indicatorColor.opacity(0.25))
-                .frame(width: indicatorSize * 0.74, height: indicatorSize * 0.74)
-
-            Image(systemName: indicatorSymbol)
-                .font(.system(size: indicatorSize * 0.27, weight: .medium))
-                .foregroundStyle(indicatorColor)
-                .contentTransition(.symbolEffect(.replace))
-        }
+        VoiceRing(
+            mode: ringMode,
+            size: indicatorSize,
+            level: CGFloat(voice.micLevel),
+            symbol: indicatorSymbol
+        )
         .contentShape(Circle())
         .onTapGesture {
             indicatorTapped()
@@ -389,73 +397,90 @@ struct VoiceModeView: View {
         }
     }
 
-    private var indicatorColor: Color {
+    /// The microphone cannot be used: no permission, or the recognizer
+    /// said it cannot listen. (A turn can also be blocked because the
+    /// answer failed; the microphone is fine then.)
+    private var micUnavailable: Bool {
+        if permissionDenied { return true }
+        if case .blocked = turn, case .unavailable = voice.listeningState { return true }
+        return false
+    }
+
+    private var ringMode: VoiceRing.Mode {
+        if micUnavailable { return .unavailable }
         switch turn {
-        case .speaking: return .green
-        case .thinking: return .purple
-        case .listening: return .blue
-        default: return .gray
+        case .speaking: return .speaking
+        case .thinking: return .thinking
+        case .listening: return .listening
+        case .starting, .idle, .blocked: return .idle
         }
     }
 
+    /// A microphone when ready (the crossed-out one that used to be here
+    /// read as "no permission" to a first-time user), and the crossed-out
+    /// one only when the microphone really cannot be used.
     private var indicatorSymbol: String {
+        if micUnavailable { return "mic.slash.fill" }
         switch turn {
         case .speaking: return "speaker.wave.2.fill"
-        case .thinking: return "brain"
-        case .listening: return "mic.fill"
-        default: return "mic.slash.fill"
+        case .thinking: return "ellipsis"
+        case .listening: return "waveform"
+        case .starting, .idle, .blocked: return "mic.fill"
         }
     }
 
+    /// The state in words, large enough to read at arm's length. When the
+    /// microphone cannot be used, a banner that says why takes its place.
     @ViewBuilder
     private var statusText: some View {
         Group {
             if permissionDenied {
-                Text("AiGoodbye needs microphone access for voice conversations. You can enable it in the Settings app.")
+                DSBanner(.warning, message: Text("AiGoodbye needs microphone access for voice conversations. You can enable it in the Settings app."))
             } else if case .blocked(let reason) = turn {
-                Text(reason)
+                DSBanner(micUnavailable ? .warning : .error, message: Text(reason))
             } else {
-                switch turn {
-                case .speaking:
-                    Text("Speaking · tap the circle to interrupt")
-                case .thinking where appState.engine.mlx.isPreparingModel:
-                    // A first answer from a downloaded model can take ten to
-                    // thirty seconds of loading; "Thinking..." for all of it
-                    // invited a second tap, which cancels the load.
-                    VStack(spacing: 6) {
+                VStack(spacing: DS.Space.s) {
+                    switch turn {
+                    case .speaking:
+                        Text("Speaking · tap the circle to interrupt")
+                    case .thinking where appState.engine.mlx.isPreparingModel:
+                        // A first answer from a downloaded model can take ten to
+                        // thirty seconds of loading; "Thinking..." for all of it
+                        // invited a second tap, which cancels the load.
                         Text(modelLoadingMessage)
                         ProgressView()
-                    }
-                case .thinking:
-                    Text("Thinking...")
-                case .listening where voice.listeningState == .preparing:
-                    if voice.preparingProgress > 0 {
-                        VStack(spacing: 6) {
+                    case .thinking:
+                        Text("Thinking...")
+                    case .listening where voice.listeningState == .preparing:
+                        if voice.preparingProgress > 0 {
                             Text("Downloading the speech model for this language...")
                             ProgressView(value: voice.preparingProgress)
+                                .tint(DS.Palette.accent)
                                 .frame(maxWidth: 220)
+                        } else {
+                            Text("Getting ready to listen...")
                         }
-                    } else {
-                        Text("Getting ready to listen...")
+                    case .listening:
+                        Text("Listening · pause to send")
+                    default:
+                        // The button below says "Tap to Talk"; saying it
+                        // twice told nobody anything.
+                        Text("Ready")
                     }
-                case .listening:
-                    Text("Listening · pause to send")
-                default:
-                    Text("Tap to talk")
                 }
+                // Primary: this line is the screen's state.
+                .dsText(.sectionTitle)
+                .multilineTextAlignment(.center)
+                // The ring's VoiceOver value says the same, and changes.
+                .accessibilityHidden(true)
             }
         }
-        .font(.subheadline)
-        // Primary: secondary gray on the voice screen's light gradient
-        // measured below 4.5:1, and this line is the screen's state.
-        .foregroundStyle(.primary)
-        .multilineTextAlignment(.center)
         // Claims its full height at the width it is given. Inside an
         // arrangement view the parts are measured first and the status
         // was being measured as one line, then truncated to "…" once it
         // had to wrap.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal)
+        .padding(.horizontal, DS.Space.l)
         // At the largest accessibility sizes the status line alone took
         // three lines of a small screen and left the transcript - what
         // there is to read - three more. It stays large; the circle's
@@ -475,24 +500,31 @@ struct VoiceModeView: View {
         return voice.liveTranscript
     }
 
+    /// The turn as the chat shows it: the question in the user's bubble,
+    /// the answer as plain text.
     private var transcriptArea: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DS.Space.m) {
                 if !shownTranscript.isEmpty {
                     Text(shownTranscript)
-                        .font(.body)
+                        .font(DS.TextRole.body.font)
+                        .foregroundStyle(DS.Palette.onBubbleUser)
+                        .padding(.horizontal, DS.Space.l)
+                        .padding(.vertical, DS.Space.m)
+                        .background(DS.Palette.bubbleUser, in: DS.shape(DS.Radius.card))
+                        .padding(.leading, DS.Space.xxl)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.blue)
+                        // Whose words these are, which the bubble's side
+                        // and colour say to the eye.
+                        .accessibilityLabel(Text(L10n.text("You said: \(shownTranscript)")))
                 }
                 if !lastStreamed.isEmpty {
                     Text(lastStreamed)
-                        .font(.body)
+                        .dsText(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(.primary)
                 }
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, DS.Space.xs)
         }
         .frame(maxHeight: transcriptMaxHeight)
         .defaultScrollAnchor(.bottom)
@@ -503,37 +535,63 @@ struct VoiceModeView: View {
         turn == .listening || turn == .thinking || turn == .speaking
     }
 
-    /// One button with one meaning at a time: Tap to talk when nothing is
-    /// happening, Stop while anything is. It used to read "Tap to talk"
-    /// throughout - greyed out while listening, an interruption while
-    /// speaking - so there was no way to simply end a turn, and the circle
-    /// (which sends while listening) was what people pressed to stop.
+    /// One large button whose label follows the state: Tap to Talk when
+    /// nothing is happening, Stop while anything is. It used to read "Tap
+    /// to talk" throughout - greyed out while listening, an interruption
+    /// while speaking - so there was no way to simply end a turn, and the
+    /// circle (which sends while listening) was what people pressed to
+    /// stop. While listening, Send Now sits beside Stop: what a tap on the
+    /// ring does, as a button with a name.
     @ViewBuilder
     private var controls: some View {
-        Group {
-            if isBusy {
+        VStack(spacing: DS.Space.s) {
+            if keepsListening {
+                DSChip("Keeps listening", systemImage: "infinity", tint: .accent)
+            }
+            if turn == .listening, voice.listeningState != .preparing {
+                // Side by side; one above the other at the largest text
+                // sizes, where two buttons leave each a word per line.
+                let pair = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: DS.Space.s))
+                    : AnyLayout(HStackLayout(spacing: DS.Space.s))
+                pair {
+                    Button {
+                        stopConversation()
+                    } label: {
+                        Label("Stop", systemImage: "stop.fill")
+                    }
+                    .buttonStyle(.dsSecondary)
+                    Button {
+                        voice.finishListeningNow()
+                    } label: {
+                        Label("Send Now", systemImage: "arrow.up")
+                    }
+                    .buttonStyle(.dsPrimary)
+                }
+            } else if isBusy {
                 Button {
                     stopConversation()
                 } label: {
                     Label("Stop", systemImage: "stop.fill")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
                 }
+                .buttonStyle(.dsPrimary)
             } else {
                 Button {
                     bargeIn()
                 } label: {
-                    Label("Tap to talk", systemImage: "mic.badge.plus")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
+                    Label("Tap to Talk", systemImage: "mic.fill")
                 }
+                .buttonStyle(.dsPrimary)
                 .disabled(permissionDenied)
             }
+            if showsKeepListeningHelp, keepsListening {
+                Text("Listens again after each answer, without a tap")
+                    .dsText(.support)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        // Darker than the default blue in light mode: plain systemBlue on
-        // the screen's pale gradient measured below 4.5:1.
-        .tint(Color.tintedBlue)
-        .padding(.bottom, 8)
+        .padding(.bottom, DS.Space.s)
     }
 
     // MARK: - Flow
@@ -644,6 +702,8 @@ struct VoiceModeView: View {
         switch newTurn {
         case .listening: announceForVoiceOver(L10n.text("Listening"))
         case .thinking: announceForVoiceOver(L10n.text("Thinking..."))
+        // Why nothing is happening: until now only a haptic said so.
+        case .blocked(let reason): announceForVoiceOver(reason)
         default: break
         }
     }
@@ -808,5 +868,86 @@ struct VoiceModeView: View {
         } else {
             turn = .idle
         }
+    }
+}
+
+// MARK: - The ring
+
+/// The voice screen's ring: a circle stroked in the icon's three colours
+/// with a soft glow of the same behind it. One of the four places the
+/// brand gradient is allowed.
+///
+/// The state is carried by motion and by the symbol, so nothing depends
+/// on telling colours apart: still (idle), swelling with the microphone's
+/// level (listening), turning (thinking), pulsing (speaking). When the
+/// microphone cannot be used the ring is a plain grey line. With Reduce
+/// Motion nothing moves.
+private struct VoiceRing: View {
+    enum Mode: Equatable {
+        case idle, listening, thinking, speaking, unavailable
+    }
+
+    let mode: Mode
+    /// The ring's diameter. It follows the window (see `indicatorSize`),
+    /// so the stroke and the symbol are sized from it, not from the text.
+    let size: CGFloat
+    /// The microphone's level, 0 to 1.
+    let level: CGFloat
+    let symbol: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var lineWidth: CGFloat { max(6, size * 0.052) }
+
+    private var gradient: AngularGradient {
+        AngularGradient(
+            colors: [DS.Palette.brandBlue, DS.Palette.brandViolet, DS.Palette.brandPink, DS.Palette.brandBlue],
+            center: .center
+        )
+    }
+
+    private var moves: Bool {
+        !reduceMotion && (mode == .thinking || mode == .speaking)
+    }
+
+    var body: some View {
+        // Thirty frames a second are plenty for a slow turn, and the
+        // processor is busy with the answer while this is on screen.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moves)) { timeline in
+            let seconds = timeline.date.timeIntervalSinceReferenceDate
+            ring(
+                angle: moves && mode == .thinking ? .degrees((seconds * 50).truncatingRemainder(dividingBy: 360)) : .zero,
+                pulse: moves && mode == .speaking ? 1 + 0.04 * sin(seconds * 2 * .pi / 1.2) : 1
+            )
+        }
+        .frame(width: size, height: size)
+    }
+
+    private func ring(angle: Angle, pulse: CGFloat) -> some View {
+        // While listening the ring swells with the voice, the glow more.
+        let swell = mode == .listening && !reduceMotion ? level : 0
+        return ZStack {
+            if mode == .unavailable {
+                Circle()
+                    .stroke(DS.Palette.separator, lineWidth: lineWidth)
+            } else {
+                Circle()
+                    .stroke(gradient, lineWidth: lineWidth * 1.6)
+                    .blur(radius: size * 0.12)
+                    .opacity(mode == .idle ? 0.35 : 0.6)
+                    .scaleEffect(1 + swell * 0.25)
+                    .rotationEffect(angle)
+                Circle()
+                    .stroke(gradient, lineWidth: lineWidth)
+                    .scaleEffect(1 + swell * 0.1)
+                    .rotationEffect(angle)
+            }
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.27, weight: .medium))
+                .foregroundStyle(mode == .unavailable ? DS.Palette.textSecondary : DS.Palette.accent)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .padding(lineWidth / 2)
+        .scaleEffect(pulse)
+        .dsAnimation(.quick, value: swell)
     }
 }

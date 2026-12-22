@@ -55,26 +55,17 @@ struct RecordingsView: View {
                     // they couldn't be read. And never leave it at that: the
                     // usual cause (the app was started while the device was
                     // locked) is over by the time anyone reads this.
-                    VStack(spacing: 14) {
-                        Image(systemName: "externaldrive.badge.exclamationmark")
-                            .font(.system(size: 42))
-                            .foregroundStyle(.orange)
-                            .accessibilityHidden(true)
-                        Text(store.storageError ?? "")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                        Button {
-                            store.reload()
-                        } label: {
-                            Label("Try again", systemImage: "arrow.clockwise")
-                                .font(.headline)
-                                .frame(minHeight: 44)
-                                .padding(.horizontal, 20)
-                        }
-                        .buttonStyle(.bordered)
+                    ScrollView {
+                        DSBanner(
+                            .error,
+                            message: Text(store.storageError ?? ""),
+                            actionTitle: Text("Try Again"),
+                            action: { store.reload() }
+                        )
+                        .padding(DS.Space.l)
+                        .dsReadableWidth()
                     }
-                    .padding(32)
+                    .background(DS.Palette.backgroundGrouped)
                 } else if store.recordings.isEmpty {
                     // The vocabulary list is worth reaching before the first
                     // recording, not only after one exists.
@@ -83,11 +74,7 @@ struct RecordingsView: View {
                             emptyState.listRowBackground(Color.clear)
                         }
                         Section {
-                            NavigationLink {
-                                VocabularyView()
-                            } label: {
-                                Label("Names and words to get right", systemImage: "character.book.closed")
-                            }
+                            vocabularyLink
                         }
                     }
                 } else {
@@ -97,13 +84,20 @@ struct RecordingsView: View {
             .navigationTitle(Text("Recordings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
-                }
+                // Nothing is confirmed by leaving: a close button, not a checkmark.
+                DSCloseToolbarItem { dismiss() }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("New Recording", systemImage: "mic.badge.plus") {
+                    // The screen's main action, with its name beside the
+                    // symbol and in the recorder's red: it used to be a
+                    // small glyph among the bar's other glyphs.
+                    Button {
                         showingRecorder = true
+                    } label: {
+                        Label("Record", systemImage: "record.circle")
+                            .labelStyle(.titleAndIcon)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(DS.Palette.recording)
                     .accessibilityLabel(Text("New recording"))
                 }
             }
@@ -131,32 +125,31 @@ struct RecordingsView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "waveform.badge.mic")
-                .font(.system(size: 46))
-                .foregroundStyle(.secondary)
-            Text("No recordings yet")
-                .font(.headline)
-            Text("Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        VStack(spacing: 0) {
+            DSEmptyState(
+                systemImage: "waveform",
+                title: "No recordings yet",
+                message: "Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded."
+            )
+            // Red, like the recorder's own button: the same action looks
+            // the same in both places.
             Button {
                 showingRecorder = true
             } label: {
-                Label("Start recording", systemImage: "record.circle.fill")
-                    .font(.headline)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    // Solid red with white text: red on pale red measured
-                    // about 3.5:1, and this is the screen's main action.
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.solidRed))
-                    .foregroundStyle(.white)
+                Label("Start Recording", systemImage: "record.circle")
             }
-            .buttonStyle(.plain)
-            .padding(.top, 6)
+            .buttonStyle(.dsDestructive(size: .compact))
         }
-        .padding(32)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, DS.Space.l)
+    }
+
+    private var vocabularyLink: some View {
+        NavigationLink {
+            VocabularyView()
+        } label: {
+            DSSettingsRow("Names and Words", systemImage: "character.book.closed")
+        }
     }
 
     /// A search that matched nothing, as opposed to an empty library.
@@ -171,32 +164,13 @@ struct RecordingsView: View {
                 // change that did not reach the disk. Said above the list,
                 // not instead of it.
                 Section {
-                    Label(problem, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.primary)
+                    DSBanner(.warning, message: Text(problem))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
             }
 
-            if hasTranscripts && !isSearching {
-                Section {
-                    NavigationLink {
-                        RecordingsAskView()
-                            .environmentObject(appState)
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Ask your recordings")
-                                Text("Answers from all transcripts, with the passages they come from.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "sparkle.magnifyingglass")
-                        }
-                    }
-                }
-            }
-
+            // The recordings first: they are what this screen is for.
             Section {
                 ForEach(results, id: \.recording.id) { result in
                     NavigationLink {
@@ -214,7 +188,7 @@ struct RecordingsView: View {
                     }
                 }
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DS.Space.s) {
                     if store.unreadableCount > 0 {
                         // The number after a colon: no plural forms to get
                         // wrong in thirteen languages.
@@ -226,20 +200,30 @@ struct RecordingsView: View {
                 }
             }
 
-            Section {
-                NavigationLink {
-                    VocabularyView()
-                } label: {
-                    Label("Names and words to get right", systemImage: "character.book.closed")
+            // Then what can be done with all of them.
+            if !isSearching {
+                Section {
+                    if hasTranscripts {
+                        NavigationLink {
+                            RecordingsAskView()
+                                .environmentObject(appState)
+                        } label: {
+                            DSSettingsRow(
+                                "Ask Your Recordings", systemImage: "sparkle.magnifyingglass",
+                                detail: Text("Answers from all transcripts, with the passages they come from.")
+                            )
+                        }
+                    }
+                    vocabularyLink
                 }
             }
 
-            if !store.recordings.isEmpty {
+            if !store.recordings.isEmpty, !isSearching {
                 Section {
                     Button(role: .destructive) {
                         confirmDeleteAll = true
                     } label: {
-                        Label("Delete all recordings", systemImage: "trash")
+                        DSSettingsRow("Delete All Recordings", systemImage: "trash", tint: .danger)
                     }
                 }
             }
@@ -252,7 +236,7 @@ struct RecordingsView: View {
         .overlay {
             if searchCameUpEmpty {
                 ContentUnavailableView.search(text: query)
-                    .background(Color(.systemGroupedBackground))
+                    .background(DS.Palette.backgroundGrouped)
             }
         }
         .alert("Delete all recordings?", isPresented: $confirmDeleteAll) {
@@ -266,30 +250,31 @@ struct RecordingsView: View {
     }
 
     private func row(for recording: Recording, hit: RecordingSearch.Hit? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
             Text(recording.title)
-                .font(.body)
+                .dsText(.body)
                 .lineLimit(2)
             if let snippet = hit?.snippet {
                 // The passage the search found, so the row says why it is
                 // in the results.
                 Text(verbatim: snippet)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .dsText(.detail)
                     .lineLimit(3)
             }
-            HStack(spacing: 6) {
+            // Wraps: at the largest text sizes one line had room for the
+            // date and cut the rest off.
+            DSFlow(spacing: DS.Space.xs) {
                 Text(recording.createdAt.aigFormatted(date: .abbreviated, time: .shortened))
-                Text("·")
+                Text(verbatim: "·")
                     .accessibilityHidden(true)
                 Text(ConversationExporter.durationText(recording.duration))
                     .accessibilityLabel(Text(verbatim: Recording.spokenDuration(recording.duration)))
                 if recording.issue == .transcriptionFailed {
-                    Text("·")
+                    Text(verbatim: "·")
                         .accessibilityHidden(true)
                     Text("No transcript yet")
                 } else if recording.summary == nil {
-                    Text("·")
+                    Text(verbatim: "·")
                         .accessibilityHidden(true)
                     Text("No summary yet")
                 }
@@ -298,10 +283,9 @@ struct RecordingsView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .dsText(.meta)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, DS.Space.xxs)
         // One stop per recording: title, date, length and summary state read
         // together, instead of the dots and the waveform glyph as separate
         // elements and "1:23" read as a time of day.
@@ -341,6 +325,10 @@ struct RecordingDetailView: View {
     @State private var transcribeTask: Task<Void, Never>?
     /// Something the user asked for did not happen; said in an alert.
     @State private var actionFailed: String?
+    /// Which of the two texts is shown when a recording has both.
+    @State private var pane: Pane = .summary
+
+    private enum Pane: Hashable { case summary, transcript }
 
     private var recording: Recording? {
         store.recordings.first { $0.id == recordingId }
@@ -360,11 +348,26 @@ struct RecordingDetailView: View {
             } else {
                 // Deleted while open.
                 Text("This recording is no longer available.")
-                    .foregroundStyle(.secondary)
+                    .dsText(.detail)
             }
         }
         .navigationTitle(Text("Recording"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // What leaves the app, and the title, live in the bar: six
+            // command rows under the summary pushed the text off the page.
+            if let recording {
+                ToolbarItem(placement: .primaryAction) {
+                    exportMenu(for: recording)
+                }
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Rename", systemImage: "pencil") {
+                        draftTitle = recording.title
+                        renaming = true
+                    }
+                }
+            }
+        }
         .onDisappear {
             summaryTask?.cancel()
             transcribeTask?.cancel()
@@ -408,7 +411,7 @@ struct RecordingDetailView: View {
 
     private func content(for recording: Recording) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: DS.Space.l) {
                 header(for: recording)
 
                 if recording.audioFileName != nil {
@@ -420,105 +423,120 @@ struct RecordingDetailView: View {
                 }
 
                 if isSummarizing {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ProgressView(value: summaryProgress)
-                        Text(summaryStep.isEmpty ? L10n.text("Summarizing on this device...") : summaryStep)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: DS.Space.s) {
+                        DSProgressRow(
+                            title: Text(summaryStep.isEmpty ? L10n.text("Summarizing on this device...") : summaryStep),
+                            progress: summaryProgress
+                        )
                         Button {
                             summaryTask?.cancel()
                             isSummarizing = false
                         } label: {
-                            // The 44 pt target is part of the label, so the
-                            // whole of it is tappable - a frame outside the
-                            // button only pads the layout, not the hit area.
                             Text("Stop")
-                                .font(.subheadline)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.dsSecondary(.compact))
+                        .accessibilityLabel(Text("Stop summarizing"))
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+                    .dsCard(.grouped)
                 }
 
                 if let failure = summaryFailed {
-                    Label(failure, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    DSBanner(.warning, message: Text(failure))
                 }
 
-                if let summary = recording.summary, !summary.isEmpty {
-                    MarkdownText(content: summary)
-                } else if !recording.transcript.isEmpty, !RecordingSummarizer.isWorthSummarizing(recording.transcript) {
-                    // A summary of a sentence or two is only an invitation
-                    // to invent; the transcript below is the record.
-                    Text("Short recordings aren't summarized. The transcript says it all.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } else if !isSummarizing && !recording.transcript.isEmpty {
-                    Button {
-                        summarize(recording)
-                    } label: {
-                        Label("Summarize with AI", systemImage: "sparkles")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(0.15)))
-                            .foregroundStyle(Color.tintedBlue)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                if !recording.transcript.isEmpty {
-                    DisclosureGroup(L10n.text("Transcript")) {
-                        Text(recording.transcript)
-                            .font(.callout)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 6)
-                    }
-                    .font(.headline)
-                }
+                texts(for: recording)
 
                 actions(for: recording)
             }
-            .padding()
+            .padding(DS.Space.l)
+            .dsReadableWidth()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
+    }
+
+    /// The summary and the transcript. With both, a switch between the
+    /// two and the chosen one on a card; the summary used to lie on the
+    /// bare page with the transcript folded away under it.
+    @ViewBuilder
+    private func texts(for recording: Recording) -> some View {
+        let summary = recording.summary.flatMap { $0.isEmpty ? nil : $0 }
+        if let summary, !recording.transcript.isEmpty {
+            Picker("Shown text", selection: $pane) {
+                Text("Summary").tag(Pane.summary)
+                Text("Transcript").tag(Pane.transcript)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            if pane == .summary {
+                MarkdownText(content: summary)
+                    .dsCard(.grouped)
+            } else {
+                transcriptCard(recording.transcript)
+            }
+        } else if let summary {
+            MarkdownText(content: summary)
+                .dsCard(.grouped)
+        } else if !recording.transcript.isEmpty {
+            if !RecordingSummarizer.isWorthSummarizing(recording.transcript) {
+                // A summary of a sentence or two is only an invitation
+                // to invent; the transcript below is the record.
+                Text("Short recordings aren't summarized. The transcript says it all.")
+                    .dsText(.support)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if !isSummarizing {
+                Button {
+                    summarize(recording)
+                } label: {
+                    Label("Summarize with AI", systemImage: "sparkles")
+                }
+                .buttonStyle(.dsPrimary)
+            }
+            transcriptCard(recording.transcript)
+        }
+    }
+
+    private func transcriptCard(_ transcript: String) -> some View {
+        Text(transcript)
+            .dsText(.body)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsCard(.grouped)
     }
 
     /// The recording has audio but no words, or not all of them. Says so,
     /// and offers to run the speech engine over the kept audio again.
     private func transcriptionCard(for recording: Recording) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
             if isTranscribing {
-                ProgressView(value: transcribeProgress)
-                Text("Transcribing the audio on this device...")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                DSProgressRow(
+                    title: Text("Transcribing the audio on this device..."),
+                    progress: transcribeProgress
+                )
                 Button {
                     transcribeTask?.cancel()
                     isTranscribing = false
                 } label: {
                     Text("Stop")
-                        .font(.subheadline)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.dsSecondary(.compact))
                 .accessibilityLabel(Text("Stop transcribing"))
             } else {
-                Label(
-                    recording.issue == .transcriptionIncomplete
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.Palette.warning)
+                        .accessibilityHidden(true)
+                    Text(recording.issue == .transcriptionIncomplete
                         ? L10n.text("Transcription stopped partway through this recording. The audio has all of it.")
-                        : L10n.text("No words were recognized in this recording. The audio is saved."),
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.subheadline)
+                        : L10n.text("No words were recognized in this recording. The audio is saved."))
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(DS.TextRole.detail.font)
                 if let failure = transcribeFailed {
                     Text(failure)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .dsText(.support)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if recording.audioFileName != nil {
                     Button {
@@ -530,18 +548,12 @@ struct RecordingDetailView: View {
                                 : L10n.text("Try again"),
                             systemImage: "arrow.clockwise"
                         )
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.blue.opacity(0.15)))
-                        .foregroundStyle(Color.tintedBlue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.dsSecondary)
                 }
             }
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+        .dsCard(.grouped)
     }
 
     /// The speech language of a recording. Recovered recordings carry the
@@ -602,12 +614,15 @@ struct RecordingDetailView: View {
     }
 
     private func header(for recording: Recording) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
             Text(recording.title)
-                .font(.title2.bold())
+                .dsText(.title)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             Text("\(recording.createdAt.aigFormatted(date: .abbreviated, time: .shortened)) · \(ConversationExporter.durationText(recording.duration))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .dsText(.meta)
+                .accessibilityLabel(Text(verbatim: recording.createdAt.aigFormatted(date: .abbreviated, time: .shortened)
+                    + ", " + Recording.spokenDuration(recording.duration)))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -619,12 +634,9 @@ struct RecordingDetailView: View {
     }
 
     private func playerControls(for recording: Recording) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DS.Space.s) {
             if player.failed {
-                Label(L10n.text("The audio for this recording is missing."), systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                DSBanner(.warning, message: Text("The audio for this recording is missing."))
             } else {
                 // Minute 47 of a lecture used to mean playing from the start.
                 // Seeks when the finger lifts, not on every pixel of the drag;
@@ -645,6 +657,7 @@ struct RecordingDetailView: View {
                         }
                     }
                 )
+                .tint(DS.Palette.accent)
                 .disabled(player.duration <= 0)
                 .accessibilityLabel(Text("Playback position"))
                 .accessibilityValue(Text(verbatim: L10n.text(
@@ -656,14 +669,13 @@ struct RecordingDetailView: View {
                     Spacer()
                     Text(verbatim: ConversationExporter.durationText(player.duration))
                 }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .dsText(.meta)
                 .monospacedDigit()
                 // The slider's value already says both.
                 .accessibilityHidden(true)
             }
 
-            HStack(spacing: 18) {
+            HStack(spacing: DS.Space.m) {
                 skipButton(back: true)
 
                 Button {
@@ -673,15 +685,9 @@ struct RecordingDetailView: View {
                         player.play(url: RecordingStore.audioURL(named: name), title: recording.title)
                     }
                 } label: {
-                    Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                        .font(.system(size: 40))
-                        .foregroundStyle(.blue)
-                        // The glyph is 40 pt; the tappable area must not be. Inside
-                        // the label, so the padding is part of the hit test.
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsIcon(.filled))
                 .accessibilityLabel(Text(player.isPlaying ? L10n.text("Pause") : L10n.text("Play")))
 
                 skipButton(back: false)
@@ -692,8 +698,7 @@ struct RecordingDetailView: View {
             }
             .disabled(player.failed)
         }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
+        .dsCard(.grouped)
         .onAppear {
             // Opened, not played: the length is known and the slider works
             // before the first tap on Play.
@@ -708,12 +713,8 @@ struct RecordingDetailView: View {
             player.skip(by: back ? -RecordingPlayer.skipInterval : RecordingPlayer.skipInterval)
         } label: {
             Image(systemName: back ? "gobackward.15" : "goforward.15")
-                .font(.title2)
-                .foregroundStyle(.blue)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsIcon)
         .disabled(player.duration <= 0)
         .accessibilityLabel(Text(back ? L10n.text("Back 15 seconds") : L10n.text("Forward 15 seconds")))
     }
@@ -730,10 +731,10 @@ struct RecordingDetailView: View {
             }
         } label: {
             Text(verbatim: Self.rateLabel(player.rate))
-                .font(.subheadline.weight(.semibold))
+                .font(DS.TextRole.detail.font.weight(.semibold))
+                .foregroundStyle(DS.Palette.accent)
                 .monospacedDigit()
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .dsTouchTarget()
         }
         .accessibilityLabel(Text("Playback speed"))
         .accessibilityValue(Text(verbatim: Self.rateLabel(player.rate)))
@@ -744,96 +745,108 @@ struct RecordingDetailView: View {
         Double(rate).formatted(.number.precision(.fractionLength(0...2)).locale(L10n.locale)) + "×"
     }
 
+    /// What is done with the text, under the text: two rows. Copying,
+    /// sharing and renaming are in the bar (`exportMenu`).
+    @ViewBuilder
     private func actions(for recording: Recording) -> some View {
-        VStack(spacing: 0) {
-            actionRow("Rename", systemImage: "pencil") {
-                draftTitle = recording.title
-                renaming = true
-            }
-            Divider()
-            if !recording.transcript.isEmpty {
-                actionRow(
-                    addedToLibrary ? "Added to Knowledge Library" : "Add to Knowledge Library",
-                    systemImage: addedToLibrary ? "checkmark.circle" : "books.vertical"
-                ) {
-                    guard !addedToLibrary else { return }
-                    Task {
-                        do {
-                            let added = try await library.add(
-                                name: recording.title,
-                                fullText: recording.transcript
-                            )
-                            // Remembered so deleting the recording also deletes
-                            // this copy of the transcript.
-                            store.modify(id: recording.id) { $0.libraryDocumentId = added.id }
-                        } catch {
-                            // The row used to do nothing at all when this failed.
-                            RecorderLog.log.error("Adding a transcript to the library failed: \(error.localizedDescription, privacy: .public)")
-                            actionFailed = L10n.text("The transcript couldn't be added to the Knowledge Library. The device may be out of space.")
+        let canAdd = !recording.transcript.isEmpty
+        let canSummarizeAgain = recording.summary != nil && !recording.transcript.isEmpty
+        if canAdd || canSummarizeAgain {
+            VStack(spacing: 0) {
+                if canAdd {
+                    actionRow(
+                        addedToLibrary ? "Added to Knowledge Library" : "Add to Knowledge Library",
+                        systemImage: addedToLibrary ? "checkmark.circle" : "books.vertical",
+                        tint: addedToLibrary ? .success : .accent
+                    ) {
+                        guard !addedToLibrary else { return }
+                        Task {
+                            do {
+                                let added = try await library.add(
+                                    name: recording.title,
+                                    fullText: recording.transcript
+                                )
+                                // Remembered so deleting the recording also deletes
+                                // this copy of the transcript.
+                                store.modify(id: recording.id) { $0.libraryDocumentId = added.id }
+                            } catch {
+                                // The row used to do nothing at all when this failed.
+                                RecorderLog.log.error("Adding a transcript to the library failed: \(error.localizedDescription, privacy: .public)")
+                                actionFailed = L10n.text("The transcript couldn't be added to the Knowledge Library. The device may be out of space.")
+                            }
                         }
                     }
+                    .disabled(addedToLibrary)
                 }
-                .disabled(addedToLibrary)
-                Divider()
-                actionRow("Copy transcript", systemImage: "doc.on.doc") {
-                    copyLocally(recording.transcript)
+                if canAdd, canSummarizeAgain {
+                    Divider()
                 }
-                Divider()
+                if canSummarizeAgain {
+                    actionRow("Summarize Again", systemImage: "arrow.clockwise") {
+                        summarize(recording)
+                    }
+                    .disabled(isSummarizing)
+                }
             }
-            if let summary = recording.summary, !summary.isEmpty {
-                actionRow("Copy summary", systemImage: "doc.on.clipboard") {
-                    copyLocally(summary)
-                }
-                Divider()
-            }
-            if let audioName = recording.audioFileName {
-                // "Keep the audio" was on, but the audio could never leave
-                // the app - a journalist couldn't hand the interview to an
-                // editor, nobody could archive it.
-                actionRow("Share audio", systemImage: "waveform") {
-                    shareAudio(named: audioName, title: recording.title)
-                }
-                Divider()
-            }
-            exportMenu(for: recording)
-            if recording.summary != nil && !recording.transcript.isEmpty {
-                Divider()
-                actionRow("Summarize again", systemImage: "arrow.clockwise") {
-                    summarize(recording)
-                }
-                .disabled(isSummarizing)
-            }
+            .dsCard(.grouped, padding: DS.Space.m)
         }
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
     }
 
-    /// Every way a recording leaves the app as a document, in one menu:
-    /// six rows of "Export as ..." pushed everything else off the screen.
+    /// Every way a recording leaves the app, in one menu in the bar:
+    /// copying the texts, the audio, and the document formats.
     private func exportMenu(for recording: Recording) -> some View {
         Menu {
-            Button {
-                export(recording, as: .word)
-            } label: {
-                Label("Word document", systemImage: "doc.richtext")
-            }
-            Button {
-                if let url = ConversationExporter.pdfFile(for: recording) {
-                    exportURL = url
-                } else {
-                    exportFailed = true
+            Section {
+                if let summary = recording.summary, !summary.isEmpty {
+                    Button {
+                        copyLocally(summary)
+                    } label: {
+                        Label("Copy Summary", systemImage: "doc.on.clipboard")
+                    }
                 }
-            } label: {
-                Label("PDF", systemImage: "doc.viewfinder")
+                if !recording.transcript.isEmpty {
+                    Button {
+                        copyLocally(recording.transcript)
+                    } label: {
+                        Label("Copy Transcript", systemImage: "doc.on.doc")
+                    }
+                }
+                if let audioName = recording.audioFileName {
+                    // "Keep the audio" was on, but the audio could never leave
+                    // the app - a journalist couldn't hand the interview to an
+                    // editor, nobody could archive it.
+                    Button {
+                        shareAudio(named: audioName, title: recording.title)
+                    } label: {
+                        Label("Share Audio", systemImage: "waveform")
+                    }
+                }
             }
-            Button {
-                export(recording, as: .markdown)
-            } label: {
-                Label("Markdown", systemImage: "doc.text")
-            }
-            Button {
-                export(recording, as: .text)
-            } label: {
-                Label("Plain text", systemImage: "doc.plaintext")
+            Section {
+                Button {
+                    export(recording, as: .word)
+                } label: {
+                    Label("Word document", systemImage: "doc.richtext")
+                }
+                Button {
+                    if let url = ConversationExporter.pdfFile(for: recording) {
+                        exportURL = url
+                    } else {
+                        exportFailed = true
+                    }
+                } label: {
+                    Label("PDF", systemImage: "doc.viewfinder")
+                }
+                Button {
+                    export(recording, as: .markdown)
+                } label: {
+                    Label("Markdown", systemImage: "doc.text")
+                }
+                Button {
+                    export(recording, as: .text)
+                } label: {
+                    Label("Plain text", systemImage: "doc.plaintext")
+                }
             }
             if !recording.transcript.isEmpty {
                 Section {
@@ -856,19 +869,8 @@ struct RecordingDetailView: View {
                 }
             }
         } label: {
-            HStack {
-                Label("Export", systemImage: "square.and.arrow.up")
-                Spacer()
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 48)
-            .contentShape(Rectangle())
+            Label("Export", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(Text("Export"))
         .accessibilityHint(Text("Word, PDF, Markdown, plain text or subtitles"))
     }
@@ -942,17 +944,17 @@ struct RecordingDetailView: View {
         return (cleaned.isEmpty ? L10n.text("Recording") : String(cleaned.prefix(60)))
     }
 
-    private func actionRow(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+    /// A command as a row: a tinted tile and a title in the text colour,
+    /// as in Settings and in a project.
+    private func actionRow(
+        _ title: LocalizedStringKey, systemImage: String, tint: DSTint = .accent, action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
-            HStack {
-                Label(title, systemImage: systemImage)
-                Spacer()
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 48)
-            .contentShape(Rectangle())
+            DSSettingsRow(title, systemImage: systemImage, tint: tint)
+                .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsRow)
     }
 
     private func summarize(_ recording: Recording) {

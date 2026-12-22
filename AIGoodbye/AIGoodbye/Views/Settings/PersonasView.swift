@@ -13,40 +13,29 @@ struct PersonasView: View {
 
     @State private var editing: Persona?
     @State private var isCreating = false
-    /// Icon column width, scaled with Dynamic Type so large icons are not
-    /// clipped and the names stay aligned.
-    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
 
     var body: some View {
         List {
             Section {
                 ForEach(store.all) { persona in
                     row(for: persona)
-                        .deleteDisabled(persona.isBuiltIn)
                 }
-                .onDelete { offsets in
-                    // Resolve every element BEFORE deleting: deleting shifts
-                    // the indices of the ones that follow.
-                    let doomed = offsets.map { store.all[$0] }.filter { !$0.isBuiltIn }
-                    doomed.forEach(store.delete)
-                    appState.engine.resetSessions()
-                }
-            } header: {
-                Text("Personas")
             } footer: {
-                Text("A persona changes how the AI answers. Your choice applies to new messages in every chat.")
-            }
-
-            Section {
-                Button {
-                    isCreating = true
-                } label: {
-                    Label("Create Persona", systemImage: "plus.circle")
-                }
+                // The way to a persona's instructions is a swipe (or a
+                // long press) now that the row has no pencil or info
+                // button; the footer says so.
+                Text(verbatim: L10n.text("A persona changes how the AI answers. Your choice applies to new messages in every chat.")
+                     + " " + L10n.text("Swipe a persona to read or change its instructions."))
+                    .dsText(.support)
             }
         }
         .navigationTitle("Personas")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Create Persona", systemImage: "plus") { isCreating = true }
+            }
+        }
         .sheet(isPresented: $isCreating) {
             PersonaEditor(persona: Persona(name: "", instructions: "", symbol: "star")) { new in
                 store.add(new)
@@ -68,70 +57,78 @@ struct PersonasView: View {
         }
     }
 
+    /// One persona: its symbol, its name and a line that says what it
+    /// does, with a checkmark on the chosen one. Tap to choose it. The
+    /// row used to show two cut-off lines of the prompt ("Act as a
+    /// careful writing editor. Improve clarity, flow and grammar while
+    /// prese...") beside a pencil or an info button.
     private func row(for persona: Persona) -> some View {
-        Button {
+        let selected = isSelected(persona)
+        let summary = PersonaSummary.line(for: persona)
+        // Built-ins open read-only: the full instructions are the only
+        // way to know exactly what a persona will do, or to start a copy.
+        let opensEditor = !persona.isBuiltIn || !persona.instructions.isEmpty
+        return Button {
             // Tapping the General Assistant clears the persona.
             store.selectedId = (persona.instructions.isEmpty && persona.isBuiltIn) ? nil : persona.id
             appState.engine.resetSessions()
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: persona.symbol)
-                    .font(.body)
-                    .foregroundStyle(.blue)
-                    .frame(width: iconWidth)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(persona.name)
-                        .foregroundStyle(.primary)
-                    if !persona.instructions.isEmpty {
-                        Text(persona.instructions)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                }
-
-                Spacer(minLength: 8)
-
-                if isSelected(persona) {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.blue)
-                        .accessibilityHidden(true)
-                }
-
-                if !persona.isBuiltIn {
-                    Button {
-                        editing = persona
-                    } label: {
-                        Image(systemName: "pencil")
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Edit persona"))
-                } else if !persona.instructions.isEmpty {
-                    // Built-ins open read-only: the row shows two lines of
-                    // their instructions, and the full text is the only way
-                    // to know what a persona will do - or to start a copy.
-                    Button {
-                        editing = persona
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("View persona"))
-                }
+            HStack(spacing: DS.Space.s) {
+                DSSettingsRow(
+                    title: Text(verbatim: persona.name),
+                    systemImage: persona.symbol,
+                    tint: selected ? .accent : .neutral,
+                    detail: summary.map { Text(verbatim: $0) }
+                )
+                DSSelectionMark(isOn: selected)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         // The checkmark is drawn, not spoken; say "selected" instead.
-        .accessibilityAddTraits(isSelected(persona) ? [.isSelected] : [])
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !persona.isBuiltIn {
+                Button(role: .destructive) {
+                    store.delete(persona)
+                    appState.engine.resetSessions()
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+            if opensEditor {
+                Button {
+                    editing = persona
+                } label: {
+                    if persona.isBuiltIn {
+                        Label("View persona", systemImage: "info.circle")
+                    } else {
+                        Label("Edit persona", systemImage: "pencil")
+                    }
+                }
+                .tint(DS.Palette.accentFill)
+            }
+        }
+        .contextMenu {
+            if opensEditor {
+                Button {
+                    editing = persona
+                } label: {
+                    if persona.isBuiltIn {
+                        Label("View persona", systemImage: "info.circle")
+                    } else {
+                        Label("Edit persona", systemImage: "pencil")
+                    }
+                }
+            }
+            if !persona.isBuiltIn {
+                Button(role: .destructive) {
+                    store.delete(persona)
+                    appState.engine.resetSessions()
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+        }
     }
 
     private func isSelected(_ persona: Persona) -> Bool {
@@ -142,12 +139,49 @@ struct PersonasView: View {
     }
 }
 
+// MARK: - What a persona does, in a line
+
+/// The second line of a persona's row. A built-in one is described for
+/// the person choosing it ("Improves your writing and keeps your
+/// meaning"), not by the first words of what the model is told; one the
+/// user wrote shows the first line of their own instructions.
+enum PersonaSummary {
+
+    static func line(for persona: Persona) -> String? {
+        if persona.isBuiltIn, let known = builtInLine(persona.id.uuidString.uppercased()) {
+            return known
+        }
+        let first = persona.instructions
+            .split(whereSeparator: \.isNewline)
+            .first
+            .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        return first.isEmpty ? nil : first
+    }
+
+    /// By the built-ins' fixed ids (`Persona.builtIns`), read when the
+    /// row is drawn, so the line follows the in-app language.
+    private static func builtInLine(_ id: String) -> String? {
+        switch id {
+        case "00000000-0000-0000-0000-0000000000A1": return L10n.text("The AI as it is, without a role.")
+        case "00000000-0000-0000-0000-0000000000A2": return L10n.text("Improves your writing and keeps your meaning.")
+        case "00000000-0000-0000-0000-0000000000A3": return L10n.text("Explains things in plain words, with examples.")
+        case "00000000-0000-0000-0000-0000000000A4": return L10n.text("Translates what you give it, and nothing else.")
+        case "00000000-0000-0000-0000-0000000000A5": return L10n.text("Offers several ideas and builds on yours.")
+        case "00000000-0000-0000-0000-0000000000A6": return L10n.text("Working code first, then a short explanation.")
+        default: return nil
+        }
+    }
+}
+
 // MARK: - Editor
 
 private struct PersonaEditor: View {
     @State var persona: Persona
     let onSave: (Persona) -> Void
     @Environment(\.dismiss) private var dismiss
+    /// The width a tile asks of the grid: the tile, its ring and the gap
+    /// to the next one, growing with the text as the tile does.
+    @ScaledMetric(relativeTo: .body) private var tileColumn: CGFloat = DS.Size.featureTile + DS.Space.s
 
     /// Built-ins are shown, not edited; "Make a Copy" swaps in an editable
     /// custom copy, which Save then adds.
@@ -191,11 +225,12 @@ private struct PersonaEditor: View {
             .navigationTitle("Persona")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The same way out of both: the system's close button.
+                // Reading a built-in confirms nothing, so there is no
+                // checkmark there; the editable copy gets Save.
+                DSCloseToolbarItem { dismiss() }
                 if isReadOnly {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Done", systemImage: "checkmark") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
+                    ToolbarItem(placement: .primaryAction) {
                         Button("Make a Copy", systemImage: "plus.square.on.square") {
                             persona = Persona(
                                 name: persona.name,
@@ -205,42 +240,38 @@ private struct PersonaEditor: View {
                         }
                     }
                 } else {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel", systemImage: "xmark") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save", systemImage: "checkmark") {
-                            onSave(persona)
-                            dismiss()
-                        }
-                        .disabled(persona.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    DSConfirmToolbarItem("Save", isEnabled: !persona.name.trimmingCharacters(in: .whitespaces).isEmpty) {
+                        onSave(persona)
+                        dismiss()
                     }
                 }
             }
+            // On a Mac a sheet does not inherit the window's control
+            // styles (no effect on iOS).
+            .macControlStyles()
         }
     }
 
     @ViewBuilder
     private var readOnlySections: some View {
         Section {
-            Label {
-                Text(persona.name)
-            } icon: {
-                Image(systemName: persona.symbol)
-                    .foregroundStyle(.blue)
-            }
+            DSSettingsRow(title: Text(verbatim: persona.name), systemImage: persona.symbol)
         } header: {
             Text("Name")
+                .foregroundStyle(DS.Palette.textSecondary)
         }
 
         Section {
-            Text(persona.instructions)
+            Text(verbatim: persona.instructions)
+                .dsText(.body)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         } header: {
             Text("Instructions")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("Built-in personas can't be changed. Make a copy to adjust one.")
+                .dsText(.support)
         }
     }
 
@@ -250,6 +281,7 @@ private struct PersonaEditor: View {
             TextField(L10n.text("Name"), text: $persona.name)
         } header: {
             Text("Name")
+                .foregroundStyle(DS.Palette.textSecondary)
         }
 
         Section {
@@ -261,23 +293,31 @@ private struct PersonaEditor: View {
             .lineLimit(4...10)
         } header: {
             Text("Instructions")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("Written in the AI's own instructions. For example: answer only in bullet points, or always reply in formal Japanese.")
+                .dsText(.support)
         }
 
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 50))], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: tileColumn))], spacing: DS.Space.m) {
                 ForEach(symbols, id: \.self) { symbol in
+                    let isChosen = persona.symbol == symbol
                     Button {
                         persona.symbol = symbol
                     } label: {
-                        Image(systemName: symbol)
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(persona.symbol == symbol ? Color.blue.opacity(0.2) : Color(.systemGray6))
-                            )
+                        // Chosen is said twice: by the tile's colour and
+                        // by a ring around it. Colour alone (pale blue
+                        // among grey) was the only mark.
+                        DSIconTile(symbol, tint: isChosen ? .accent : .neutral, size: DS.Size.featureTile)
+                            .padding(DS.Space.xs)
+                            .overlay {
+                                if isChosen {
+                                    DS.shape(DS.Radius.control + DS.Space.xs)
+                                        .strokeBorder(DS.Palette.accent, lineWidth: DS.Space.xxs)
+                                }
+                            }
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     // A translated name, not the symbol's identifier, and
@@ -286,9 +326,10 @@ private struct PersonaEditor: View {
                     .accessibilityAddTraits(persona.symbol == symbol ? [.isSelected] : [])
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, DS.Space.xs)
         } header: {
             Text("Icon")
+                .foregroundStyle(DS.Palette.textSecondary)
         }
     }
 }

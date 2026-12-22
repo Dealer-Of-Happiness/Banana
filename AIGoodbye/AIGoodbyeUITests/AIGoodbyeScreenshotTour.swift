@@ -112,9 +112,9 @@ final class AIGoodbyeScreenshotTour: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         if settings.exists && settings.isHittable {
             settings.tap()
-            if app.buttons["Manage Storage"].waitForExistence(timeout: 5) {
+            if app.buttons["settings-model"].waitForExistence(timeout: 5) {
                 snap(app, "12-settings-\(tag)")
-                app.buttons["Manage Storage"].tap()
+                app.buttons["settings-model"].tap()
                 sleep(1)
                 snap(app, "13-models-\(tag)")
             }

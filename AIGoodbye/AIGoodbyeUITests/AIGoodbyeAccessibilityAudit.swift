@@ -71,11 +71,15 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
         if openSettings(app) {
             audit(app, "12-settings")
         }
-        for page in ["Manage Storage", "Personas", "Memory", "Knowledge Library", "Privacy Center", "About & Legal"] {
+        // By the rows' identifiers: their labels carry a value ("Model,
+        // Qwen3 Vision 2B") and change with the language.
+        for page in ["settings-model", "settings-devices", "settings-personas", "settings-memory", "settings-library",
+                     "settings-language", "settings-voice", "settings-siri", "settings-advanced",
+                     "settings-privacy", "settings-your-data", "settings-about"] {
             fresh(app)
             openList(app)
             guard openSettings(app) else { continue }
-            let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
+            let link = app.buttons[page].firstMatch
             for _ in 0..<6 where !(link.exists && link.isHittable) {
                 app.swipeUp()
             }
@@ -85,7 +89,7 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
             }
             link.tap()
             sleep(1)
-            audit(app, "13-settings-\(page.lowercased().replacingOccurrences(of: " ", with: "-"))")
+            audit(app, "13-\(page)")
         }
 
         // Recordings and the recorder.
@@ -195,7 +199,7 @@ final class AIGoodbyeAccessibilityAudit: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         guard settings.exists && settings.isHittable else { return false }
         settings.tap()
-        return app.buttons["Manage Storage"].waitForExistence(timeout: 5)
+        return app.buttons["settings-model"].waitForExistence(timeout: 5)
     }
 
     // MARK: - Helpers

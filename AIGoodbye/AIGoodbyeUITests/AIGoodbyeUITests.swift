@@ -20,9 +20,10 @@ final class AIGoodbyeUITests: XCTestCase {
     }
 
     /// Launch pretending Apple Intelligence is unavailable (iPhone 13-class),
-    /// then walk: side menu > Settings > model row. The picker sheet must
-    /// appear, selecting a model must land back in Settings (not the main
-    /// chat screen), and the picker must show the unavailable explanation.
+    /// then walk: side menu > Settings > Model. The Models screen must
+    /// open inside Settings and show the unavailable explanation, and
+    /// choosing a model must leave Settings where it is (it once threw
+    /// the user back to the chat).
     @MainActor
     func testModelPickerFromSettingsWithoutAppleIntelligence() throws {
         let app = XCUIApplication()
@@ -42,30 +43,39 @@ final class AIGoodbyeUITests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
         settingsButton.tap()
 
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 5),
                       "Settings sheet should be presented")
 
-        // Tap the model chooser row.
-        let modelRow = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "Current AI model")
-        ).firstMatch
+        // Tap the model row.
+        let modelRow = app.buttons["settings-model"].firstMatch
         XCTAssertTrue(modelRow.waitForExistence(timeout: 5))
         modelRow.tap()
 
-        // The picker must open, with Apple Intelligence marked unavailable.
-        XCTAssertTrue(app.navigationBars["Choose AI Model"].waitForExistence(timeout: 5),
-                      "Model picker should open instead of dismissing Settings")
-        // A model is one row to VoiceOver: name, honest line, facts, state.
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Apple Intelligence'")).firstMatch.exists)
-
-        // Select a model; the picker closes and Settings must still be there.
-        let modelChoice = app.buttons.matching(
-            NSPredicate(format: "label CONTAINS 'Qwen3 Vision 2B' AND label CONTAINS '1.8 GB'")
+        // The Models screen must open, with Apple Intelligence marked
+        // unavailable (its row is one button that reads the reason out).
+        XCTAssertTrue(app.navigationBars["Models"].waitForExistence(timeout: 5),
+                      "The Models screen should open instead of dismissing Settings")
+        let appleIntelligence = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Apple Intelligence")
         ).firstMatch
+        XCTAssertTrue(appleIntelligence.waitForExistence(timeout: 5))
+        XCTAssertFalse(appleIntelligence.label.contains("Currently selected"), "an unavailable model is not the one in use")
+
+        // Choose a model: the screen stays, and so does Settings behind it.
+        let modelChoice = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Qwen3 Vision 2B' AND label CONTAINS '1.8 GB'")
+        ).firstMatch
+        for _ in 0..<8 where !(modelChoice.exists && modelChoice.isHittable) { app.swipeUp() }
         XCTAssertTrue(modelChoice.waitForExistence(timeout: 5))
         modelChoice.tap()
+        let chosen = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Qwen3 Vision 2B' AND label CONTAINS 'Currently selected'")
+        ).firstMatch
+        XCTAssertTrue(chosen.waitForExistence(timeout: 5), "the tapped model is the one in use")
+        XCTAssertTrue(app.navigationBars["Models"].exists, "choosing a model does not leave the screen")
 
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 5),
+        app.navigationBars["Models"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 5),
                       "Settings must remain presented after choosing a model")
     }
 

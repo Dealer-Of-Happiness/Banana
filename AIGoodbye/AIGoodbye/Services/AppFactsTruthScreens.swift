@@ -30,7 +30,14 @@ enum ScreenTruth {
 
     /// The same for iCloud sync.
     static var syncIsOn: String {
-        L10n.text("iCloud sync is on: your chats, projects, memory, personas and library are also kept in your iCloud, end-to-end encrypted. You can switch it off under Your data.")
+        L10n.text("iCloud sync is on: your chats, projects, memory, personas and library are also kept in your iCloud, end-to-end encrypted. You can switch it off under Your Data.")
+    }
+
+    /// The same for the link between the user's own devices (Settings >
+    /// Devices): with it on, a question leaves this device for another of
+    /// the user's, which "stays on this device" would deny.
+    static var devicesAreOn: String {
+        L10n.text("The link between your devices is on: a question as the app prepares it for the model, and its answer, travel encrypted between your paired devices on your local network, never over the internet. You can switch it off under Devices.")
     }
 
     /// The sentences for the switches that are on, in one paragraph; nil
@@ -94,9 +101,48 @@ enum ScreenTruth {
             : L10n.text("Personas change how the AI answers. Memory and your library stay on this device.")
     }
 
+    /// What the Knowledge Library says about itself. "Stored on this
+    /// device only" is said while that is so: with iCloud sync on, the
+    /// library is one of the things kept in the user's iCloud.
+    static func library(_ settings: AppTruth.Settings) -> String {
+        settings.iCloudSync
+            ? L10n.text("Documents you add here can be used in every chat, and the AI reads them without any internet connection. iCloud sync is on, so they are also kept in your iCloud, end-to-end encrypted.")
+            : L10n.text("Documents you add here can be used in every chat. They are stored on this device only, and the AI reads them without any internet connection.")
+    }
+
+    /// The one footer of the Settings list, under Privacy & Data. With
+    /// everything off it says so in a line; with a switch on, that switch
+    /// is named with where to turn it off, and "everything stays on this
+    /// device" is not said.
+    static func settingsFooter(_ settings: AppTruth.Settings, deviceLink: Bool) -> String {
+        var parts: [String] = []
+        if settings.onlineLookup { parts.append(lookupIsOn) }
+        if settings.iCloudSync { parts.append(syncIsOn) }
+        if deviceLink { parts.append(devicesAreOn) }
+        guard !parts.isEmpty else {
+            return L10n.text("Everything stays on this device. iCloud sync, online lookup and the link to your other devices are off until you turn them on.")
+        }
+        return parts.joined(separator: " ")
+    }
+
     // MARK: - Privacy Center
 
     /// Under the record of connections: what the app is built to do.
+    ///
+    /// - Parameter deviceLink: the link between the user's own devices is
+    ///   on, in either direction. Then "a model running on this device"
+    ///   and "never sent anywhere" are both untrue as they stand: a model
+    ///   on another of the user's devices may answer, and the question
+    ///   goes there. With iCloud sync on as well, the sentence still has
+    ///   to name the sync (it used to drop it when the link was on).
+    static func connections(_ settings: AppTruth.Settings, deviceLink: Bool) -> String {
+        guard deviceLink else { return connections(settings) }
+        return settings.iCloudSync
+            ? L10n.text("Every answer is produced by a model on this device or, when you choose one, by a model on another device of yours over your local network. The app connects to the internet only to download a model you asked for, to check one you asked to add, for an online lookup if you switch it on below, and, because iCloud sync is on, to keep the encrypted copy in your iCloud up to date.")
+            : L10n.text("Every answer is produced by a model on this device or, when you choose one, by a model on another device of yours over your local network. The app connects to the internet only to download a model you asked for, to check one you asked to add, and, if you switch it on below, for an online lookup. Your chats, files and recordings are never sent to anyone else.")
+    }
+
+    /// The same while the link between the user's devices is off.
     static func connections(_ settings: AppTruth.Settings) -> String {
         settings.iCloudSync
             ? L10n.text("Every answer is produced by a model running on this device. The app connects to the internet only to download a model you asked for, to check one you asked to add, for an online lookup if you switch it on below, and, because iCloud sync is on, to keep the encrypted copy in your iCloud up to date.")

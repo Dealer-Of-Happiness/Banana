@@ -216,7 +216,7 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 5), "Settings should open")
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 5), "Settings should open")
         let memory = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Memory")).firstMatch
         XCTAssertTrue(scroll(app, to: memory), "The Memory row should be reachable")
         memory.tap()
@@ -225,8 +225,11 @@ final class AIGoodbyeProjectsTests: XCTestCase {
 
     @MainActor
     private func search(_ app: XCUIApplication, for text: String) {
+        // Memory offers a search field only above eight notes
+        // (`MemoryScreenLayout.searchThreshold`): with fewer, all of
+        // them are on screen and there is nothing to type.
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Memory can be searched")
+        guard field.waitForExistence(timeout: 3) else { return }
         field.tap()
         field.typeText(text)
         sleep(1)
@@ -302,6 +305,10 @@ final class AIGoodbyeProjectsTests: XCTestCase {
         // Memory lists the note under the project's name.
         openMemory(app)
         search(app, for: "countertop")
+        // Without a search field (few notes) the note is further down, under
+        // the switches and the notes about the user, and a row that is off
+        // screen does not exist yet.
+        scroll(app, to: app.staticTexts[note].firstMatch)
         XCTAssertTrue(app.staticTexts[note].firstMatch.waitForExistence(timeout: 5), "The note is on the Memory screen")
         XCTAssertTrue(element(app, containing: "Project: \(name)").exists, "...under its project")
         app.terminate()

@@ -41,14 +41,19 @@ struct MemoryView: View {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// The sections as the screen shows them: categories with a single
+    /// note stand together at the top, each with its category on the row.
+    private var layout: MemoryScreenLayout.Layout {
+        MemoryScreenLayout.layout(sections)
+    }
+
     /// Things worth remembering, to tap: they go into the field, where
     /// they are meant to be changed into what is true.
     private static var examples: [String] {
         [
             L10n.text("I am vegetarian"),
             L10n.text("My daughter is called Mara"),
-            L10n.text("I prefer short answers"),
-            L10n.text("I work night shifts as a nurse")
+            L10n.text("I prefer short answers")
         ]
     }
 
@@ -64,15 +69,17 @@ struct MemoryView: View {
             } else if sections.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else {
-                ForEach(sections) { section in
+                if !layout.loose.isEmpty {
+                    Section {
+                        ForEach(layout.loose) { fact in
+                            row(for: fact, showsCategory: true)
+                        }
+                    }
+                }
+                ForEach(layout.sections) { section in
                     Section {
                         ForEach(section.facts) { fact in
-                            MemoryFactRow(
-                                fact: fact,
-                                onEdit: { editing = fact },
-                                onTogglePin: { togglePin(fact) },
-                                onDelete: { delete([fact]) }
-                            )
+                            row(for: fact, showsCategory: false)
                         }
                     } header: {
                         header(for: section)
@@ -82,8 +89,10 @@ struct MemoryView: View {
 
             if !store.facts.isEmpty, !isSearching {
                 Section {
-                    Button("Forget Everything", role: .destructive) {
+                    Button(role: .destructive) {
                         showDeleteAll = true
+                    } label: {
+                        DSSettingsRow("Forget Everything", systemImage: "trash", tint: .danger)
                     }
                 }
             }
@@ -91,7 +100,12 @@ struct MemoryView: View {
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Memory")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .automatic, prompt: Text("Search notes"))
+        // A search field only when there is enough to search: over three
+        // notes, or over none, it was a bar floating across the list for
+        // nothing.
+        .modifier(SearchableWhen(
+            isOn: store.facts.count > MemoryScreenLayout.searchThreshold || isSearching,
+            text: $query))
         .safeAreaInset(edge: .bottom) {
             MemoryNoticeBar(notice: $notice) { restored in
                 store.restore(restored)
@@ -121,31 +135,45 @@ struct MemoryView: View {
 
     // MARK: - Sections
 
+    /// The three switches, each with what it does under its own title.
+    /// They shared a footer of six lines, which had to say which of the
+    /// three each sentence was about.
     private var settingsSection: some View {
         Section {
-            Toggle("Remember things about me", isOn: $store.isEnabled)
-                .onChange(of: store.isEnabled) { _, _ in
-                    appState.engine.resetSessions()
-                }
+            SettingsSwitchRow(
+                "Remember Things About Me",
+                systemImage: "brain.head.profile",
+                tint: .accent,
+                detail: Text("The AI can read the notes below. They are kept on this device."),
+                isOn: $store.isEnabled
+            )
+            .onChange(of: store.isEnabled) { _, _ in
+                appState.engine.resetSessions()
+            }
 
-            Picker("Save what I mention", selection: $settings.memorySuggestions) {
+            Picker(selection: $settings.memorySuggestions) {
                 Text("Ask first").tag(SettingsManager.MemorySuggestions.ask)
                 Text("Automatically").tag(SettingsManager.MemorySuggestions.automatic)
                 Text("Never").tag(SettingsManager.MemorySuggestions.never)
+            } label: {
+                DSSettingsRow("Save What I Mention", systemImage: "text.badge.plus", tint: .neutral)
             }
             .disabled(!store.isEnabled)
 
             // Until the user decides, the model does: on for every model
             // but the smallest (`SettingsManager.usesEarlierChats(with:)`).
-            Toggle("Use earlier chats", isOn: Binding(
-                get: { settings.useEarlierChats ?? true },
-                set: { settings.useEarlierChats = $0 }
-            ))
+            SettingsSwitchRow(
+                "Use Earlier Chats",
+                systemImage: "clock.arrow.circlepath",
+                detail: Text("The AI can also use what was said in your other chats when it fits the question."),
+                isOn: Binding(
+                    get: { settings.useEarlierChats ?? true },
+                    set: { settings.useEarlierChats = $0 }
+                )
+            )
             .onChange(of: settings.useEarlierChats) { _, _ in
                 appState.engine.resetSessions()
             }
-        } footer: {
-            Text("When on, the AI can use the notes below, and with \"Use earlier chats\" what was said in your other chats when it fits the question. Everything is stored only on this device and is never sent anywhere.")
         }
     }
 
@@ -156,56 +184,69 @@ struct MemoryView: View {
                 text: $newFact,
                 onAdd: add
             )
-        } header: {
-            Text("Add")
         } footer: {
             Text("Tip: in any chat you can also write \"Remember that ...\" and it will be saved here.")
+                .dsText(.support)
         }
     }
 
     /// Nothing saved yet: say what is worth saving, with examples to tap.
+    @ViewBuilder
     private var emptySection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Nothing remembered yet.")
-                    .font(.headline)
-                Text("Worth remembering is what stays true and what you would otherwise repeat in every chat: who you are, what you like, the people you talk about.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 4)
+            DSEmptyState(
+                systemImage: "brain.head.profile",
+                title: "Nothing remembered yet",
+                message: "Worth remembering is what stays true and what you would otherwise repeat in every chat: who you are, what you like, the people you talk about."
+            )
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
 
+        Section {
             ForEach(Self.examples, id: \.self) { example in
                 Button {
                     newFact = example
                 } label: {
-                    Label {
-                        Text(example)
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.leading)
-                    } icon: {
-                        Image(systemName: "plus.circle")
-                    }
+                    DSSettingsRow(title: Text(verbatim: example), systemImage: "plus")
                 }
                 .accessibilityHint(Text("Puts this example into the field above"))
             }
         } header: {
-            Text("Remembered")
+            Text("For Example")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("Tap an example and change it to what is true for you. Leave out passwords and card or account numbers.")
+                .dsText(.support)
         }
+    }
+
+    private func row(for fact: MemoryFact, showsCategory: Bool) -> some View {
+        MemoryFactRow(
+            fact: fact,
+            onEdit: { editing = fact },
+            onTogglePin: { togglePin(fact) },
+            onDelete: { delete([fact]) },
+            showsCategory: showsCategory
+        )
     }
 
     @ViewBuilder
     private func header(for section: MemoryList.Section) -> some View {
         switch section.kind {
         case .category:
-            Text(section.title)
+            Text(verbatim: section.title)
+                .foregroundStyle(DS.Palette.textSecondary)
         case .project:
             // The project's own name, as typed: not a heading to translate
             // or put in capitals.
-            Label(section.title, systemImage: "folder")
+            Label {
+                Text(verbatim: section.title)
+                    .foregroundStyle(DS.Palette.textSecondary)
+            } icon: {
+                Image(systemName: "folder")
+                    .foregroundStyle(DS.Palette.project)
+            }
                 .textCase(nil)
                 .accessibilityLabel(Text("Project: \(section.title)"))
         }
@@ -230,5 +271,62 @@ struct MemoryView: View {
         facts.forEach(store.delete)
         notice = .deleted(facts)
         appState.engine.resetSessions()
+    }
+}
+
+// MARK: - Layout
+
+/// How the Memory screen arranges `MemoryList`'s sections. Pure, so the
+/// rule can be tested without a screen.
+nonisolated enum MemoryScreenLayout {
+
+    /// A search field appears above this many notes: fewer are all on
+    /// screen at once.
+    static let searchThreshold = 8
+
+    struct Layout: Equatable {
+        /// Notes for every chat whose category holds nothing else, in the
+        /// categories' order. Shown first, without headings, each with its
+        /// category on the row.
+        var loose: [MemoryFact]
+        /// Categories with more than one note, then the projects.
+        var sections: [MemoryList.Section]
+    }
+
+    /// A category gets a heading of its own only when it holds more than
+    /// one note. With one note per category, as most people have at
+    /// first, the screen was a column of headings ("About me", "Work",
+    /// "Other") with a single card under each. A project's notes always
+    /// keep the project's name over them, however few: the name says
+    /// where they apply.
+    static func layout(_ sections: [MemoryList.Section]) -> Layout {
+        var loose: [MemoryFact] = []
+        var kept: [MemoryList.Section] = []
+        for section in sections {
+            if case .category = section.kind, section.facts.count == 1 {
+                loose.append(contentsOf: section.facts)
+            } else {
+                kept.append(section)
+            }
+        }
+        // One loose note under headed groups would be the odd one out
+        // without anything gained; alone, or with others, it stands first.
+        return Layout(loose: loose, sections: kept)
+    }
+}
+
+/// `.searchable` only while it is wanted: the modifier has no switch of
+/// its own, and the field cannot be taken away while a search is typed
+/// into it.
+private struct SearchableWhen: ViewModifier {
+    let isOn: Bool
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.searchable(text: $text, placement: .automatic, prompt: Text("Search notes"))
+        } else {
+            content
+        }
     }
 }

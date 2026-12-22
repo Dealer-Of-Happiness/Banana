@@ -159,14 +159,15 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 5), "Settings should open")
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 5), "Settings should open")
     }
 
     @MainActor
     private func closeSettings(_ app: XCUIApplication) {
-        let done = app.buttons["Done"].firstMatch
+        // The system's close button since the design pass; it was "Done".
+        let done = app.buttons["Close"].firstMatch
         if done.waitForExistence(timeout: 3) { done.tap() }
-        _ = app.buttons["Manage Storage"].waitForNonExistence(timeout: 5)
+        _ = app.buttons["settings-model"].waitForNonExistence(timeout: 5)
         closeListIfDrawer(app)
     }
 
@@ -564,10 +565,19 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let app = launch()
         openSettings(app)
 
-        for (button, title) in [("Manage Storage", "Manage Storage"), ("Personas", "Personas"), ("Memory", "Memory"),
-                                ("Knowledge Library", "Knowledge Library"), ("Privacy Center", "Privacy Center"),
-                                ("About & Legal", "About & Legal")] {
-            let link = row(app, button)
+        // Every row of the list, by its identifier (the labels carry
+        // values: "Model, Qwen3 Vision 2B"), with the title of its screen.
+        for (button, title) in [("settings-model", "Models"), ("settings-devices", "Devices"),
+                                ("settings-personas", "Personas"), ("settings-memory", "Memory"),
+                                ("settings-library", "Knowledge Library"), ("settings-language", "Language"),
+                                ("settings-voice", "Voice & Sound"), ("settings-siri", "Siri & Search"),
+                                ("settings-advanced", "Advanced"), ("settings-privacy", "Privacy Center"),
+                                ("settings-your-data", "Your Data"), ("settings-about", "About & Legal")] {
+            let link = app.buttons[button].firstMatch
+            for _ in 0..<8 where !(link.exists && link.isHittable) {
+                app.swipeUp()
+                usleep(400_000)
+            }
             XCTAssertTrue(link.waitForExistence(timeout: 5), "\(button) row exists")
             link.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "\(title) should open")
@@ -575,9 +585,15 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Back in Settings after \(title)")
         }
 
-        // Privacy Policy is a link, not a push.
-        XCTAssertTrue(app.buttons["Privacy Policy"].firstMatch.exists || app.links["Privacy Policy"].firstMatch.exists,
-                      "A Privacy Policy link is in Settings")
+        // Privacy Policy is a link, not a push; it is in About & Legal
+        // only now (it also sat among the switches of the list).
+        let about = app.buttons["settings-about"].firstMatch
+        for _ in 0..<8 where !(about.exists && about.isHittable) { app.swipeUp() }
+        about.tap()
+        let policy = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Privacy Policy")).firstMatch
+        let policyButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Privacy Policy")).firstMatch
+        for _ in 0..<8 where !(policy.exists || policyButton.exists) { app.swipeUp() }
+        XCTAssertTrue(policy.exists || policyButton.exists, "A Privacy Policy link is in About & Legal")
     }
 
     @MainActor
@@ -585,8 +601,9 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let app = launch()
         openSettings(app)
 
-        let languageRow = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "App Language")).firstMatch
+        // By its identifier: the row is "Language" with the current one
+        // beside it, and its name changes with the choice made here.
+        let languageRow = app.buttons["settings-language"].firstMatch
         XCTAssertTrue(languageRow.waitForExistence(timeout: 5), "The language row exists")
         languageRow.tap()
         let german = app.buttons["Deutsch"].firstMatch
@@ -597,11 +614,10 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10), "Settings stays open, now in German")
 
         // Back to Automatic: English again without a relaunch.
-        let sprache = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "App-Sprache")).firstMatch
+        let sprache = app.buttons["settings-language"].firstMatch
         XCTAssertTrue(sprache.waitForExistence(timeout: 5))
         sprache.tap()
-        let automatic = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Automatisch")).firstMatch
+        let automatic = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Automatisch")).firstMatch
         XCTAssertTrue(automatic.waitForExistence(timeout: 5))
         automatic.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Automatic takes effect immediately")
@@ -659,7 +675,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your conversations are locked"].waitForExistence(timeout: 10),
                       "The lock screen must appear over the open Settings sheet")
         XCTAssertTrue(app.buttons["Unlock"].firstMatch.exists)
-        XCTAssertFalse(app.buttons["Manage Storage"].firstMatch.isHittable, "Settings must not be reachable while locked")
+        XCTAssertFalse(app.buttons["settings-model"].firstMatch.isHittable, "Settings must not be reachable while locked")
     }
 
     // MARK: - Share extension handoff

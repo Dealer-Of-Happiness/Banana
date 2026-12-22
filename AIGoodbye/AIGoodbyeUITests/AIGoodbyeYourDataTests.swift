@@ -44,7 +44,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
                 snap(app, "01-your-data-page-\(page)")
             }
             for _ in 0..<8 { app.swipeDown() }
-            let backUp = app.buttons["Back up now"]
+            let backUp = app.buttons["Back Up Now"]
             XCTAssertTrue(backUp.waitForExistence(timeout: 5))
             backUp.tap()
             XCTAssertTrue(app.navigationBars["Backup"].waitForExistence(timeout: 5))
@@ -57,29 +57,32 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         }
 
         // Sync is off, and without an iCloud account it says why.
-        let toggle = app.switches["iCloud sync"]
+        let toggle = app.switches["iCloud Sync"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "0", "iCloud sync must be off unless the user turned it on")
         let explanation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sync can' AND label CONTAINS 'be turned on'")).firstMatch
         if explanation.waitForExistence(timeout: 3) {
             XCTAssertFalse(toggle.isEnabled, "the switch must not offer what cannot work")
         }
-        XCTAssertTrue(app.buttons["Back up now"].exists)
-        XCTAssertTrue(app.buttons["Restore from a backup"].exists)
+        XCTAssertTrue(app.buttons["Back Up Now"].exists)
+        XCTAssertTrue(app.buttons["Restore from a Backup"].exists)
 
         // Storage per kind, further down.
         app.swipeUp()
         snap(app, "02-your-data-storage")
-        XCTAssertTrue(app.staticTexts["Storage on this device"].waitForExistence(timeout: 3)
+        XCTAssertTrue(app.staticTexts["Storage on This Device"].waitForExistence(timeout: 3)
                       || app.staticTexts["STORAGE ON THIS DEVICE"].exists)
         app.swipeUp()
         snap(app, "03-your-data-delete")
 
         // Delete everything asks first, and Cancel deletes nothing.
-        let delete = app.buttons["Delete everything"].firstMatch
+        // Deleting the chats alone is here too, above it (it was on the
+        // Settings list, as "Clear All Conversations").
+        XCTAssertTrue(app.buttons["Delete All Chats"].firstMatch.waitForExistence(timeout: 3))
+        let delete = app.buttons["Delete Everything"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
         delete.tap()
-        XCTAssertTrue(app.staticTexts["Delete everything?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Delete Everything?"].waitForExistence(timeout: 3))
         snap(app, "04-delete-confirmation")
         let cancel = app.buttons["Cancel"].firstMatch
         if cancel.exists { cancel.tap() } else { app.tap() }
@@ -87,8 +90,8 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         // A backup: the passphrase has to be long enough and typed twice.
         app.swipeDown()
         app.swipeDown()
-        app.buttons["Back up now"].tap()
-        let create = app.buttons["Create backup"]
+        app.buttons["Back Up Now"].tap()
+        let create = app.buttons["Create Backup"]
         XCTAssertTrue(create.waitForExistence(timeout: 5))
         XCTAssertFalse(create.isEnabled)
         snap(app, "05-backup-sheet")
@@ -103,9 +106,12 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         second.tap()
         second.typeText("kurz und lang genuk")
         XCTAssertTrue(app.staticTexts["The two passphrases are not the same."].waitForExistence(timeout: 3))
-        XCTAssertFalse(create.isEnabled)
         second.typeText(XCUIKeyboardKey.delete.rawValue + "g")
-        XCTAssertTrue(create.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["The two passphrases are not the same."].waitForNonExistence(timeout: 3))
+        // The button is a row of the form under the fields, behind the
+        // keyboard while typing: scrolling to it puts the keyboard away.
+        app.swipeUp()
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
         XCTAssertTrue(create.isEnabled)
         snap(app, "07-backup-ready")
 
@@ -123,10 +129,14 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         if replace.waitForExistence(timeout: 3) { replace.tap() }
         XCTAssertTrue(app.staticTexts["Backup saved."].waitForExistence(timeout: 20))
         snap(app, "09-backup-saved")
-        app.buttons["Done"].firstMatch.tap()
-        // The screen now says when the last backup was made.
-        XCTAssertTrue(app.staticTexts["Last backup"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Never"].waitForNonExistence(timeout: 5))
+        app.buttons["Close"].firstMatch.tap()
+        // The screen now says when the last backup was made: one line,
+        // read as one ("Last backup, 22 Dec 2026 at 09:41").
+        let lastBackup = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last backup'")).firstMatch
+        XCTAssertTrue(lastBackup.waitForExistence(timeout: 5))
+        let never = NSPredicate(format: "NOT (label CONTAINS 'Never')")
+        expectation(for: never, evaluatedWith: lastBackup)
+        waitForExpectations(timeout: 5)
         snap(app, "09b-your-data-after-backup")
     }
 
@@ -145,7 +155,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         acceptTermsIfNeeded(app)
         openYourData(app)
 
-        let toggle = app.switches["iCloud sync"]
+        let toggle = app.switches["iCloud Sync"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertTrue(toggle.isEnabled)
         if toggle.value as? String == "0" {
@@ -154,7 +164,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         let upToDate = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Up to date'")).firstMatch
         XCTAssertTrue(upToDate.waitForExistence(timeout: 90), "the first sync should finish")
         XCTAssertEqual(toggle.value as? String, "1")
-        XCTAssertTrue(app.buttons["Sync now"].exists)
+        XCTAssertTrue(app.buttons["Sync Now"].exists)
         snap(app, "20-sync-on")
     }
 
@@ -172,10 +182,10 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         acceptTermsIfNeeded(app)
         openYourData(app)
 
-        let toggle = app.switches["iCloud sync"]
+        let toggle = app.switches["iCloud Sync"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1", "sync should still be on after a relaunch")
-        let syncNow = app.buttons["Sync now"]
+        let syncNow = app.buttons["Sync Now"]
         XCTAssertTrue(syncNow.waitForExistence(timeout: 5))
         syncNow.tap()
         let upToDate = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Up to date'")).firstMatch
@@ -187,7 +197,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Turn off iCloud sync?"].waitForExistence(timeout: 5))
         snap(app, "22-sync-turn-off")
         app.buttons["Keep the copy in iCloud"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Sync now"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Sync Now"].waitForNonExistence(timeout: 10))
         XCTAssertEqual(toggle.value as? String, "0")
 
         // The other device's chat is in the list, next to what was here.
@@ -227,25 +237,25 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         // A wrong passphrase is told as that.
         field.tap()
         field.typeText("Hafen mit Loewe 1857")
-        app.buttons["Open backup"].tap()
+        app.buttons["Open Backup"].tap()
         XCTAssertTrue(app.staticTexts["That passphrase doesn't open this backup. Check for typos and try again."].waitForExistence(timeout: 20))
         snap(app, "11-restore-wrong-passphrase")
 
         field.tap()
         field.typeText(XCUIKeyboardKey.delete.rawValue + "6")
-        app.buttons["Open backup"].tap()
+        app.buttons["Open Backup"].tap()
         XCTAssertTrue(app.staticTexts["In this backup"].waitForExistence(timeout: 30)
                       || app.staticTexts["IN THIS BACKUP"].exists)
         snap(app, "12-restore-contents")
         app.swipeUp()
         snap(app, "13-restore-choices")
 
-        let merge = app.buttons["Merge with what is here"]
+        let merge = app.buttons["Merge with What Is Here"]
         XCTAssertTrue(merge.waitForExistence(timeout: 5))
         merge.tap()
         XCTAssertTrue(app.staticTexts["Restore finished."].waitForExistence(timeout: 60))
         snap(app, "14-restore-finished")
-        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Close"].firstMatch.tap()
 
         // A second time: everything is already there.
         app.terminate()
@@ -254,7 +264,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("Hafen mit Loewe 1856")
-        app.buttons["Open backup"].tap()
+        app.buttons["Open Backup"].tap()
         XCTAssertTrue(merge.waitForExistence(timeout: 30) || { app.swipeUp(); return merge.waitForExistence(timeout: 5) }())
         if !merge.isHittable { app.swipeUp() }
         merge.tap()
@@ -263,7 +273,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         XCTAssertTrue(added.exists)
         XCTAssertTrue(added.label.hasSuffix("0"), "a second merge must add nothing, got: \(added.label)")
         snap(app, "15-restore-second-time")
-        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Close"].firstMatch.tap()
 
         // The restored project and its chat are in the conversation list.
         app.terminate()
@@ -288,12 +298,12 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         if !(settings.exists && settings.isHittable) { menu.tap() }
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 5), "Settings should open")
-        let row = app.buttons["Your data"].firstMatch
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 5), "Settings should open")
+        let row = app.buttons["settings-your-data"].firstMatch
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-        XCTAssertTrue(row.exists, "Settings should have a Your data row")
+        XCTAssertTrue(row.exists, "Settings should have a Your Data row")
         row.tap()
-        XCTAssertTrue(app.navigationBars["Your data"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Your Data"].waitForExistence(timeout: 5))
     }
 
     @MainActor

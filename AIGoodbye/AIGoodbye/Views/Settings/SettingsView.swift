@@ -2,497 +2,308 @@
 //  SettingsView.swift
 //  AIGoodbye
 //
-//  Settings screen: model choice, AI behavior, feedback, privacy, and data.
+//  Settings: five groups on a screen and a half. First the model and the
+//  link to the user's other devices (both decide who answers), then what
+//  makes the assistant theirs, how the app speaks and in which language,
+//  where their data is and how it is kept, and the things looked for once.
+//
+//  Every row is a `DSSettingsRow`, so all of them share one leading edge
+//  and show their current value at the trailing one. Sliders, switches
+//  with something to explain and the explanations themselves live on the
+//  screens the rows lead to (docs-internal/DESIGN_AUDIT.md, C-01 to C-09):
+//  the list had grown to eleven sections and nine footers.
+//
 //  Presented by SideMenuView inside a NavigationStack sheet.
 //
 
 import SwiftUI
 import UIKit
-import AVFoundation
-import AppIntents
-import Combine
 
 struct SettingsView: View {
     @EnvironmentObject var appState: AppState
-    @State private var showModelPicker = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Form {
-            ModelSection(engine: appState.engine, settings: appState.settings, showModelPicker: $showModelPicker)
-            HelpSection()
-            PersonalizationSection()
-            LanguageSection(settings: appState.settings)
-            BehaviorSection(settings: appState.settings, engine: appState.engine)
-            SpeechSection(settings: appState.settings)
-            SiriSection()
-            FeedbackSection(settings: appState.settings)
-            YourDataSection()
-            PrivacySection()
-            DataSection()
+            ModelSection(engine: appState.engine)
+            AssistantSection()
+            GeneralSection(settings: appState.settings, engine: appState.engine)
+            PrivacyDataSection()
+            AboutSection()
         }
         // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
         // not inherit these from the window presenting it (no effect on iOS).
         .macControlStyles()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        // Every other sheet in the app has one; this is the deepest screen
-        // and the only one that could be left by swipe alone.
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", systemImage: "checkmark") { dismiss() }
-            }
+        // Every other sheet in the app has a way out in its bar; this is
+        // the deepest screen and the only one that could be left by swipe
+        // alone. The system's close button: nothing is confirmed here, so
+        // not a checkmark.
+        .toolbar { DSCloseToolbarItem { dismiss() } }
+        #if DEBUG
+        .navigationDestination(item: $debugScreen) { screen in
+            screen.view(settings: appState.settings, engine: appState.engine)
         }
-        // Presented from the Form level: presenting from a Section inside an
-        // already-presented sheet can grab the wrong presentation context and
-        // dismiss the whole Settings sheet on some devices.
-        .sheet(isPresented: $showModelPicker) {
-            ModelSelectionView()
-                .environmentObject(appState)
+        .task {
+            guard !didReadDebugScreen else { return }
+            didReadDebugScreen = true
+            guard let screen = ProcessInfo.processInfo.environment["AIG_SETTINGS_SCREEN"]
+                .flatMap(SettingsDebugScreen.init(rawValue:)) else { return }
+            // After the sheet has come up with the list in it, as a tap
+            // would: pushed at once, a Mac sizes the sheet for the
+            // pushed screen, which does not ask for the page size.
+            try? await Task.sleep(for: .milliseconds(900))
+            debugScreen = screen
+        }
+        #endif
+    }
+
+    #if DEBUG
+    /// Screenshots and the Mac trial: Settings opens on one of its
+    /// screens (AIG_SETTINGS_SCREEN=models, memory, ...), as if its row
+    /// had been tapped. On a Mac nothing can tap a row for a picture
+    /// (`MacDebugRemote` only opens Settings itself).
+    @State private var debugScreen: SettingsDebugScreen?
+    @State private var didReadDebugScreen = false
+    #endif
+}
+
+#if DEBUG
+private enum SettingsDebugScreen: String, Identifiable {
+    case models, devices, personas, memory, library, voice, siri, advanced, privacy, data, about
+
+    var id: String { rawValue }
+
+    @MainActor @ViewBuilder
+    func view(settings: SettingsManager, engine: ChatEngine) -> some View {
+        switch self {
+        case .models: ModelsSettingsView()
+        case .devices: DevicesView()
+        case .personas: PersonasView()
+        case .memory: MemoryView()
+        case .library: KnowledgeLibraryView()
+        case .voice: VoiceAndSoundView(settings: settings)
+        case .siri: SiriShortcutsView(settings: settings)
+        case .advanced: AdvancedSettingsView(settings: settings, engine: engine)
+        case .privacy: PrivacyCenterView()
+        case .data: YourDataView()
+        case .about: AboutView(showsFullText: false)
         }
     }
 }
+#endif
 
-// MARK: - AI Model Section
+// MARK: - Model
 
+/// Who answers: the model on this device, and whether a model on another
+/// of the user's devices may. Alone at the top because everything else
+/// follows from it.
 private struct ModelSection: View {
     @ObservedObject var engine: ChatEngine
-    @EnvironmentObject var appState: AppState
-    @ObservedObject var settings: SettingsManager
-    @Binding var showModelPicker: Bool
+    @ObservedObject private var link = DeviceLink.shared
+
+    /// The model that answers, or "Not Chosen" while the engine's choice
+    /// is an Apple Intelligence that cannot run here: a new install on a
+    /// device without it, before a model was chosen. The row said "Apple
+    /// Intelligence" there, of a model that was not in use.
+    private var modelInUse: Text {
+        let model = engine.selectedModel
+        if model.backend == .appleIntelligence, !engine.appleIntelligence.isAvailable {
+            return Text("Not Chosen")
+        }
+        return Text(verbatim: model.name)
+    }
 
     var body: some View {
         Section {
-            Button {
-                showModelPicker = true
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(engine.selectedModel.name)
-                            .foregroundStyle(.primary)
-
-                        Text(engine.selectedModel.shortDescription)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Current AI model: \(engine.selectedModel.name). \(engine.selectedModel.shortDescription)")
-            .accessibilityHint("Opens the model picker")
-
-            NavigationLink("Manage Storage") {
+            NavigationLink {
                 ModelsSettingsView()
+            } label: {
+                DSSettingsRow("Model", systemImage: "cpu", value: modelInUse)
             }
+            // The UI tests find Settings by this row, whatever model is
+            // chosen and whatever language the app is in.
+            .accessibilityIdentifier("settings-model")
+            .accessibilityHint(Text("Choose, download and remove models"))
 
-            Toggle(isOn: $settings.wifiOnlyDownloads) {
-                Label("Download over Wi-Fi only", systemImage: "wifi")
+            NavigationLink {
+                DevicesView()
+            } label: {
+                DSSettingsRow(
+                    "Devices",
+                    systemImage: "laptopcomputer.and.iphone",
+                    value: link.isSharing || link.usesOtherDevices ? Text("On") : Text("Off")
+                )
             }
-        } header: {
-            Text("AI Model")
-        } footer: {
-            Text("Models are 1-6 GB, so downloading over Wi-Fi is recommended.")
+            .accessibilityIdentifier("settings-devices")
         }
     }
 }
 
-// MARK: - Personalization Section
+// MARK: - Assistant
 
-private struct PersonalizationSection: View {
+private struct AssistantSection: View {
     @ObservedObject private var personas = PersonaStore.shared
     @ObservedObject private var memory = MemoryStore.shared
+    @ObservedObject private var library = KnowledgeLibrary.shared
+
+    private var memoryValue: String {
+        memory.isEnabled
+            ? L10n.text("\(String(memory.facts.count)) remembered")
+            : L10n.text("Off")
+    }
 
     var body: some View {
         Section {
             NavigationLink {
                 PersonasView()
             } label: {
-                HStack {
-                    Label("Personas", systemImage: "theatermasks")
-                    Spacer()
-                    Text(personas.selected?.name ?? L10n.text("General Assistant"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                DSSettingsRow(
+                    "Personas",
+                    systemImage: "theatermasks",
+                    value: Text(verbatim: personas.selected?.name ?? L10n.text("General Assistant"))
+                )
             }
+            .accessibilityIdentifier("settings-personas")
 
             NavigationLink {
                 MemoryView()
             } label: {
-                HStack {
-                    Label("Memory", systemImage: "brain.head.profile")
-                    Spacer()
-                    Text(memory.isEnabled
-                         ? L10n.text("\(String(memory.facts.count)) remembered")
-                         : L10n.text("Off"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                DSSettingsRow("Memory", systemImage: "brain.head.profile", value: Text(verbatim: memoryValue))
             }
+            .accessibilityIdentifier("settings-memory")
 
             NavigationLink {
                 KnowledgeLibraryView()
             } label: {
-                Label("Knowledge Library", systemImage: "books.vertical")
-            }
-        } header: {
-            Text("Personalization")
-        } footer: {
-            // With iCloud sync on, memory and the library are in the
-            // user's iCloud as well, and the line says so.
-            Text(ScreenTruth.personalization(.current()))
-        }
-    }
-}
-
-// MARK: - AI Behavior Section
-
-private struct BehaviorSection: View {
-    @ObservedObject var settings: SettingsManager
-    @ObservedObject var engine: ChatEngine
-
-    private static let minimumWindow = 4096
-    private static let maximumWindow = 32768
-    private static let windowStep = 4096
-
-    private var temperatureText: String {
-        settings.temperature.formatted(.number.precision(.fractionLength(1)))
-    }
-
-    private var contextWindowText: String {
-        L10n.text("\(settings.contextWindow / 1024)K tokens")
-    }
-
-    private var usesAppleIntelligence: Bool {
-        engine.selectedModel.backend == .appleIntelligence
-    }
-
-    /// The downloaded model the context setting applies to: the selected one,
-    /// or - with Apple Intelligence selected - the vision model a photo
-    /// would be answered with (the smallest downloaded one, as routing does).
-    private var contextModel: AIModel {
-        if engine.selectedModel.backend == .mlx { return engine.selectedModel }
-        return AIModel.allModels
-            .filter { $0.supportsVision && $0.fitsThisDevice() && $0.isDownloaded }
-            .min { $0.sizeBytes < $1.sizeBytes }
-            ?? AIModel.recommendedDownloadModel
-    }
-
-    /// The slider's upper end: the largest 4K step this iPhone can give the
-    /// model's cache. Never below 8K, so the slider always has a track to
-    /// move along (on a 6 GB phone the 2B model affords about 6.9K).
-    private var sliderUpperBound: Int {
-        let affordable = MLXService.effectiveContextWindow(for: contextModel, requested: Self.maximumWindow)
-        let stepped = (affordable / Self.windowStep) * Self.windowStep
-        return min(Self.maximumWindow, max(Self.minimumWindow * 2, stepped))
-    }
-
-    /// What the model will really get when that is less than the setting.
-    private var effectiveWindowNote: String? {
-        let effective = MLXService.effectiveContextWindow(for: contextModel, requested: settings.contextWindow)
-        guard effective < settings.contextWindow else { return nil }
-        let thousands = String(effective / 1024)
-        switch DeviceCapability.kind {
-        case .iPhone: return L10n.text("Up to \(thousands)K on this iPhone with \(contextModel.name)")
-        case .iPad: return L10n.text("Up to \(thousands)K on this iPad with \(contextModel.name)")
-        case .mac: return L10n.text("Up to \(thousands)K on this Mac with \(contextModel.name)")
-        }
-    }
-
-    private var contextWindowBinding: Binding<Double> {
-        let upper = sliderUpperBound
-        return Binding(
-            // Clamped for display: a value saved on another device, or before
-            // the cap existed, must not put the thumb off the track.
-            get: { Double(min(max(settings.contextWindow, Self.minimumWindow), upper)) },
-            set: { settings.contextWindow = Int($0) }
-        )
-    }
-
-    var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Creativity")
-                    Spacer()
-                    Text(temperatureText)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-
-                Slider(
-                    value: $settings.temperature,
-                    in: 0.1...1.0,
-                    step: 0.1,
-                    onEditingChanged: { editing in
-                        // Rebuild sessions once, when the drag ends — not on
-                        // every tick.
-                        if !editing { engine.resetSessions() }
-                    }
+                DSSettingsRow(
+                    "Knowledge Library",
+                    systemImage: "books.vertical",
+                    // A count only when there is something to count.
+                    value: library.documents.isEmpty
+                        ? nil
+                        : Text(verbatim: library.documents.count.formatted(.number.locale(L10n.locale)))
                 )
-                .accessibilityLabel(Text("Creativity"))
-                .accessibilityValue(temperatureText)
-
-                Text("Lower = more precise, higher = more creative.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 4)
-
-            if usesAppleIntelligence {
-                // Apple Intelligence's window is fixed by the system; the
-                // slider below still governs the downloaded models (photo
-                // questions, or after switching).
-                Label {
-                    Text("Apple Intelligence always uses a 4K window. Downloaded models use the setting below.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "info.circle")
-                        .foregroundStyle(.blue)
-                }
-                .padding(.vertical, 2)
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Context length")
-                    Spacer()
-                    Text(contextWindowText)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-
-                HStack(spacing: 8) {
-                    Text("4K")
-                        .font(.caption2)
-                    Slider(
-                        value: contextWindowBinding,
-                        in: Double(Self.minimumWindow)...Double(sliderUpperBound),
-                        step: Double(Self.windowStep),
-                        onEditingChanged: { editing in
-                            if !editing { engine.resetSessions() }
-                        }
-                    )
-                    Text(verbatim: "\(sliderUpperBound / 1024)K")
-                        .font(.caption2)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text("Context length"))
-                .accessibilityValue(contextWindowText)
-
-                if let note = effectiveWindowNote {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Text("How much of the conversation the AI re-reads. Higher remembers more but uses more memory and can be slower on older devices.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 4)
+            .accessibilityIdentifier("settings-library")
         } header: {
-            Text("AI Behavior")
+            Text("Assistant")
+                .foregroundStyle(DS.Palette.textSecondary)
         }
     }
 }
 
-// MARK: - Language Section
+// MARK: - General
 
-private struct LanguageSection: View {
+private struct GeneralSection: View {
     @ObservedObject var settings: SettingsManager
-    @EnvironmentObject var appState: AppState
+    let engine: ChatEngine
 
     var body: some View {
         Section {
-            Picker(selection: $settings.appLanguage) {
+            NavigationLink {
+                LanguageSettingsView(settings: settings)
+            } label: {
+                DSSettingsRow(
+                    "Language",
+                    systemImage: "globe",
+                    tint: .neutral,
+                    // "Automatic (match device)" was cut off beside the
+                    // title; the row says the short of it and the list
+                    // behind it the whole.
+                    value: settings.appLanguage == .automatic
+                        ? Text("Automatic")
+                        : Text(verbatim: settings.appLanguage.displayName)
+                )
+            }
+            .accessibilityIdentifier("settings-language")
+
+            NavigationLink {
+                VoiceAndSoundView(settings: settings)
+            } label: {
+                DSSettingsRow("Voice & Sound", systemImage: "speaker.wave.2", tint: .neutral)
+            }
+            .accessibilityIdentifier("settings-voice")
+
+            NavigationLink {
+                SiriShortcutsView(settings: settings)
+            } label: {
+                DSSettingsRow("Siri & Search", systemImage: "mic.circle", tint: .neutral)
+            }
+            .accessibilityIdentifier("settings-siri")
+
+            NavigationLink {
+                AdvancedSettingsView(settings: settings, engine: engine)
+            } label: {
+                DSSettingsRow("Advanced", systemImage: "slider.horizontal.3", tint: .neutral)
+            }
+            .accessibilityIdentifier("settings-advanced")
+        } header: {
+            Text("General")
+                .foregroundStyle(DS.Palette.textSecondary)
+        }
+    }
+}
+
+/// The app's language, as a list of its own: the row in Settings shows
+/// the current one, and the explanation is here, not under the row.
+///
+/// Choosing a language rebuilds the app's views in that language
+/// (`LanguageAwareRoot`), which brings Settings back to its first screen;
+/// the sheet itself stays open (`AppState.showSettings`).
+private struct LanguageSettingsView: View {
+    @ObservedObject var settings: SettingsManager
+    @EnvironmentObject private var appState: AppState
+
+    var body: some View {
+        List {
+            Section {
                 ForEach(AppLanguage.pickerOrder) { language in
-                    Text(verbatim: language.displayName).tag(language)
-                }
-            } label: {
-                Label {
-                    Text("App Language")
-                } icon: {
-                    Image(systemName: "globe")
-                        .foregroundStyle(.blue)
-                }
-            }
-            .pickerStyle(.navigationLink)
-        } header: {
-            Text("Language")
-        } footer: {
-            Text("Changes the app and the AI's answers. With Automatic, the app follows your device language and the AI replies in whatever language you write in.")
-        }
-        .onChange(of: settings.appLanguage) { _, _ in
-            appState.engine.resetSessions()
-        }
-    }
-}
-
-// MARK: - Speech Section
-
-/// How spoken answers sound in voice mode, Translate and Describe
-/// Surroundings. Blind and low-vision users routinely listen faster than the
-/// default; everyone else may want it slower.
-private struct SpeechSection: View {
-    @ObservedObject var settings: SettingsManager
-    @StateObject private var preview = SpeechPreview()
-
-    var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Speaking rate")
-                    Spacer()
                     Button {
-                        preview.speak(rate: settings.speechRate, language: settings.appLanguage)
+                        guard settings.appLanguage != language else { return }
+                        settings.appLanguage = language
+                        // The model is told which language to answer in
+                        // when a session starts.
+                        appState.engine.resetSessions()
                     } label: {
-                        Label("Preview", systemImage: "speaker.wave.2")
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                        HStack(spacing: DS.Space.m) {
+                            Text(verbatim: language.displayName)
+                                .dsText(.body)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            DSSelectionMark(isOn: settings.appLanguage == language)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(settings.appLanguage == language ? [.isSelected] : [])
                 }
-
-                HStack(spacing: 8) {
-                    Text("Slower")
-                        .font(.caption2)
-                    Slider(value: $settings.speechRate, in: SettingsManager.speechRateRange)
-                    Text("Faster")
-                        .font(.caption2)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text("Speaking rate"))
+            } footer: {
+                Text("Changes the app and the AI's answers. With Automatic, the app follows your device language and the AI replies in whatever language you write in.")
+                    .dsText(.support)
             }
-            .padding(.vertical, 4)
-
-            Toggle("Listening sounds", isOn: $settings.listeningSounds)
-        } header: {
-            Text("Speech")
-        } footer: {
-            Text("Plays a short tone when the microphone opens and closes.")
         }
-        .onDisappear { preview.stop() }
+        .navigationTitle("Language")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-/// Speaks one sample sentence at the chosen rate. A synthesizer of its own,
-/// so a preview never interrupts or queues behind the voice conversation's.
-@MainActor
-private final class SpeechPreview: ObservableObject {
-    private let synthesizer = AVSpeechSynthesizer()
+// MARK: - Privacy & Data
 
-    func speak(rate: Double, language: AppLanguage) {
-        stop()
-        let utterance = AVSpeechUtterance(string: L10n.text("This is how spoken answers will sound."))
-        utterance.voice = AVSpeechSynthesisVoice(language: VoiceService.speechCode(for: language))
-        utterance.rate = Float(rate)
-        // The same rule spoken answers follow: with VoiceOver running, the
-        // user's own VoiceOver voice and rate win.
-        utterance.prefersAssistiveTechnologySettings = UIAccessibility.isVoiceOverRunning
-        synthesizer.speak(utterance)
-    }
-
-    func stop() {
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
-    }
-}
-
-// MARK: - Siri & Shortcuts Section
-
-/// "Hey Siri, ask AiGoodbye" shipped with no pointer to it anywhere in the
-/// app; this is where people look for it.
-private struct SiriSection: View {
-    /// The tip can be dismissed with its close button, and stays dismissed.
-    @AppStorage("settings_siri_tip_visible") private var showsSiriTip = true
-
-    var body: some View {
-        Section {
-            // The tip does not exist on a Mac; the Shortcuts link does.
-            #if !targetEnvironment(macCatalyst)
-            if showsSiriTip {
-                SiriTipView(intent: AskAiGoodbyeIntent(), isVisible: $showsSiriTip)
-            }
-            #endif
-            ShortcutsLink()
-                .frame(maxWidth: .infinity)
-        } header: {
-            Text("Siri & Shortcuts")
-        }
-    }
-}
-
-// MARK: - Help Section
-
-/// Near the top on purpose: people who hit a problem should not have to
-/// find the developer's address under About & Legal.
-private struct HelpSection: View {
-    @State private var sendFeedback = false
-
-    var body: some View {
-        Section {
-            Button {
-                sendFeedback = true
-            } label: {
-                Label("Send Feedback", systemImage: "envelope")
-            }
-            .sendFeedback(isPresented: $sendFeedback)
-        } header: {
-            Text("Help")
-        } footer: {
-            Text("Opens an email to the developer with your device, app version and model filled in. Your conversations are never included.")
-        }
-    }
-}
-
-// MARK: - Feedback Section
-
-private struct FeedbackSection: View {
-    @ObservedObject var settings: SettingsManager
-
-    var body: some View {
-        Section {
-            Toggle("Haptic Feedback", isOn: $settings.hapticFeedbackEnabled)
-            // The tone when the AI starts on an answer and when it is done
-            // (`AnswerCues`): for anyone not watching the screen.
-            Toggle("Answer sounds", isOn: $settings.answerSounds)
-            // feat/chat-ui: how fast each answer was written, beside its
-            // time in the chat.
-            Toggle("Show answer speed", isOn: $settings.showAnswerSpeed)
-        } header: {
-            Text("Feedback")
-        } footer: {
-            Text("Answer sounds play a short tone when the AI starts answering and when it has finished. They stay silent when the ringer is off. Answer speed shows how fast each answer was written, beside its time.")
-        }
-    }
-}
-
-// MARK: - Privacy Section
-
-private struct PrivacySection: View {
+private struct PrivacyDataSection: View {
     @ObservedObject private var lock = AppLock.shared
+    @ObservedObject private var link = DeviceLink.shared
+    /// Online lookup and iCloud sync as they are set: the footer names
+    /// whichever is on.
+    @ScreenTruth.Watching private var truth
 
     var body: some View {
         Section {
             NavigationLink {
                 PrivacyCenterView()
             } label: {
-                Label("Privacy Center", systemImage: "checkmark.shield")
+                DSSettingsRow("Privacy Center", systemImage: "checkmark.shield", tint: .success)
             }
+            .accessibilityIdentifier("settings-privacy")
 
             if lock.isAvailable {
                 // Turning the lock OFF asks for the same authentication the
@@ -512,204 +323,81 @@ private struct PrivacySection: View {
                         }
                     }
                 )) {
-                    Label(L10n.text("Lock with \(lock.biometryName)"), systemImage: "lock")
+                    DSSettingsRow(
+                        title: Text(verbatim: L10n.text("Lock with \(lock.biometryName)")),
+                        systemImage: "lock",
+                        tint: .success
+                    )
                 }
+                // At the largest text sizes the switch moves under the title.
+                .toggleStyle(.dsAdaptive)
+                .accessibilityHint(Text("When locked, your chats are hidden until you unlock the app."))
             }
 
-            Link(destination: URL(string: "https://aigoodbye.ai/privacy-policy.html")!) {
-                Label("Privacy Policy", systemImage: "hand.raised")
+            NavigationLink {
+                YourDataView()
+            } label: {
+                DSSettingsRow("Your Data", systemImage: "externaldrive", tint: .success)
             }
-
-            NavigationLink("About & Legal") {
-                AboutView()
-            }
+            .accessibilityIdentifier("settings-your-data")
         } header: {
-            Text("Privacy")
+            Text("Privacy & Data")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
-            if lock.isAvailable {
-                Text("When locked, your conversations are hidden until you unlock the app.")
-            }
+            // The list's one footer. "Everything stays on this device" is
+            // said while that is so; with iCloud sync, Online lookup or
+            // the link to the user's devices on, the switch is named
+            // instead (`ScreenTruth`).
+            Text(verbatim: ScreenTruth.settingsFooter(truth, deviceLink: link.isSharing || link.usesOtherDevices))
+                .dsText(.support)
         }
     }
 }
 
-// MARK: - Data Section
+// MARK: - About
 
-private struct DataSection: View {
-    @EnvironmentObject var appState: AppState
-    @State private var showClearConfirmation = false
-    @State private var showResetConfirmation = false
+/// Looked for once: how to reach the developer, and what the app is.
+/// Send Feedback used to be the list's second section, between the model
+/// and everything else.
+private struct AboutSection: View {
+    @State private var sendFeedback = false
+
+    private let appVersion =
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    /// The build number, so a support email can say exactly which build.
+    private let buildNumber =
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
 
     var body: some View {
         Section {
-            Button("Clear All Conversations", role: .destructive) {
-                showClearConfirmation = true
+            Button {
+                sendFeedback = true
+            } label: {
+                DSSettingsRow(
+                    "Send Feedback",
+                    systemImage: "envelope",
+                    tint: .neutral,
+                    detail: Text("Opens an email with your device and app version filled in. Your chats are never included.")
+                )
             }
-            .confirmationDialog(
-                "Delete all conversations?",
-                isPresented: $showClearConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete All", role: .destructive) {
-                    // Stop and detach the chat on screen BEFORE the store is
-                    // emptied: a finalizer or a re-render touching a
-                    // deleted SwiftData model traps.
-                    Task { @MainActor in
-                        await appState.chatViewModel.stopGenerationAndWait()
-                        appState.chatViewModel.loadConversation(nil)
-                        appState.currentConversation = nil
-                        appState.conversationManager.clearAllData()
-                        appState.engine.resetSessions()
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This permanently deletes all your chats and folders. This cannot be undone.")
-            }
+            .sendFeedback(isPresented: $sendFeedback)
+            // The name alone, with the explanation as the hint: the row's
+            // two texts read together would bury the command.
+            .accessibilityLabel(Text("Send Feedback"))
+            .accessibilityHint(Text("Opens an email with your device and app version filled in. Your chats are never included."))
 
-            Button("Reset Settings") {
-                showResetConfirmation = true
+            NavigationLink {
+                AboutView(showsFullText: false)
+            } label: {
+                DSSettingsRow("About & Legal", systemImage: "info.circle", tint: .neutral)
             }
-            .confirmationDialog(
-                "Reset all settings?",
-                isPresented: $showResetConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Reset", role: .destructive) {
-                    appState.settings.resetToDefaults()
-                    // The live session was built with the old creativity
-                    // and context values; rebuild it with the defaults.
-                    appState.engine.resetSessions()
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Restores creativity, context length, language, speech, haptics and download settings to their defaults. Your conversations are not affected.")
-            }
+            .accessibilityIdentifier("settings-about")
         } header: {
-            Text("Data")
-        }
-    }
-}
-
-// MARK: - About View
-
-/// Small about screen reusing the shared LegalText copy, so Settings and
-/// onboarding never drift apart.
-struct AboutView: View {
-    private let appVersion =
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.1"
-    /// The build number, so a support email can say exactly which build.
-    private let buildNumber =
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-
-    private static let termsURL = URL(string: "https://aigoodbye.ai/terms.html")
-    /// Opens the App Store's "Write a Review" sheet for this app.
-    private static let reviewURL = URL(string: "itms-apps://apps.apple.com/app/id6757513032?action=write-review")
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                header
-
-                ForEach(LegalText.sections.indices, id: \.self) { index in
-                    sectionCard(LegalText.sections[index])
-                }
-
-                links
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 600)          // readable width on iPad
-            .frame(maxWidth: .infinity)
-        }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("About & Legal")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var header: some View {
-        VStack(spacing: 4) {
-            Text(LegalText.appName)
-                .font(.title2.bold())
-
+            Text("About")
+                .foregroundStyle(DS.Palette.textSecondary)
+        } footer: {
             Text("Version \(appVersion) (\(buildNumber))")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .dsText(.support)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 8)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func sectionCard(_ section: (title: String, body: String, icon: String)) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: section.icon)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.blue))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(section.title)
-                    .font(.headline)
-
-                Text(section.body)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var links: some View {
-        VStack(spacing: 12) {
-            Link(destination: URL(string: "https://aigoodbye.ai/privacy-policy.html")!) {
-                Label("Privacy Policy", systemImage: "hand.raised")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if let termsURL = Self.termsURL {
-                Link(destination: termsURL) {
-                    Label("Terms of Use", systemImage: "doc.text")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-
-            if let reviewURL = Self.reviewURL {
-                Link(destination: reviewURL) {
-                    Label("Rate AiGoodbye", systemImage: "star")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-
-            Link(destination: URL(string: "https://aigoodbye.ai")!) {
-                Label("aigoodbye.ai", systemImage: "globe")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            Link(destination: URL(string: "mailto:marketing@dealerofhappiness.com")!) {
-                Label("marketing@dealerofhappiness.com", systemImage: "envelope")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .font(.subheadline)
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
-        .padding(.top, 4)
-    }
-}
-
-#Preview {
-    NavigationStack {
-        SettingsView()
-            .environmentObject(AppState())
     }
 }

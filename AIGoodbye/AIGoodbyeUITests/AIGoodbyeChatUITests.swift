@@ -99,6 +99,23 @@ final class AIGoodbyeChatUITests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 12), "Should be reachable by scrolling down", file: file, line: line)
     }
 
+    /// Settings is left by the system's close button since the design
+    /// pass (it used to be a "Done" checkmark).
+    @MainActor
+    private func closeSettings(_ app: XCUIApplication) {
+        // From a screen inside Settings, back to its list first: the
+        // close button is in the list's bar.
+        let back = app.navigationBars["Advanced"].buttons.element(boundBy: 0)
+        if back.exists {
+            back.tap()
+            usleep(600_000)
+        }
+        let button = app.buttons["Close"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        button.tap()
+        usleep(600_000)
+    }
+
     @MainActor
     private func done(_ app: XCUIApplication) {
         let button = app.buttons["Done"].firstMatch
@@ -398,13 +415,20 @@ final class AIGoodbyeChatUITests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 20))
         settings.tap()
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 20), "Settings should open")
-        let toggle = app.switches["Show answer speed"].firstMatch
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 20), "Settings should open")
+        // The switch is on Settings > Advanced since the list was regrouped.
+        let advanced = app.buttons["settings-advanced"].firstMatch
+        scrollDown(app, to: advanced)
+        advanced.tap()
+        let toggle = app.switches["Show Answer Speed"].firstMatch
         scrollDown(app, to: toggle)
-        let wasOn = (toggle.value as? String) == "1"
-        if !wasOn { flip(toggle) }
+        // A run that stopped half way can leave the switch showing on while
+        // the launch has reset the stored value: off first, then on, so the
+        // switch and the stored value agree.
+        if (toggle.value as? String) == "1" { flip(toggle) }
+        flip(toggle)
         XCTAssertEqual(toggle.value as? String, "1")
-        done(app)
+        closeSettings(app)
         closeListIfDrawer(app)
 
         XCTAssertTrue(byModel.waitForExistence(timeout: 20))
@@ -413,11 +437,13 @@ final class AIGoodbyeChatUITests: XCTestCase {
         // Back off, as it was found.
         openList(app)
         settings.tap()
-        XCTAssertTrue(app.buttons["Manage Storage"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["settings-model"].waitForExistence(timeout: 20))
+        scrollDown(app, to: advanced)
+        advanced.tap()
         scrollDown(app, to: toggle)
         flip(toggle)
         XCTAssertEqual(toggle.value as? String, "0")
-        done(app)
+        closeSettings(app)
     }
 
     // MARK: - Several attachments

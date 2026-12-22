@@ -2,18 +2,41 @@
 //  ModelsSettingsView.swift
 //  AIGoodbye
 //
-//  Storage management for downloaded AI models: see what is on disk,
-//  how much space it uses, and delete models to free space.
+//  Settings > Model: every model in one place. Which one answers, what is
+//  on this device and how much room it takes, what else can be
+//  downloaded, and how to free space again.
+//
+//  This was "Manage Storage": a list of every model at about 170 pt each,
+//  five screens long, in a row design of its own, without the size of a
+//  download, the one figure the screen was for; choosing a model was a
+//  sheet opened from another row of Settings. It is built from `ModelRow`
+//  now, the same row as the picker's, in three groups: on this device,
+//  available, and too large for it (docs-internal/DESIGN_AUDIT.md, C-13,
+//  D-20).
 //
 
 import SwiftUI
 
 struct ModelsSettingsView: View {
-    @ObservedObject var modelManager = ModelManager.shared
+    @EnvironmentObject var appState: AppState
+
+    var body: some View {
+        // The list observes the engine itself: `AppState` does not
+        // republish it, and the checkmark has to follow the choice.
+        ModelsList(engine: appState.engine, settings: appState.settings)
+    }
+}
+
+private struct ModelsList: View {
+    @ObservedObject var engine: ChatEngine
+    @ObservedObject var settings: SettingsManager
+    @ObservedObject private var modelManager = ModelManager.shared
     @ObservedObject private var customStore = CustomModelStore.shared
     /// Each model's measured speed on this device.
     @ObservedObject private var speeds = ModelSpeedStore.shared
-    @EnvironmentObject var appState: AppState
+    /// The user's other devices and what they offer, when "Use models
+    /// from my other devices" is on.
+    @ObservedObject private var link = DeviceLink.shared
 
     @State private var showDeleteConfirmation = false
     @State private var modelToDelete: AIModel?
@@ -21,22 +44,35 @@ struct ModelsSettingsView: View {
     /// delete - the question this screen exists to answer is "do I have room
     /// for that model?".
     @State private var freeBytes: Int64?
+    /// Models this device cannot run are listed, closed: nobody should go
+    /// looking for the Pro model the store page mentions and not find it.
+    @State private var showsTooLarge = false
 
     var body: some View {
         List {
             storageSection
-            modelsSection
+            onDeviceSection
+            otherDevicesSections
+            availableSection
             customSection
-            builtInSection
+            tooLargeSection
         }
-        // The Settings row that leads here says "Manage Storage"; a screen
-        // titled differently reads as a wrong turn.
-        .navigationTitle("Manage Storage")
+        .navigationTitle("Models")
+        .navigationBarTitleDisplayMode(.inline)
         // Sizes come from cached values; refresh them once on appear rather
         // than walking gigabytes of directories on every render.
         .task {
             modelManager.refreshDiskState()
             freeBytes = Self.currentFreeBytes()
+        }
+        .onAppear {
+            // The unavailable row tells people to turn Apple Intelligence
+            // on in Settings; when they come back having done it, the row
+            // must say so.
+            engine.appleIntelligence.refreshAvailability()
+            // Bonjour's last word may be from before the app was put
+            // away; look again so "Connected" is true when it is shown.
+            link.client.refresh()
         }
         .onChange(of: modelManager.revision) { _, _ in
             freeBytes = Self.currentFreeBytes()
@@ -48,7 +84,7 @@ struct ModelsSettingsView: View {
         ) { model in
             Button("Delete", role: .destructive) {
                 modelManager.deleteModel(model)
-                appState.engine.modelWasDeleted(model)
+                engine.modelWasDeleted(model)
                 // Its speed goes with it: a later download is measured anew.
                 speeds.clear(modelId: model.id)
                 modelToDelete = nil
@@ -62,52 +98,78 @@ struct ModelsSettingsView: View {
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Which models go where
 
-    private var storageSection: some View {
-        Section {
-            HStack {
-                Label("Total Space Used", systemImage: "internaldrive")
-                Spacer()
-                Text(modelManager.formattedTotalSize)
-                    .foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
-
-            // The overview: which model holds how much of that total,
-            // largest first. The rows below carry the Delete buttons.
-            ForEach(storedModels, id: \.model.id) { entry in
-                HStack {
-                    Text(entry.model.name)
-                        .font(.subheadline)
-                    Spacer(minLength: 8)
-                    Text(AIModel.formattedBytes(entry.bytes))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .accessibilityElement(children: .combine)
-            }
-
-            if let freeBytes {
-                HStack {
-                    // Naming the device it runs on: "iPhone" was wrong on iPad and Mac.
-                    Label(freeHereText, systemImage: "externaldrive.badge.checkmark")
-                    Spacer()
-                    Text(AIModel.formattedBytes(freeBytes))
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        } header: {
-            Text("Storage")
+    /// The catalog as this device lists it: legacy models only while they
+    /// are still on disk; Mac models on a Mac, and elsewhere only when
+    /// they fit or have files to delete.
+    private var catalog: [AIModel] {
+        AIModel.builtInModels.filter { model in
+            guard model.backend == .mlx else { return false }
+            let hasFiles = modelManager.downloadedSizeBytes(for: model) > 0
+            if model.isLegacy, !hasFiles { return false }
+            if model.isMacClass, !DeviceCapability.isMac, !model.fitsThisDevice(), !hasFiles { return false }
+            return true
         }
     }
 
-    /// Built-in models worth a row here: ones this device can run, plus
-    /// anything that occupies space (even a legacy or too-large model must
-    /// stay deletable). A 6 GB phone used to list the 8B Pro it can never
-    /// get, and everyone saw the retired Qwen2 model as "Not downloaded".
+    /// With files on this device, finished or not: even a model too
+    /// large to run stays here while it has files, so they can be deleted.
+    private func isOnDevice(_ model: AIModel) -> Bool {
+        modelManager.isModelDownloaded(model) || modelManager.downloadedSizeBytes(for: model) > 0
+    }
+
+    private var onDevice: [AIModel] {
+        catalog.filter(isOnDevice)
+    }
+
+    /// The Recommended model first: on a 12 GB phone the catalog order put
+    /// the 8B Pro above it, so the first thing offered was the slowest,
+    /// largest download.
+    private var available: [AIModel] {
+        let models = catalog.filter { !isOnDevice($0) && $0.fitsThisDevice() }
+        let recommendedId = AIModel.recommendedDownloadModel.id
+        return models.filter { $0.id == recommendedId } + models.filter { $0.id != recommendedId }
+    }
+
+    private var tooLarge: [AIModel] {
+        catalog.filter { !isOnDevice($0) && !$0.fitsThisDevice() }
+    }
+
+    // MARK: - Storage
+
+    private var storageSection: some View {
+        Section {
+            SettingsValueRow(
+                "Total Space Used",
+                systemImage: "internaldrive",
+                value: Text(verbatim: modelManager.formattedTotalSize)
+            )
+
+            if let freeBytes {
+                // Naming the device it runs on: "iPhone" was wrong on iPad and Mac.
+                SettingsValueRow(
+                    title: Text(verbatim: freeHereText),
+                    systemImage: "externaldrive.badge.checkmark",
+                    value: Text(verbatim: AIModel.formattedBytes(freeBytes))
+                )
+            }
+
+            // A short title beside the switch ("Download over Wi-Fi
+            // Only" broke after "Wi-"), with the whole of it for VoiceOver.
+            SettingsSwitchRow(
+                "Wi-Fi Only",
+                systemImage: "wifi",
+                // No size range: the largest models for a Mac are twenty
+                // times the smallest for a phone.
+                detail: Text("Models are several gigabytes each, so downloading over Wi-Fi is recommended."),
+                detailBelow: true,
+                isOn: $settings.wifiOnlyDownloads
+            )
+            .accessibilityLabel(Text("Download over Wi-Fi Only"))
+        }
+    }
+
     private var freeHereText: String {
         switch DeviceCapability.kind {
         case .iPhone: L10n.text("Free on this iPhone")
@@ -116,36 +178,95 @@ struct ModelsSettingsView: View {
         }
     }
 
-    /// Every model with files on this device and what they occupy, largest
-    /// first, one row per repository (a custom entry can name a built-in's).
-    private var storedModels: [(model: AIModel, bytes: Int64)] {
-        var seen = Set<String>()
-        return AIModel.allModels.compactMap { model -> (model: AIModel, bytes: Int64)? in
-            guard let repository = model.huggingFaceId?.lowercased(), seen.insert(repository).inserted else { return nil }
-            let bytes = modelManager.downloadedSizeBytes(for: model)
-            return bytes > 0 ? (model, bytes) : nil
-        }
-        .sorted { $0.bytes > $1.bytes }
-    }
+    // MARK: - On this device
 
-    private var listedBuiltInModels: [AIModel] {
-        AIModel.builtInModels.filter { model in
-            let hasFiles = modelManager.downloadedSizeBytes(for: model) > 0
-            return hasFiles || (model.fitsThisDevice() && !model.isLegacy)
-        }
-    }
-
-    private var modelsSection: some View {
+    private var onDeviceSection: some View {
         Section {
-            ForEach(listedBuiltInModels) { model in
-                modelRow(for: model)
+            // Apple Intelligence is part of the system: nothing to
+            // download or delete, and listed whether or not it can be
+            // used, with the reason when it cannot (`CatalogModelRow`).
+            row(for: AIModel.appleIntelligence)
+
+            ForEach(onDevice) { model in
+                row(for: model)
+                    .modifier(DeleteActions(
+                        title: modelManager.isModelDownloaded(model) ? "Delete" : "Remove",
+                        isDisabled: isBusy(for: model)
+                    ) {
+                        modelToDelete = model
+                        showDeleteConfirmation = true
+                    })
             }
         } header: {
-            Text("Downloadable Models")
+            Text("On This Device")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
-            Text("Deleting a model frees space immediately. It will be downloaded again the next time you use it.")
+            if !onDevice.isEmpty {
+                Text("Swipe a model to delete it. Deleting frees space immediately; the model can be downloaded again.")
+                    .dsText(.support)
+            }
         }
     }
+
+    // MARK: - On the user's other devices
+
+    /// Models on the user's other devices: one section per device, under
+    /// its name, so nobody takes one for a model on this device.
+    private var otherDevicesSections: some View {
+        ForEach(link.servingDevices) { peer in
+            Section {
+                if peer.models.isEmpty {
+                    Text("\(peer.name) offers no model yet. Download one in AiGoodbye there.")
+                        .dsText(.detail)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(peer.models) { info in
+                    let model = DeviceLinkClient.model(for: info, peer: peer)
+                    ModelRow(
+                        model: model,
+                        status: .onAnotherDevice(
+                            deviceName: peer.name,
+                            isConnected: link.client.reach[peer.id] == .connected),
+                        isSelected: isInUse(model),
+                        actions: .init(select: { engine.select(model) })
+                    )
+                }
+            } header: {
+                Label {
+                    Text(verbatim: peer.name)
+                } icon: {
+                    Image(systemName: "network")
+                }
+                .foregroundStyle(DS.Palette.textSecondary)
+                .textCase(nil)
+                .accessibilityLabel(Text(verbatim: L10n.text("On \(peer.name)")))
+            } footer: {
+                Text("Answered on \(peer.name). Your question and the answer travel encrypted between your own devices on your local network. Memory, documents and the answers the app gives itself stay on this device.")
+                    .dsText(.support)
+            }
+        }
+    }
+
+    // MARK: - Available
+
+    @ViewBuilder
+    private var availableSection: some View {
+        if !available.isEmpty {
+            Section {
+                ForEach(available) { model in
+                    row(for: model)
+                }
+            } header: {
+                Text("Available")
+                    .foregroundStyle(DS.Palette.textSecondary)
+            } footer: {
+                Text("Models download once and then work fully offline.")
+                    .dsText(.support)
+            }
+        }
+    }
+
+    // MARK: - The user's own models
 
     private var customSection: some View {
         Section {
@@ -153,145 +274,83 @@ struct ModelsSettingsView: View {
             // delete the wrong model.
             ForEach(customStore.specs) { spec in
                 let model = AIModel(custom: spec)
-                modelRow(for: model)
-                    // The Remove button was disabled while downloading, the
-                    // swipe was not: removing mid-download orphaned the
-                    // folder the transfer then refilled - gigabytes the
-                    // app could no longer see or free.
-                    .deleteDisabled(isBusy(for: model))
-            }
-            .onDelete { offsets in
-                // Map first: removing shifts the indices underneath. Bounds
-                // checked too - the array can change between the render that
-                // produced these offsets and this callback.
-                let doomed = offsets.compactMap { index in
-                    customStore.specs.indices.contains(index) ? customStore.specs[index] : nil
-                }
-                for spec in doomed where !isBusy(for: AIModel(custom: spec)) {
-                    customStore.remove(spec, engine: appState.engine)
-                }
+                row(for: model)
+                    // Not while it is downloading: removing mid-download
+                    // orphaned the folder the transfer then refilled,
+                    // gigabytes the app could no longer see or free.
+                    .modifier(DeleteActions(title: "Remove", isDisabled: isBusy(for: model)) {
+                        // The array can change between the render that
+                        // drew this row and the swipe.
+                        guard customStore.specs.contains(where: { $0.id == spec.id }), !isBusy(for: model) else { return }
+                        customStore.remove(spec, engine: engine)
+                    })
             }
 
             NavigationLink {
                 AddCustomModelView()
             } label: {
-                Label("Add a model from Hugging Face", systemImage: "plus.circle")
+                DSSettingsRow("Add a Model from Hugging Face", systemImage: "plus")
             }
         } header: {
             Text("Your Models")
+                .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
             Text("Run any MLX model from Hugging Face on your device. Community models aren't tested by us, and swipe to remove deletes the download too.")
+                .dsText(.support)
         }
     }
 
-    private var builtInSection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Apple Intelligence")
-                    .font(.headline)
-                Text("Managed by iOS - uses no app storage")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    // MARK: - Too large
+
+    @ViewBuilder
+    private var tooLargeSection: some View {
+        if !tooLarge.isEmpty {
+            Section {
+                DisclosureGroup(isExpanded: $showsTooLarge) {
+                    ForEach(tooLarge) { model in
+                        row(for: model)
+                    }
+                } label: {
+                    DSSettingsRow(
+                        title: Text(verbatim: DeviceCapability.tooLargeText),
+                        systemImage: "nosign",
+                        tint: .neutral,
+                        value: Text(verbatim: tooLarge.count.formatted(.number.locale(L10n.locale)))
+                    )
+                }
             }
-            .padding(.vertical, 2)
-            .accessibilityElement(children: .combine)
-        } header: {
-            Text("Built In")
         }
     }
 
     // MARK: - Rows
 
-    private func modelRow(for model: AIModel) -> some View {
-        let isDownloaded = modelManager.isModelDownloaded(model)
-        let isLoading = appState.engine.mlx.loadingModelId == model.id
-        return VStack(alignment: .leading, spacing: 6) {
-            modelSummary(for: model)
-            // Below the summary rather than inside it: the summary is one
-            // combined VoiceOver element, which would swallow the button.
-            // Not for a model this device can never run: it is listed only
-            // so its leftover files can be deleted.
-            if isLoading || (!isDownloaded && model.fitsThisDevice()) {
-                ModelDownloadControl(model: model, engine: appState.engine)
-            }
-        }
+    /// A model of the catalog, wired to the engine by `CatalogModelRow`:
+    /// tapping it chooses it, and its Download fetches it ahead of time
+    /// without choosing it.
+    private func row(for model: AIModel) -> some View {
+        CatalogModelRow(
+            model: model,
+            engine: engine,
+            isSelected: isInUse(model),
+            notice: notice(for: model),
+            onSelect: { engine.select(model) }
+        )
     }
 
-    private func modelSummary(for model: AIModel) -> some View {
-        let isDownloaded = modelManager.isModelDownloaded(model)
-        let bytesOnDisk = modelManager.downloadedSizeBytes(for: model)
-        return HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(model.name)
-                    .font(.headline)
+    /// Whether answers come from this model. Not Apple Intelligence where
+    /// it cannot run: on a new install it is the engine's choice until the
+    /// user picks a model, and a row cannot be both in use and unavailable.
+    private func isInUse(_ model: AIModel) -> Bool {
+        guard engine.selectedModel.id == model.id else { return false }
+        return model.backend != .appleIntelligence || engine.appleIntelligence.isAvailable
+    }
 
-                Text(model.shortDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                if isDownloaded {
-                    Text(onDiskSize(for: model))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else if bytesOnDisk > 0 {
-                    // Interrupted download: show what it occupies so it can
-                    // be reclaimed. Colour on the icon only: orange caption
-                    // text fails contrast in light mode.
-                    Label {
-                        Text("Partial download · \(onDiskSize(for: model))")
-                            .foregroundStyle(.secondary)
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle")
-                            .foregroundStyle(.orange)
-                    }
-                    .font(.caption)
-                } else {
-                    Text("Not downloaded")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                // Whether a model is worth its gigabytes: the honest line
-                // about it, and how fast it has really been here.
-                Text(model.guideLine)
-                    .font(.caption)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let speed = speeds.speed(for: model.id) {
-                    Label {
-                        Text(ModelSpeedStore.summary(for: speed))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "speedometer")
-                            .foregroundStyle(.blue)
-                    }
-                    .font(.caption)
-                    .accessibilityLabel(Text(ModelSpeedStore.spokenSummary(for: speed)))
-                }
-            }
-            .accessibilityElement(children: .combine)
-
-            Spacer(minLength: 8)
-
-            if isDownloaded || bytesOnDisk > 0 {
-                Button(role: .destructive) {
-                    modelToDelete = model
-                    showDeleteConfirmation = true
-                } label: {
-                    // Sized inside the label: a frame on the button itself
-                    // grew the layout but not the tappable area, which stayed
-                    // the height of one line of text.
-                    Text(isDownloaded ? L10n.text("Delete") : L10n.text("Remove"))
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .disabled(isBusy(for: model))
-                .accessibilityLabel("Delete \(model.name)")
-            }
-        }
-        .padding(.vertical, 2)
+    /// A limitation worth knowing before choosing: Apple Intelligence does
+    /// not speak every language the app does.
+    private func notice(for model: AIModel) -> String? {
+        guard model.backend == .appleIntelligence,
+              let language = engine.appleIntelligence.unsupportedLanguageName else { return nil }
+        return L10n.text("Doesn't support \(language)")
     }
 
     /// True while the engine is downloading or preparing this model.
@@ -302,7 +361,7 @@ struct ModelsSettingsView: View {
     /// and deleting then either reverted silently when the transfer finished
     /// or triggered a full, invisible re-download from the loader's retry.
     private func isBusy(for model: AIModel) -> Bool {
-        appState.engine.mlx.loadingModelId == model.id
+        engine.mlx.loadingModelId == model.id
     }
 
     // MARK: - Helpers
@@ -327,10 +386,36 @@ struct ModelsSettingsView: View {
 
     private func deleteDialogMessage(for model: AIModel) -> String {
         let size = onDiskSize(for: model)
-        if appState.engine.selectedModel.id == model.id {
+        if engine.selectedModel.id == model.id {
             return L10n.text("This frees \(size) right away. \(model.name) is your current model, so it will be re-downloaded the next time you use it.")
         }
         return L10n.text("This frees \(size) right away. You can download \(model.name) again anytime.")
+    }
+}
+
+/// Delete (or Remove) as a swipe and in the row's menu, and so as a
+/// VoiceOver action of the row. The word was a red text button on every
+/// row before, at 3.6:1 on white.
+private struct DeleteActions: ViewModifier {
+    let title: LocalizedStringKey
+    let isDisabled: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if !isDisabled {
+                    Button(role: .destructive, action: action) {
+                        Label(title, systemImage: "trash")
+                    }
+                }
+            }
+            .contextMenu {
+                Button(role: .destructive, action: action) {
+                    Label(title, systemImage: "trash")
+                }
+                .disabled(isDisabled)
+            }
     }
 }
 

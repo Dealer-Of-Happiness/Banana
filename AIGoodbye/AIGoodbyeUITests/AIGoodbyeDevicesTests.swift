@@ -68,35 +68,53 @@ final class AIGoodbyeDevicesTests: XCTestCase {
         }
         guard settings.waitForExistence(timeout: 5), settings.isHittable else { return false }
         settings.tap()
-        return app.buttons["Manage Storage"].waitForExistence(timeout: 5)
+        return app.buttons["settings-model"].waitForExistence(timeout: 5)
     }
 
-    /// Settings > Privacy Center > Your own devices: the way to the
-    /// screen that exists whether or not Settings has a row of its own.
+    /// Settings > Devices: the row sits in the first group, under Model.
+    /// (The way through the Privacy Center has a test of its own.)
     @MainActor
     private func openDevices(_ app: XCUIApplication) -> Bool {
         guard openSettings(app) else { return false }
-        // Lazy lists, and several times as long at the largest text.
-        let privacy = app.buttons["Privacy Center"].firstMatch
-        for _ in 0..<24 where !(privacy.exists && privacy.isHittable) { app.swipeUp() }
-        guard privacy.waitForExistence(timeout: 3) else { return false }
-        privacy.tap()
-        guard app.navigationBars["Privacy Center"].waitForExistence(timeout: 5) else { return false }
-        let devices = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Your own devices'")).firstMatch
-        for _ in 0..<30 where !(devices.exists && devices.isHittable) { app.swipeUp(velocity: .slow) }
-        guard devices.waitForExistence(timeout: 3) else { return false }
+        let devices = app.buttons["settings-devices"].firstMatch
+        // Lazy list, and several times as long at the largest text.
+        for _ in 0..<8 where !isOnScreen(devices, in: app) { app.swipeUp(velocity: .slow) }
+        guard devices.waitForExistence(timeout: 5) else { return false }
         devices.tap()
-        return app.navigationBars["Devices"].waitForExistence(timeout: 5)
+        return app.navigationBars["Devices"].waitForExistence(timeout: 10)
     }
 
     @MainActor
     private func flip(_ toggle: XCUIElement) {
-        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        let knob = toggle.switches.firstMatch
+        if knob.exists, !knob.frame.isEmpty {
+            knob.tap()
+        } else if knob.exists {
+            // At the largest text sizes the switch sits under its label, at
+            // the leading edge, and is one element with it for VoiceOver:
+            // the inner switch then has no frame of its own to tap.
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1))
+                .withOffset(CGVector(dx: 30, dy: -16)).tap()
+        } else {
+            toggle.tap()
+        }
     }
 
     @MainActor
     private func bring(_ element: XCUIElement, into app: XCUIApplication, swipes: Int = 6) {
-        for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<swipes where !isOnScreen(element, in: app) { app.swipeUp(velocity: .slow) }
+    }
+
+    /// Whether the middle of the element is inside the window. Not
+    /// `isHittable`: asked of a text that exists below the fold of a
+    /// list, that records a failure ("Activation point invalid")
+    /// instead of answering no.
+    @MainActor
+    private func isOnScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        guard !frame.isEmpty else { return false }
+        return app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
     }
 
     @MainActor
@@ -111,9 +129,14 @@ final class AIGoodbyeDevicesTests: XCTestCase {
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.exists, "the link has its place in the Privacy Center")
         XCTAssertTrue(row.label.contains("Off"), "and is off until switched on: \(row.label)")
-        let travels = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'What travels between the two devices'")).firstMatch
-        XCTAssertTrue(travels.exists, "what travels is said in plain words")
         snap(app, "50-privacy-center-own-devices")
+        // What travels is said in plain words on the screen the row
+        // leads to (the Privacy Center used to repeat all of it).
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
+        let travels = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'What travels between the two devices'")).firstMatch
+        for _ in 0..<8 where !travels.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(travels.exists, "what travels is said in plain words")
     }
 
     @MainActor
@@ -200,6 +223,10 @@ final class AIGoodbyeDevicesTests: XCTestCase {
         let app = launch(largeText: true)
         XCTAssertTrue(openDevices(app), "the Devices screen should open")
         let share = app.switches["Share this device's models with my other devices"].firstMatch
+        // At this size the introduction fills the screen, and a row of
+        // a list that is off screen either does not exist yet or exists
+        // without a place (an empty frame, which cannot be tapped).
+        bring(share, into: app, swipes: 10)
         XCTAssertTrue(share.waitForExistence(timeout: 5))
         snap(app, "56-devices-large-text")
         if (share.value as? String) == "0" { flip(share) }
@@ -217,19 +244,18 @@ final class AIGoodbyeDevicesTests: XCTestCase {
         if stop.exists { stop.tap() }
     }
 
+    /// Settings has a row of its own for the link, right under the model
+    /// (it used to be found only through the Privacy Center and the
+    /// model picker), and the row says whether the link is on.
     @MainActor
-    func testTheModelPickerPointsToDevices() throws {
+    func testSettingsHasADevicesRowThatSaysItIsOff() throws {
         let app = launch()
         XCTAssertTrue(openSettings(app), "Settings should open")
-        let current = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Current AI model'")).firstMatch
-        XCTAssertTrue(current.waitForExistence(timeout: 5))
-        current.tap()
-        XCTAssertTrue(app.navigationBars["Choose AI Model"].waitForExistence(timeout: 5))
-        let invitation = app.buttons["Use a Model on Another Device of Yours"].firstMatch
-        for _ in 0..<14 where !(invitation.exists && invitation.isHittable) { app.swipeUp() }
-        XCTAssertTrue(invitation.exists, "the picker says the feature exists")
-        snap(app, "58-picker-invitation")
-        invitation.tap()
+        let row = app.buttons["settings-devices"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Settings has a Devices row")
+        XCTAssertTrue(row.label.contains("Devices") && row.label.contains("Off"), "and it is off until switched on: \(row.label)")
+        snap(app, "58-settings-devices-row")
+        row.tap()
         XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5), "and leads to its switches")
     }
 }

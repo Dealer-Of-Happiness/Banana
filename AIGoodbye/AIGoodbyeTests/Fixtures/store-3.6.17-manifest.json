@@ -1,0 +1,286 @@
+{
+  "conversations" : [
+    {
+      "attachedDocumentIds" : [
+
+      ],
+      "attachedImageIds" : [
+        "F1000000-0000-4000-8000-000000009001",
+        "F1000000-0000-4000-8000-000000009002"
+      ],
+      "createdAt" : 815228200,
+      "folderId" : null,
+      "id" : "F1000000-0000-4000-8000-000000000101",
+      "lastPreview" : "Zeile 1: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz. Zeile 2: Der Bodensee liegt zwisc",
+      "messageCount" : 6,
+      "title" : "Sonntagsbraten planen",
+      "updatedAt" : 815228700
+    },
+    {
+      "attachedDocumentIds" : [
+        "F1000000-0000-4000-8000-000000009101"
+      ],
+      "attachedImageIds" : [
+
+      ],
+      "createdAt" : 815229200,
+      "folderId" : "F1000000-0000-4000-8000-000000000001",
+      "id" : "F1000000-0000-4000-8000-000000000102",
+      "lastPreview" : "Jonas von Halden.",
+      "messageCount" : 4,
+      "title" : "Mietvertrag",
+      "updatedAt" : 815229700
+    },
+    {
+      "attachedDocumentIds" : [
+
+      ],
+      "attachedImageIds" : [
+
+      ],
+      "createdAt" : 815230200,
+      "folderId" : "F1000000-0000-4000-8000-000000000002",
+      "id" : "F1000000-0000-4000-8000-000000000103",
+      "lastPreview" : "Das kann ich offline nicht wissen.",
+      "messageCount" : 3,
+      "title" : "Gesprochen",
+      "updatedAt" : 815230700
+    },
+    {
+      "attachedDocumentIds" : [
+
+      ],
+      "attachedImageIds" : [
+
+      ],
+      "createdAt" : 815231200,
+      "folderId" : null,
+      "id" : "F1000000-0000-4000-8000-000000000104",
+      "lastPreview" : "",
+      "messageCount" : 0,
+      "title" : "New Chat",
+      "updatedAt" : 815231700
+    },
+    {
+      "attachedDocumentIds" : [
+        "F1000000-0000-4000-8000-000000009102",
+        "F1000000-0000-4000-8000-000000009103"
+      ],
+      "attachedImageIds" : [
+        "F1000000-0000-4000-8000-000000009003"
+      ],
+      "createdAt" : 815232200,
+      "folderId" : "F1000000-0000-4000-8000-000000000001",
+      "id" : "F1000000-0000-4000-8000-000000000105",
+      "lastPreview" : "Ελληνικά, українська, 한국어, 繁體中文: \"quotes\" 'single' \\ backslash \t tab",
+      "messageCount" : 4,
+      "title" : "大阪で一日 🍜",
+      "updatedAt" : 815232700
+    }
+  ],
+  "folders" : [
+    {
+      "createdAt" : 815218200,
+      "id" : "F1000000-0000-4000-8000-000000000001",
+      "isLocked" : false,
+      "name" : "Reisen nach Lindau",
+      "password" : null
+    },
+    {
+      "createdAt" : 815219200,
+      "id" : "F1000000-0000-4000-8000-000000000002",
+      "isLocked" : true,
+      "name" : "Privat 🔒",
+      "password" : "s3cret-demo"
+    }
+  ],
+  "messages" : [
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Was koche ich am Sonntag für sechs Leute?",
+      "conversation" : "F1000000-0000-4000-8000-000000000101",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000001000",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815228200
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "**Vorschlag**\n\n1. Braten\n2. Knödel\n3. Rotkohl",
+      "conversation" : "F1000000-0000-4000-8000-000000000101",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000001001",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815228207
+    },
+    {
+      "attachmentId" : "F1000000-0000-4000-8000-000000009001",
+      "attachmentType" : "image",
+      "content" : "Und was ist das hier?",
+      "conversation" : "F1000000-0000-4000-8000-000000000101",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000001002",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815228214
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Das ist ein Foto von einem Wochenmarkt.",
+      "conversation" : "F1000000-0000-4000-8000-000000000101",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000001003",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815228221
+    },
+    {
+      "attachmentId" : "F1000000-0000-4000-8000-000000009002",
+      "attachmentType" : "image",
+      "content" : "Noch ein Bild",
+      "conversation" : "F1000000-0000-4000-8000-000000000101",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000001004",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815228228
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Zeile 1: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 2: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 3: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 4: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 5: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 6: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 7: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 8: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 9: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 10: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 11: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 12: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 13: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 14: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 15: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 16: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 17: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 18: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 19: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 20: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 21: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 22: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 23: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 24: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 25: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 26: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 27: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 28: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 29: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 30: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 31: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 32: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 33: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 34: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 35: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 36: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 37: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 38: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 39: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 40: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 41: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 42: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 43: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 44: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 45: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 46: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 47: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 48: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 49: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 50: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 51: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 52: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 53: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 54: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 55: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 56: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 57: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 58: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 59: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 60: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 61: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 62: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 63: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 64: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 65: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 66: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 67: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 68: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 69: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 70: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 71: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 72: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 73: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 74: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 75: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 76: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 77: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 78: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 79: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 80: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 81: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 82: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 83: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 84: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 85: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 86: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 87: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 88: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 89: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 90: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 91: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 92: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 93: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 94: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 95: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 96: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 97: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 98: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 99: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 100: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 101: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 102: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 103: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 104: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 105: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 106: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 107: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 108: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 109: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 110: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 111: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 112: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 113: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 114: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 115: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 116: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 117: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 118: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 119: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 120: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 121: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 122: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 123: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 124: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 125: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 126: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 127: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 128: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 129: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 130: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 131: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 132: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 133: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 134: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 135: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 136: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 137: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 138: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 139: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 140: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 141: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 142: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 143: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 144: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 145: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 146: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 147: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 148: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 149: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 150: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 151: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 152: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 153: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 154: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 155: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 156: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 157: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 158: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 159: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 160: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 161: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 162: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 163: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 164: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 165: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 166: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 167: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 168: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 169: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 170: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 171: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 172: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 173: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 174: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 175: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 176: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 177: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 178: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 179: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 180: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 181: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 182: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 183: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 184: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 185: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 186: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 187: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 188: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 189: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 190: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 191: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 192: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 193: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 194: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 195: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 196: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 197: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 198: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 199: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 200: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 201: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 202: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 203: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 204: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 205: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 206: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 207: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 208: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 209: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 210: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 211: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 212: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 213: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 214: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 215: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 216: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 217: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 218: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 219: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 220: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 221: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 222: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 223: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 224: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 225: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 226: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 227: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 228: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 229: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 230: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 231: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 232: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 233: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 234: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 235: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 236: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 237: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 238: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 239: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 240: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 241: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 242: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 243: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 244: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 245: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 246: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 247: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 248: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 249: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 250: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 251: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 252: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 253: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 254: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 255: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 256: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 257: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 258: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 259: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 260: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 261: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 262: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 263: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 264: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 265: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 266: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 267: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 268: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 269: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 270: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 271: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 272: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 273: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 274: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 275: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 276: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 277: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 278: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 279: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 280: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 281: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 282: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 283: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 284: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 285: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 286: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 287: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 288: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 289: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 290: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 291: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 292: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 293: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 294: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 295: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 296: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 297: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 298: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 299: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 300: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 301: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 302: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 303: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 304: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 305: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 306: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 307: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 308: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 309: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 310: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 311: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 312: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 313: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 314: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 315: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 316: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 317: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 318: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 319: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 320: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 321: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 322: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 323: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 324: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 325: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 326: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 327: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 328: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 329: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 330: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 331: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 332: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 333: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 334: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 335: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 336: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 337: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 338: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 339: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 340: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 341: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 342: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 343: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 344: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 345: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 346: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 347: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 348: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 349: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 350: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 351: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 352: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 353: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 354: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 355: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 356: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 357: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 358: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 359: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 360: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 361: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 362: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 363: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 364: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 365: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 366: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 367: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 368: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 369: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 370: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 371: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 372: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 373: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 374: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 375: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 376: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 377: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 378: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 379: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 380: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 381: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 382: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 383: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 384: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 385: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 386: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 387: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 388: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 389: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 390: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 391: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 392: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 393: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 394: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 395: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 396: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 397: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 398: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 399: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.\nZeile 400: Der Bodensee liegt zwischen Lindau, Bregenz und Konstanz.",
+      "conversation" : "F1000000-0000-4000-8000-000000000101",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000001005",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815228235
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : "document",
+      "content" : "[Mietvertrag.pdf] Fasse die wichtigsten Punkte zusammen",
+      "conversation" : "F1000000-0000-4000-8000-000000000102",
+      "hiddenContext" : "Mietvertrag zwischen Jonas von Halden und Mara Lindqvist, Lindau.\nKaltmiete 900 Euro.",
+      "id" : "F1000000-0000-4000-8000-000000002000",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815229200
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "## Zusammenfassung\n- Kaltmiete: 900 Euro\n- Ort: Lindau",
+      "conversation" : "F1000000-0000-4000-8000-000000000102",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000002001",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815229207
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Wer ist der Vermieter?",
+      "conversation" : "F1000000-0000-4000-8000-000000000102",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000002002",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815229214
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Jonas von Halden.",
+      "conversation" : "F1000000-0000-4000-8000-000000000102",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000002003",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815229221
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Du bist ein hilfreicher Assistent.",
+      "conversation" : "F1000000-0000-4000-8000-000000000103",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000003000",
+      "isVoiceMessage" : false,
+      "role" : "system",
+      "timestamp" : 815230200
+    },
+    {
+      "attachmentId" : "F1000000-0000-4000-8000-000000009201",
+      "attachmentType" : "voice",
+      "content" : "Wie wird das Wetter in Bregenz?",
+      "conversation" : "F1000000-0000-4000-8000-000000000103",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000003001",
+      "isVoiceMessage" : true,
+      "role" : "user",
+      "timestamp" : 815230207
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Das kann ich offline nicht wissen.",
+      "conversation" : "F1000000-0000-4000-8000-000000000103",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000003002",
+      "isVoiceMessage" : true,
+      "role" : "assistant",
+      "timestamp" : 815230214
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "大阪で一日だけ過ごすなら、おすすめの回り方は？ 🏯",
+      "conversation" : "F1000000-0000-4000-8000-000000000105",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000005000",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815232200
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "一日なら、エリアを絞るのがコツです。\n\n**午前 - 大阪城**",
+      "conversation" : "F1000000-0000-4000-8000-000000000105",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000005001",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815232207
+    },
+    {
+      "attachmentId" : "F1000000-0000-4000-8000-000000009102",
+      "attachmentType" : "document",
+      "content" : "[Plan.docx] ",
+      "conversation" : "F1000000-0000-4000-8000-000000000105",
+      "hiddenContext" : "Plan: Konstanz, dann Bregenz.",
+      "id" : "F1000000-0000-4000-8000-000000005002",
+      "isVoiceMessage" : false,
+      "role" : "user",
+      "timestamp" : 815232214
+    },
+    {
+      "attachmentId" : null,
+      "attachmentType" : null,
+      "content" : "Ελληνικά, українська, 한국어, 繁體中文: \"quotes\" 'single' \\ backslash \t tab",
+      "conversation" : "F1000000-0000-4000-8000-000000000105",
+      "hiddenContext" : null,
+      "id" : "F1000000-0000-4000-8000-000000005003",
+      "isVoiceMessage" : false,
+      "role" : "assistant",
+      "timestamp" : 815232221
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 //
 //  End-to-end journeys through the app the way a person uses it: send and
 //  get an answer, stop one, regenerate, clear, switch models, personalize,
-//  remember, search, file into folders, export, record, translate, change
+//  remember, search, file into projects, export, record, translate, change
 //  the language, lock. Everything asserts an outcome, not just that a
 //  screen opened.
 //
@@ -374,13 +374,17 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let app = launch()
         sendAndWait(app, "A note to file away")
 
+        // Folders are called projects now; a new one opens its own screen.
         openList(app)
-        app.buttons["New Folder"].firstMatch.tap()
-        let nameField = app.textFields["Folder name"].firstMatch
+        app.buttons["New Project"].firstMatch.tap()
+        let nameField = app.textFields["Project name"].firstMatch
         XCTAssertTrue(nameField.waitForExistence(timeout: 5))
         nameField.typeText("Work")
         app.buttons["Create"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Work"].firstMatch.waitForExistence(timeout: 5), "Folder appears")
+        XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 8), "The new project opens")
+        app.navigationBars["Work"].buttons["Done"].firstMatch.tap()
+        _ = app.navigationBars["Work"].waitForNonExistence(timeout: 5)
+        XCTAssertTrue(app.staticTexts["Work"].firstMatch.waitForExistence(timeout: 5), "Project appears")
 
         // Move the chat into it via its context menu.
         openList(app)
@@ -392,34 +396,40 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
             return XCTFail("The chat should be listed in the drawer")
         }
         row.press(forDuration: 1.0)
-        let move = app.buttons["Move to Folder"].firstMatch
+        let move = app.buttons["Move to Project"].firstMatch
         XCTAssertTrue(move.waitForExistence(timeout: 5))
         move.tap()
-        let workChoice = app.buttons["Work"].firstMatch.exists ? app.buttons["Work"].firstMatch : app.staticTexts["Work"].firstMatch
-        XCTAssertTrue(workChoice.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Move to Project"].waitForExistence(timeout: 5))
+        // The project's row in the menu behind the sheet has the same
+        // name: the one to tap is the one that can be tapped.
+        let named = app.buttons.matching(identifier: "Work").allElementsBoundByIndex
+            + app.staticTexts.matching(identifier: "Work").allElementsBoundByIndex
+        guard let workChoice = named.first(where: { $0.exists && $0.isHittable }) else {
+            return XCTFail("The project should be offered in the move sheet")
+        }
         workChoice.tap()
         sleep(1)
 
-        // Open the folder and find the chat inside.
+        // Open the project and find the chat inside.
         let folderRow = app.staticTexts["Work"].firstMatch
         XCTAssertTrue(folderRow.waitForExistence(timeout: 5))
         folderRow.tap()
-        XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5), "Folder contents open")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "A note to file")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5), "The project opens")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "A note to file")).firstMatch.waitForExistence(timeout: 5))
         app.navigationBars["Work"].buttons["Done"].firstMatch.tap()
         _ = app.navigationBars["Work"].waitForNonExistence(timeout: 5)
 
-        // Delete the folder, keeping the chat: it must be back in Recent.
+        // Delete the project, keeping the chat: it must be back in Recent.
         folderRow.press(forDuration: 1.0)
         let deleteFolder = app.buttons["Delete"].firstMatch
         XCTAssertTrue(deleteFolder.waitForExistence(timeout: 5))
         deleteFolder.tap()
-        let keep = app.buttons["Delete Folder, Keep Chats"].firstMatch
-        XCTAssertTrue(keep.waitForExistence(timeout: 5), "Folder deletion asks what to do with the chats")
+        let keep = app.buttons["Delete Project, Keep Chats"].firstMatch
+        XCTAssertTrue(keep.waitForExistence(timeout: 5), "Project deletion asks what to do with the chats")
         keep.tap()
         XCTAssertTrue(app.staticTexts["Work"].firstMatch.waitForNonExistence(timeout: 5))
         sleep(1)
-        XCTAssertNotNil(listRow(app, containing: "A note to file"), "The chat survived the folder")
+        XCTAssertNotNil(listRow(app, containing: "A note to file"), "The chat survived the project")
     }
 
     /// Once the composer had shown the keyboard, an alert's buttons ignored
@@ -433,11 +443,12 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         field.tap()
         sleep(1)
         openList(app)
-        app.buttons["New Folder"].firstMatch.tap()
-        let name = app.textFields["Folder name"].firstMatch
+        app.buttons["New Project"].firstMatch.tap()
+        let name = app.textFields["Project name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.typeText("Receipts")
         app.buttons["Create"].firstMatch.tap()
+        // The new project's screen, titled with its name.
         XCTAssertTrue(app.staticTexts["Receipts"].firstMatch.waitForExistence(timeout: 5), "Create works after the keyboard was up")
     }
 

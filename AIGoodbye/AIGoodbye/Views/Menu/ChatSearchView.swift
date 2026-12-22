@@ -61,9 +61,20 @@ struct ChatSearchView: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
-                                Text(hit.conversation.updatedAt.aigRelative())
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 6) {
+                                    Text(hit.conversation.updatedAt.aigRelative())
+                                    // Which project the chat is filed in:
+                                    // two chats called "Budget" are told
+                                    // apart by it.
+                                    if let project = projectName(of: hit.conversation) {
+                                        Label(project, systemImage: "folder.fill")
+                                            .labelStyle(.titleAndIcon)
+                                            .lineLimit(1)
+                                            .accessibilityLabel(Text("Project: \(project)"))
+                                    }
+                                }
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
                             }
                             .contentShape(Rectangle())
                         }
@@ -100,6 +111,11 @@ struct ChatSearchView: View {
                 isSearching = false
             }
         }
+    }
+
+    private func projectName(of conversation: Conversation) -> String? {
+        guard let folderId = conversation.folderId else { return nil }
+        return appState.conversationManager.folders.first { $0.id == folderId }?.name
     }
 
     /// The matching itself runs in SQLite on a background context

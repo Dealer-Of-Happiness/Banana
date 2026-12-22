@@ -23,6 +23,8 @@ class SettingsManager: ObservableObject {
         static let wifiOnlyDownloads = "wifi_only_downloads"
         static let speechRate = "speech_rate"
         static let listeningSounds = "listening_sounds"
+        static let memoryCaptureMode = "memory_capture_mode"
+        static let recallEarlierChats = "recall_earlier_chats"
     }
 
     // MARK: - AI Settings
@@ -64,6 +66,31 @@ class SettingsManager: ObservableObject {
     /// use knows when to talk.
     @Published var listeningSounds: Bool {
         didSet { defaults.set(listeningSounds, forKey: Keys.listeningSounds) }
+    }
+
+    // MARK: - Memory
+
+    /// What the app does when a message says something about the user that
+    /// could be worth remembering ("I live in Lindau"). An explicit
+    /// "Remember that ..." is saved in every mode: that is a request, not
+    /// a suggestion.
+    nonisolated enum MemoryCaptureMode: String, CaseIterable, Sendable {
+        /// Offer to save it; nothing is saved without a tap.
+        case ask
+        /// Save it and say so.
+        case auto
+        /// Never offer.
+        case never
+    }
+
+    @Published var memoryCaptureMode: MemoryCaptureMode {
+        didSet { defaults.set(memoryCaptureMode.rawValue, forKey: Keys.memoryCaptureMode) }
+    }
+
+    /// Whether a chat may be given fitting exchanges from other chats
+    /// (`ChatRecall`).
+    @Published var recallEarlierChats: Bool {
+        didSet { defaults.set(recallEarlierChats, forKey: Keys.recallEarlierChats) }
     }
 
     // MARK: - Language
@@ -120,6 +147,15 @@ class SettingsManager: ObservableObject {
             ? true
             : defaults.bool(forKey: Keys.listeningSounds)
 
+        // A value this version does not know (written by a later one) reads
+        // as the default rather than as "never".
+        self.memoryCaptureMode = defaults.string(forKey: Keys.memoryCaptureMode)
+            .flatMap(MemoryCaptureMode.init(rawValue:)) ?? .ask
+
+        self.recallEarlierChats = defaults.object(forKey: Keys.recallEarlierChats) == nil
+            ? true
+            : defaults.bool(forKey: Keys.recallEarlierChats)
+
         let storedLanguage = AppLanguage(
             rawValue: defaults.string(forKey: Keys.appLanguage) ?? AppLanguage.automatic.rawValue
         ) ?? .automatic
@@ -136,6 +172,8 @@ class SettingsManager: ObservableObject {
         wifiOnlyDownloads = true
         speechRate = Self.defaultSpeechRate
         listeningSounds = true
+        memoryCaptureMode = .ask
+        recallEarlierChats = true
         appLanguage = .automatic
     }
 }

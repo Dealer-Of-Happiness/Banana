@@ -39,10 +39,12 @@ struct AskAiGoodbyeIntent: AppIntent {
             let answer = try await IntentAnswering.answer(prompt: question)
             // Spoken without Markdown symbols. Read in full when there is no
             // screen, as before; beside the card, which shows everything,
-            // only the opening paragraph is read.
+            // only the opening paragraph is read. A long answer is read up
+            // to the end of a sentence and then says that there is more:
+            // it used to stop at character 900, mid-word, as if finished.
             let spoken = AnswerSnippet.plainText(answer)
             let dialog = IntentDialog(
-                full: LocalizedStringResource(stringLiteral: String(spoken.prefix(900))),
+                full: LocalizedStringResource(stringLiteral: Limits.spoken(spoken)),
                 supporting: LocalizedStringResource(stringLiteral: AnswerSnippet.firstParagraph(of: spoken))
             )
             return .result(value: answer, dialog: dialog, view: AnswerSnippet(answer: answer))
@@ -70,10 +72,20 @@ struct AnswerSnippet: View {
     let answer: String
 
     var body: some View {
-        Text(Self.rendered(String(answer.prefix(1_500))))
-            .font(.body)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+        // A card has room for so much; an answer that is longer says so
+        // under the part shown, instead of ending as if that were all.
+        let shown = Limits.snippet(answer)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(Self.rendered(shown.text))
+                .font(.body)
+            if let note = shown.note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
     }
 
     nonisolated static func rendered(_ markdown: String) -> AttributedString {
@@ -115,10 +127,22 @@ struct SummarizeWithAiGoodbyeIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         // Keep well inside the on-device context window; Apple Intelligence
-        // throws on oversized prompts.
-        let prompt = "Summarize the following text concisely, keeping the key points:\n\n\(text.prefix(3500))"
-        let answer = try await IntentAnswering.answer(prompt: prompt)
-        return .result(value: answer, dialog: IntentDialog(stringLiteral: String(answer.prefix(900))))
+        // throws on oversized prompts. Text beyond the limit is left out at
+        // the end of a sentence, and the result says so: the summary of a
+        // ten-page article used to be a summary of its first page and a
+        // half, with nothing to show for the difference.
+        let part = Limits.cut(text, to: Limits.summarizeCharacters)
+        let prompt = "Summarize the following text concisely, keeping the key points:\n\n\(part.text)"
+        let summary = try await IntentAnswering.answer(prompt: prompt)
+        guard let note = Limits.summarizedPartNote(part) else {
+            return .result(value: summary, dialog: IntentDialog(stringLiteral: Limits.spoken(summary)))
+        }
+        // In the value too, not only in what is spoken: a shortcut that
+        // files the summary in a note should file the caveat with it.
+        return .result(
+            value: summary + "\n\n" + note,
+            dialog: IntentDialog(stringLiteral: Limits.spoken(summary) + " " + note)
+        )
     }
 }
 
@@ -182,16 +206,14 @@ struct TranslateWithAiGoodbyeIntent: AppIntent {
         Summary("Translate \(\.$text) into \(\.$language) with AiGoodbye")
     }
 
-    /// The translation is as long as the original, and both must fit the
-    /// on-device window together. Refusing is better than the Summarize
-    /// intent's quiet cut: a translation that silently stops halfway reads
-    /// as complete.
-    private static let maxCharacters = 3_000
-
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        guard text.count <= Self.maxCharacters else {
-            throw IntentAnsweringError.tooLongToTranslate
+        // The translation is as long as the original, and both must fit
+        // the on-device window together. Refused, not cut: a translation
+        // that stops halfway reads as complete. The refusal names both
+        // numbers, so the user knows how far over the text is.
+        guard text.count <= Limits.translateCharacters else {
+            throw IntentAnsweringError.tooLongToTranslate(characters: text.count)
         }
         let target = language.appLanguage
         // The in-app translator's wording, minus the source language: text
@@ -206,7 +228,7 @@ struct TranslateWithAiGoodbyeIntent: AppIntent {
         // target language and win, on the smaller models.
         let raw = try await IntentAnswering.answer(prompt: prompt, languageInstruction: false)
         let translation = TranslateModeView.cleanTranslation(raw)
-        return .result(value: translation, dialog: IntentDialog(stringLiteral: String(translation.prefix(900))))
+        return .result(value: translation, dialog: IntentDialog(stringLiteral: Limits.spoken(translation)))
     }
 }
 
@@ -252,15 +274,15 @@ enum IntentAnsweringError: Error, CustomLocalizedStringResourceConvertible {
     case timedOut
     case locked
     case busy
-    case tooLongToTranslate
+    case tooLongToTranslate(characters: Int)
     /// A downloaded model is there, but it can only run inside the open
     /// app: loading gigabytes into a background Siri process gets it killed.
     case needsApp
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .tooLongToTranslate:
-            return "That text is too long to translate in one go. Split it into shorter parts and try again."
+        case .tooLongToTranslate(let characters):
+            return LocalizedStringResource(stringLiteral: Limits.tooLongToTranslateMessage(count: characters))
         case .needsApp:
             return "Your downloaded model answers only while AiGoodbye is open. Open the app, then try again."
         case .noEngine:

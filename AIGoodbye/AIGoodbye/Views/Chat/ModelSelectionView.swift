@@ -11,7 +11,12 @@ import SwiftUI
 struct ModelSelectionView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject private var modelManager = ModelManager.shared
+    /// Each model's measured speed on this device, shown once it has
+    /// answered here.
+    @ObservedObject private var speeds = ModelSpeedStore.shared
     @Environment(\.dismiss) private var dismiss
+    /// Bumped when the heat suggestion is answered, so it goes away.
+    @State private var heatSuggestionAnswered = false
     /// Lines the download control up with the row text, past the checkmark
     /// column; scaled so it stays aligned at large text sizes.
     @ScaledMetric(relativeTo: .body) private var checkmarkIndent: CGFloat = 29
@@ -21,6 +26,7 @@ struct ModelSelectionView: View {
     var body: some View {
         NavigationStack {
             List {
+                heatSuggestionSection
                 builtInSection
                 downloadableSection
             }
@@ -44,6 +50,46 @@ struct ModelSelectionView: View {
     }
 
     // MARK: - Sections
+
+    /// The selected model has made the device hot several times lately:
+    /// say so here, where models are chosen, and offer the next smaller
+    /// one. Answered either way, the suggestion goes away until the model
+    /// earns it again.
+    @ViewBuilder
+    private var heatSuggestionSection: some View {
+        let current = appState.engine.selectedModel
+        if !heatSuggestionAnswered, let smaller = HeatHistory.suggestion(for: current) {
+            Section {
+                Label {
+                    Text("\(current.name) has made this device hot several times lately. \(smaller.name) is smaller and runs cooler.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "thermometer.high")
+                        .foregroundStyle(.orange)
+                }
+                .font(.subheadline)
+
+                Button {
+                    HeatHistory.clear(modelId: current.id)
+                    appState.engine.switchToSmallerModel(smaller)
+                    dismiss()
+                } label: {
+                    Text("Switch to \(smaller.name)")
+                        .frame(minHeight: 44)
+                }
+
+                Button {
+                    HeatHistory.clear(modelId: current.id)
+                    heatSuggestionAnswered = true
+                } label: {
+                    Text("Keep \(current.name)")
+                        .frame(minHeight: 44)
+                }
+            } header: {
+                Text("This device ran hot")
+            }
+        }
+    }
 
     private var builtInSection: some View {
         Section {
@@ -115,7 +161,10 @@ struct ModelSelectionView: View {
                     appState.engine.select(model)
                     dismiss()
                 } label: {
-                    ModelChoiceRow(model: model, isSelected: isSelected, fits: fits, notice: notice(for: model))
+                    ModelChoiceRow(
+                        model: model, isSelected: isSelected, fits: fits,
+                        notice: notice(for: model), speed: speeds.speed(for: model.id)
+                    )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -142,11 +191,17 @@ struct ModelSelectionView: View {
             }
 
             if isExpanded {
-                Text(model.fullDescription)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, checkmarkIndent)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(model.fullDescription)
+                    // In plain words, for someone who does not want to
+                    // read about bits and parameters.
+                    Text(model.guideGoodAt)
+                    Text(model.guideNotFor)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, checkmarkIndent)
             }
 
             // A sibling of the row's button, not inside it: a button nested
@@ -201,6 +256,12 @@ struct ModelSelectionView: View {
         if let notice = notice(for: model) {
             parts.append(notice)
         }
+        // The honest line and how fast it has been on this device: the
+        // same lines the row shows.
+        parts.append(model.guideLine)
+        if let speed = speeds.speed(for: model.id) {
+            parts.append(ModelSpeedStore.spokenSummary(for: speed))
+        }
         if !fits {
             parts.append(DeviceCapability.tooLargeText)
             return parts.joined(separator: ", ")
@@ -228,6 +289,8 @@ private struct ModelChoiceRow: View {
     /// False for a model this device can never run: shown, but not choosable.
     var fits: Bool = true
     var notice: String?
+    /// Measured on this device; nil until the model has answered here.
+    var speed: ModelSpeed?
 
     private var isRecommended: Bool {
         model.id == AIModel.recommendedDownloadModel.id
@@ -285,6 +348,26 @@ private struct ModelChoiceRow: View {
                 Text("\(model.size) - \(model.memoryRequired)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+
+                // The honest line: what this size of model does well, and
+                // the catch. One line here; the info button has the rest.
+                Text(model.guideLine)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // Measured here, not promised: shown only once the model
+                // has answered on this device.
+                if let speed {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "speedometer")
+                            .foregroundStyle(.blue)
+                        Text(ModelSpeedStore.summary(for: speed))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.caption)
+                }
 
                 HStack(spacing: 6) {
                     ForEach(model.capabilities, id: \.self) { capability in
@@ -355,6 +438,8 @@ struct ModelDownloadControl: View {
     let model: AIModel
     @ObservedObject var engine: ChatEngine
     @State private var errorMessage: String?
+    /// The next smaller model that fits, when the failure was memory.
+    @State private var smallerAlternative: AIModel?
 
     private var mlx: MLXService { engine.mlx }
 
@@ -372,6 +457,9 @@ struct ModelDownloadControl: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                // "Download" alone, ten times down the list, tells a
+                // VoiceOver user nothing about which model each one fetches.
+                .accessibilityLabel(Text("Download \(model.name), \(model.size)"))
                 // One model moves at a time: starting a load now would cancel
                 // whatever is loading, or pull the weights out from under an
                 // answer being written.
@@ -388,6 +476,22 @@ struct ModelDownloadControl: View {
                         .foregroundStyle(.orange)
                 }
                 .font(.caption)
+            }
+
+            // The way on from "does not fit": the model the message names,
+            // as a button, instead of a hunt through the list for it.
+            if let smallerAlternative {
+                Button {
+                    engine.switchToSmallerModel(smallerAlternative)
+                    errorMessage = nil
+                    self.smallerAlternative = nil
+                } label: {
+                    Label("Use \(smallerAlternative.name) instead", systemImage: "arrow.down.right.circle")
+                        .font(.subheadline.weight(.medium))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
             }
         }
     }
@@ -436,6 +540,7 @@ struct ModelDownloadControl: View {
 
     private func startDownload() {
         errorMessage = nil
+        smallerAlternative = nil
         let engine = self.engine
         let model = self.model
         engine.approveDownload(for: model)
@@ -449,6 +554,7 @@ struct ModelDownloadControl: View {
                 // Stopped on purpose; nothing to explain.
             } catch {
                 errorMessage = error.localizedDescription
+                smallerAlternative = engine.smallerAlternative(for: error)
             }
         }
     }

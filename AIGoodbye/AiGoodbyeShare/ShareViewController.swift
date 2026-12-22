@@ -45,12 +45,45 @@ final class ShareViewController: UIViewController {
 
         for provider in providers {
             if let shared = await extract(from: provider) {
-                SharedInbox.write(shared)
-                openHostApp()
+                // Only open the app on something it will find: a write
+                // that failed used to open AiGoodbye on an empty chat.
+                if SharedInbox.write(shared) {
+                    openHostApp()
+                } else {
+                    showFailure(SharedInbox.lastFailure ?? .notSaved)
+                }
                 return
             }
         }
-        finish()
+        // Nothing could be taken over. When the inbox knows why (the file
+        // is too large, the device is full), say it: the sheet used to
+        // close without a word, which looks exactly like success.
+        if let failure = SharedInbox.lastFailure {
+            showFailure(failure)
+        } else {
+            finish()
+        }
+    }
+
+    private func showFailure(_ failure: SharedInbox.Failure) {
+        label.isHidden = true
+        let alert = UIAlertController(
+            title: NSLocalizedString("Couldn't share with AiGoodbye", comment: ""),
+            message: failure.message,
+            preferredStyle: .alert
+        )
+        // A file that is too large stays too large; anything else (a full
+        // disk the user has just made room on) is worth a second try.
+        if failure != .tooLarge {
+            alert.addAction(UIAlertAction(title: NSLocalizedString("Try Again", comment: ""), style: .default) { [weak self] _ in
+                self?.label.isHidden = false
+                Task { await self?.handleInput() }
+            })
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel) { [weak self] _ in
+            self?.finish()
+        })
+        present(alert, animated: true)
     }
 
     /// Pull the most useful representation out of the shared attachment.

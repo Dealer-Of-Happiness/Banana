@@ -151,6 +151,8 @@ nonisolated enum OnlineLookup {
                     throw Failure.tooLarge
                 }
             }
+            // For the size column of the Privacy Center's list.
+            NetworkAudit.noteReceived(Int64(data.count), from: url)
             return (data, http)
         } catch let failure as Failure {
             throw failure

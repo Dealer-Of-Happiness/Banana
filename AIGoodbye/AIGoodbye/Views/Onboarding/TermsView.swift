@@ -5,7 +5,7 @@
 //  First-launch welcome and terms acceptance screen, driven by LegalText.
 //
 //  Short on purpose. Six full cards pushed the only button two screens
-//  below the fold on an iPhone, so the first thing a new buyer did was
+//  below the fold on an iPhone, so the first thing a new user did was
 //  scroll through a wall of text looking for how to start. Each card now
 //  shows its first sentence, the full text is one tap away (the same
 //  About & Legal screen Settings shows), and the button never scrolls.

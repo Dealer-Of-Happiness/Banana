@@ -1,0 +1,72 @@
+{
+  "Couldn't share with AiGoodbye": {
+    "de": "Teilen mit AiGoodbye nicht möglich",
+    "fr": "Impossible de partager avec AiGoodbye",
+    "es": "No se ha podido compartir con AiGoodbye",
+    "it": "Impossibile condividere con AiGoodbye",
+    "pt-BR": "Não foi possível compartilhar com o AiGoodbye",
+    "ru": "Не удалось поделиться с AiGoodbye",
+    "uk": "Не вдалося поділитися з AiGoodbye",
+    "el": "Δεν ήταν δυνατή η κοινή χρήση με το AiGoodbye",
+    "ja": "AiGoodbyeと共有できませんでした",
+    "ko": "AiGoodbye와 공유하지 못했습니다",
+    "zh-Hans": "无法分享到 AiGoodbye",
+    "zh-HK": "分享唔到去 AiGoodbye"
+  },
+  "This file is larger than 25 MB, which is the most AiGoodbye can take in. Nothing was shared.": {
+    "de": "Diese Datei ist größer als 25 MB, mehr kann AiGoodbye nicht übernehmen. Es wurde nichts geteilt.",
+    "fr": "Ce fichier dépasse 25 Mo, le maximum qu'AiGoodbye peut recevoir. Rien n'a été partagé.",
+    "es": "Este archivo supera los 25 MB, que es lo máximo que AiGoodbye puede recibir. No se ha compartido nada.",
+    "it": "Questo file supera i 25 MB, il massimo che AiGoodbye può ricevere. Non è stato condiviso nulla.",
+    "pt-BR": "Este arquivo tem mais de 25 MB, que é o máximo que o AiGoodbye consegue receber. Nada foi compartilhado.",
+    "ru": "Этот файл больше 25 МБ, а это максимум, который может принять AiGoodbye. Ничего не отправлено.",
+    "uk": "Цей файл більший за 25 МБ, а це максимум, який може прийняти AiGoodbye. Нічого не надіслано.",
+    "el": "Αυτό το αρχείο ξεπερνά τα 25 MB, που είναι το μέγιστο που μπορεί να δεχτεί το AiGoodbye. Δεν κοινοποιήθηκε τίποτα.",
+    "ja": "このファイルは25 MBを超えており、AiGoodbyeが受け取れる上限を上回っています。何も共有されませんでした。",
+    "ko": "이 파일은 AiGoodbye가 받을 수 있는 최대 크기인 25MB를 넘습니다. 공유된 내용이 없습니다.",
+    "zh-Hans": "这个文件超过了 25 MB，这是 AiGoodbye 能接收的上限。没有分享任何内容。",
+    "zh-HK": "呢個檔案超過 25 MB，即係 AiGoodbye 收得落嘅上限。乜都冇分享到。"
+  },
+  "AiGoodbye couldn't save what you shared. Check that the device has free space, then try again.": {
+    "de": "AiGoodbye konnte das Geteilte nicht sichern. Prüfe, ob auf dem Gerät Speicherplatz frei ist, und versuche es dann noch einmal.",
+    "fr": "AiGoodbye n'a pas pu enregistrer ce que vous avez partagé. Vérifiez que l'appareil dispose d'espace libre, puis réessayez.",
+    "es": "AiGoodbye no ha podido guardar lo que has compartido. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo.",
+    "it": "AiGoodbye non è riuscito a salvare ciò che hai condiviso. Controlla che il dispositivo abbia spazio libero, poi riprova.",
+    "pt-BR": "O AiGoodbye não conseguiu salvar o que você compartilhou. Verifique se o dispositivo tem espaço livre e tente de novo.",
+    "ru": "AiGoodbye не удалось сохранить то, чем вы поделились. Проверьте, что на устройстве есть свободное место, и попробуйте ещё раз.",
+    "uk": "AiGoodbye не вдалося зберегти те, чим ви поділилися. Перевірте, що на пристрої є вільне місце, і спробуйте ще раз.",
+    "el": "Το AiGoodbye δεν μπόρεσε να αποθηκεύσει αυτό που κοινοποίησες. Έλεγξε ότι η συσκευή έχει ελεύθερο χώρο και δοκίμασε ξανά.",
+    "ja": "共有された内容をAiGoodbyeが保存できませんでした。デバイスに空き容量があることを確認して、もう一度試してください。",
+    "ko": "공유한 내용을 AiGoodbye가 저장하지 못했습니다. 기기에 여유 공간이 있는지 확인한 뒤 다시 시도하세요.",
+    "zh-Hans": "AiGoodbye 无法保存你分享的内容。请确认设备有可用空间，然后再试。",
+    "zh-HK": "AiGoodbye 儲存唔到你分享嘅嘢。請確認部裝置有可用空間，然後再試。"
+  },
+  "Try Again": {
+    "de": "Erneut versuchen",
+    "fr": "Réessayer",
+    "es": "Reintentar",
+    "it": "Riprova",
+    "pt-BR": "Tentar novamente",
+    "ru": "Повторить",
+    "uk": "Повторити",
+    "el": "Δοκιμή ξανά",
+    "ja": "再試行",
+    "ko": "다시 시도",
+    "zh-Hans": "重试",
+    "zh-HK": "再試一次"
+  },
+  "Cancel": {
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "es": "Cancelar",
+    "it": "Annulla",
+    "pt-BR": "Cancelar",
+    "ru": "Отменить",
+    "uk": "Скасувати",
+    "el": "Ακύρωση",
+    "ja": "キャンセル",
+    "ko": "취소",
+    "zh-Hans": "取消",
+    "zh-HK": "取消"
+  }
+}

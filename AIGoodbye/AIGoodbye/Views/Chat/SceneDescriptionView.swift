@@ -94,6 +94,8 @@ struct SceneDescriptionView: View {
     @State private var speaksEnglish = false
     /// Whether "Loading the vision model" has been said on this visit.
     @State private var announcedModelLoad = false
+    /// The "describing less often" explanation was given on this visit.
+    @State private var announcedHeatSlowdown = false
 
     /// Quiet gap between one description finishing and the next starting.
     private let pauseBetween: TimeInterval = 1.5
@@ -500,6 +502,30 @@ struct SceneDescriptionView: View {
     /// turn ends without speech.
     private func scheduleNext(after delay: TimeInterval) {
         guard isActive, !camera.failed else { return }
+        // "Keep describing" is the longest stretch of GPU work in the app:
+        // a picture through the vision model every few seconds, for as long
+        // as someone walks. On a device that is getting hot the pauses grow,
+        // and on one that is critically hot the loop stops and says why,
+        // before iOS stops the whole app without saying anything. A
+        // deliberate "Describe now" (no delay) is never held back here.
+        var delay = delay
+        if isContinuous, delay > 0 {
+            let level = ThermalMonitor.currentLevel
+            guard let paced = ThermalPolicy.cameraDelay(base: delay, level: level) else {
+                stopLoop(reason: L10n.text("Describing has stopped because this device is too hot. Turn Keep describing on again when it has cooled down."))
+                return
+            }
+            delay = paced
+            // Said once per visit, and only when it is clearly slower:
+            // someone who cannot see the screen should know the longer
+            // silences are on purpose.
+            if level >= .serious, !announcedHeatSlowdown {
+                announcedHeatSlowdown = true
+                let slower = L10n.text("Describing less often because this device is hot.")
+                notice = slower
+                announce(slower)
+            }
+        }
         let previous = describeTask
         previous?.cancel()
         let turn = UUID()

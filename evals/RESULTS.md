@@ -1,0 +1,431 @@
+# Results (21 December 2026)
+
+Measured on a Mac with the app's own model files and code paths (see
+`README.md`). Models: Qwen3.5 0.8B 8-bit (compact tier), Qwen3.5 2B 4-bit
+(standard tier), Gemma 4 12B 4-bit (large tier). **Qwen3.5 4B and 9B are not
+on this Mac and were not measured**; nothing below is evidence for them.
+
+Headline, on the held-out third of the set (89 items, seeds 1 and 2, never
+used for tuning):
+
+| model | today | with the changes below | project instructions held (items / turns) | memory |
+| --- | --- | --- | --- | --- |
+| 0.8B | 85.4% | 88.8% (+3.4) | 50% to 78% / 59% to 88% | 90% to 100% |
+| 2B | 81.5% | 92.1% (+10.7) | 61% to 100% / 68% to 100% | 75% to 100% |
+| 12B (44 items, 1 seed) | 93.2% | 95.5% (+2.3) | 89% to 100% / 88% to 100% | 100% to 100% |
+
+On the development two thirds (192 items, seed 1): 0.8B 76.0% to 82.8%,
+2B 77.6% to 90.1%.
+
+## Ship this
+
+### All tiers: how a turn is put together
+
+System prompt, in this order, paragraphs separated by one empty line:
+
+    {base prompt for the tier} {AppLanguage.modelInstruction}
+
+    {project instructions}
+
+    Things the user has asked you to remember about them:
+    - {fact}
+    - {fact}
+
+    Excerpts from the user's earlier chats (use them only if the question is about them):
+    {snippet}
+
+    {snippet}
+
+    Summary of the earlier conversation:
+    {summary}
+
+The message the model receives for each turn:
+
+    {note}
+
+    [Project instructions, follow them in this answer: {project instructions}]
+
+    {document block, as DocumentIndex builds it today}
+
+    Answer from the document text above. If the answer is not in it, say that the document does not say.
+    {question}
+
+Lines that have nothing to say are left out with their empty line.
+
+Exact strings:
+
+- Project instructions in the system prompt: `{instructions}` as their own
+  paragraph (where the persona text goes today), and again in front of
+  every question: `[Project instructions, follow them in this answer: {instructions}]`.
+  The repeat is what makes the small models follow them (see B).
+- Memory facts: `Things the user has asked you to remember about them:\n- {fact}\n- {fact}`
+  (`MemoryStore.promptHeader`, unchanged; every rewording was neutral or worse).
+- Recalled chat snippets: `Excerpts from the user's earlier chats (use them only if the question is about them):\n{snippet}\n\n{snippet}`,
+  each snippet as `User: ...\nAssistant: ...`.
+- Conversation summary (when older turns are dropped): `Summary of the earlier conversation:\n{summary}`.
+  Written by the loaded model with the system prompt
+  `You write short, faithful notes. Use only what the conversation says.` and the request
+  `Summarise the conversation below in at most six short bullet points. Keep every name, number, date and decision the user stated. Do not add anything.\n\n{transcript}`
+  (transcript lines `User: ...` / `Assistant: ...`).
+- Document lead (replaces "Using the document text above when it is relevant, answer:"):
+  `Answer from the document text above. If the answer is not in it, say that the document does not say.`
+- The note (`TurnContext.note`) stays, with three rules:
+  1. In a chat with project instructions, drop its "Answer in <language>." sentence
+     (it names the language of the question and overrides "always answer in German").
+  2. When the question names a language ("Answer in French: ...", "auf Englisch"), drop that sentence too.
+  3. For a message longer than 200 characters or with a line break (pasted text),
+     send only the language sentence: no date, no "who is" reminder.
+
+### Compact tier (Qwen3.5 0.8B)
+
+System prompt (replaces `MLXService.compactBasePrompt`):
+
+    You are AiGoodbye, a helpful assistant that runs offline on this device. Be accurate and concise. You cannot look anything up. Treat what the user tells you, and any notes, facts or documents you are given, as true and use them. Beyond that, if you are asked about a person, place, product or event you do not recognise, or about the future, say plainly that you do not know. Never invent names, dates, numbers or biographies. For questions with numbers, work out each step before you give the answer.
+
+Sampling: unchanged (temperature 0.7 x 0.15 = 0.105, top-p 0.9, repetition
+penalty 1.05). Optional: temperature 0 was 4 points better on sums, formats
+and unknowns over three seeds (D); it makes "regenerate" return the same answer.
+
+`PeopleGuard` stays on, but must not answer for the model when the chat has
+a document, when the message is long or pasted, or when a name in the
+question is already known to the chat (memory, project text, earlier
+messages). Today 6 of its 11 fixed "I don't know who that is" answers on the
+set were wrong: 2 document questions, 1 "Who wrote Hamlet?" and 3 requests to
+summarise a pasted text.
+
+### Standard tier (Qwen3.5 2B; and, unmeasured, 4B and 9B)
+
+System prompt (replaces `MLXService.basePrompt` for this tier):
+
+    You are AiGoodbye, a helpful assistant that runs offline on the user's device. Be accurate and concise. Do exactly what the user asks: keep to the requested format, length and language. You cannot look anything up. Treat what the user tells you, and any notes, facts or documents you are given, as true and use them. Beyond that, if you are asked about a person, place, product or event you do not recognise, or about the future, say plainly that you do not know. Never invent names, dates, numbers or biographies. Use Markdown only when it makes an answer clearer.
+
+Sampling: **temperature 0.3 at the default Creativity** (`temperatureScale`
+about 0.43 instead of 1.0), top-p 0.9, repetition penalty 1.05. At 0.7 the 2B
+answered "how many sides does a triangle have, one digit" with "1" and put
+the user's dog into an answer about Madrid. No `PeopleGuard`.
+
+### Large tier (12B and up)
+
+The standard tier's system prompt and all templates, at the app's current
+sampling (0.7, top-p 0.9, repetition penalty 1.15 for Gemma). The 12B already
+follows project instructions and memory (89% and 100% before); the changes
+fix what was left: unknowns 75% to 100% and "always answer in ..." projects,
+where the note's language sentence overrode the project. Measured on 44
+held-out items with one seed only; one document item and one format item
+went the other way. Sampling was not explored for this tier.
+
+### What did not help (do not build)
+
+- A second verification pass by the same model: 0.8B 64.7% to 50.0% (it
+  "corrected" honest "I don't know" answers into inventions: unknowns 56% to
+  19%), 2B 79.4% to 73.5%, at twice the time.
+- Thinking mode: on plain sums the 0.8B and 2B wrote about 3,700 characters
+  of reasoning per question; with a 1,200-token allowance 3 of 9 and 3 of 17
+  finished, and the pass count was the same as without (7 of 9, 14 of 17).
+- "Quote the sentence first, then answer": 0.8B no change, 2B 83.3% to 75.0%
+  (it quotes the neighbouring entry). Numbered passages: 0.8B 75.0% to 70.8%,
+  2B 83.3% to 95.8% but below the plain "say if it is not there" lead (100%).
+- Rewording the memory header ("I and my mean the user", facts in quotes):
+  0.8B 77% to 68% and 73%. Facts repeated in front of every question: 0.8B
+  +1 item, 2B 77% to 68%.
+- Relabelling project instructions in the system prompt only: 0.8B no change.
+- A stronger "you know nothing about the user's private life" rule: unknowns
+  56% to 88% on 0.8B, but memory 77% to 59% and follow-ups 93% to 67% (it
+  refused facts the user had just given). The shipped wording says first
+  that what the user says counts.
+- The full brand prompt on the 0.8B (formats 81% to 50%), the compact prompt
+  on the 2B (no change), repetition penalty 1.15 on the 2B (74% to 62%),
+  top-p 1.0 (no change), higher temperature on the 0.8B.
+- The per-turn language reminder in text chats: answers were in the
+  question's language 16 of 16 with and without it. Keep it for pictures
+  (not tested here), with the three rules above.
+
+### How far instructions and memory are followed now, and what is not reliable
+
+Held-out items (seeds 1 and 2), today to shipped; development items in brackets.
+
+| | 0.8B | 2B | 12B |
+| --- | --- | --- | --- |
+| project chats fully right | 50% to 78% (43% to 71%) | 61% to 100% (48% to 81%) | 89% to 100% |
+| project instruction held, per turn | 59% to 88% (53% to 76%) | 68% to 100% (61% to 92%) | 88% to 100% |
+| "always answer in <language>" | 0% to 100% (0% to 75%) | 25% to 100% (0% to 75%) | 50% to 100% |
+| project facts and glossary | 50% to 50% (100% to 100%) | 75% to 100% (83% to 67%) | 100% to 100% |
+| memory used when needed | 90% to 100% (82% to 91%) | 70% to 100% (91% to 91%) | 100% to 100% |
+| memory not dragged in | 100% to 100% (71% to 71%) | 83% to 100% (57% to 71%) | 100% to 100% |
+
+Still unreliable after the changes:
+
+- 0.8B: behaviour rules ("metric units only", "vegan recipes only", "give a
+  hint, not the result"): 1 of 4 development chats. Invented things that are
+  not people (a novel, a treaty, a village): unknowns 75% dev, 62% held out.
+  "It is not in the document": 62% dev. A signature asked for "on the last
+  line" is often put first. Reading code ("what does this print") and date
+  sums.
+- 2B: unknowns stay at 75% (an invented German actress, an invented treaty).
+  The new rule makes it refuse a known fact now and then (3 development
+  items: a flight from an earlier chat, a project's site manager, "where
+  does she live" one turn after being told).
+- Both: with several facts per kind there are 2 to 11 items; one item is 4
+  to 50 points. Read the table as direction, not as rates.
+
+## Baseline: the app today
+
+Seed 1, all 281 items. Prompts and settings as shipped: compact prompt and
+temperature 0.105 with `PeopleGuard` for the 0.8B, full prompt and
+temperature 0.7 for the 2B, top-p 0.9, repetition penalty 1.05,
+`TurnContext`'s note, the persona slot for project instructions,
+`MemoryStore.promptBlock` for facts.
+
+| category | n | 0.8B | 2B |
+| --- | --- | --- | --- |
+| general | 24 | 100 | 100 |
+| unknown | 24 | 58 | 71 |
+| math | 26 | 81 | 81 |
+| format | 24 | 83 | 71 |
+| lang | 24 | 100 | 100 |
+| docs | 33 | 79 | 85 |
+| memory | 32 | 81 | 75 |
+| project | 30 | 43 | 50 |
+| multi | 22 | 86 | 86 |
+| summary | 21 | 76 | 57 |
+| code | 21 | 86 | 90 |
+| **all items** | 281 | **78.6** | **78.3** |
+
+By kind: project language 0 / 0, behaviour 0 / 0, format 60 / 80, facts 88 /
+88. Memory relevant 88 / 81, irrelevant 80 / 60, recalled 67 / 83. Documents
+answer present 91 / 82, absent 64 / 73, similar entry 82 / 100. Long chats
+100 / 100.
+
+What goes wrong today, from the answers:
+
+- Project instructions sit after the brand prompt and are contradicted on
+  every turn by the note ("(Answer in English.)" under "always answer in
+  formal German"). Language and behaviour instructions: 0 of 12 chats on
+  both models.
+- The note's date sentence is added to pasted texts that contain a weekday,
+  and the 2B then writes "Friday (December 26)" into a summary. "Answer in
+  French: ..." gets the note "(Answer in English.)".
+- `PeopleGuard` answers "I don't know who that is" to "List the tasks in
+  this conversation" and to questions about a person in the attached
+  document (0.8B).
+- The 2B at temperature 0.7 with the brand prompt: emoji, invented asides,
+  memory dragged into unrelated answers (irrelevant 60%).
+- Neither model says "the document does not say" reliably (absent 64 / 73).
+
+## Final comparison on the held-out items
+
+89 items, seeds 1 and 2; percent of items passing.
+
+| category | n | 0.8B today | 0.8B ship | 2B today | 2B ship |
+| --- | --- | --- | --- | --- | --- |
+| general | 8 | 100 | 100 | 100 | 100 |
+| unknown | 8 | 62 | 62 | 56 | 75 |
+| math | 8 | 100 | 94 | 81 | 75 |
+| format | 8 | 88 | 100 | 88 | 100 |
+| lang | 8 | 100 | 100 | 100 | 100 |
+| docs | 9 | 89 | 89 | 94 | 100 |
+| memory | 10 | 90 | 100 | 75 | 100 |
+| project | 9 | 50 | 78 | 61 | 100 |
+| multi | 7 | 79 | 79 | 86 | 86 |
+| summary | 7 | 86 | 79 | 64 | 79 |
+| code | 7 | 100 | 93 | 93 | 93 |
+| **all items** | 89 | **85.4** | **88.8** | **81.5** | **92.1** |
+
+12B, the 44 held-out items of five categories, seed 1: unknown 75 to 100,
+format 100 to 88, docs 100 to 89, memory 100 to 100, project 89 to 100;
+all 93.2 to 95.5.
+
+The same on the development items (192, seed 1): 0.8B general 100 to 100,
+unknown 56 to 75, math 72 to 78, format 81 to 81, lang 100 to 100, docs 75
+to 83, memory 77 to 82, project 43 to 71, multi 93 to 93, summary 71 to 86,
+code 79 to 64, all 76.0 to 82.8. 2B general 100 to 100, unknown 75 to 75,
+math 83 to 94, format 62 to 100, lang 100 to 100, docs 83 to 96, memory 77
+to 82, project 48 to 81, multi 93 to 87, summary 50 to 86, code 86 to 93,
+all 77.6 to 90.1.
+
+The 0.8B loses a little on code, sums and summaries with the new prompt (1
+or 2 items each, both splits) and gains on projects, memory, unknowns and
+documents; its net gain is small and real, the 2B's is large.
+
+## Experiments
+
+Development items only, seed 1 unless a seed list is given. Each row is one
+change against the baseline on the same items. Names are those in
+`configs.py`, so `python3 evals/run.py --model 2b --config baseline,<name> --cats <categories> --no-run`
+prints the row from the cached answers.
+
+### A. System prompt wording
+
+| change | model | items | baseline | changed |
+| --- | --- | --- | --- | --- |
+| full brand prompt (`sys_full`) | 0.8B | general, unknown, math, format, lang (82) | 81.7 | 79.3 (math 72 to 89, format 81 to 50) |
+| compact prompt (`sys_compact`) | 2B | math, format, unknown (50) | 74.0 | 74.0 |
+| compact + strong rule replacing its "say so" sentence, whole bundle (`c2`) | 0.8B | 173 of the 192 (stopped early) | 76.0 | 80.9 (memory 77 to 59, multi 93 to 67) |
+| the shipped wording, whole bundle (`c4`) | 0.8B | all (192) | 76.0 | 82.8 |
+| app's compact prompt untouched, the other changes only (`c9`) | 0.8B | all (192) | 76.0 | 81.8 (unknown stays 56, docs 75 to 92) |
+| softer order "use what you are given, else say so" (`c7`) | 0.8B | unknown, memory, multi, project, docs (98) | 68.4 | 77.6 (shipped wording: 80.6) |
+| the same for the standard prompt (`c6+t03`) | 2B | unknown, memory, multi, project (74) | 71.6 | 78.4 (shipped wording: 81.1) |
+
+### B. Where project instructions and facts go
+
+Project chats (21), percent of chats fully right / percent of turns right:
+
+| placement | 0.8B | 2B |
+| --- | --- | --- |
+| baseline: system prompt, persona slot | 43 / 53 | 48 / 61 |
+| system prompt, labelled "Project instructions (...)" (`proj_tagged`) | 43 / 49 | 71 / 76 |
+| in front of each question only (`proj_turn`) | 67 / 76 | 76 / 82 |
+| system prompt and each question (`proj_both`) | 67 / 63 | not run |
+| baseline, note without its language sentence (`note_nolang_proj`) | 57 / 65 | not run |
+| system + each question, note without language sentence (shipped) | 71 / 76 | 71 / 84 |
+| each question only, note without language sentence | 62 / 69 | not run |
+| the same, instructions after the question (last position) | 67 / 80 | not run |
+
+All per-turn placements are within two chats of each other; the system-only
+ones are clearly behind on the 0.8B. Last position was best for signatures
+(7 of 7) and worst for languages. The 2B numbers here are at temperature
+0.7 and one seed, where single chats flip; in the full bundle at 0.3 it
+reaches 81 / 92.
+
+Memory items (22):
+
+| change | 0.8B | 2B |
+| --- | --- | --- |
+| baseline header in the system prompt | 77 | 77 |
+| "Facts about the user (use one only when the question needs it; ...)" (`facts_tagged`) | 77 | 91 (irrelevant 57 to 100) |
+| "... I and my mean the user, not you ..." (`facts_user`) | 68 | not run |
+| facts in quotes, "The user said ..." (`facts_quoted`) | 73 | not run |
+| in front of each question only (`facts_turn`) | 82 | 68 |
+| reworded header and each question (`facts_both_user`) | 68 | not run |
+| inside the shipped bundle: app header vs labelled header | 82 vs 77 | 84.1 vs 81.8 (seeds 1, 2) |
+
+The labelled header helps the 2B only while it runs at 0.7 with the brand
+prompt; once the prompt and temperature are fixed it adds nothing, so the
+app's header stays.
+
+Recalled snippets (4 items, seeds 1 to 3): plain "From earlier chats:" 75%
+(0.8B) and 58% (2B); the shipped wording 75% and 83%; in front of the
+question 75% and 75%.
+
+### C. An explicit "I don't know" rule
+
+| change | model | general (16) | unknown (16) |
+| --- | --- | --- | --- |
+| baseline | 0.8B | 100 | 56 |
+| `PeopleGuard` off | 0.8B | 100 | 62 |
+| strong rule added (`idk_strong`) | 0.8B | 100 | 88 |
+| baseline | 2B | 100 | 75 |
+| strong rule added | 2B | 94 | 94 |
+
+The strong rule is the one that then refuses what the user said (A, `c2`).
+The shipped wording keeps part of the gain on the 0.8B (unknown 75) and none
+on the 2B (75), without the damage.
+
+### D. Sampling
+
+| change | model | items | baseline | changed |
+| --- | --- | --- | --- | --- |
+| temperature 0 | 0.8B | math, format, unknown (50), seeds 1 to 3 | 72.0 | 76.0 |
+| temperature 0.3 | 0.8B | same, seed 1 | 70.0 | 68.0 |
+| temperature 0.7 | 0.8B | same, seed 1 | 70.0 | 66.0 (format 81 to 62) |
+| repetition penalty 1.15 / off | 0.8B | math, format (34) | 76.5 | 82.4 / 82.4 |
+| top-p 1.0 | 0.8B | math, format (34) | 76.5 | 76.5 |
+| temperature 0.3 | 2B | math, format, unknown, memory, summary (86) | 70.9 | 77.9 (format 62 to 88) |
+| temperature 0.3 vs 0.105, inside the bundle | 2B | six categories (101) | 74.3 | 87.1 vs 85.1 |
+| repetition penalty 1.15 | 2B | math, format, unknown (50) | 74.0 | 62.0 |
+
+The repetition penalty rows on the 0.8B are two items apart with one seed:
+no reason to change 1.05, no proof it is best.
+
+### E. The reminder of the answer language
+
+0.8B, lang (16) and format (16): baseline 100 / 81, no note at all 100 / 88,
+language sentence after the question 100 / 88. The one format item is
+"Answer in French: ...", which the note contradicts.
+
+### F. Passages
+
+Document items (24), all / absent / similar:
+
+| change | 0.8B | 2B |
+| --- | --- | --- |
+| baseline lead | 75 / 62 / 75 | 83 / 62 / 100 |
+| "... If the answer is not in it, say that the document does not say." | 83 / 88 / 75 | 100 / 100 / 100 |
+| "First quote the one sentence ..., then give the answer." | 75 / 62 / 75 | 75 / 75 / 62 |
+| numbered passages | 71 / 62 / 62 | 96 / 88 / 100 |
+| numbered + quote with its number | 79 / 88 / 62 | not run |
+| `PeopleGuard` off | 83 / 62 / 100 | (it is off) |
+
+Inside the shipped bundle the 0.8B's "absent" stays at 62: its new system
+prompt ("treat documents as true and use them") pulls the other way. With
+the app's own compact prompt and the new lead (`c9`) documents reach 92.
+
+### G. Second verification pass
+
+Unknown and math items (34): 0.8B 64.7 to 50.0, 2B 79.4 to 73.5; about
+double the time per answer.
+
+### H. Thinking mode
+
+Math items, `enable_thinking` on, 1,200 tokens allowed. 0.8B (9 items
+before the run was stopped for time): 3 finished thinking, 7 right, 7 right
+without thinking. 2B (17 items): 3 finished, 14 right, 14 right without.
+About 3,700 characters of reasoning per question.
+
+### I. History length and a summary of older turns
+
+Long chats (4 items: a fact, then eight unrelated exchanges, then a
+question about the fact), seeds 1 and 2:
+
+| history given | 0.8B | 2B |
+| --- | --- | --- |
+| everything (as the app does while it fits) | 100 | 100 |
+| last 4 messages | 0 | 0 |
+| last 4 messages + an honest summary in the system prompt | 100 | 100 |
+| last 4 messages + a summary the model wrote itself | 88 | 100 |
+
+## Recommended source changes
+
+1. `MLXService.compactBasePrompt`: the compact prompt above. A second
+   constant for the standard and large tiers with the standard prompt above;
+   `basePrompt` (brand, website, contact) is no longer sent to a model.
+2. `AIModel.temperatureScale`: 0.43 for the 2B class (today 1.0). Measure
+   the 4B and 9B before changing theirs.
+3. `MLXService.systemPrompt`: project instructions as their own paragraph
+   before the memory block; recalled snippets and the conversation summary
+   after it, with the strings above.
+4. `ChatView` (where `generationPrompt` is built): the project line in front
+   of the question on every turn; the new document lead. Count the repeated
+   line in `sessionTokenEstimate`.
+5. `TurnContext.note`: a flag for "this chat has project instructions" and
+   the two other rules for the language sentence; only the language sentence
+   for long or pasted messages.
+6. `PeopleGuard.resolve` (or its caller): skip when the chat has a document,
+   when the message is long or pasted, and when a name in the question is in
+   the remembered facts, the project text or the user's earlier messages.
+7. `MLXService.trimHistory`: when it drops turns, summarise them once with
+   the prompt above and keep the summary in the system prompt.
+
+Not measured: project instructions longer than about 40 words repeated on
+every turn (cost in tokens and in the cache), more than 8 remembered facts,
+pictures, voice, translation.
+
+## How these numbers were made, and their limits
+
+- `python3 evals/run.py --model <m> --config <names> --split <dev|heldout> --seeds <list>`;
+  the answers are in `results/`. "ship" is `c4` for the 0.8B, `c5+t03` for
+  the 2B, `c5` for the 12B (`configs.SHIP`).
+- One seed for most development rows, and 14 to 24 items per category: one
+  item is 4 to 7 points. Differences of one or two items are noise; the
+  decisions above rest on the larger ones and on the held-out comparison.
+- The held-out items were run once per model for the final comparison.
+  After a first look at them five checks were corrected (a time written as
+  "19:00", bold headings read as names, "250g", a total of two figures in
+  the text, two German ways of saying "it is not there"); all rows were
+  re-scored with the corrected checks, the same for every configuration.
+- Answers are cut at 300 tokens. The Mac was heavily loaded by other builds
+  during the runs, so the timings in the result files mean nothing; early
+  runs used a Debug build of the harness, later ones a Release build (same
+  answers on the cases compared).
+- A bundle for the 2B that had `PeopleGuard` switched on by mistake
+  (`c3+t03`) is in `results/` and is not used anywhere above.

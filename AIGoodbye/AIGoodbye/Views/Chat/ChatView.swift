@@ -39,7 +39,21 @@ struct ChatView: View {
     @State private var showingPhotoPicker = false
     @State private var showingCamera = false
     @State private var showingDocumentPicker = false
-    @State private var selectedPhotoItem: PhotosPickerItem?
+    /// Photos chosen in the picker, any number up to what still fits.
+    @State private var selectedPhotoItems: [PhotosPickerItem] = []
+    /// A message's details, from its menu.
+    @State private var shownDetails: MessageDetails?
+    /// An attached document opened from its chip in a message.
+    @State private var openedDocument: MessageAttachment?
+    /// What a source chip under an answer opened, and a web source in
+    /// the in-app browser. Presented here, not by the chip's row: a row
+    /// of the lazy transcript is no place to keep a sheet.
+    @State private var shownSource: ShownSource?
+    @State private var shownWebPage: URL?
+    /// Files are being dragged over the chat (iPad).
+    @State private var isDropTargeted = false
+    /// "Show answer speed" in Settings: the speed beside an answer's time.
+    @AppStorage(SettingsManager.showAnswerSpeedKey) private var showAnswerSpeed = false
     @State private var showingCameraUnavailableAlert = false
     @State private var showingClearConfirmation = false
     @State private var showingModelPicker = false
@@ -51,8 +65,11 @@ struct ChatView: View {
     @State private var showingRecorder = false
     @State private var showingScanner = false
     @State private var showingSceneDescription = false
-    @State private var showingRenameAlert = false
-    @State private var renameText = ""
+    /// The chat's name as it was when Rename was tapped. The sheet is
+    /// presented from the value, for the reason given at `shownMeter`: a
+    /// flag with the text beside it can open the sheet on the text of
+    /// the time before.
+    @State private var renameRequest: SelectableText?
     #if DEBUG
     /// The sample recording, opened for a store screenshot (AIG_DEMO_OPEN).
     @State private var showingDemoRecording = false
@@ -77,15 +94,42 @@ struct ChatView: View {
     /// gesture. Nothing on screen depends on it, so nothing should be
     /// invalidated when it changes.
     @State private var scrollFacts = ScrollFacts()
+    /// How many of the chat's newest messages are on screen ("Show
+    /// earlier messages" adds a page).
+    @State private var transcriptWindow = ChatView.transcriptPage
+    static var transcriptPage: Int {
+        #if DEBUG
+        // A small page for the UI test of "Show earlier messages".
+        if let page = ProcessInfo.processInfo.environment["AIG_TEST_CHAT_UI_PAGE"].flatMap(Int.init), page > 0 {
+            return page
+        }
+        #endif
+        return 80
+    }
+    /// Where the transcript is scrolled to. Following the newest message
+    /// is "to the bottom edge" of this (`scrollToEnd`).
+    @State private var transcriptPosition = ScrollPosition(edge: .bottom)
 
     /// What the scroll view reports about itself, for the gesture.
     private final class ScrollFacts {
         var isScrollable = false
+        /// A scroll to the end is waiting for the current update to
+        /// finish (`scrollToEnd`).
+        var followIsScheduled = false
     }
 
-    /// The context meter, from the chat's menu.
-    @State private var showingContextMeter = false
-    @State private var shownMeter = ContextMeter(used: 0, available: 0)
+    /// The context meter, from the chat's menu: what was measured when
+    /// the menu item was tapped. The sheet is presented from the value
+    /// itself. With a flag beside it, the sheet was built before the new
+    /// measurement reached it and said "0 of 0 tokens used" the first
+    /// time, and the figures of the time before on every later one.
+    @State private var shownMeter: ShownContextMeter?
+
+    private struct ShownContextMeter: Identifiable {
+        let id = UUID()
+        let meter: ContextMeter
+        let isSummarized: Bool
+    }
     /// The online lookup's switch (`OnlineLookup`): with it on, the
     /// composer has a globe.
     @AppStorage(OnlineLookup.enabledKey) private var onlineLookupEnabled = false
@@ -134,6 +178,10 @@ struct ChatView: View {
             VStack(spacing: 0) {
                 // A chat inside a project says so, and opens the project.
                 ProjectChatChip(folderId: appState.currentConversation?.folderId)
+                // A private chat says so for as long as it is one.
+                if appState.isInPrivateChat {
+                    PrivateChatHeader { viewModel.keepPrivateChat() }
+                }
                 if viewModel.messages.isEmpty && viewModel.streamingText == nil {
                     emptyStateView
                 } else {
@@ -145,6 +193,11 @@ struct ChatView: View {
                     errorBanner(error)
                 }
 
+                // The strips between the transcript and the composer come
+                // and go without animation: each changes the transcript's
+                // height, and the transcript does not animate (see the
+                // `transaction` on its scroll view).
+
                 // Confirmation that something was saved to private memory.
                 if let notice = viewModel.memoryNotice {
                     HStack(spacing: 10) {
@@ -155,7 +208,7 @@ struct ChatView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Button {
-                            withAnimation { viewModel.memoryNotice = nil }
+                            viewModel.memoryNotice = nil
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.caption.weight(.semibold))
@@ -172,8 +225,28 @@ struct ChatView: View {
                     // seconds otherwise inherited the first one's timer.
                     .task(id: notice) {
                         try? await Task.sleep(nanoseconds: 6_000_000_000)
-                        withAnimation { viewModel.memoryNotice = nil }
+                        viewModel.memoryNotice = nil
                     }
+                }
+
+                // A document the last answer had to do without.
+                if let warning = viewModel.composer.documentWarning {
+                    ComposerNotice(text: warning, tone: .warning) {
+                        viewModel.composer.documentWarning = nil
+                    }
+                    .accessibilityIdentifier("document-warning")
+                }
+
+                // The attachment limit, or a private chat that was kept.
+                if let notice = viewModel.composer.notice {
+                    ComposerNotice(text: notice) {
+                        viewModel.composer.notice = nil
+                    }
+                    // No timer: it stays until it is dismissed, the
+                    // message is sent or room is made. A notice that goes
+                    // by itself is gone before a slow reader, or VoiceOver,
+                    // has got to it.
+                    .accessibilityIdentifier("composer-notice")
                 }
 
                 // Storage failure warning: conversations aren't being saved.
@@ -197,12 +270,21 @@ struct ChatView: View {
                 // Engine status chip (download progress, preparing, etc.)
                 engineStatusChip
 
-                if let image = viewModel.pendingImage {
-                    attachmentPreview(image: image)
+                if viewModel.composer.editingMessageId != nil {
+                    EditingMessageBar {
+                        viewModel.cancelEditing()
+                    }
                 }
 
-                if let docName = viewModel.pendingDocumentName {
-                    documentPreview(name: docName)
+                // Everything attached to the message being written.
+                let attachments = viewModel.composerAttachments
+                if !attachments.isEmpty || viewModel.composer.importsInFlight > 0 {
+                    ComposerAttachmentStrip(
+                        attachments: attachments,
+                        isImporting: viewModel.composer.importsInFlight > 0,
+                        onOpenImage: { previewPendingImage($0) },
+                        onRemove: { viewModel.removeAttachment($0) }
+                    )
                 }
 
                 if viewModel.isRecognizingText {
@@ -226,6 +308,17 @@ struct ChatView: View {
                 inputArea
             }
             .background { keyboardShortcutButtons }
+            // Pictures and files dragged in from Photos or Files on an
+            // iPad or a Mac. A dragged selection of text lands in the
+            // text field, as it does anywhere.
+            .onDrop(of: ChatViewModel.droppableTypes, isTargeted: $isDropTargeted) { providers in
+                guard !viewModel.isGenerating, viewModel.composer.editingMessageId == nil else { return false }
+                Task { await viewModel.importItems(providers) }
+                return true
+            }
+            .overlay {
+                if isDropTargeted { DropTargetOverlay() }
+            }
             .navigationTitle(chatTitle)
             // The model is the one thing worth knowing about a chat at a
             // glance; it used to live in a custom title view, which the
@@ -237,15 +330,17 @@ struct ChatView: View {
             .toolbar { toolbarContent }
             .photosPicker(
                 isPresented: $showingPhotoPicker,
-                selection: $selectedPhotoItem,
+                selection: $selectedPhotoItems,
+                // Never more than still fit the message; at least one, so
+                // a full message can still say so when another is picked.
+                maxSelectionCount: max(1, viewModel.remainingAttachmentSlots),
                 matching: .images,
                 photoLibrary: .shared()
             )
-            .onChange(of: selectedPhotoItem) { _, newItem in
-                Task {
-                    await viewModel.loadSelectedPhoto(newItem)
-                    selectedPhotoItem = nil
-                }
+            .onChange(of: selectedPhotoItems) { _, items in
+                guard !items.isEmpty else { return }
+                selectedPhotoItems = []
+                Task { await viewModel.addPhotos(items) }
             }
             .fullScreenCover(isPresented: $showingVoiceMode) {
                 VoiceModeView(viewModel: viewModel, listensOnOpen: voiceModeListensOnOpen)
@@ -279,7 +374,7 @@ struct ChatView: View {
                 DocumentScannerView(
                     onFinish: { scan in
                         showingScanner = false
-                        Task { await viewModel.processScan(scan) }
+                        Task { await viewModel.addScan(scan) }
                     },
                     onCancel: { showingScanner = false },
                     onFail: { error in
@@ -293,15 +388,16 @@ struct ChatView: View {
                 // Full screen per Apple guidance for the camera (a sheet
                 // letterboxes on iPad).
                 PhotoCaptureView { image in
-                    viewModel.pendingImage = image
-                    viewModel.pendingImageId = UUID()
+                    if !viewModel.attach(image: image) {
+                        viewModel.composer.notice = ChatViewModel.limitMessage(leftOut: 1)
+                    }
                     showingCamera = false
                 }
             }
             .sheet(isPresented: $showingDocumentPicker) {
-                DocumentPickerView { urls in
+                DocumentPickerView(allowsMultipleSelection: true) { urls in
                     Task {
-                        await viewModel.processDocuments(urls)
+                        await viewModel.addDocuments(urls)
                     }
                     showingDocumentPicker = false
                 }
@@ -323,6 +419,19 @@ struct ChatView: View {
             .sheet(item: $selectableText) { item in
                 SelectableTextSheet(text: item.text)
             }
+            .sheet(item: $shownDetails) { details in
+                MessageDetailsSheet(details: details, onCopied: { viewModel.confirmCopy() })
+            }
+            .sheet(item: $openedDocument) { document in
+                DocumentPassageSheet(title: document.name, documentId: document.fileId)
+            }
+            .sheet(item: $shownSource) { source in
+                SourceSheet(shown: source)
+            }
+            .sheet(item: $shownWebPage) { url in
+                SafariView(url: url)
+                    .ignoresSafeArea()
+            }
             // Quick Look (QLPreviewController, presented by the system):
             // zoom, share and markup come with it, and a photographed form
             // or label is read full size.
@@ -338,13 +447,13 @@ struct ChatView: View {
             } message: {
                 Text("Please try again.")
             }
-            .sheet(isPresented: $showingRenameAlert, onDismiss: { renameText = "" }) {
+            .sheet(item: $renameRequest) { request in
                 TextEntrySheet(
                     title: "Rename Chat",
                     message: "Enter a new name for this chat",
                     placeholder: "Chat name",
                     actionTitle: "Rename",
-                    initialText: renameText
+                    initialText: request.text
                 ) { name in
                     if let conversation = appState.currentConversation {
                         appState.conversationManager.renameConversation(conversation, to: name)
@@ -398,8 +507,8 @@ struct ChatView: View {
             } message: {
                 Text(viewModel.scanNotice ?? "")
             }
-            .sheet(isPresented: $showingContextMeter) {
-                ContextMeterSheet(meter: shownMeter, isSummarized: viewModel.summaryMarkerMessageId != nil)
+            .sheet(item: $shownMeter) { shown in
+                ContextMeterSheet(meter: shown.meter, isSummarized: shown.isSummarized)
             }
             // A failure to save or delete, said once (see
             // `ConversationManager.lastIssue`): silence here meant a chat
@@ -435,6 +544,16 @@ struct ChatView: View {
             applyPendingRoute()
             #if DEBUG
             openDemoScreen()
+            // UI tests: pictures and files in the composer without the
+            // system pickers (AIG_TEST_CHAT_UI_ATTACH), and the notices
+            // no test can stage (AIG_TEST_CHAT_UI_WARNING).
+            Task { await ChatUITestContent.fillComposerIfAsked(viewModel) }
+            if ChatUITestContent.focusesComposer {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2))
+                    isInputFocused = true
+                }
+            }
             #endif
             // First run: say what's needed before the user types, not after.
             if !hasSeenSetup {
@@ -476,6 +595,9 @@ struct ChatView: View {
                 focusedMessage = id
             }
             maybeRequestReview()
+            // Say so if one of the chat's documents could not be read
+            // for this answer.
+            Task { await viewModel.checkUnreadableDocuments() }
         }
         // A downloaded model must not keep generating from the background
         // (see `pauseForBackground`). `.inactive` is left alone: Control
@@ -554,7 +676,10 @@ struct ChatView: View {
     // MARK: - Toolbar
 
     private var chatTitle: String {
-        appState.currentConversation?.displayTitle ?? L10n.text("New Chat")
+        // A private chat is named as one, not after what was said in it:
+        // the title is what shows in the app switcher.
+        if appState.isInPrivateChat { return L10n.text("Private Chat") }
+        return appState.currentConversation?.displayTitle ?? L10n.text("New Chat")
     }
 
     /// The default persona is implied; any other one is named next to the
@@ -704,15 +829,27 @@ struct ChatView: View {
         }
 
         Button("Rename", systemImage: "pencil") {
-            renameText = appState.currentConversation?.displayTitle ?? ""
-            showingRenameAlert = true
+            renameRequest = SelectableText(text: appState.currentConversation?.displayTitle ?? "")
         }
-        .disabled(appState.currentConversation == nil)
+        .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
+
+        // A chat that leaves nothing behind. Also in the New Chat
+        // button's menu in the chat list.
+        if appState.isInPrivateChat {
+            Button("Keep This Chat", systemImage: "tray.and.arrow.down") {
+                viewModel.keepPrivateChat()
+            }
+        } else {
+            Button("New Private Chat", systemImage: "eye.slash") {
+                appState.startPrivateChat()
+                isInputFocused = true
+            }
+        }
 
         // How much of the model's window this chat fills.
         Button("Context", systemImage: "gauge.with.needle") {
-            shownMeter = viewModel.contextMeter()
-            showingContextMeter = true
+            shownMeter = ShownContextMeter(
+                meter: viewModel.contextMeter(), isSummarized: viewModel.summaryMarkerMessageId != nil)
         }
 
         Divider()
@@ -754,260 +891,452 @@ struct ChatView: View {
 
     // MARK: - Messages Scroll View
 
-    /// The id of the transcript's last row, an empty one. Every "follow
-    /// the newest message" scroll goes to it, and none of them is
-    /// animated.
+    /// Follows the newest message: to the bottom edge of the transcript,
+    /// after the update that asked for it, once, and not animated.
     ///
-    /// Animated, the scroll that follows a sent message hung the app: with
-    /// the typing indicator laid out under the new message, `withAnimation
-    /// { proxy.scrollTo(...) }` in this lazy stack never settled, and the
-    /// main thread stayed in one SwiftUI update for good
-    /// (`GraphHost.flushTransactions`, `LazySubviewPlacements.placeSubviews`,
-    /// `ScrollViewAdjustedState.adjustOffsetIfNeeded` by turns, sampled in
-    /// the Simulator). It showed only on the second message of a chat (the
-    /// first creates the scroll view, and nothing scrolls) and only when
-    /// the answer's first words came late enough for the indicator to be
-    /// drawn, which is always on a phone and was rare in the Simulator
-    /// until its canned answer was given a first-word delay. Measured with
-    /// that delay: animated, 4 runs of 4 hung (with three scroll targets
-    /// and with this one); not animated, none.
+    /// Behind this function and the plain `VStack` of the transcript is
+    /// one hang, in which the main thread never leaves a single SwiftUI
+    /// update: sampled in the Simulator, `ViewGraphRootValueUpdater.render`
+    /// with `GraphHost.flushTransactions`, `LazySubviewPlacements` and
+    /// `ScrollActionDispatcher` by turns, for good.
     ///
-    /// One target instead of three (the last message, the typing
-    /// indicator, the streaming bubble) so that two requests in one
-    /// update, as a sent message makes them, cannot disagree.
-    private static let transcriptEnd = "transcript-end"
+    /// It was first seen in 3.x with `withAnimation { proxy.scrollTo(...) }`
+    /// on the second message of a chat, and seemed gone once the scroll
+    /// was not animated. It was not. With the transcript a `LazyVStack`,
+    /// the app hung at the next Send after the transcript had been
+    /// scrolled through accessibility: what XCUITest does to tap a row
+    /// that is off screen (the request VoiceOver makes when its focus
+    /// moves to such a row; with VoiceOver itself it was not tried). A UI
+    /// test that taps the offer to remember under an earlier message and
+    /// then sends hung in 4 runs of 4 with the lazy stack and in none of
+    /// 6 with a plain one, the same build, the stack chosen by a launch
+    /// setting. The same steps on release/3.0, before any 4.0 change to
+    /// this file, hung in the one run of five in which XCUITest had to
+    /// scroll.
+    ///
+    /// Tried first, and not what cured it (the test still hung with all
+    /// of them in place): no animation anywhere near the transcript, the
+    /// typing dots without their repeating animation, this scroll made
+    /// after the update instead of inside it, the scroll going to the
+    /// bottom edge (`ScrollPosition`) instead of to a row, no
+    /// `defaultScrollAnchor`. They are kept where they are simpler or
+    /// kinder anyway (a notice that does not animate the transcript's
+    /// height, one scroll per update); the anchor is back.
+    ///
+    /// So: no lazy stack in the transcript. A long chat is windowed
+    /// instead (`transcriptWindow`).
+    private func scrollToEnd() {
+        guard !scrollFacts.followIsScheduled else { return }
+        scrollFacts.followIsScheduled = true
+        DispatchQueue.main.async {
+            scrollFacts.followIsScheduled = false
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                transcriptPosition.scrollTo(edge: .bottom)
+            }
+        }
+    }
 
     private var messagesScrollView: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                // Capped reading width: on an iPad in landscape an uncapped
-                // bubble is ~200 characters per line, which is unreadable.
-                // Every other screen already caps; the chat did not.
-                LazyVStack(spacing: 16) {
-                    let lastMessageId = viewModel.messages.last?.id
-                    ForEach(viewModel.messages, id: \.id) { message in
+        ScrollView {
+            // Capped reading width: on an iPad in landscape an uncapped
+            // bubble is ~200 characters per line, which is unreadable.
+            // Every other screen already caps; the chat did not.
+            // A plain stack, never a lazy one: see `scrollToEnd`.
+            VStack(spacing: 16) {
+                let lastMessageId = viewModel.messages.last?.id
+                // Which messages have other versions: asked once for
+                // the whole transcript, not once per row.
+                let versions = viewModel.versionPositions()
+                let projectInstructions = currentProjectInstructions
+                // A long chat shows its newest messages and a way to the
+                // ones before: every row on screen is built, and several
+                // hundred at once would be a slow way to open a chat.
+                if viewModel.messages.count > transcriptWindow {
+                    Button {
+                        transcriptWindow += Self.transcriptPage
+                    } label: {
+                        Label("Show earlier messages", systemImage: "chevron.up")
+                            .font(.subheadline.weight(.medium))
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("show-earlier-messages")
+                }
+                ForEach(viewModel.messages.suffix(transcriptWindow), id: \.id) { message in
+                    messageRow(
+                        message,
                         // Only an answer that ends the chat: with an
                         // unanswered question after it, the new answer
                         // would land under the wrong question.
-                        let canRegenerate = message.role == .assistant && !viewModel.isGenerating
-                            && message.id == lastMessageId
-                        let attachedImageId = message.attachmentType == .image ? message.attachmentId : nil
-
-                        VStack(spacing: 6) {
-                        // Above the first message the model still reads
-                        // word for word in a long chat.
-                        if message.id == viewModel.summaryMarkerMessageId {
-                            SummaryMarker()
-                        }
-                        MessageBubble(
-                            message: message,
-                            image: message.attachmentId.flatMap { viewModel.getImage(for: $0) },
-                            onTapImage: imagePreviewAction(for: attachedImageId)
-                        )
-                        .accessibilityFocused($focusedMessage, equals: message.id)
-                        .contextMenu {
-                            Button {
-                                UIPasteboard.general.string = visibleText(of: message)
-                                viewModel.confirmCopy()
-                            } label: {
-                                Label("Copy", systemImage: "doc.on.doc")
-                            }
-
-                            // iOS text selection is all-or-nothing on a
-                            // bubble; a sentence or a number out of a long
-                            // answer needs a real text view.
-                            Button {
-                                selectableText = SelectableText(text: selectableContent(of: message))
-                            } label: {
-                                Label("Select Text", systemImage: "text.cursor")
-                            }
-
-                            ShareLink(item: visibleText(of: message)) {
-                                Label("Share", systemImage: "square.and.arrow.up")
-                            }
-
-                            // Regenerate only the LAST answer: regenerating a
-                            // middle-of-chat reply would append the new answer
-                            // at the bottom, out of context.
-                            if canRegenerate {
-                                Button {
-                                    viewModel.regenerateResponse(for: message)
-                                } label: {
-                                    Label("Regenerate", systemImage: "arrow.clockwise")
-                                }
-                            }
-                        }
-                        // The bubble is one combined element, so its context
-                        // menu is reachable only by knowing to double-tap and
-                        // hold. The same actions, as VoiceOver actions. A
-                        // builder, not a conditional modifier, so the bubble
-                        // keeps its identity when Regenerate comes and goes.
-                        .accessibilityActions {
-                            Button("Copy") {
-                                UIPasteboard.general.string = visibleText(of: message)
-                                viewModel.confirmCopy()
-                            }
-                            Button("Share") {
-                                shareText = SelectableText(text: visibleText(of: message))
-                            }
-                            Button("Select Text") {
-                                selectableText = SelectableText(text: selectableContent(of: message))
-                            }
-                            if canRegenerate {
-                                Button("Regenerate") {
-                                    viewModel.regenerateResponse(for: message)
-                                }
-                            }
-                            if let open = imagePreviewAction(for: attachedImageId) {
-                                Button("View full screen", action: open)
-                            }
-                        }
-                        // "Remember: ...? Save / Not now" under a message
-                        // that says something worth remembering.
-                        if message.role == .user, let offers = viewModel.memorySuggestions[message.id] {
-                            ForEach(offers) { offer in
-                                MemorySuggestionRow(
-                                    suggestion: offer,
-                                    onSave: { withAnimation { viewModel.acceptSuggestion(offer, for: message.id) } },
-                                    onDismiss: { withAnimation { viewModel.dismissSuggestion(offer, for: message.id) } }
-                                )
-                            }
-                        }
-                        // "Used 2 memories" under an answer that had them.
-                        if message.role == .assistant {
-                            let used = ChatViewModel.memoriesUsed(by: message)
-                            if !used.isEmpty {
-                                UsedMemoriesButton(facts: used)
-                            }
-                        }
-                        }
-                        .id(message.id.uuidString)
-                    }
-
-                    // Live streaming bubble
-                    if let streaming = viewModel.streamingText {
-                        StreamingBubble(text: streaming)
-                            .id("streaming")
-                    } else if viewModel.isGenerating {
-                        // While the model is still being fetched or loaded
-                        // the chip explains the wait; the indicator's own
-                        // "reading the conversation" copy would be wrong.
-                        TypingIndicator(modelIsLoading: engineIsLoadingModel)
-                            .id("typing")
-                    }
-
-                    // The end of the transcript: what every scroll that
-                    // follows the newest message goes to (`transcriptEnd`).
-                    // Pulled up by the stack's spacing, so it adds a point
-                    // of height and no gap.
-                    Color.clear
-                        .frame(height: 1)
-                        .padding(.top, -16)
-                        .id(Self.transcriptEnd)
-                        .accessibilityHidden(true)
+                        canRegenerate: message.role == .assistant && !viewModel.isGenerating
+                            && message.id == lastMessageId,
+                        version: versions[message.id],
+                        projectInstructions: projectInstructions
+                    )
+                    .id(message.id.uuidString)
                 }
-                .padding()
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
+
+                // Live streaming bubble
+                if let streaming = viewModel.streamingText {
+                    StreamingBubble(text: streaming)
+                        .id("streaming")
+                } else if viewModel.isGenerating {
+                    // While the model is still being fetched or loaded
+                    // the chip explains the wait; the indicator's own
+                    // "reading the conversation" copy would be wrong.
+                    TypingIndicator(modelIsLoading: engineIsLoadingModel)
+                        .id("typing")
+                }
             }
-            // Dragging the transcript pulls the keyboard down with it, as in
-            // Messages; before this there was no gesture to get it out of
-            // the way once Send stopped dismissing it.
-            .scrollDismissesKeyboard(.interactively)
-            // A firm edge under the title bar. With the soft default, an
-            // answer scrolled under the bar stayed readable through it, so
-            // at large text sizes the chat name, the model and even the
-            // status bar clock sat on top of the answer's lines (an iPhone
-            // SE with Larger Text, reported by a tester).
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            // Scrolling up while an answer streams used to be impossible:
-            // every token yanked the view back down. Follow the answer only
-            // while the user is still at the bottom.
-            //
-            // Unpin only on a deliberate upward drag. Deriving it from
-            // position alone unlatches on any large layout jump - a code
-            // block or table appearing - and the answer stops following for
-            // no reason the user can see.
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { value in
-                        // Only when there is somewhere to scroll: a
-                        // rubber-band pull on a short chat unpinned with
-                        // no way back until content grew.
-                        if value.translation.height > 0, scrollFacts.isScrollable { isPinnedToBottom = false }
-                    }
-            )
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentSize.height > geometry.containerSize.height
-            } action: { _, scrollable in
-                // Not view state: see `scrollFacts`.
-                scrollFacts.isScrollable = scrollable
+            .padding()
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+        }
+        // Nothing in the transcript animates with the rest of the
+        // screen, neither a row coming or going nor the transcript's
+        // own size: a message that slides in while the answer streams
+        // under it reads as a jump, not as motion.
+        .transaction { $0.animation = nil }
+        // Dragging the transcript pulls the keyboard down with it, as in
+        // Messages; before this there was no gesture to get it out of
+        // the way once Send stopped dismissing it.
+        .scrollDismissesKeyboard(.interactively)
+        // A firm edge under the title bar. With the soft default, an
+        // answer scrolled under the bar stayed readable through it, so
+        // at large text sizes the chat name, the model and even the
+        // status bar clock sat on top of the answer's lines (an iPhone
+        // SE with Larger Text, reported by a tester).
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        // Scrolling up while an answer streams used to be impossible:
+        // every token yanked the view back down. Follow the answer only
+        // while the user is still at the bottom.
+        //
+        // Unpin only on a deliberate upward drag. Deriving it from
+        // position alone unlatches on any large layout jump - a code
+        // block or table appearing - and the answer stops following for
+        // no reason the user can see.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 12)
+                .onChanged { value in
+                    // Only when there is somewhere to scroll: a
+                    // rubber-band pull on a short chat unpinned with
+                    // no way back until content grew.
+                    if value.translation.height > 0, scrollFacts.isScrollable { isPinnedToBottom = false }
+                }
+        )
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentSize.height > geometry.containerSize.height
+        } action: { _, scrollable in
+            // Not view state: see `scrollFacts`.
+            scrollFacts.isScrollable = scrollable
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            let bottom = geometry.contentOffset.y + geometry.containerSize.height
+            return bottom >= geometry.contentSize.height - 120
+        } action: { _, atBottom in
+            // Re-pin as soon as the user comes back to the bottom.
+            // Only when that is a change, and after the layout pass
+            // that reported it: view state written inside the pass
+            // starts another one.
+            guard atBottom, !isPinnedToBottom else { return }
+            DispatchQueue.main.async { isPinnedToBottom = true }
+        }
+        // Open at the newest message. The count-based scroll below never
+        // fired on a cold launch or when coming back from an empty New
+        // Chat: the scroll view was created in the same update the
+        // messages arrived, so there was no change to observe.
+        .defaultScrollAnchor(demoOpensAtTop ? .top : .bottom)
+        .scrollPosition($transcriptPosition)
+        .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
+            transcriptWindow = Self.transcriptPage
+            isPinnedToBottom = true
+            guard !demoOpensAtTop else {
+                transcriptPosition.scrollTo(edge: .top)
+                return
             }
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                let bottom = geometry.contentOffset.y + geometry.containerSize.height
-                return bottom >= geometry.contentSize.height - 120
-            } action: { _, atBottom in
-                // Re-pin as soon as the user comes back to the bottom.
-                // Only when that is a change, and after the layout pass
-                // that reported it: view state written inside the pass
-                // starts another one.
-                guard atBottom, !isPinnedToBottom else { return }
-                DispatchQueue.main.async { isPinnedToBottom = true }
+            scrollToEnd()
+        }
+        .onChange(of: viewModel.messages.count) { old, new in
+            // What is on screen stays on screen: a new message does not
+            // push the oldest one shown out of the window.
+            if new > old, old > 0 { transcriptWindow += new - old }
+            // A message the user just sent always scrolls; the answer
+            // being appended must not yank back a reader who scrolled
+            // up to re-read something while it streamed.
+            guard viewModel.messages.last?.role == .user || isPinnedToBottom else { return }
+            isPinnedToBottom = true
+            scrollToEnd()
+        }
+        .onChange(of: isInputFocused) { _, focused in
+            // The keyboard shrinks the scroll view but keeps its offset,
+            // hiding the newest messages behind the composer.
+            guard focused, isPinnedToBottom else { return }
+            scrollToEnd()
+        }
+        .onChange(of: viewModel.streamingText) { _, newValue in
+            if newValue != nil, isPinnedToBottom {
+                scrollToEnd()
             }
-            // Open at the newest message. The count-based scroll below never
-            // fired on a cold launch or when coming back from an empty New
-            // Chat: the scroll view was created in the same update the
-            // messages arrived, so there was no change to observe.
-            .defaultScrollAnchor(demoOpensAtTop ? .top : .bottom)
-            .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
+        }
+        .onChange(of: viewModel.isGenerating) { _, generating in
+            if generating {
                 isPinnedToBottom = true
-                guard !demoOpensAtTop else { return }
-                proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
+                scrollToEnd()
             }
-            .onChange(of: viewModel.messages.count) { _, _ in
-                // A message the user just sent always scrolls; the answer
-                // being appended must not yank back a reader who scrolled
-                // up to re-read something while it streamed.
-                guard viewModel.messages.last?.role == .user || isPinnedToBottom else { return }
-                isPinnedToBottom = true
-                proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
+        }
+        // The finished answer is taller than the streamed one was: its
+        // time, its sources and its versions come with it. Follow to
+        // the end once more, after the row has been laid out, or the
+        // last lines and the chips sit under the composer.
+        .onChange(of: viewModel.lastCompletedAnswerId) { _, _ in
+            guard isPinnedToBottom else { return }
+            scrollToEnd()
+            // And once the finished row has been measured.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                if isPinnedToBottom { scrollToEnd() }
             }
-            .onChange(of: isInputFocused) { _, focused in
-                // The keyboard shrinks the scroll view but keeps its offset,
-                // hiding the newest messages behind the composer.
-                guard focused, isPinnedToBottom else { return }
-                DispatchQueue.main.async {
-                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
-                }
-            }
-            .onChange(of: viewModel.streamingText) { _, newValue in
-                if newValue != nil, isPinnedToBottom {
-                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
-                }
-            }
-            .onChange(of: viewModel.isGenerating) { _, generating in
-                if generating {
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if !isPinnedToBottom, viewModel.isGenerating {
+                Button {
                     isPinnedToBottom = true
-                    proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
+                    scrollToEnd()
+                } label: {
+                    Label("Jump to latest", systemImage: "arrow.down")
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .background(Capsule().fill(.ultraThinMaterial))
+                }
+                .padding(.trailing, 14)
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
+    // MARK: - One message
+
+    /// A message with everything that belongs to it in the transcript:
+    /// the summary marker above it, the bubble with its menu, the
+    /// versions of an edited message or a regenerated answer, an offer to
+    /// remember, and what the answer rests on.
+    @ViewBuilder
+    private func messageRow(
+        _ message: Message,
+        canRegenerate: Bool,
+        version: VersionPosition?,
+        projectInstructions: String?
+    ) -> some View {
+        let isUser = message.role == .user
+        let pictures = attachedPictures(of: message)
+        let documents = MessageBubble.documents(of: message).filter(\.hasFileId)
+        let canEdit = viewModel.canEdit(message)
+
+        VStack(spacing: 6) {
+            // Above the first message the model still reads word for
+            // word in a long chat.
+            if message.id == viewModel.summaryMarkerMessageId {
+                SummaryMarker()
+            }
+            MessageBubble(
+                message: message,
+                pictures: pictures,
+                onOpenPicture: { openPicture($0) },
+                onOpenDocument: { openedDocument = $0 },
+                speed: shownSpeed(of: message)
+            )
+            .accessibilityFocused($focusedMessage, equals: message.id)
+            .contextMenu {
+                Button {
+                    UIPasteboard.general.string = visibleText(of: message)
+                    viewModel.confirmCopy()
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+
+                // iOS text selection is all-or-nothing on a bubble; a
+                // sentence or a number out of a long answer needs a real
+                // text view.
+                Button {
+                    selectableText = SelectableText(text: selectableContent(of: message))
+                } label: {
+                    Label("Select Text", systemImage: "text.cursor")
+                }
+
+                ShareLink(item: visibleText(of: message)) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+
+                // One of the user's own messages goes back into the
+                // composer; sending it starts a new version of the chat
+                // from there, and the earlier one is kept.
+                if canEdit {
+                    Button {
+                        viewModel.beginEditing(message)
+                        isInputFocused = true
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                }
+
+                // Regenerate only the LAST answer: regenerating a
+                // middle-of-chat reply would append the new answer at the
+                // bottom, out of context.
+                if canRegenerate {
+                    Button {
+                        viewModel.regenerateResponse(for: message)
+                    } label: {
+                        Label("Regenerate", systemImage: "arrow.clockwise")
+                    }
+
+                    OtherModelsMenu(viewModel: viewModel, answer: message)
+                }
+
+                Button {
+                    shownDetails = ChatViewModel.details(for: message)
+                } label: {
+                    Label("Details", systemImage: "info.circle")
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if !isPinnedToBottom, viewModel.isGenerating {
-                    Button {
-                        isPinnedToBottom = true
-                        proxy.scrollTo(Self.transcriptEnd, anchor: .bottom)
-                    } label: {
-                        Label("Jump to latest", systemImage: "arrow.down")
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .background(Capsule().fill(.ultraThinMaterial))
+            // The bubble is one combined element, so its context menu is
+            // reachable only by knowing to double-tap and hold. The same
+            // actions, as VoiceOver actions. A builder, not a conditional
+            // modifier, so the bubble keeps its identity when Regenerate
+            // comes and goes.
+            .accessibilityActions {
+                Button("Copy") {
+                    UIPasteboard.general.string = visibleText(of: message)
+                    viewModel.confirmCopy()
+                }
+                Button("Share") {
+                    shareText = SelectableText(text: visibleText(of: message))
+                }
+                Button("Select Text") {
+                    selectableText = SelectableText(text: selectableContent(of: message))
+                }
+                if canEdit {
+                    Button("Edit") {
+                        viewModel.beginEditing(message)
+                        isInputFocused = true
                     }
-                    .padding(.trailing, 14)
-                    .padding(.bottom, 8)
+                }
+                if canRegenerate {
+                    Button("Regenerate") {
+                        viewModel.regenerateResponse(for: message)
+                    }
+                }
+                Button("Details") {
+                    shownDetails = ChatViewModel.details(for: message)
+                }
+                // The attachments are inside the combined element: each
+                // gets an action of its own.
+                if pictures.count == 1, let picture = pictures.first {
+                    Button("View full screen") { openPicture(picture.id) }
+                } else {
+                    ForEach(Array(pictures.enumerated()), id: \.element.id) { index, picture in
+                        Button(L10n.text("View image \(index + 1) full screen")) { openPicture(picture.id) }
+                    }
+                }
+                ForEach(documents) { document in
+                    Button(L10n.text("Open \(document.name)")) { openedDocument = document }
+                }
+            }
+
+            // "2 of 3" under a message that was edited: the versions of
+            // the chat from this message on.
+            if let version, version.count > 1 {
+                HStack(spacing: 0) {
+                    if isUser { Spacer(minLength: 0) }
+                    VersionSwitcher(
+                        position: version,
+                        subject: .message,
+                        isEnabled: !viewModel.isGenerating,
+                        onPrevious: { viewModel.showVersion(offset: -1, at: message) },
+                        onNext: { viewModel.showVersion(offset: 1, at: message) },
+                        onDelete: { viewModel.deleteShownVersion(at: message) }
+                    )
+                    if !isUser { Spacer(minLength: 0) }
+                }
+            }
+
+            // "Remember: ...? Save / Not now" under a message that says
+            // something worth remembering.
+            if isUser, let offers = viewModel.memorySuggestions[message.id] {
+                ForEach(offers) { offer in
+                    MemorySuggestionRow(
+                        suggestion: offer,
+                        onSave: { viewModel.acceptSuggestion(offer, for: message.id) },
+                        onDismiss: { viewModel.dismissSuggestion(offer, for: message.id) }
+                    )
+                }
+            }
+
+            if message.role == .assistant {
+                // What the answer rests on: "Used 2 memories", the
+                // document and its page, the web page, the calculation.
+                let chips = message.sourcesData == nil ? [] : ChatViewModel.sourceChips(for: message.sources)
+                if !chips.isEmpty {
+                    SourceChipsRow(chips: chips) { chip in
+                        let source = ShownSource(
+                            chip: chip, projectInstructions: projectInstructions, answerText: message.content)
+                        if let page = source.webPage {
+                            shownWebPage = page
+                        } else {
+                            shownSource = source
+                        }
+                    }
+                }
+                // "1 of 2" under an answer that was regenerated.
+                if let variant = ChatViewModel.variantPosition(of: message) {
+                    HStack(spacing: 0) {
+                        VersionSwitcher(
+                            position: variant,
+                            subject: .answer,
+                            isEnabled: !viewModel.isGenerating,
+                            onPrevious: { viewModel.showVariant(offset: -1, of: message) },
+                            onNext: { viewModel.showVariant(offset: 1, of: message) },
+                            onDelete: { viewModel.deleteShownVariant(of: message) }
+                        )
+                        Spacer(minLength: 0)
+                    }
                 }
             }
         }
+    }
+
+    /// A message's pictures, from the cache or from disk, in the order
+    /// they were attached.
+    private func attachedPictures(of message: Message) -> [AttachedPicture] {
+        guard message.attachmentId != nil || message.attachmentsData != nil else { return [] }
+        return message.attachments.compactMap { attachment in
+            guard attachment.type == .image, let id = attachment.fileId,
+                  let image = viewModel.getImage(for: id) else { return nil }
+            return AttachedPicture(id: id, image: image)
+        }
+    }
+
+    /// Opens an attached photo full screen from its saved JPEG. The file
+    /// is only checked on tap, not on every redraw of the transcript.
+    private func openPicture(_ imageId: UUID) {
+        let url = ConversationManager.imagePath(for: imageId)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        previewURL = url
+    }
+
+    /// The speed beside an answer's time, when the user asked for it.
+    private func shownSpeed(of message: Message) -> String? {
+        guard showAnswerSpeed, message.role == .assistant, message.statsData != nil,
+              let stats = message.generationStats else { return nil }
+        return ChatViewModel.shortSpeedText(stats)
+    }
+
+    /// The instructions of the project this chat belongs to, for the
+    /// project chip under an answer.
+    private var currentProjectInstructions: String? {
+        guard let folderId = appState.currentConversation?.folderId else { return nil }
+        let text = ProjectStore.shared.settings(for: folderId).instructions
+        return text.isEmpty ? nil : text
     }
 
     /// The engine is still fetching or loading weights for this answer.
@@ -1020,9 +1349,7 @@ struct ChatView: View {
     /// What the bubble shows: a document question without its "[file] "
     /// prefix. Copy and Share hand over this, not the stored form.
     private func visibleText(of message: Message) -> String {
-        MessageBubble.displayParts(
-            of: message.content, isDocument: message.attachmentType == .document
-        ).text
+        ChatViewModel.editableText(of: message)
     }
 
     /// For the Select Text sheet: an answer without its Markdown markers, so
@@ -1048,17 +1375,6 @@ struct ChatView: View {
             previewURL = url
         } catch {
             // Nothing to show; the attachment itself is unaffected.
-        }
-    }
-
-    /// Opens an attached photo full screen from its saved JPEG. The file is
-    /// only checked on tap, not on every redraw of the transcript.
-    private func imagePreviewAction(for imageId: UUID?) -> (() -> Void)? {
-        guard let imageId else { return nil }
-        let url = ConversationManager.imagePath(for: imageId)
-        return {
-            guard FileManager.default.fileExists(atPath: url.path) else { return }
-            previewURL = url
         }
     }
 
@@ -1293,12 +1609,35 @@ struct ChatView: View {
                             .frame(minHeight: 44)
                     }
                 }
+
+                // The model did not fit in memory: the way on is the
+                // next smaller one, one tap away, not a trip to the
+                // model list to guess which that is.
+                if let smaller = viewModel.smallerModelOffer {
+                    Button {
+                        viewModel.useSmallerModel(smaller)
+                    } label: {
+                        Label("Use \(smaller.name) instead", systemImage: "arrow.down.right.circle")
+                            .font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.leading)
+                            // The model's name is the point: it wraps
+                            // rather than end in "Use Q...".
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("use-smaller-model")
+                }
             }
+            // With large text and a second notice the bottom of the screen
+            // runs out of room. The transcript gives way then, not this
+            // column: squeezed, its two buttons were drawn over each other.
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
 
             Spacer()
 
             Button {
-                withAnimation { viewModel.errorBanner = nil }
+                viewModel.errorBanner = nil
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.semibold))
@@ -1312,6 +1651,9 @@ struct ChatView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal)
         .padding(.bottom, 4)
+        // As for the notices under it (`ComposerNotice`): larger with
+        // the text up to a point, so the chat stays on screen.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     // MARK: - Empty State View
@@ -1453,104 +1795,6 @@ struct ChatView: View {
         .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
-    // MARK: - Attachment Previews
-
-    private func attachmentPreview(image: UIImage) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                previewPendingImage(image)
-            } label: {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 60)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.blue, lineWidth: 2)
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Attached image"))
-            .accessibilityHint(Text("Double-tap to view full screen"))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Image attached")
-                    .font(.subheadline.weight(.medium))
-                Text("Will be analyzed with your message")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button {
-                withAnimation {
-                    viewModel.pendingImage = nil
-                    viewModel.pendingImageId = nil
-                }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel(Text("Remove attached image"))
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(Color(.systemGray6))
-    }
-
-    private func documentPreview(name: String) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.blue.opacity(0.1))
-                    .frame(width: 60, height: 60)
-
-                Image(systemName: documentIcon(for: name))
-                    .font(.title)
-                    .foregroundStyle(.blue)
-            }
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.blue, lineWidth: 2)
-            )
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                Text("Document attached")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button {
-                withAnimation {
-                    viewModel.clearPendingDocument()
-                }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel(Text("Remove attached document"))
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(Color(.systemGray6))
-    }
-
-    private func documentIcon(for filename: String) -> String {
-        documentSymbol(for: filename)
-    }
-
     // MARK: - Input Area
 
     private var inputArea: some View {
@@ -1583,11 +1827,17 @@ struct ChatView: View {
                     // detour through Photos. `hasImages` does not read the
                     // pasteboard, so the system paste notice appears only on
                     // tap, where it is expected.
-                    if UIPasteboard.general.hasImages {
+                    // Several screenshots copied in Photos, or a PDF
+                    // copied in Files, come along too.
+                    if ChatViewModel.clipboardHasAttachments {
                         Button {
-                            Task { await viewModel.pasteImage() }
+                            Task { await viewModel.pasteAttachments() }
                         } label: {
-                            Label("Paste Image", systemImage: "doc.on.clipboard")
+                            if UIPasteboard.general.hasImages, UIPasteboard.general.numberOfItems <= 1 {
+                                Label("Paste Image", systemImage: "doc.on.clipboard")
+                            } else {
+                                Label("Paste Attachments", systemImage: "doc.on.clipboard")
+                            }
                         }
                     }
 
@@ -1631,10 +1881,11 @@ struct ChatView: View {
                 } label: {
                     Image(systemName: "plus.circle.fill")
                         .font(.title)
-                        .foregroundStyle(viewModel.isGenerating ? .gray : .blue)
+                        .foregroundStyle(attachmentsMenuDisabled ? .gray : .blue)
                         .frame(minWidth: 44, minHeight: 44)
                 }
-                .disabled(viewModel.isGenerating)
+                // An edit keeps the attachments of the message it edits.
+                .disabled(attachmentsMenuDisabled)
                 // Not "Add photo or document": this menu is where voice,
                 // live camera, Describe Surroundings, translate, record and
                 // scan live. A blind user looking for Describe Surroundings
@@ -1684,7 +1935,7 @@ struct ChatView: View {
                     guard DeviceCapability.isMac, !Self.newLineModifierHeld,
                           let typed = Self.singleInsertedNewline(from: old, to: new) else { return }
                     viewModel.inputText = typed
-                    if canSend { Task { await viewModel.sendMessage() } }
+                    if canSend { Task { await viewModel.sendFromComposer() } }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -1708,7 +1959,7 @@ struct ChatView: View {
                         // Focus is left alone: the next message usually
                         // follows the answer, as in Messages. A drag on the
                         // transcript puts the keyboard away.
-                        Task { await viewModel.sendMessage() }
+                        Task { await viewModel.sendFromComposer() }
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.title)
@@ -1718,7 +1969,8 @@ struct ChatView: View {
                     // Return inserts a newline in a multi-line field, so a
                     // hardware keyboard had no way to send at all.
                     .keyboardShortcut(.return, modifiers: .command)
-                    .accessibilityLabel(Text("Send message"))
+                    .accessibilityLabel(viewModel.composer.editingMessageId == nil
+                        ? Text("Send message") : Text("Send edited message"))
                 } else {
                     // Empty composer: offer hands-free voice conversation.
                     Button {
@@ -1746,9 +1998,15 @@ struct ChatView: View {
 
     /// Says what Send will do with what is attached.
     private var composerPlaceholder: String {
+        if viewModel.composer.editingMessageId != nil { return L10n.text("Edit your message...") }
+        if viewModel.composerAttachments.count > 1 { return L10n.text("Ask about these attachments...") }
         if viewModel.pendingImage != nil { return L10n.text("Ask about this image...") }
         if viewModel.pendingDocumentName != nil { return L10n.text("Ask about this document...") }
         return L10n.text("Message...")
+    }
+
+    private var attachmentsMenuDisabled: Bool {
+        viewModel.isGenerating || viewModel.composer.editingMessageId != nil
     }
 
     /// Shift or Option held on the hardware keyboard right now.
@@ -1772,13 +2030,7 @@ struct ChatView: View {
         return after == rest ? old : nil
     }
 
-    private var canSend: Bool {
-        !viewModel.isGenerating && (
-            !viewModel.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-            viewModel.pendingImage != nil ||
-            viewModel.pendingDocumentName != nil
-        )
-    }
+    private var canSend: Bool { viewModel.composerCanSend }
 }
 
 #Preview {

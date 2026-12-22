@@ -417,7 +417,13 @@ class AppState: ObservableObject {
         // main thread, not at the first sum.
         Task.detached(priority: .utility) { Tools.prepare() }
         engine.appleIntelligence.refreshAvailability()
+        // feat/chat-ui: a private chat the app was closed on is deleted
+        // now, before any chat is restored (ChatViewModel+Incognito.swift).
+        ChatViewModel.discardPrivateChats(in: conversationManager)
         #if DEBUG
+        // feat/chat-ui: a chat with every new state in it, for UI tests
+        // and screenshots (AIG_TEST_CHAT_UI=1).
+        await ChatUITestContent.seedIfAsked(into: conversationManager)
         // Sample content for store screenshots (AIG_DEMO=1), before the
         // last-conversation restore so a launch argument can pick the chat.
         if DemoContent.isEnabled { DemoContent.seed(into: conversationManager) }
@@ -505,7 +511,9 @@ class AppState: ObservableObject {
         // Reuse an empty chat rather than stacking up identical "New Chat /
         // No messages" rows. Tapping New Chat five times used to leave five
         // permanent empty conversations in the sidebar.
-        if let current = currentConversation, current.messages.isEmpty {
+        // (feat/chat-ui: not a private chat. New Chat from inside one
+        // leaves it, which deletes it.)
+        if let current = currentConversation, current.messages.isEmpty, !current.isIncognito {
             return
         }
         // A store query, not a scan: walking `conversations` read every

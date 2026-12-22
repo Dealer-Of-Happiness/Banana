@@ -179,12 +179,19 @@ nonisolated struct GenerationStats: Codable, Hashable, Sendable {
     var unit: Unit
     /// How many tokens or characters were generated, when known.
     var count: Int?
+    /// Seconds from sending the question to the first word of the answer,
+    /// when the send path measured it. Optional and additive (feat/chat-ui):
+    /// the message details sheet shows it when it is there.
+    var secondsToFirstWord: TimeInterval?
 
-    init(duration: TimeInterval, rate: Double, unit: Unit, count: Int? = nil) {
+    init(
+        duration: TimeInterval, rate: Double, unit: Unit, count: Int? = nil, secondsToFirstWord: TimeInterval? = nil
+    ) {
         self.duration = duration
         self.rate = rate
         self.unit = unit
         self.count = count
+        self.secondsToFirstWord = secondsToFirstWord
     }
 
     var tokensPerSecond: Double? { unit == .tokens ? rate : nil }

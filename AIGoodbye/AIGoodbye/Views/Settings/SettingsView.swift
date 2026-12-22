@@ -464,10 +464,13 @@ private struct FeedbackSection: View {
             // The tone when the AI starts on an answer and when it is done
             // (`AnswerCues`): for anyone not watching the screen.
             Toggle("Answer sounds", isOn: $settings.answerSounds)
+            // feat/chat-ui: how fast each answer was written, beside its
+            // time in the chat.
+            Toggle("Show answer speed", isOn: $settings.showAnswerSpeed)
         } header: {
             Text("Feedback")
         } footer: {
-            Text("Answer sounds play a short tone when the AI starts answering and when it has finished. They stay silent when the ringer is off.")
+            Text("Answer sounds play a short tone when the AI starts answering and when it has finished. They stay silent when the ringer is off. Answer speed shows how fast each answer was written, beside its time.")
         }
     }
 }

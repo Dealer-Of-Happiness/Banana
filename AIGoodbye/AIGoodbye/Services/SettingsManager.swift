@@ -216,6 +216,27 @@ class SettingsManager: ObservableObject {
         answerSounds = UIAccessibility.isVoiceOverRunning
         // Back to "not chosen", so the default follows VoiceOver again.
         UserDefaults.standard.removeObject(forKey: Self.answerSoundsKey)
+        resetChatSettings()
+    }
+
+    // MARK: - Chat (feat/chat-ui)
+    //
+    // One block, like the one above, so it merges beside the keys other
+    // branches add.
+
+    /// Read by the chat through `@AppStorage`, so the bubbles follow the
+    /// switch while Settings is still open over them.
+    static let showAnswerSpeedKey = "show_answer_speed"
+
+    /// "Show answer speed": the speed an answer was written at, beside
+    /// its time ("23 tok/s"). Off by default: most people never want the
+    /// number, and the details sheet has it for those who do.
+    @Published var showAnswerSpeed: Bool = UserDefaults.standard.bool(forKey: SettingsManager.showAnswerSpeedKey) {
+        didSet { UserDefaults.standard.set(showAnswerSpeed, forKey: Self.showAnswerSpeedKey) }
+    }
+
+    private func resetChatSettings() {
+        showAnswerSpeed = false
     }
 }
 

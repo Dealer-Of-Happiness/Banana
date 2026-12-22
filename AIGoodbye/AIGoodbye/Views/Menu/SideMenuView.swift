@@ -333,6 +333,26 @@ struct SideMenuView: View {
                     .foregroundStyle(Color.tintedBlue)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
+            // feat/chat-ui: touch and hold for a private chat, one that
+            // is not remembered, not searchable and deleted when left.
+            .contextMenu {
+                Button {
+                    appState.createNewConversation()
+                    if !isSidebar { appState.dismissSideMenuAfterSelection() }
+                } label: {
+                    Label("New Chat", systemImage: "plus.bubble")
+                }
+                Button {
+                    appState.startPrivateChat()
+                    if !isSidebar { appState.dismissSideMenuAfterSelection() }
+                } label: {
+                    Label("New Private Chat", systemImage: "eye.slash")
+                }
+            }
+            .accessibilityAction(named: Text("New Private Chat")) {
+                appState.startPrivateChat()
+                if !isSidebar { appState.dismissSideMenuAfterSelection() }
+            }
             // No ⌘N here: the app's New Chat menu command (AIGoodbyeApp
             // `.commands`) owns it, and a second binding is ambiguous. ⌘F
             // and ⌘, below are bound on these buttons; the drawer stays in
@@ -540,14 +560,16 @@ struct SideMenuView: View {
             // and chats scroll together); the age groups are plain headers
             // in it rather than List sections.
             LazyVStack(alignment: .leading, spacing: 4) {
-                if appState.conversationManager.conversations.isEmpty {
+                // feat/chat-ui: a private chat is not listed.
+                let listed = appState.conversationManager.conversations.filter { !$0.isIncognito }
+                if listed.isEmpty {
                     Text("No chats yet")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)
                         .padding(.vertical, 8)
                 } else {
-                    ForEach(RecentChatGroup.sections(of: appState.conversationManager.conversations)) { section in
+                    ForEach(RecentChatGroup.sections(of: listed)) { section in
                         Text(section.group.title)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)

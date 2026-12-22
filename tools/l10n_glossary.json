@@ -1,0 +1,444 @@
+{
+ "_comment": "The product's terms and the word each language uses for them. docs-internal/GLOSSARY.md explains the choices; tools/l10n_check.py lists every translation whose English has the term but whose text lacks the expected word (as a warning: inflected forms and rephrasings exist). 'expect' values are regular expressions matched without regard to case. 'except' lists the keys looked at by hand whose translation is right although the expected word is not in it (a placeholder stands for the term, or the English word has another sense there).",
+ "terms": [
+  {
+   "term": "project",
+   "english": "\\bprojects?\\b",
+   "expect": {
+    "de": "Projekt",
+    "el": "έργ|Έργ",
+    "es": "proyecto",
+    "fr": "projet",
+    "it": "progett",
+    "ja": "プロジェクト",
+    "ko": "프로젝트",
+    "pt-BR": "projeto",
+    "ru": "проект",
+    "uk": "проєкт",
+    "zh-HK": "項目",
+    "zh-Hans": "项目"
+   }
+  },
+  {
+   "term": "chat",
+   "english": "\\bchats?\\b|\\bconversations?\\b",
+   "expect": {
+    "de": "Chat",
+    "el": "συνομιλ|συνομίλ",
+    "es": "chat",
+    "fr": "conversation",
+    "it": "chat",
+    "ja": "チャット",
+    "ko": "채팅",
+    "pt-BR": "convers",
+    "ru": "чат",
+    "uk": "чат",
+    "zh-HK": "聊天",
+    "zh-Hans": "聊天"
+   },
+   "unless_english": "chat now|come back and chat|chat privately|Chat and write|Just Chat|multilingual chat|start chatting|voice conversation|hands-free|Translate a conversation|track of a conversation|follows a conversation|multilingual",
+   "except": [
+    "Live camera needs the %@ vision model. Download it from the chat screen first.",
+    "Qwen3.5 2B (4-bit). The newest Qwen generation at about the same size as Qwen3 Vision 2B: quick, keeps track of the conversation well, and works in many languages. Needs a device with 6 GB of RAM or more."
+   ]
+  },
+  {
+   "term": "voice conversation",
+   "english": "\\bvoice conversations?\\b|hands-free conversation",
+   "expect": {
+    "de": "unterhaltung|Unterhaltung",
+    "el": "συνομιλ",
+    "es": "conversaci",
+    "fr": "conversation",
+    "it": "conversazion",
+    "ja": "会話",
+    "ko": "대화",
+    "pt-BR": "convers",
+    "ru": "бесед",
+    "uk": "розмов",
+    "zh-HK": "對話",
+    "zh-Hans": "对话"
+   }
+  },
+  {
+   "term": "memory (the feature)",
+   "english": "\\bmemory\\b",
+   "unless_english": "GB|RAM|more memory|out of memory|memory (than|iOS|while|right now)|needs.{0,40}memory|enough memory|memory pressure|free memory|low on memory|memory is tight|uses? .{0,20}memory|of memory|least memory|Memory needed|most of this device|heavy on memory|fit in the memory|Used \\d+ memor|Used 1 memory|Used %lld memor|these memories",
+   "expect": {
+    "de": "Gedächtnis",
+    "el": "μνήμη|Μνήμη",
+    "es": "memoria",
+    "fr": "mémoire",
+    "it": "memoria",
+    "ja": "記憶",
+    "ko": "기억",
+    "pt-BR": "memória",
+    "ru": "памят",
+    "uk": "пам['’ʼ]ят",
+    "zh-HK": "記憶",
+    "zh-Hans": "记忆"
+   }
+  },
+  {
+   "term": "note",
+   "english": "\\bnotes?\\b",
+   "expect": {
+    "de": "Notiz|notier",
+    "el": "σημείωσ|σημειώσ|Σημείωσ|Σημειώσ",
+    "es": "nota",
+    "fr": "note",
+    "it": "nota|note",
+    "ja": "メモ",
+    "ko": "메모",
+    "pt-BR": "nota",
+    "ru": "заметк|заметок",
+    "uk": "нотатк|нотаток",
+    "zh-HK": "備註",
+    "zh-Hans": "备注"
+   },
+   "except": [
+    "All remembered notes will be deleted from this device. This can't be undone.",
+    "No model with that name was found on Hugging Face. Check the spelling, and note that private and gated models can't be used.",
+    "When on, the AI can use the notes below in every chat. They are stored only on this device and are never sent anywhere.",
+    "Note: your question was longer than a message can be, so only the first %@ of %@ characters were read.",
+    "Remember ${note} in AiGoodbye",
+    "Note: this covers only the first %@ of %@ characters. A shortcut can summarize about %@ at a time, so split longer text into parts, or open it in AiGoodbye as a document."
+   ]
+  },
+  {
+   "term": "private chat",
+   "english": "\\b(private|incognito) chats?\\b",
+   "expect": {
+    "de": "privat",
+    "el": "ιδιωτικ",
+    "es": "privad",
+    "fr": "privée",
+    "it": "privat",
+    "ja": "プライベート",
+    "ko": "비공개",
+    "pt-BR": "privad",
+    "ru": "приватн",
+    "uk": "приватн",
+    "zh-HK": "私密",
+    "zh-Hans": "私密"
+   }
+  },
+  {
+   "term": "model",
+   "english": "\\bmodels?\\b",
+   "expect": {
+    "de": "Modell",
+    "el": "μοντέλ",
+    "es": "modelo",
+    "fr": "modèle",
+    "it": "modell",
+    "ja": "モデル",
+    "ko": "모델",
+    "pt-BR": "modelo",
+    "ru": "модел",
+    "uk": "модел",
+    "zh-HK": "模型",
+    "zh-Hans": "模型"
+   },
+   "except": [
+    "Add and use this model"
+   ]
+  },
+  {
+   "term": "recording",
+   "english": "\\brecordings?\\b",
+   "expect": {
+    "de": "Aufnahme|aufgenommen|aufnehm|Aufzeichn|aufzeichn|aufzunehmen",
+    "el": "ηχογράφ|ηχογραφ",
+    "es": "grab",
+    "fr": "enregistr",
+    "it": "registr",
+    "ja": "録音|録",
+    "ko": "녹음",
+    "pt-BR": "grava",
+    "ru": "запис",
+    "uk": "запис",
+    "zh-HK": "錄音|錄製",
+    "zh-Hans": "录音|录制"
+   },
+   "except": [
+    "Naming the recording",
+    "Transcription isn't available right now, so this recording will be audio only.",
+    "No recording is in progress in AiGoodbye.",
+    "Get the transcript of ${recording}",
+    "Summarize ${recording}",
+    "Recording"
+   ]
+  },
+  {
+   "term": "Online lookup",
+   "english": "\\bonline lookup\\b",
+   "expect": {
+    "de": "Online-Such",
+    "el": "διαδικτυακή αναζήτηση|Διαδικτυακή αναζήτηση|διαδικτυακής αναζήτησης|διαδικτυακή αναζήτησ",
+    "es": "búsqueda en línea",
+    "fr": "recherche en ligne",
+    "it": "ricerca online",
+    "ja": "オンライン検索",
+    "ko": "온라인 검색",
+    "pt-BR": "busca online",
+    "ru": "поиск.{0,25}в интернете",
+    "uk": "пошук.{0,25}в інтернеті",
+    "zh-HK": "網上查詢",
+    "zh-Hans": "在线查询"
+   }
+  },
+  {
+   "term": "paired device",
+   "english": "\\bpair(ed|ing)?\\b",
+   "expect": {
+    "de": "koppel|Kopplung|Kopple|koppl",
+    "el": "ζεύξ|ζευγ",
+    "es": "enl[aá]z",
+    "fr": "jumel",
+    "it": "abbin",
+    "ja": "ペアリング",
+    "ko": "페어링",
+    "pt-BR": "emparelh",
+    "ru": "сопряж|пар",
+    "uk": "пар|спар",
+    "zh-HK": "配對",
+    "zh-Hans": "配对"
+   },
+   "except": [
+    "Close Pairing",
+    "Pairing code",
+    "The two devices will not connect again until you pair them once more.",
+    "The code works once and changes after every attempt. Pairing closes at %@."
+   ]
+  },
+  {
+   "term": "backup",
+   "english": "\\bbackups?\\b",
+   "expect": {
+    "de": "Backup",
+    "el": "αντίγραφ|αντιγράφ",
+    "es": "copia",
+    "fr": "sauvegard",
+    "it": "backup",
+    "ja": "バックアップ",
+    "ko": "백업",
+    "pt-BR": "backup",
+    "ru": "резервн",
+    "uk": "резервн",
+    "zh-HK": "備份",
+    "zh-Hans": "备份"
+   }
+  },
+  {
+   "term": "sync",
+   "english": "\\bsync",
+   "expect": {
+    "de": "synchron|Sync",
+    "el": "συγχρον|συγχρόν",
+    "es": "sincroniz",
+    "fr": "synchronis",
+    "it": "sincronizz",
+    "ja": "同期",
+    "ko": "동기화",
+    "pt-BR": "sincroniz",
+    "ru": "синхрониз",
+    "uk": "синхроніз",
+    "zh-HK": "同步",
+    "zh-Hans": "同步"
+   }
+  },
+  {
+   "term": "Privacy Center",
+   "english": "\\bprivacy center\\b",
+   "expect": {
+    "de": "Datenschutz-Center",
+    "el": "Κέντρο απορρήτου|Κέντρου απορρήτου",
+    "es": "Centro de privacidad",
+    "fr": "Centre de confidentialité",
+    "it": "Centro privacy",
+    "ja": "プライバシーセンター",
+    "ko": "개인정보 보호 센터",
+    "pt-BR": "Central de Privacidade",
+    "ru": "Центр[а-я]* конфиденциальности",
+    "uk": "Центр[а-яі]* конфіденційності",
+    "zh-HK": "私隱中心",
+    "zh-Hans": "隐私中心"
+   }
+  },
+  {
+   "term": "persona",
+   "english": "\\bpersonas?\\b",
+   "expect": {
+    "de": "Persona",
+    "el": "χαρακτήρ|χαρακτηρ",
+    "es": "personalidad",
+    "fr": "personnalité",
+    "it": "personalità",
+    "ja": "ペルソナ",
+    "ko": "페르소나",
+    "pt-BR": "personalidade",
+    "ru": "рол",
+    "uk": "рол",
+    "zh-HK": "角色",
+    "zh-Hans": "角色"
+   }
+  },
+  {
+   "term": "Knowledge Library",
+   "english": "\\blibrary\\b",
+   "unless_english": "photo library",
+   "expect": {
+    "de": "ibliothek",
+    "el": "βιβλιοθήκ|Βιβλιοθήκ",
+    "es": "biblioteca",
+    "fr": "bibliothèque",
+    "it": "libreria",
+    "ja": "ライブラリ",
+    "ko": "라이브러리",
+    "pt-BR": "biblioteca",
+    "ru": "баз[аыуе]? знаний",
+    "uk": "баз[аиуі]? знань",
+    "zh-HK": "知識庫",
+    "zh-Hans": "知识库"
+   }
+  },
+  {
+   "term": "transcript",
+   "english": "\\btranscript",
+   "expect": {
+    "de": "Transkript|transkri",
+    "el": "απομαγνητοφών|απομαγνητοφων",
+    "es": "transcrip",
+    "fr": "transcri",
+    "it": "trascri",
+    "ja": "文字起こし",
+    "ko": "텍스트|전사",
+    "pt-BR": "transcri",
+    "ru": "расшифров",
+    "uk": "розшифров",
+    "zh-HK": "文字記錄|轉寫",
+    "zh-Hans": "文字记录|转写"
+   },
+   "except": [
+    "The audio device changed, so only the transcript continues from here."
+   ]
+  },
+  {
+   "term": "summary",
+   "english": "\\bsummar",
+   "expect": {
+    "de": "usammenfass|usammengefass|fass",
+    "el": "περίληψ|περιλήψ|συνοψ|σύνοψ",
+    "es": "res[uú]m",
+    "fr": "résum",
+    "it": "riassu",
+    "ja": "要約",
+    "ko": "요약",
+    "pt-BR": "resum",
+    "ru": "резюм|кратк",
+    "uk": "підсум|стисл",
+    "zh-HK": "摘要|總結",
+    "zh-Hans": "摘要|总结"
+   },
+   "except": [
+    "The exact text the AI is given in a chat of this project. Nothing here is a summary.",
+    "Note: this covers only the first %@ of %@ characters. A shortcut can summarize about %@ at a time, so split longer text into parts, or open it in AiGoodbye as a document."
+   ]
+  },
+  {
+   "term": "Settings",
+   "english": "\\bSettings\\b",
+   "expect": {
+    "de": "Einstellungen",
+    "el": "Ρυθμίσε|ρυθμίσε",
+    "es": "Ajustes|ajustes",
+    "fr": "Réglages|réglages",
+    "it": "Impostazioni|impostazioni",
+    "ja": "設定",
+    "ko": "설정",
+    "pt-BR": "Ajustes|ajustes|configura",
+    "ru": "Настройк|настройк",
+    "uk": "Налаштуван|налаштуван|Параметр|параметр",
+    "zh-HK": "設定",
+    "zh-Hans": "设置"
+   }
+  },
+  {
+   "term": "document",
+   "english": "\\bdocuments?\\b",
+   "expect": {
+    "de": "Dokument|dokument",
+    "el": "έγγραφ|εγγράφ|Έγγραφ|εγγραφ",
+    "es": "document",
+    "fr": "document",
+    "it": "document",
+    "ja": "書類|文書",
+    "ko": "문서",
+    "pt-BR": "document",
+    "ru": "документ",
+    "uk": "документ",
+    "zh-HK": "文件",
+    "zh-Hans": "文稿|文档|文件"
+   },
+   "except": [
+    "Get the text of ${document}"
+   ]
+  },
+  {
+   "term": "download",
+   "english": "\\bdownload",
+   "expect": {
+    "de": "lade|Download|geladen|laden|herunterladbar|Herunterladbar",
+    "el": "λήψη|λήψης|κατέβ|κατεβ|λήψεις|ληφθ|Λήφθηκε|λαμβάν|Λαμβάν",
+    "es": "desc[aá]rg",
+    "fr": "télécharg",
+    "it": "scaric|download",
+    "ja": "ダウンロード",
+    "ko": "다운로드",
+    "pt-BR": "baix|download",
+    "ru": "загруз|загруж|скач",
+    "uk": "завантаж",
+    "zh-HK": "下載",
+    "zh-Hans": "下载"
+   }
+  },
+  {
+   "term": "device",
+   "english": "\\bthis device\\b",
+   "expect": {
+    "de": "Gerät",
+    "el": "συσκευή",
+    "es": "dispositivo",
+    "fr": "appareil",
+    "it": "dispositivo",
+    "ja": "デバイス",
+    "ko": "기기",
+    "pt-BR": "dispositivo",
+    "ru": "устройств",
+    "uk": "пристр",
+    "zh-HK": "裝置|部機",
+    "zh-Hans": "设备"
+   }
+  },
+  {
+   "term": "AI",
+   "english": "\\bAI\\b",
+   "unless_english": "ai\\.google|aigoodbye\\.ai|AI model address",
+   "expect": {
+    "de": "KI",
+    "el": "AI",
+    "es": "IA",
+    "fr": "IA",
+    "it": "IA",
+    "ja": "AI",
+    "ko": "AI",
+    "pt-BR": "IA",
+    "ru": "ИИ",
+    "uk": "ШІ",
+    "zh-HK": "AI",
+    "zh-Hans": "AI"
+   }
+  }
+ ]
+}

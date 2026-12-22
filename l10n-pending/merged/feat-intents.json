@@ -291,7 +291,7 @@
     "ja": "チャット",
     "ko": "채팅",
     "zh-Hans": "聊天",
-    "zh-HK": "對話"
+    "zh-HK": "聊天"
   },
   "Library Document": {
     "de": "Bibliotheksdokument",
@@ -347,7 +347,7 @@
     "ja": "チャット",
     "ko": "채팅",
     "zh-Hans": "聊天",
-    "zh-HK": "對話"
+    "zh-HK": "聊天"
   },
   "Recorded": {
     "de": "Aufgenommen",
@@ -393,17 +393,17 @@
   },
   "Added": {
     "de": "Hinzugefügt",
-    "fr": "Ajouté le",
+    "fr": "Ajout",
     "es": "Añadido",
-    "it": "Aggiunto",
+    "it": "Aggiunta",
     "pt-BR": "Adicionado",
     "ru": "Добавлено",
     "uk": "Додано",
-    "el": "Προστέθηκε",
-    "ja": "追加日",
-    "ko": "추가한 날짜",
-    "zh-Hans": "添加时间",
-    "zh-HK": "加入時間"
+    "el": "Προσθήκη",
+    "ja": "追加",
+    "ko": "추가됨",
+    "zh-Hans": "添加",
+    "zh-HK": "加入"
   },
   "Characters": {
     "de": "Zeichen",

@@ -112,7 +112,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "100% 端末内で処理"
+            "value": "100% デバイス内で処理"
           }
         },
         "ko": {
@@ -407,7 +407,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Discussion"
+            "value": "Conversation"
           }
         },
         "it": {
@@ -1273,7 +1273,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открывает AiGoodbye и начинает голосовой разговор."
+            "value": "Открывает AiGoodbye и начинает голосовую беседу."
           }
         },
         "uk": {
@@ -1513,7 +1513,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "可離線運行的私密 AI"
+            "value": "可離線運行嘅私密 AI"
           }
         },
         "zh-Hans": {
@@ -1611,7 +1611,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Εγγραφή"
+            "value": "Ηχογράφηση"
           }
         },
         "es": {
@@ -1662,16 +1662,16 @@
             "value": "Запис"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "录音"
-          }
-        },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "錄音"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录音"
           }
         }
       }
@@ -1763,7 +1763,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Γίνεται εγγραφή"
+            "value": "Γίνεται ηχογράφηση"
           }
         },
         "es": {
@@ -1814,16 +1814,16 @@
             "value": "Триває запис"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在录音"
-          }
-        },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "錄緊音"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在录音"
           }
         }
       }
@@ -1909,7 +1909,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starte sofort eine private Unterhaltung."
+            "value": "Starte sofort einen privaten Chat."
           }
         },
         "el": {
@@ -1921,7 +1921,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empieza una conversación privada al instante."
+            "value": "Empieza un chat privado al instante."
           }
         },
         "fr": {
@@ -1933,19 +1933,19 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inizia subito una conversazione privata."
+            "value": "Inizia subito una chat privata."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プライベートな会話をすぐに始められます。"
+            "value": "プライベートなチャットをすぐに始められます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "비공개 대화를 바로 시작하세요."
+            "value": "비공개 채팅을 바로 시작하세요."
           }
         },
         "pt-BR": {
@@ -1957,25 +1957,25 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мгновенно начните приватный разговор."
+            "value": "Мгновенно начните приватный чат."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Миттєво почніть приватну розмову."
+            "value": "Миттєво почніть приватний чат."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "立即開始一段私密對話。"
+            "value": "立即開始一段私密聊天。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "立即开始一段私密对话。"
+            "value": "立即开始一段私密聊天。"
           }
         }
       }
@@ -2033,7 +2033,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начните приватный голосовой разговор."
+            "value": "Начните приватную голосовую беседу."
           }
         },
         "uk": {
@@ -2660,6 +2660,158 @@
           "stringUnit": {
             "state": "translated",
             "value": "等緊 Wi-Fi。"
+          }
+        }
+      }
+    },
+    "This file is larger than 25 MB, which is the most AiGoodbye can take in. Nothing was shared.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist größer als 25 MB, mehr kann AiGoodbye nicht übernehmen. Es wurde nichts geteilt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτό το αρχείο ξεπερνά τα 25 MB, που είναι το μέγιστο που μπορεί να δεχτεί το AiGoodbye. Δεν κοινοποιήθηκε τίποτα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo supera los 25 MB, que es lo máximo que AiGoodbye puede recibir. No se ha compartido nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier dépasse 25 Mo, le maximum qu'AiGoodbye peut recevoir. Rien n'a été partagé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo file supera i 25 MB, il massimo che AiGoodbye può ricevere. Non è stato condiviso nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルは25 MBを超えており、AiGoodbyeが受け取れる上限を上回っています。何も共有されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일은 AiGoodbye가 받을 수 있는 최대 크기인 25MB를 넘습니다. 공유된 내용이 없습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este arquivo tem mais de 25 MB, que é o máximo que o AiGoodbye consegue receber. Nada foi compartilhado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот файл больше 25 МБ, а это максимум, который может принять AiGoodbye. Ничего не отправлено."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей файл більший за 25 МБ, а це максимум, який може прийняти AiGoodbye. Нічого не надіслано."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呢個檔案超過 25 MB，即係 AiGoodbye 收得落嘅上限。乜都冇分享到。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件超过了 25 MB，这是 AiGoodbye 能接收的上限。没有分享任何内容。"
+          }
+        }
+      }
+    },
+    "AiGoodbye couldn't save what you shared. Check that the device has free space, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye konnte das Geteilte nicht sichern. Prüfe, ob auf dem Gerät Speicherplatz frei ist, und versuche es dann noch einmal."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το AiGoodbye δεν μπόρεσε να αποθηκεύσει αυτό που κοινοποίησες. Έλεγξε ότι η συσκευή έχει ελεύθερο χώρο και δοκίμασε ξανά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye no ha podido guardar lo que has compartido. Comprueba que el dispositivo tiene espacio libre y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye n'a pas pu enregistrer ce que vous avez partagé. Vérifiez que l'appareil dispose d'espace libre, puis réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye non è riuscito a salvare ciò che hai condiviso. Controlla che il dispositivo abbia spazio libero, poi riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有された内容をAiGoodbyeが保存できませんでした。デバイスに空き容量があることを確認して、もう一度試してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유한 내용을 AiGoodbye가 저장하지 못했습니다. 기기에 여유 공간이 있는지 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O AiGoodbye não conseguiu salvar o que você compartilhou. Verifique se o dispositivo tem espaço livre e tente de novo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye не удалось сохранить то, чем вы поделились. Проверьте, что на устройстве есть свободное место, и попробуйте ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye не вдалося зберегти те, чим ви поділилися. Перевірте, що на пристрої є вільне місце, і спробуйте ще раз."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 儲存唔到你分享嘅嘢。請確認部裝置有可用空間，然後再試。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 无法保存你分享的内容。请确认设备有可用空间，然后再试。"
           }
         }
       }

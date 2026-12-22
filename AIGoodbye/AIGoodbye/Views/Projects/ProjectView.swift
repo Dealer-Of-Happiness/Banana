@@ -11,6 +11,10 @@
 //  words, and at the bottom it shows the text itself
 //  (`ProjectPromptPreviewView`).
 //
+//  Top to bottom: a header with the name, what the project has and the one
+//  primary action (a new chat in it), then the chats, then what can be
+//  edited. Renaming and deleting are in the bar's menu.
+//
 //  One column on a phone. Where there is room (an iPad, an iPhone Duo held
 //  open) two: the project and its chats on the left, what the AI reads on
 //  the right. The sections are the same views in both.
@@ -31,7 +35,7 @@ struct ProjectView: View {
     @ObservedObject var personas = PersonaStore.shared
     @Environment(\.dismiss) var dismiss
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dsAnimate) var animate
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     /// Shown in the title. Kept here, not read from the folder: see
@@ -65,9 +69,13 @@ struct ProjectView: View {
     @State var showDeleteProject = false
     /// Something went wrong, or an import left something out: one alert.
     @State var message: String?
-
-    /// Icon column width, scaled with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) var iconWidth: CGFloat = 24
+    /// The header with the project's name has scrolled out of sight, so
+    /// the navigation bar shows the name.
+    @State var headerIsOffScreen = false
+    #if DEBUG
+    /// Opens the instructions editor at launch, for the design pictures.
+    @State var showsInstructionsForScreenshot = false
+    #endif
 
     init(project: ProjectRef) {
         folderId = project.id
@@ -88,8 +96,12 @@ struct ProjectView: View {
         ProjectStatus(settings: settings, facts: facts)
     }
 
+    /// The project's chats, as the side menu lists them: without the blank
+    /// one that "New Chat in This Project" made and nothing was said in.
     var chats: [Conversation] {
-        appState.conversationManager.conversations.filter { $0.folderId == folderId }
+        appState.conversationManager.conversations.filter {
+            $0.folderId == folderId && !ProjectActions.isBlank($0)
+        }
     }
 
     /// Narrowest sheet that is split in two. An iPad's page sheet and the
@@ -110,42 +122,71 @@ struct ProjectView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if Self.usesTwoPanes(sizeClass: horizontalSizeClass, width: width) {
-                    HStack(spacing: 0) {
-                        List {
-                            overviewSection
-                            chatsSection(limit: nil)
-                            manageSection
+            ScrollViewReader { proxy in
+                Group {
+                    if Self.usesTwoPanes(sizeClass: horizontalSizeClass, width: width) {
+                        HStack(spacing: 0) {
+                            List {
+                                overviewSection(scroll: proxy)
+                                chatsSection(limit: nil)
+                            }
+                            .frame(width: Self.sideColumnWidth(for: width))
+
+                            Rectangle()
+                                .fill(DS.Palette.separator)
+                                .frame(width: 1 / UITraitCollection.current.displayScale)
+                                .ignoresSafeArea()
+                                .accessibilityHidden(true)
+
+                            List {
+                                instructionsSection
+                                memorySection
+                                filesSection
+                                personaSection
+                                previewSection
+                            }
                         }
-                        .frame(width: Self.sideColumnWidth(for: width))
-
-                        Rectangle()
-                            .fill(Color(.separator))
-                            .frame(width: 1)
-                            .ignoresSafeArea()
-
+                    } else {
                         List {
+                            overviewSection(scroll: proxy)
+                            chatsSection(limit: 3)
                             instructionsSection
                             memorySection
                             filesSection
                             personaSection
                             previewSection
                         }
-                    }
-                } else {
-                    List {
-                        overviewSection
-                        chatsSection(limit: 3)
-                        instructionsSection
-                        memorySection
-                        filesSection
-                        personaSection
-                        previewSection
-                        manageSection
+                        // The name is the first thing on the page; the bar
+                        // shows it once the page's own has scrolled away.
+                        .onScrollGeometryChange(for: Bool.self) { geometry in
+                            geometry.contentOffset.y + geometry.contentInsets.top > DS.Size.hero
+                        } action: { _, scrolled in
+                            animate(.quick) { headerIsOffScreen = scrolled }
+                        }
                     }
                 }
+                #if DEBUG
+                .task {
+                    // For the design pictures: the preview, open and in view.
+                    guard ProcessInfo.processInfo.environment["AIG_PROJECT_OPEN"] == "preview" else { return }
+                    showsPreview = true
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    proxy.scrollTo(ProjectAnchor.preview, anchor: .top)
+                }
+                #endif
             }
+            #if DEBUG
+            // For the design pictures (design-quickshots-b.sh):
+            // AIG_PROJECT_OPEN is `preview` or `instructions`.
+            .navigationDestination(isPresented: $showsInstructionsForScreenshot) {
+                ProjectInstructionsEditor(folderId: folderId, projectName: name, onSaveFailed: { message = $0 })
+            }
+            .onAppear {
+                if ProcessInfo.processInfo.environment["AIG_PROJECT_OPEN"] == "instructions" {
+                    showsInstructionsForScreenshot = true
+                }
+            }
+            #endif
             // A note typed, the keyboard covers half the page: scrolling on
             // puts it away.
             .scrollDismissesKeyboard(.immediately)
@@ -157,9 +198,46 @@ struct ProjectView: View {
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                // The page's header carries the name in large type; the
+                // bar's copy stays out of sight until that one has scrolled
+                // away (on a phone; in two columns it never does).
+                ToolbarItem(placement: .principal) {
+                    Text(name)
+                        .font(DS.TextRole.sectionTitle.font)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .lineLimit(1)
+                        .opacity(headerIsOffScreen ? 1 : 0)
+                        .accessibilityHidden(true)
                 }
+                // The sheet only shows and edits in place: it is left with
+                // the close button, not a checkmark.
+                DSCloseToolbarItem { dismiss() }
+                // Renaming and deleting are about the project as a whole,
+                // so they sit in the bar and not under the last section.
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Rename Project", systemImage: "pencil") {
+                            showRenameProject = true
+                        }
+                        Button("Delete Project", systemImage: "trash", role: .destructive) {
+                            showDeleteProject = true
+                        }
+                    } label: {
+                        Label("Project Options", systemImage: "ellipsis")
+                    }
+                    .accessibilityIdentifier("project-options")
+                }
+            }
+            .confirmationDialog("Delete this project?", isPresented: $showDeleteProject, titleVisibility: .visible) {
+                Button("Delete Project, Keep Chats") {
+                    deleteProject(withChats: false)
+                }
+                Button("Delete Project and Chats", role: .destructive) {
+                    deleteProject(withChats: true)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(ProjectView.deleteExplanation)
             }
             .safeAreaInset(edge: .bottom) {
                 MemoryNoticeBar(notice: $notice) { restored in
@@ -232,7 +310,7 @@ struct ProjectView: View {
                 renameProject(to: newName)
             }
         }
-        .alert("Delete Conversation?", isPresented: Binding(
+        .alert("Delete Chat?", isPresented: Binding(
             get: { chatToDelete != nil }, set: { if !$0 { chatToDelete = nil } }
         )) {
             Button("Cancel", role: .cancel) { chatToDelete = nil }
@@ -243,7 +321,7 @@ struct ProjectView: View {
                 chatToDelete = nil
             }
         } message: {
-            Text("This conversation will be permanently deleted.")
+            Text("This chat will be permanently deleted.")
         }
         // Titled with the project's name: what is said is about a file, the
         // scanner or the instructions, and all of them are this project's.

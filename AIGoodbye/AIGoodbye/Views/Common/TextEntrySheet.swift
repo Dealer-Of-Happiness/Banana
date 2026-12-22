@@ -64,19 +64,17 @@ struct TextEntrySheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // Toolbar items with symbols: on iPhone Duo the system moves
-                // them into the bar beside the display.
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark") {
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(actionTitle, systemImage: "checkmark", action: commit)
-                        .disabled(trimmed.isEmpty)
-                }
+                // The shared pair of a sheet that edits one thing: close
+                // to cancel, a confirm button to commit. Both carry a
+                // symbol: on iPhone Duo the system moves them into the bar
+                // beside the display, where only symbols show.
+                DSCloseToolbarItem { dismiss() }
+                DSConfirmToolbarItem(actionTitle, isEnabled: !trimmed.isEmpty, action: commit)
             }
         }
+        // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
+        // not inherit these from the window presenting it (no effect on iOS).
+        .macControlStyles()
         // Short, like the alert it replaces; full height when the text is
         // large enough that a short sheet would clip the field.
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(240), .large])

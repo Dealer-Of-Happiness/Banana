@@ -43,7 +43,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         let agree = app.buttons["Agree and Continue"]
         if agree.waitForExistence(timeout: 4) { agree.tap() }
         if app.navigationBars["Set Up"].waitForExistence(timeout: 3) {
-            for label in ["Not now", "Done"] where app.buttons[label].firstMatch.exists {
+            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
                 app.buttons[label].firstMatch.tap()
                 break
             }
@@ -200,9 +200,10 @@ final class AIGoodbyeChatUITests: XCTestCase {
     @MainActor
     private func startPrivateChat(_ app: XCUIApplication) {
         openList(app)
-        app.buttons["New Chat"].firstMatch.press(forDuration: 1.2)
-        let item = app.buttons["New Private Chat"].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 20), "The New Chat button's menu offers a private chat")
+        // The button beside New Chat (the same is in New Chat's menu on
+        // a touch and hold).
+        let item = app.buttons["new-private-chat"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 20), "A private chat is offered beside New Chat")
         item.tap()
         sleep(1)
         closeListIfDrawer(app)

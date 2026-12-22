@@ -311,7 +311,7 @@ final class AIGoodbyeYourDataTests: XCTestCase {
         let agree = app.buttons["Agree and Continue"]
         if agree.waitForExistence(timeout: 4) { agree.tap() }
         if app.navigationBars["Set Up"].waitForExistence(timeout: 4) {
-            for label in ["Not now", "Done"] where app.buttons[label].firstMatch.exists {
+            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
                 app.buttons[label].firstMatch.tap()
                 break
             }

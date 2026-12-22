@@ -97,7 +97,9 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
     func testRecentChatRowsAreComfortableTargets() {
         let app = launch()
         app.buttons[menuButton].tap()
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lisbon'")).firstMatch
+        // The sample chat about Lisbon, whose title is in the app's
+        // language ("Drei Tage in Lissabon" in this German run).
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lisbon' OR label CONTAINS 'Lissabon'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no Lisbon row in Recent Chats")
         add(snap(app, "recent-chats"))
         XCTAssertGreaterThanOrEqual(row.frame.height, 60, "a Recent Chats row is only \(row.frame.height) pt tall")

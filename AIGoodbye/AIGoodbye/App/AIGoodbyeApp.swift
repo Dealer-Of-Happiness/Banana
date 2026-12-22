@@ -253,38 +253,32 @@ private struct LockScreen: View {
     @ObservedObject private var lock = AppLock.shared
 
     var body: some View {
-        ZStack {
-            Rectangle()
-                .fill(.ultraThickMaterial)
-                .ignoresSafeArea()
-
-            VStack(spacing: 20) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.blue)
-
-                Text("Your conversations are locked")
-                    .font(.headline)
-
-                if let error = lock.lastError {
-                    Text(error)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                Button {
-                    Task { await lock.unlock() }
-                } label: {
-                    Text("Unlock")
-                        .font(.headline)
-                        .padding(.horizontal, 28)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent)
-            }
-            .padding()
+        // The same layout as every empty state, on the app's own opaque
+        // background: nothing of the chats behind it shows through, and
+        // the one thing to do is the one button. Centred where it fits;
+        // where it does not (the largest text sizes, a phone on its side)
+        // it scrolls, so the button is always reachable.
+        ViewThatFits(in: .vertical) {
+            message
+            ScrollView { message }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(DS.Palette.background.ignoresSafeArea())
+        // This window is not under the app's root view, so it does not
+        // inherit the tint set there.
+        .tint(DS.Palette.accent)
         .accessibilityElement(children: .contain)
+    }
+
+    private var message: some View {
+        DSEmptyState(
+            systemImage: "lock.fill",
+            title: Text("Your chats are locked"),
+            message: lock.lastError.map { Text($0) },
+            actionTitle: Text("Unlock")
+        ) {
+            Task { await lock.unlock() }
+        }
     }
 }
 
@@ -708,7 +702,7 @@ class AppState: ObservableObject {
     /// which layout it is in, and a flag stored here could only ever
     /// describe one window.
     func toggleSideMenu(twoPane: Bool = false) {
-        withAnimation(.spring(response: 0.3)) {
+        withAnimation(Self.drawerAnimation) {
             if twoPane {
                 showSidebar.toggle()
             } else {
@@ -722,8 +716,16 @@ class AppState: ObservableObject {
     /// is for.
     func dismissSideMenuAfterSelection() {
         guard showSideMenu else { return }
-        withAnimation(.spring(response: 0.3)) {
+        withAnimation(Self.drawerAnimation) {
             showSideMenu = false
         }
+    }
+
+    /// How the drawer and the sidebar travel: the design system's spring,
+    /// or a short ease with Reduce Motion (the drawer sprang for everyone
+    /// before). Asked of UIKit because this is not a view and has no
+    /// environment to read.
+    private static var drawerAnimation: Animation? {
+        DS.Motion.spatial.animation(reduceMotion: UIAccessibility.isReduceMotionEnabled)
     }
 }

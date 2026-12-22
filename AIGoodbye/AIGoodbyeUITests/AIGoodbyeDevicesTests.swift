@@ -52,7 +52,7 @@ final class AIGoodbyeDevicesTests: XCTestCase {
     @MainActor
     private func openSettings(_ app: XCUIApplication) -> Bool {
         if app.navigationBars["Set Up"].waitForExistence(timeout: 2) {
-            app.buttons["Done"].firstMatch.tap()
+            app.buttons["Not Now"].firstMatch.tap()
             _ = app.navigationBars["Set Up"].waitForNonExistence(timeout: 5)
         }
         var settings = app.buttons["Settings"].firstMatch

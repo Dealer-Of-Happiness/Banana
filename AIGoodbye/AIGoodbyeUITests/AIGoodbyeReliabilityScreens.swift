@@ -89,39 +89,48 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         for goal in ["Chat and write", "Ask about documents", "Talk out loud", "Translate", "Record meetings", "Describe pictures"] {
             XCTAssertTrue(app.buttons[goal].exists, "goal button: \(goal)")
         }
-        XCTAssertTrue(app.buttons["Not now"].exists)
+        XCTAssertTrue(app.buttons["Not Now"].exists)
+        // Chatting is what everyone does: it is ticked from the start, so
+        // the button under the list works at once.
+        XCTAssertTrue(app.buttons["Chat and write"].firstMatch.isSelected, "chat is picked from the start")
+        XCTAssertTrue(app.buttons["Show My Suggestion"].firstMatch.isEnabled)
         snap(app, "01-setup-goals")
 
+        let pictures = app.buttons["Describe pictures"].firstMatch
+        if !pictures.isHittable { app.swipeUp() }
         app.buttons["Ask about documents"].firstMatch.tap()
-        app.buttons["Describe pictures"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Describe pictures"].firstMatch.isSelected, "a picked goal reads as selected")
+        pictures.tap()
+        XCTAssertTrue(pictures.isSelected, "a picked goal reads as selected")
         snap(app, "02-setup-goals-picked")
 
-        app.buttons["Show my suggestion"].firstMatch.tap()
+        app.buttons["Show My Suggestion"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Our suggestion for this device"].waitForExistence(timeout: 3))
         let download = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Download '")).firstMatch
         XCTAssertTrue(download.waitForExistence(timeout: 3), "the suggestion ends in one Download button")
         // The honest lines: what it is good at and what it is not.
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Good at:'")).firstMatch.exists
                       || app.otherElements.matching(NSPredicate(format: "label CONTAINS 'Good at:'")).firstMatch.exists)
+        // And what a model is, for someone who never heard the word.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'A model is the AI itself'")).firstMatch.exists)
         snap(app, "03-setup-suggestion")
 
-        // The other models are one tap away, and picking one brings it up.
-        let others = app.buttons["Other models for this device"].firstMatch
+        // The other models are one tap away, on a page of their own, and
+        // picking one brings it up as the suggestion.
+        let others = app.buttons["Other Models for This Device"].firstMatch
+        if !(others.exists && others.isHittable) { app.swipeUp() }
         if others.exists {
             others.tap()
             sleep(1)
             snap(app, "04-setup-other-models")
+            app.navigationBars["Set Up"].buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.staticTexts["Our suggestion for this device"].waitForExistence(timeout: 3))
         }
 
-        // Back to the questions, and out without downloading anything.
-        app.swipeUp()
-        let change = app.buttons["Change what I want to do"].firstMatch
-        if change.waitForExistence(timeout: 2), change.isHittable {
-            change.tap()
-            XCTAssertTrue(app.staticTexts["What do you want to do?"].waitForExistence(timeout: 3))
-        }
-        app.buttons["Done"].firstMatch.tap()
+        // Back to the questions with the system's back button, and out
+        // without downloading anything.
+        app.navigationBars["Set Up"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["What do you want to do?"].waitForExistence(timeout: 3))
+        app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Set Up"].waitForNonExistence(timeout: 5))
     }
 
@@ -137,19 +146,22 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         let last = app.buttons["Describe pictures"].firstMatch
         if !(last.exists && last.isHittable) { app.swipeUp() }
         XCTAssertTrue(last.exists)
-        let show = app.buttons["Show my suggestion"].firstMatch
-        if !(show.exists && show.isHittable) { app.swipeUp() }
+        let show = app.buttons["Show My Suggestion"].firstMatch
+        for _ in 0..<4 where !(show.exists && show.isHittable) { app.swipeUp() }
         XCTAssertTrue(show.waitForExistence(timeout: 3))
         show.tap()
         XCTAssertTrue(app.staticTexts["Our suggestion for this device"].waitForExistence(timeout: 3))
         snap(app, "06-setup-suggestion-large-text")
-        app.buttons["Done"].firstMatch.tap()
+        let notNow = app.buttons["Not Now"].firstMatch
+        for _ in 0..<6 where !(notNow.exists && notNow.isHittable) { app.swipeUp() }
+        notNow.tap()
+        XCTAssertTrue(app.navigationBars["Set Up"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor
     private func openSettings(_ app: XCUIApplication) -> Bool {
         if app.navigationBars["Set Up"].waitForExistence(timeout: 2) {
-            app.buttons["Done"].firstMatch.tap()
+            app.buttons["Not Now"].firstMatch.tap()
             _ = app.navigationBars["Set Up"].waitForNonExistence(timeout: 5)
         }
         var settings = app.buttons["Settings"].firstMatch
@@ -318,7 +330,7 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
     @MainActor
     private func ask(_ app: XCUIApplication, _ text: String) {
         if app.navigationBars["Set Up"].waitForExistence(timeout: 2) {
-            app.buttons["Done"].firstMatch.tap()
+            app.buttons["Not Now"].firstMatch.tap()
         }
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))

@@ -59,7 +59,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let agree = app.buttons["Agree and Continue"]
         if agree.waitForExistence(timeout: 4) { agree.tap() }
         if app.navigationBars["Set Up"].waitForExistence(timeout: 4) {
-            for label in ["Not now", "Done"] where app.buttons[label].firstMatch.exists {
+            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
                 app.buttons[label].firstMatch.tap()
                 break
             }
@@ -362,7 +362,9 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("zebra")
-        let hit = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "zebra")).firstMatch
+        // A row of the results list (the chat behind the sheet says
+        // "zebra" too, and is not in a list).
+        let hit = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "zebra")).firstMatch
         XCTAssertTrue(hit.waitForExistence(timeout: 10), "Search should find the message")
         field.typeText(" unicorn")
         XCTAssertTrue(app.staticTexts["No Results for \"zebra unicorn\""].waitForExistence(timeout: 10)
@@ -383,9 +385,12 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         nameField.typeText("Work")
         app.buttons["Create"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 8), "The new project opens")
-        app.navigationBars["Work"].buttons["Done"].firstMatch.tap()
+        app.navigationBars["Work"].buttons["Close"].firstMatch.tap()
         _ = app.navigationBars["Work"].waitForNonExistence(timeout: 5)
-        XCTAssertTrue(app.staticTexts["Work"].firstMatch.waitForExistence(timeout: 5), "Project appears")
+        // The project's row in the menu: a button named with the project
+        // and, once it has chats, their number.
+        let folderRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Work")).firstMatch
+        XCTAssertTrue(folderRow.waitForExistence(timeout: 5), "Project appears")
 
         // Move the chat into it via its context menu.
         openList(app)
@@ -403,21 +408,32 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Move to Project"].waitForExistence(timeout: 5))
         // The project's row in the menu behind the sheet has the same
         // name: the one to tap is the one that can be tapped.
-        let named = app.buttons.matching(identifier: "Work").allElementsBoundByIndex
-            + app.staticTexts.matching(identifier: "Work").allElementsBoundByIndex
-        guard let workChoice = named.first(where: { $0.exists && $0.isHittable }) else {
+        // The sheet opens at half height and lists "No Project" first;
+        // with projects left over from earlier runs the row can be below
+        // its fold, so scroll the sheet until it is in reach.
+        func offeredWork() -> XCUIElement? {
+            let named = app.buttons.matching(identifier: "Work").allElementsBoundByIndex
+                + app.staticTexts.matching(identifier: "Work").allElementsBoundByIndex
+            return named.first(where: { $0.exists && $0.isHittable })
+        }
+        var workChoice = offeredWork()
+        for _ in 0..<4 where workChoice == nil {
+            app.swipeUp()
+            usleep(600_000)
+            workChoice = offeredWork()
+        }
+        guard let workChoice else {
             return XCTFail("The project should be offered in the move sheet")
         }
         workChoice.tap()
         sleep(1)
 
         // Open the project and find the chat inside.
-        let folderRow = app.staticTexts["Work"].firstMatch
         XCTAssertTrue(folderRow.waitForExistence(timeout: 5))
         folderRow.tap()
         XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5), "The project opens")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "A note to file")).firstMatch.waitForExistence(timeout: 5))
-        app.navigationBars["Work"].buttons["Done"].firstMatch.tap()
+        app.navigationBars["Work"].buttons["Close"].firstMatch.tap()
         _ = app.navigationBars["Work"].waitForNonExistence(timeout: 5)
 
         // Delete the project, keeping the chat: it must be back in Recent.
@@ -428,7 +444,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let keep = app.buttons["Delete Project, Keep Chats"].firstMatch
         XCTAssertTrue(keep.waitForExistence(timeout: 5), "Project deletion asks what to do with the chats")
         keep.tap()
-        XCTAssertTrue(app.staticTexts["Work"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(folderRow.waitForNonExistence(timeout: 5))
         sleep(1)
         XCTAssertNotNil(listRow(app, containing: "A note to file"), "The chat survived the project")
     }
@@ -672,8 +688,18 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
             if cancel.exists { cancel.tap() }
         }
 
-        XCTAssertTrue(app.staticTexts["Your conversations are locked"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["Your chats are locked"].waitForExistence(timeout: 10),
                       "The lock screen must appear over the open Settings sheet")
+        // The lock screen cannot be opened by a launch argument, so its
+        // picture for the design tour is taken here (AIG_SHOTS_DIR).
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "lock-screen"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let directory = ProcessInfo.processInfo.environment["AIG_SHOTS_DIR"] {
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("lock-screen.png"))
+        }
         XCTAssertTrue(app.buttons["Unlock"].firstMatch.exists)
         XCTAssertFalse(app.buttons["settings-model"].firstMatch.isHittable, "Settings must not be reachable while locked")
     }

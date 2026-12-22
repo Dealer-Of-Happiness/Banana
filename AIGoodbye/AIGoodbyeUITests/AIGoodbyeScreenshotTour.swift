@@ -62,7 +62,7 @@ final class AIGoodbyeScreenshotTour: XCTestCase {
             snap(app, "01-setup-landscape")
             XCUIDevice.shared.orientation = .portrait
             sleep(1)
-            for label in ["Not now", "Done"] where app.buttons[label].firstMatch.exists {
+            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
                 app.buttons[label].firstMatch.tap()
                 break
             }

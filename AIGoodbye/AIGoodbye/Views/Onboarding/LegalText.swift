@@ -22,6 +22,55 @@ enum LegalText {
         ScreenTruth.tagline(.current())
     }
 
+    /// What the welcome screen says before asking for agreement: the
+    /// three things a new user has to know, a headline and one sentence
+    /// each. The first and the last of those sentences are taken from the full
+    /// texts below, so the short version cannot drift from the long one
+    /// and every language has it already.
+    static var promises: [(title: String, body: String, icon: String)] {
+        [
+            (
+                title: L10n.text("Runs on this device"),
+                // "...and your conversations never leave it" while that is
+                // so; with Online lookup or iCloud sync on it is left out.
+                body: sentences(of: ScreenTruth.onDevice(.current()))[0],
+                icon: "lock.shield.fill"
+            ),
+            (
+                title: L10n.text("Works offline after one download"),
+                // Precise about the one time the internet is needed (see
+                // `tagline`), without the names of the servers: those are
+                // in the full text.
+                body: L10n.text("The AI model is downloaded once. After that, no internet is needed."),
+                icon: "arrow.down.circle.fill"
+            ),
+            (
+                title: L10n.text("Answers can be wrong: check what matters"),
+                // The headline says how the full text begins; the line
+                // under it is how it ends, in every language (some
+                // translations make three sentences of the two).
+                body: sentences(of: limitations).last ?? limitations,
+                icon: "exclamationmark.triangle.fill"
+            )
+        ]
+    }
+
+    /// A text as its sentences. Split at runtime, so every language gets
+    /// its short line from the translation it already has. The system
+    /// sentence breaker knows "。" and "!" as well as ".".
+    static func sentences(of text: String) -> [String] {
+        var sentences: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .bySentences) { sentence, _, _, _ in
+            let trimmed = (sentence ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { sentences.append(trimmed) }
+        }
+        return sentences.isEmpty ? [text] : sentences
+    }
+
+    private static var limitations: String {
+        L10n.text("AI answers can be inaccurate or incomplete, so always verify important information. AiGoodbye is not a substitute for professional medical, legal, or financial advice.")
+    }
+
     /// Every section, as About & Legal shows them. Order matters: privacy
     /// first, contact last.
     static var sections: [(title: String, body: String, icon: String)] {
@@ -46,8 +95,10 @@ enum LegalText {
         )
     }
 
-    /// The consent screen's cards: everything except Contact, which asks
-    /// nothing of someone deciding whether to start and stays in About.
+    /// The full text's sections without the two that are added in
+    /// `sections` (the optional lookup, and Contact). They were the cards
+    /// of the welcome screen once; it now shows `promises` and leaves
+    /// these to About & Legal, one tap away.
     static var onboardingSections: [(title: String, body: String, icon: String)] {
         [
             (
@@ -79,7 +130,7 @@ enum LegalText {
             ),
             (
                 title: L10n.text("AI Limitations"),
-                body: L10n.text("AI answers can be inaccurate or incomplete, so always verify important information. AiGoodbye is not a substitute for professional medical, legal, or financial advice."),
+                body: limitations,
                 icon: "exclamationmark.triangle.fill"
             ),
             (

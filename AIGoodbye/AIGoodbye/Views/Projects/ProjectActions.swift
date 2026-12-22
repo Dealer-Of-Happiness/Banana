@@ -34,16 +34,23 @@ enum ProjectActions {
     /// folders, so repeated taps must not stack up blank rows in here),
     /// otherwise a new one.
     static func blankChat(in folderId: UUID, manager: ConversationManager) -> Conversation {
-        if let existing = manager.conversations.first(where: {
-            $0.folderId == folderId
-                && $0.title == "New Chat"
-                && $0.messageCount == 0
-                && $0.lastPreview.isEmpty
-                && $0.messages.isEmpty
-        }) {
+        if let existing = manager.conversations.first(where: { $0.folderId == folderId && isBlank($0) }) {
             return existing
         }
         return manager.createConversation(folderId: folderId)
+    }
+
+    /// A chat nobody has named and nothing was said in: what New Chat
+    /// makes, before the first message. The lists of chats leave it out
+    /// ("New Chat / No messages" is not something to go back to); it is
+    /// still the chat on screen, and New Chat reuses it. The stored count
+    /// and preview are asked first, so a chat with messages is never
+    /// loaded for the question.
+    static func isBlank(_ conversation: Conversation) -> Bool {
+        conversation.title == "New Chat"
+            && conversation.messageCount == 0
+            && conversation.lastPreview.isEmpty
+            && conversation.messages.isEmpty
     }
 
     /// Make `chat` the one on screen and get the drawer out of the way.

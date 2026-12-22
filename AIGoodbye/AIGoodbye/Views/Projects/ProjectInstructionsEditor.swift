@@ -62,19 +62,16 @@ struct ProjectInstructionsEditor: View {
                 Text("Every chat in this project follows what you write here.")
                     .textCase(nil)
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DS.Space.s) {
+                    // A count, so the smallest type will do; it turns to
+                    // the warning colour near the limit.
                     Text("\(ProjectInstructionsDraft.count(text)) of \(ProjectInstructionsDraft.limit) characters")
-                        .foregroundStyle(ProjectInstructionsDraft.isNearLimit(text) ? Color.orange : Color.secondary)
+                        .font(DS.TextRole.meta.font)
+                        .foregroundStyle(ProjectInstructionsDraft.isNearLimit(text) ? DS.Palette.warning : DS.Palette.textSecondary)
                         .monospacedDigit()
                         .accessibilityIdentifier("project-instructions-count")
                     if isCutForModel {
-                        Label {
-                            Text("Too long for the model that is selected now: it reads only the beginning. The preview on the project's page shows where it stops.")
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                        }
+                        DSBanner(.warning, message: Text("Too long for the model that is selected now: it reads only the beginning. The preview on the project's page shows where it stops."))
                     }
                 }
             }
@@ -84,14 +81,11 @@ struct ProjectInstructionsEditor: View {
                     Button {
                         text = ProjectInstructionsDraft.adding(example, to: text)
                     } label: {
-                        Label {
-                            Text(example)
-                                .foregroundStyle(.primary)
-                                .multilineTextAlignment(.leading)
-                        } icon: {
-                            Image(systemName: "plus.circle")
-                        }
+                        DSSettingsRow(title: Text(example), systemImage: "plus")
+                            .multilineTextAlignment(.leading)
                     }
+                    // The example itself, as before the row had a tile.
+                    .accessibilityLabel(Text(example))
                     .accessibilityHint(Text("Adds this example to the instructions"))
                 }
             } header: {
@@ -104,11 +98,11 @@ struct ProjectInstructionsEditor: View {
         .navigationTitle("Instructions")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", systemImage: "checkmark") {
-                    isFocused = false
-                    dismiss()
-                }
+            // The shared confirm button of a page that edits. The system's
+            // back button leaves too, and both save (see `onDisappear`).
+            DSConfirmToolbarItem("Done") {
+                isFocused = false
+                dismiss()
             }
         }
         .onAppear {

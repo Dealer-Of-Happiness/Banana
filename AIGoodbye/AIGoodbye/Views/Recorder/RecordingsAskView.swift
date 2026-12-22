@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UIKit
 import os
 
 struct RecordingsAskView: View {
@@ -27,117 +28,113 @@ struct RecordingsAskView: View {
     @State private var task: Task<Void, Never>?
     @State private var isAnswering = false
     @FocusState private var fieldIsFocused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isAnswering
-    }
+    @Environment(\.dsAnimate) private var animate
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        if exchanges.isEmpty {
-                            introduction
-                        }
-                        ForEach(exchanges) { exchange in
-                            exchangeView(exchange)
-                                .id(exchange.id)
-                        }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.xl) {
+                    if exchanges.isEmpty {
+                        DSEmptyState(
+                            systemImage: "sparkle.magnifyingglass",
+                            title: "Ask Your Recordings",
+                            message: "Ask something that was said in a recording. The answer comes from your transcripts only, on this device, and shows the passages it is based on."
+                        )
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: exchanges.count) { _, _ in
-                    guard let last = exchanges.last else { return }
-                    // Reduce Motion: the new question is simply there.
-                    if reduceMotion {
-                        proxy.scrollTo(last.id, anchor: .top)
-                    } else {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .top) }
+                    ForEach(exchanges) { exchange in
+                        exchangeView(exchange)
+                            .id(exchange.id)
                     }
                 }
+                .padding(DS.Space.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .dsReadableWidth(DS.Size.chatWidth)
             }
-
-            Divider()
-
-            inputBar
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: exchanges.count) { _, _ in
+                guard let last = exchanges.last else { return }
+                // With Reduce Motion the new question is simply there.
+                animate(.standard) { proxy.scrollTo(last.id, anchor: .top) }
+            }
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(Text("Ask your recordings"))
+        // The chat's composer: a glass panel that floats over the answers.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            QuestionComposer(
+                prompt: L10n.text("Ask about your recordings"),
+                text: $draft,
+                isAnswering: isAnswering,
+                fieldLabel: Text("Your question"),
+                sendLabel: Text("Ask"),
+                stopLabel: Text("Stop"),
+                focus: $fieldIsFocused,
+                onSend: { send() },
+                onStop: { stop() }
+            )
+        }
+        .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
+        .navigationTitle(Text("Ask Your Recordings"))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { task?.cancel() }
     }
 
-    private var introduction: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "sparkle.magnifyingglass")
-                .font(.system(size: 42))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text("Ask something that was said in a recording. The answer comes from your transcripts only, on this device, and shows the passages it is based on.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 40)
-        .padding(.horizontal, 16)
-    }
-
+    /// One turn as the chat shows it: the question in the user's bubble,
+    /// then the answer with its sources on a card.
     private func exchangeView(_ exchange: Exchange) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
             Text(exchange.question)
-                .font(.headline)
+                .font(DS.TextRole.body.font)
+                .foregroundStyle(DS.Palette.onBubbleUser)
                 .textSelection(.enabled)
+                .padding(.horizontal, DS.Space.l)
+                .padding(.vertical, DS.Space.m)
+                .background(DS.Palette.bubbleUser, in: DS.shape(DS.Radius.card))
+                .padding(.leading, DS.Space.xxl)
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityLabel(Text("Your question: \(exchange.question)"))
 
             if let failure = exchange.failure {
-                Label(failure, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                // What went wrong, and the way on: the same question again.
+                DSBanner(
+                    .warning,
+                    message: Text(failure),
+                    actionTitle: Text("Try Again"),
+                    action: isAnswering ? nil : { retry(exchange) }
+                )
             } else if let answer = exchange.answer {
-                MarkdownText(content: answer.text)
-                    .textSelection(.enabled)
+                VStack(alignment: .leading, spacing: DS.Space.m) {
+                    MarkdownText(content: answer.text)
+                        .textSelection(.enabled)
 
-                if !answer.unsupported.isEmpty {
-                    // The one invention that can be found exactly: a number
-                    // in the answer that is in none of the passages.
-                    Label {
-                        Text(verbatim: phrases.notInPassages + " " + answer.unsupported.joined(separator: ", "))
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
+                    if !answer.unsupported.isEmpty {
+                        // The one invention that can be found exactly: a number
+                        // in the answer that is in none of the passages. The
+                        // symbol carries the colour; the words can be read.
+                        HStack(alignment: .firstTextBaseline, spacing: DS.Space.xs) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(DS.Palette.warning)
+                                .accessibilityHidden(true)
+                            Text(verbatim: phrases.notInPassages + " " + answer.unsupported.joined(separator: ", "))
+                                .foregroundStyle(DS.Palette.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(DS.TextRole.support.font)
                     }
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                }
 
-                if !answer.sources.isEmpty {
-                    Text("Sources")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .textCase(.uppercase)
-                        .padding(.top, 4)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(answer.sources) { source in
-                        sourceRow(source)
+                    if !answer.sources.isEmpty {
+                        Text("Sources")
+                            .dsText(.groupHeader)
+                            .padding(.top, DS.Space.xs)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(answer.sources) { source in
+                            sourceRow(source)
+                        }
                     }
                 }
+                .dsCard(.grouped)
             } else {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("Looking through your recordings...")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
+                DSLoadingRow("Looking through your recordings...")
             }
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)))
     }
 
     /// A passage the answer rests on: which recording, when, and the words
@@ -147,25 +144,28 @@ struct RecordingsAskView: View {
             RecordingDetailView(recordingId: source.recordingId)
                 .environmentObject(appState)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(source.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                Text(verbatim: sourceDetail(source))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: "\u{201C}\(source.quote)\u{201D}")
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                    .padding(.top, 2)
+            HStack(alignment: .center, spacing: DS.Space.s) {
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    Text(source.title)
+                        .font(DS.TextRole.detail.font.weight(.semibold))
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    Text(verbatim: sourceDetail(source))
+                        .dsText(.meta)
+                    Text(verbatim: "\u{201C}\(source.quote)\u{201D}")
+                        .font(DS.TextRole.support.font)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(DS.Symbol.accessory))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemGroupedBackground)))
+            .dsCard(.inset, padding: DS.Space.m)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsRow)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the recording"))
     }
@@ -184,57 +184,27 @@ struct RecordingsAskView: View {
         RecordingAsk.Phrases.for(RecordingAsk.replyLanguage(appLanguage: appState.settings.appLanguage))
     }
 
-    private var inputBar: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            TextField(L10n.text("Ask about your recordings"), text: $draft, axis: .vertical)
-                .lineLimit(1...4)
-                .textFieldStyle(.roundedBorder)
-                .focused($fieldIsFocused)
-                .submitLabel(.send)
-                .onSubmit { send() }
-                .accessibilityLabel(Text("Your question"))
-
-            if isAnswering {
-                Button {
-                    stop()
-                } label: {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.system(size: 30))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.tintedRed)
-                .accessibilityLabel(Text("Stop"))
-            } else {
-                Button {
-                    send()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 30))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(canSend ? Color.tintedBlue : Color.secondary)
-                .disabled(!canSend)
-                .accessibilityLabel(Text("Ask"))
-            }
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.bar)
-    }
-
     private func send() {
         let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isAnswering else { return }
         draft = ""
-        isAnswering = true
         // The answer appears where the keyboard is.
         fieldIsFocused = false
         let exchange = Exchange(question: question)
         exchanges.append(exchange)
+        answer(exchange)
+    }
+
+    /// The same question again, in place, after a failure.
+    private func retry(_ exchange: Exchange) {
+        guard !isAnswering else { return }
+        update(exchange.id) { $0.failure = nil }
+        answer(exchange)
+    }
+
+    private func answer(_ exchange: Exchange) {
+        isAnswering = true
+        let question = exchange.question
         let entries = store.recordings.map(\.searchEntry)
         let language = appState.settings.appLanguage
         task = Task {
@@ -245,18 +215,27 @@ struct RecordingsAskView: View {
                 )
                 guard !Task.isCancelled else { return }
                 update(exchange.id) { $0.answer = answer }
+                // VoiceOver's focus is still on the field: read the answer
+                // out instead of leaving a silence to be searched.
+                announce(answer.text)
             } catch is CancellationError {
                 update(exchange.id) { $0.failure = L10n.text("Stopped.") }
             } catch let error as RecordingAsk.AskError {
                 update(exchange.id) { $0.failure = error.errorDescription }
+                announce(error.errorDescription ?? "")
             } catch {
                 // The error itself, never the question or a transcript.
                 RecorderLog.log.error("Asking the recordings failed: \(String(describing: error), privacy: .public)")
-                update(exchange.id) {
-                    $0.failure = L10n.text("The answer couldn't be made right now. Your recordings are untouched.")
-                }
+                let failure = L10n.text("The answer couldn't be made right now. Your recordings are untouched.")
+                update(exchange.id) { $0.failure = failure }
+                announce(failure)
             }
         }
+    }
+
+    private func announce(_ text: String) {
+        guard UIAccessibility.isVoiceOverRunning, !text.isEmpty else { return }
+        UIAccessibility.post(notification: .announcement, argument: text)
     }
 
     private func stop() {
@@ -270,5 +249,68 @@ struct RecordingsAskView: View {
     private func update(_ id: UUID, _ change: (inout Exchange) -> Void) {
         guard let index = exchanges.firstIndex(where: { $0.id == id }) else { return }
         change(&exchanges[index])
+    }
+}
+
+// MARK: - The composer
+
+/// The composer of the screens that ask one question at a time ("Ask
+/// Your Recordings", Live Camera): the chat's floating glass panel with a
+/// field and one round button, without the tools menu. Attach it with
+/// `.safeAreaInset(edge: .bottom)` so the content scrolls under the glass.
+/// Usage: `QuestionComposer(prompt: L10n.text("Ask about your recordings"), text: $draft,
+///     isAnswering: busy, sendLabel: Text("Ask"), stopLabel: Text("Stop"),
+///     focus: $focused, onSend: { send() }, onStop: { stop() })`.
+struct QuestionComposer: View {
+    /// The placeholder, already in the app's language.
+    let prompt: String
+    @Binding var text: String
+    /// An answer is being made: the button stops it instead of sending.
+    var isAnswering: Bool
+    /// What VoiceOver calls the field; the placeholder when nil.
+    var fieldLabel: Text?
+    let sendLabel: Text
+    let stopLabel: Text
+    var focus: FocusState<Bool>.Binding
+    let onSend: () -> Void
+    let onStop: () -> Void
+
+    private var canSend: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isAnswering
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: DS.Space.s) {
+            TextField(prompt, text: $text, axis: .vertical)
+                .lineLimit(1...4)
+                .textFieldStyle(.plain)
+                .focused(focus)
+                .submitLabel(.send)
+                .onSubmit(onSend)
+                .padding(.leading, DS.Space.m)
+                .padding(.vertical, DS.Space.s)
+                .frame(minHeight: DS.Size.touchTarget)
+                .accessibilityLabel(fieldLabel ?? Text(prompt))
+
+            if isAnswering {
+                Button(action: onStop) {
+                    Image(systemName: "stop.fill")
+                }
+                .buttonStyle(.dsIcon(.danger))
+                .accessibilityLabel(stopLabel)
+            } else {
+                Button(action: onSend) {
+                    Image(systemName: "arrow.up")
+                }
+                .buttonStyle(.dsIcon(.filled))
+                .disabled(!canSend)
+                .accessibilityLabel(sendLabel)
+            }
+        }
+        .padding(DS.Space.xs)
+        .dsGlass(in: DS.shape(DS.Radius.panel))
+        .dsScreenMargin()
+        .padding(.bottom, DS.Space.s)
+        .dsReadableWidth(DS.Size.chatWidth)
     }
 }

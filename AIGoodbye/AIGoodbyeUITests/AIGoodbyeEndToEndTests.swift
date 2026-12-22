@@ -275,14 +275,14 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         // Pick the smallest model.
         // Near the end of a longer list since the 0.8B models were added:
         // scroll until the lazy list has created its row.
-        let smol = app.staticTexts["Smol Vision 500M"].firstMatch
-        for _ in 0..<4 where !(smol.exists && smol.isHittable) {
+        // A model is one row to VoiceOver, a button that begins with its name.
+        let smol = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Smol Vision 500M'")).firstMatch
+        for _ in 0..<6 where !(smol.exists && smol.isHittable) {
             app.swipeUp()
         }
         XCTAssertTrue(smol.waitForExistence(timeout: 5))
+        // Choosing closes the picker.
         smol.tap()
-        let done = app.buttons["Done"].firstMatch
-        if done.exists { done.tap() }
         _ = app.navigationBars["Choose AI Model"].waitForNonExistence(timeout: 5)
         XCTAssertTrue(app.staticTexts["Smol Vision 500M"].firstMatch.waitForExistence(timeout: 5),
                       "The selected model is named in the chat's subtitle")
@@ -484,7 +484,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         translate.tap()
         XCTAssertTrue(app.staticTexts["Translate"].firstMatch.waitForExistence(timeout: 5))
         allowPermissionAlerts()
-        XCTAssertTrue(app.buttons["Hands-free conversation"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hands-Free Conversation"].firstMatch.waitForExistence(timeout: 5))
         let close = app.buttons["Close translate"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         close.tap()
@@ -501,11 +501,13 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let recordings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recordings'")).firstMatch
         XCTAssertTrue(recordings.waitForExistence(timeout: 5))
         recordings.tap()
-        // The recorder opens from the toolbar, or from the empty library's
-        // own button.
+        // The recorder opens from the Record button under the list, or
+        // from the empty library's own button.
         let newRecording = app.buttons["New recording"].firstMatch
-        XCTAssertTrue(newRecording.waitForExistence(timeout: 5))
-        newRecording.tap()
+        let firstRecording = app.buttons["Start Recording"].firstMatch
+        let opener = newRecording.waitForExistence(timeout: 5) ? newRecording : firstRecording
+        XCTAssertTrue(opener.waitForExistence(timeout: 5))
+        opener.tap()
 
         // A run that was killed mid-recording leaves its checkpoint behind,
         // and the recorder then opens with "Recover the interrupted
@@ -513,7 +515,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         let recovery = app.alerts.buttons["Delete"].firstMatch
         if recovery.waitForExistence(timeout: 2) { recovery.tap() }
 
-        let start = app.buttons["Start recording"].firstMatch
+        let start = app.buttons["Start Recording"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
 
@@ -523,7 +525,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         // any fixed wait. So keep answering them until the recording runs.
         // Waiting for the Stop button alone never dismissed an alert that
         // came late, and the test failed with "Recording should start".
-        let stop = app.buttons["Stop and save"].firstMatch
+        let stop = app.buttons["Stop and Save"].firstMatch
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let deadline = Date().addingTimeInterval(60)
         while !stop.exists, Date() < deadline {
@@ -546,7 +548,7 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
 
         // Either the result screen (with a summary offer) or a notice that
         // nothing was heard: both must leave a usable screen.
-        let skip = app.buttons["Skip summary"].firstMatch
+        let skip = app.buttons["Skip Summary"].firstMatch
         let close = app.buttons["Close recorder"].firstMatch
         let outcome = skip.waitForExistence(timeout: 20) || close.waitForExistence(timeout: 5)
         XCTAssertTrue(outcome, "Stopping should land on the result screen")

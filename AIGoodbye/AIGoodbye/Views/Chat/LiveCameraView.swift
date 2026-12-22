@@ -704,7 +704,7 @@ struct LiveCameraView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") {
+                    Button(role: .close) {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Close live camera"))
@@ -753,6 +753,12 @@ struct LiveCameraView: View {
             }
             voice.setSpeechLanguage(appState.settings.appLanguage)
             voice.speechRate = Float(appState.settings.speechRate)
+            #if DEBUG
+            // For the design tour's picture: an answer to draw.
+            if CameraDemoScene.isOn {
+                answer = "Three buildings in a row. The middle one is the tallest and has a pale front."
+            }
+            #endif
         }
         .onDisappear {
             generationTask?.cancel()
@@ -825,103 +831,92 @@ struct LiveCameraView: View {
 
     @ViewBuilder
     private var viewfinder: some View {
-        if camera.failed {
-            VStack(spacing: 12) {
-                Image(systemName: "video.slash.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.white.opacity(0.7))
-                Text("The camera isn't available. Check camera permission in the Settings app.")
-                    .foregroundStyle(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if camera.failed, CameraDemoScene.isOn {
+            CameraDemoScene()
+                .overlay { CameraScrim(bottom: verticalSizeClass == .compact ? 160 : 340) }
+        } else if camera.failed {
+            // The same "no camera" as Describe Surroundings, in the dark
+            // appearance these screens have.
+            CameraUnavailableView()
         } else {
             CameraPreview(camera: camera)
                 .ignoresSafeArea()
                 // An unlabelled full-screen element VoiceOver stopped on; the
                 // other two camera screens already hide theirs.
                 .accessibilityHidden(true)
+                .overlay { CameraScrim(bottom: verticalSizeClass == .compact ? 160 : 340) }
         }
     }
 
+    @ViewBuilder
     private var overlayControls: some View {
-        VStack {
+        // Without a camera there is nothing to ask about; the viewfinder
+        // says why.
+        if !camera.failed || CameraDemoScene.isOn {
+            askControls
+        }
+    }
+
+    private var askControls: some View {
+        VStack(spacing: DS.Space.s) {
             Spacer()
             answerPanel
             inputBar
         }
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
+        .dsReadableWidth(DS.Size.chatWidth)
+        // Over a camera image the panels are dark glass with light text,
+        // whatever the device's appearance: the scene behind them can be
+        // anything, and the bar above is dark already.
+        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder
     private var answerPanel: some View {
         if let interruption = camera.interruption {
             Label(interruption, systemImage: "video.slash")
-                .font(.subheadline)
-                .padding(12)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                .padding(.horizontal)
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .padding(DS.Space.m)
+                .dsGlass(in: DS.shape(DS.Radius.card))
+                .padding(.horizontal, DS.Space.l)
         }
         if let notice {
             Text(notice)
-                .font(.subheadline)
-                .padding(12)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                .padding(.horizontal)
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .padding(DS.Space.m)
+                .dsGlass(in: DS.shape(DS.Radius.card))
+                .padding(.horizontal, DS.Space.l)
         }
         if let answer, !answer.isEmpty {
             ScrollView {
                 MarkdownText(content: answer)
-                    .padding(12)
+                    .padding(DS.Space.m)
             }
             // Shorter when the window is: at 240 pt the answer covered
             // the whole viewfinder on a landscape phone.
-            .frame(maxHeight: verticalSizeClass == .compact ? 120 : 240)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-            .padding(.horizontal)
+            .frame(maxWidth: .infinity, maxHeight: verticalSizeClass == .compact ? 120 : 240)
+            .dsGlass(in: DS.shape(DS.Radius.card))
+            .padding(.horizontal, DS.Space.l)
             .defaultScrollAnchor(.bottom)
         }
     }
 
+    /// The chat's composer, without the tools menu.
     private var inputBar: some View {
-        HStack(spacing: 8) {
-            TextField(L10n.text("Ask about what you see..."), text: $question)
-                .textFieldStyle(.plain)
-                .focused($questionFocused)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-                .submitLabel(.send)
-                .onSubmit { ask() }
-
-            if isAnswering {
-                Button {
-                    generationTask?.cancel()
-                    voice.stopSpeaking()
-                } label: {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(.red)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel(Text("Stop generating"))
-            } else {
-                Button {
-                    ask()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(question.isEmpty ? .gray : .blue)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .disabled(question.isEmpty)
-                .accessibilityLabel(Text("Ask about the current view"))
+        QuestionComposer(
+            prompt: L10n.text("Ask about what you see..."),
+            text: $question,
+            isAnswering: isAnswering,
+            sendLabel: Text("Ask about the current view"),
+            stopLabel: Text("Stop generating"),
+            focus: $questionFocused,
+            onSend: { ask() },
+            onStop: {
+                generationTask?.cancel()
+                voice.stopSpeaking()
             }
-        }
-        .padding(.horizontal)
-        .padding(.bottom, 12)
+        )
     }
 
     // MARK: - Ask flow
@@ -1035,5 +1030,95 @@ struct LiveCameraView: View {
         let remainder = String(text[start...]).trimmingCharacters(in: .whitespacesAndNewlines)
         spokenOffset = text.count
         if !remainder.isEmpty { voice.speak(remainder) }
+    }
+}
+
+// MARK: - Over the picture
+
+/// Darkens a camera picture under the bar's title and, when asked, under
+/// what sits at the bottom of the screen. The camera can be pointed at a
+/// white wall or the sky: without this the bar's white title and a
+/// field's placeholder had nothing to stand on.
+struct CameraScrim: View {
+    /// The height of the darkening at the bottom; none when nil.
+    var bottom: CGFloat?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 150)
+            Spacer(minLength: 0)
+            if let bottom {
+                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: bottom)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - No camera
+
+/// A stand-in for the camera's picture, for screenshots: the Simulator
+/// has no camera, so without it the design tour could only ever show
+/// "Camera Not Available" and never the panels and buttons that sit over
+/// the picture. Launch with AIG_DEMO_CAMERA=1. A bright scene on purpose:
+/// that is where text over a camera image is hardest to read.
+struct CameraDemoScene: View {
+    static var isOn: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["AIG_DEMO_CAMERA"] == "1"
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(
+                colors: [Color(white: 0.96), Color(red: 0.62, green: 0.82, blue: 0.98)],
+                startPoint: .bottom, endPoint: .top
+            )
+            HStack(alignment: .bottom, spacing: 0) {
+                Rectangle().fill(Color(red: 0.93, green: 0.86, blue: 0.70)).frame(height: 380)
+                Rectangle().fill(Color(red: 0.98, green: 0.97, blue: 0.94)).frame(height: 520)
+                Rectangle().fill(Color(red: 0.80, green: 0.36, blue: 0.28)).frame(height: 300)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// What both camera screens show when the camera cannot be used: the
+/// app's empty state, in the dark appearance of a camera screen, with the
+/// way to the permission.
+struct CameraUnavailableView: View {
+    var body: some View {
+        // Centred when it fits; scrolling when it does not, so that at
+        // the largest text sizes the title is not cut to "Camera Not...".
+        ViewThatFits(in: .vertical) {
+            message
+            ScrollView {
+                message
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var message: some View {
+        DSEmptyState(
+            systemImage: "video.slash",
+            title: "Camera Not Available",
+            message: "The camera isn't available. Check camera permission in the Settings app.",
+            actionTitle: "Open Settings"
+        ) {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        }
     }
 }

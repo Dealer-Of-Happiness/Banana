@@ -64,7 +64,7 @@ final class AIGoodbyeLiveActivityShots: XCTestCase {
             throw XCTSkip("screenshots are opt-in")
         }
         continueAfterFailure = true
-        show("recording", expecting: "Stop and save", named: "recording", in: directory)
+        show("recording", expecting: "Stop and Save", named: "recording", in: directory)
         show("paused", expecting: "Paused", named: "paused", in: directory)
         show("download", expecting: "left", named: "download", in: directory)
         show("waiting", expecting: "Waiting for Wi-Fi", named: "waiting", in: directory)

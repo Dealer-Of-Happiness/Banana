@@ -109,6 +109,7 @@ struct SceneDescriptionView: View {
     private var isSpeakingAloud: Bool { voice.isSpeaking }
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -126,7 +127,7 @@ struct SceneDescriptionView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") {
+                    Button(role: .close) {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Close describe surroundings"))
@@ -292,6 +293,13 @@ struct SceneDescriptionView: View {
                 // Dim the viewfinder: this screen is meant to be listened to,
                 // and a dimmer preview saves battery on a long walk.
                 Color.black.opacity(0.35).ignoresSafeArea()
+                CameraScrim()
+            }
+        } else if CameraDemoScene.isOn {
+            ZStack {
+                CameraDemoScene()
+                Color.black.opacity(0.35).ignoresSafeArea()
+                CameraScrim()
             }
         } else {
             Color.black.ignoresSafeArea()
@@ -305,7 +313,11 @@ struct SceneDescriptionView: View {
     /// bottom of the screen.
     @ViewBuilder
     private var layout: some View {
-        if verticalSizeClass == .compact {
+        if camera.failed, !CameraDemoScene.isOn {
+            // Nothing to describe without a camera: say so once, with the
+            // way to the permission, instead of controls that do nothing.
+            CameraUnavailableView()
+        } else if verticalSizeClass == .compact {
             HStack(alignment: .bottom, spacing: 0) {
                 VStack {
                     Spacer(minLength: 0)
@@ -319,11 +331,25 @@ struct SceneDescriptionView: View {
                 .frame(width: 300)
             }
         } else {
-            VStack(spacing: 14) {
-                Spacer(minLength: 0)
-                transcriptPanel
-                controls
+            // At the bottom of the screen when everything fits. When it
+            // does not (the largest text sizes), a list that starts at its
+            // end: the buttons are on screen and the description scrolls
+            // in above them, instead of "Describ..." in a squeezed button.
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: DS.Space.m) {
+                    Spacer(minLength: 0)
+                    transcriptPanel
+                    controls
+                }
+                ScrollView {
+                    VStack(spacing: DS.Space.m) {
+                        transcriptPanel
+                        controls
+                    }
+                }
+                .defaultScrollAnchor(.bottom)
             }
+            .dsReadableWidth()
         }
     }
 
@@ -331,24 +357,28 @@ struct SceneDescriptionView: View {
     private var transcriptPanel: some View {
         if let notice {
             Text(notice)
-                .font(.subheadline)
-                .padding(14)
+                .font(DS.TextRole.detail.font)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(DS.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal)
+                .dsGlass(in: DS.shape(DS.Radius.card))
+                .padding(.horizontal, DS.Space.l)
                 .accessibilityAddTraits(.isStaticText)
         }
         if !latest.isEmpty {
             ScrollView {
+                // Large: this screen is used by people with low vision.
                 Text(latest)
                     .font(.title3)
+                    .foregroundStyle(DS.Palette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
+                    .padding(DS.Space.l)
                     .textSelection(.enabled)
             }
             .frame(maxHeight: verticalSizeClass == .compact ? .infinity : 260)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal)
+            .dsGlass(in: DS.shape(DS.Radius.card))
+            .padding(.horizontal, DS.Space.l)
             .defaultScrollAnchor(.bottom)
             // `.contain`, or the label lands on a ScrollView that is not an
             // accessibility element and is simply discarded.
@@ -363,30 +393,63 @@ struct SceneDescriptionView: View {
         }
     }
 
-    private var controls: some View {
-        VStack(spacing: 12) {
+    /// How much to say. On glass of its own: over a bright scene the
+    /// control's light labels had nothing dark behind them. At the largest
+    /// text sizes a menu, whose labels grow with the text; a segmented
+    /// control's do not.
+    @ViewBuilder
+    private var detailPicker: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // What it sets, above what is set: side by side the menu's
+            // label took the whole line and "Detail" was squeezed out.
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Detail")
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Picker("Detail", selection: $mode) {
+                    ForEach(Mode.allCases) { option in
+                        Label(option.title, systemImage: option.symbol).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(DS.Palette.textPrimary)
+                .frame(minHeight: DS.Size.touchTarget)
+            }
+            .padding(.horizontal, DS.Space.l)
+            .padding(.vertical, DS.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsGlass(in: DS.shape(DS.Radius.card))
+        } else {
             Picker("Detail", selection: $mode) {
                 ForEach(Mode.allCases) { option in
                     Label(option.title, systemImage: option.symbol).tag(option)
                 }
             }
             .pickerStyle(.segmented)
-            .padding(.horizontal)
+            .padding(DS.Space.xs)
+            .dsGlass(in: DS.shape(DS.Radius.control))
+        }
+    }
 
+    private var controls: some View {
+        VStack(spacing: DS.Space.m) {
+            detailPicker
+
+            // The screen's one main action, and larger than anywhere
+            // else in the app: it is found by feel, or by someone who
+            // sees little of the screen.
             Button {
                 describeNow()
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: DS.Space.m) {
                     Image(systemName: isDescribing ? "waveform" : "eye.fill")
-                        .font(.title2)
-                    Text(isDescribing ? "Looking..." : "Describe now")
-                        .font(.title3.weight(.semibold))
+                    Text(isDescribing ? "Looking..." : "Describe Now")
                 }
-                .frame(maxWidth: .infinity, minHeight: verticalSizeClass == .compact ? 52 : 68)
-                .background(RoundedRectangle(cornerRadius: 18).fill(.ultraThinMaterial))
+                .font(.title3.weight(.semibold))
+                .frame(minHeight: verticalSizeClass == .compact ? 36 : 52)
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal)
+            .buttonStyle(.dsPrimary)
             .accessibilityHint(Text("Describes what the camera is pointed at right now"))
 
             // There was no way to hear a description again once it had been
@@ -396,13 +459,15 @@ struct SceneDescriptionView: View {
                     voice.stopSpeaking()
                     voice.speak(TextRecognizer.speakable(latest))
                 } label: {
-                    Label("Repeat that", systemImage: "arrow.counterclockwise")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(.ultraThinMaterial))
+                    Label("Repeat That", systemImage: "arrow.counterclockwise")
+                        .font(DS.TextRole.sectionTitle.font)
+                        // The text colour, not the tint: pale violet on
+                        // glass over a camera image is hard to read.
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget - DS.Space.s)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal)
+                // Glass, not a tint: what is behind it is a camera image.
+                .buttonStyle(.glass)
                 .accessibilityHint(Text("Says the last description again"))
             }
 
@@ -413,12 +478,20 @@ struct SceneDescriptionView: View {
                     prefersContinuous = on
                 }
             )) {
-                Text("Keep describing")
+                Text("Keep Describing")
+                    .font(DS.TextRole.body.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .tint(.blue)
-            .padding(.horizontal)
+            .toggleStyle(.dsAdaptive)
+            .tint(DS.Palette.accentFill)
+            .padding(.horizontal, DS.Space.l)
+            .padding(.vertical, DS.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsGlass(in: DS.shape(DS.Radius.card))
         }
-        .padding(.bottom, 14)
+        .padding(.horizontal, DS.Space.l)
+        .padding(.bottom, DS.Space.m)
     }
 
     // MARK: - Flow
@@ -427,6 +500,12 @@ struct SceneDescriptionView: View {
         // Restored here, not only initialised: nothing else sets it back, so
         // reusing this view would give a permanently silent screen.
         isActive = true
+        #if DEBUG
+        // For the design tour's picture: a description to draw.
+        if CameraDemoScene.isOn {
+            latest = "A sunny street with three buildings. The one on the right is red brick. The pavement ahead is clear."
+        }
+        #endif
         voice.setSpeechLanguage(appState.settings.appLanguage)
         voice.speechRate = Float(appState.settings.speechRate)
         // Judged on the voice that will actually speak, not the UI language:

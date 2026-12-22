@@ -225,7 +225,7 @@ final class AIGoodbyeDevicesTests: XCTestCase {
         XCTAssertTrue(current.waitForExistence(timeout: 5))
         current.tap()
         XCTAssertTrue(app.navigationBars["Choose AI Model"].waitForExistence(timeout: 5))
-        let invitation = app.buttons["Use a model on another device of yours"].firstMatch
+        let invitation = app.buttons["Use a Model on Another Device of Yours"].firstMatch
         for _ in 0..<14 where !(invitation.exists && invitation.isHittable) { app.swipeUp() }
         XCTAssertTrue(invitation.exists, "the picker says the feature exists")
         snap(app, "58-picker-invitation")

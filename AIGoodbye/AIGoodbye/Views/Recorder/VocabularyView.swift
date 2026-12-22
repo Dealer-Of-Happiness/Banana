@@ -20,27 +20,37 @@ struct VocabularyView: View {
     var body: some View {
         List {
             Section {
-                HStack {
+                HStack(spacing: DS.Space.s) {
                     TextField("Add a name or word", text: $newWord)
                         .focused($isFocused)
                         .submitLabel(.done)
                         .autocorrectionDisabled()
                         .onSubmit(add)
                     Button(action: add) {
-                        Image(systemName: "plus.circle.fill")
-                            .frame(minWidth: 44, minHeight: 44)
+                        Image(systemName: "plus")
                     }
+                    .buttonStyle(.dsIcon(.filled))
                     .disabled(trimmed.isEmpty)
                     .accessibilityLabel(Text("Add word"))
                 }
             } footer: {
-                Text("Names and unusual words are where transcription most often goes wrong. Anything you add here is given to the recognizer before each recording. Names of two parts or more, such as a first and last name or an artist name, are also put right in transcripts, answers, voice conversations and the translator. Nothing here leaves this device.")
+                Text("Names and unusual words are where transcription goes wrong most. What you add here is given to the recognizer before each recording and never leaves this device.")
             }
 
-            if !store.customVocabulary.isEmpty {
+            if store.customVocabulary.isEmpty {
+                Section {
+                    DSEmptyState(
+                        systemImage: "character.book.closed",
+                        title: "No Names or Words Yet",
+                        message: "Add the names of people, places and products you talk about."
+                    )
+                    .listRowBackground(Color.clear)
+                }
+            } else {
                 Section {
                     ForEach(store.customVocabulary, id: \.self) { word in
                         Text(word)
+                            .dsText(.body)
                     }
                     .onDelete { offsets in
                         // Map first: the offsets index the live array.
@@ -52,7 +62,9 @@ struct VocabularyView: View {
                 }
             }
         }
-        .navigationTitle(Text("Get These Right"))
+        // The same name as the row that leads here: it used to change on
+        // the way in ("Names and words to get right", then "Get These Right").
+        .navigationTitle(Text("Names and Words"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

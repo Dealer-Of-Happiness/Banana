@@ -3,8 +3,8 @@
 //  AIGoodbyeUITests
 //
 //  A walk through the recordings screens with a screenshot at each stop:
-//  the list with "Ask your recordings", a search with the passage it found,
-//  a recording whose transcription failed ("Try again"), the export menu,
+//  the list with "Ask Your Recordings", a search with the passage it found,
+//  a recording whose transcription failed ("Try Again"), the export menu,
 //  and a question asked across all transcripts.
 //
 //  Not a pass-or-fail test of its own and skipped in a normal run. It needs
@@ -128,9 +128,9 @@ final class RecorderTourUITests: XCTestCase {
         let interview = app.staticTexts["Interview im Hafen"].firstMatch
         if interview.waitForExistence(timeout: 3) {
             interview.tap()
-            XCTAssertTrue(app.buttons["Try again"].firstMatch.waitForExistence(timeout: 5), "A failed transcription offers Try again")
+            XCTAssertTrue(app.buttons["Try Again"].firstMatch.waitForExistence(timeout: 5), "A failed transcription offers Try again")
             shot("transcription-failed")
-            app.buttons["Try again"].firstMatch.tap()
+            app.buttons["Try Again"].firstMatch.tap()
             sleep(4)
             shot("transcription-retried")
             goBack(app)
@@ -158,8 +158,9 @@ final class RecorderTourUITests: XCTestCase {
         goBack(app)
 
         // Ask across all transcripts.
-        for _ in 0..<3 where !app.staticTexts["Ask your recordings"].firstMatch.isHittable { app.swipeDown() }
-        let ask = app.staticTexts["Ask your recordings"].firstMatch
+        // Under the recordings now, with the word list.
+        let ask = app.staticTexts["Ask Your Recordings"].firstMatch
+        for _ in 0..<4 where !(ask.exists && ask.isHittable) { app.swipeUp() }
         XCTAssertTrue(ask.waitForExistence(timeout: 5), "The list offers Ask your recordings")
         ask.tap()
         // By its label: the chat's own message field is still there,

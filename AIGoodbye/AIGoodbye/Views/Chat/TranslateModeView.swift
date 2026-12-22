@@ -63,6 +63,7 @@ struct TranslateModeView: View {
     }
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dsAnimate) private var animate
 
     var body: some View {
         NavigationStack {
@@ -89,13 +90,13 @@ struct TranslateModeView: View {
             // visible for a moment (seen with large text on an iPhone SE).
             // The bar switches at once instead.
             .animation(nil, value: isHandsFree)
-            .background(Color(.systemGroupedBackground))
+            .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
             .navigationTitle("Translate")
             .navigationSubtitle("Works with no internet")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") {
+                    Button(role: .close) {
                         dismiss()
                     }
                     .accessibilityLabel(Text("Close translate"))
@@ -187,7 +188,7 @@ struct TranslateModeView: View {
     /// the word ("Deuts" / "ch", "Englis" / "h").
     private var languageBar: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: DS.Space.m) {
                 languageColumn(for: $myLanguage, label: L10n.text("You"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 swapButton(stacked: false)
@@ -195,8 +196,8 @@ struct TranslateModeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            HStack(spacing: 8) {
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 4) {
+            HStack(spacing: DS.Space.s) {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: DS.Space.m, verticalSpacing: DS.Space.xs) {
                     GridRow {
                         languageCaption(L10n.text("You"))
                         languageMenu(for: $myLanguage, label: L10n.text("You"))
@@ -210,8 +211,8 @@ struct TranslateModeView: View {
                 swapButton(stacked: true)
             }
 
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: DS.Space.s) {
+                VStack(alignment: .leading, spacing: DS.Space.s) {
                     languageColumn(for: $myLanguage, label: L10n.text("You"))
                     languageColumn(for: $theirLanguage, label: L10n.text("Them"))
                 }
@@ -219,10 +220,9 @@ struct TranslateModeView: View {
                 swapButton(stacked: true)
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, DS.Space.l)
+        .padding(.vertical, DS.Space.s)
+        .dsReadableWidth(DS.Size.chatWidth)
     }
 
     private func languageColumn(for binding: Binding<AppLanguage>, label: String) -> some View {
@@ -234,8 +234,7 @@ struct TranslateModeView: View {
 
     private func languageCaption(_ text: String) -> some View {
         Text(verbatim: text)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+            .dsText(.meta)
             .accessibilityHidden(true)
     }
 
@@ -247,14 +246,14 @@ struct TranslateModeView: View {
         } label: {
             // Up and down when the languages are listed one above the other.
             Image(systemName: stacked ? "arrow.up.arrow.down" : "arrow.left.arrow.right")
-                .font(.body.weight(.semibold))
-                .frame(minWidth: 44, minHeight: 44)
         }
+        .buttonStyle(.dsIcon(.soft))
         .accessibilityLabel(Text("Swap languages"))
     }
 
     /// A menu whose label is the language's name on one line: a menu-style
-    /// Picker wraps its label wherever it runs out of room.
+    /// Picker wraps its label wherever it runs out of room. The name is in
+    /// the text colour and the chevron says it can be changed.
     private func languageMenu(for binding: Binding<AppLanguage>, label: String) -> some View {
         Menu {
             Picker(label, selection: binding) {
@@ -263,16 +262,19 @@ struct TranslateModeView: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: DS.Space.xs) {
                 Text(verbatim: binding.wrappedValue.displayName)
+                    .font(DS.TextRole.sectionTitle.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
+                    .font(.footnote.weight(DS.Symbol.accessory))
                     .imageScale(.small)
+                    .foregroundStyle(DS.Palette.accent)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: DS.Size.touchTarget)
             .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(verbatim: label))
@@ -282,27 +284,18 @@ struct TranslateModeView: View {
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: DS.Space.m) {
                     if turns.isEmpty && notice == nil {
-                        VStack(spacing: 8) {
-                            Image(systemName: "character.bubble")
-                                .font(.system(size: 40))
-                                .foregroundStyle(.secondary)
-                            Text("Start hands-free and just talk: it listens, translates out loud, then listens again. Or tap a language to take one turn at a time.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding(.top, verticalSizeClass == .compact ? 12 : 60)
-                        .padding(.horizontal, 32)
+                        DSEmptyState(
+                            systemImage: "character.bubble",
+                            title: "Talk in Two Languages",
+                            message: "Start hands-free and just talk: it listens, translates out loud, then listens again. Or tap a language to take one turn at a time."
+                        )
                     }
 
                     if let notice {
-                        Text(notice)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding()
+                        DSBanner(permissionDenied ? .warning : .info, message: Text(notice))
+                            .padding(.horizontal, DS.Space.l)
                     }
 
                     ForEach(turns) { turn in
@@ -315,30 +308,31 @@ struct TranslateModeView: View {
                         // otherwise a listed name showed misheard while it
                         // was spoken and only came right once the turn ended.
                         Text(NameHints.mend(voice.liveTranscript, using: voice.recognitionHints))
-                            .font(.body)
-                            .foregroundStyle(.secondary)
+                            .font(DS.TextRole.body.font)
+                            .foregroundStyle(DS.Palette.textSecondary)
                             .frame(maxWidth: .infinity,
                                    alignment: listeningForMine == true ? .trailing : .leading)
-                            .padding(.horizontal)
+                            .padding(.horizontal, DS.Space.l)
                     } else if voice.listeningState == .preparing {
-                        VStack(spacing: 6) {
+                        VStack(spacing: DS.Space.s) {
                             if voice.preparingProgress > 0 {
                                 Text("Downloading the speech model for this language...")
                                 ProgressView(value: voice.preparingProgress)
+                                    .tint(DS.Palette.accent)
                                     .frame(maxWidth: 220)
                             } else {
                                 Text("Getting ready to listen...")
                             }
                         }
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal)
+                        .dsText(.support)
+                        .padding(.horizontal, DS.Space.l)
                     }
                 }
-                .padding(.vertical)
+                .padding(.vertical, DS.Space.l)
+                .dsReadableWidth(DS.Size.chatWidth)
             }
             .onChange(of: turns.count) { _, _ in
-                withAnimation { proxy.scrollTo(turns.last?.id, anchor: .bottom) }
+                animate(.standard) { proxy.scrollTo(turns.last?.id, anchor: .bottom) }
             }
         }
     }
@@ -348,30 +342,33 @@ struct TranslateModeView: View {
         // it is done.
         let canReplay = !turn.translation.isEmpty && !(isTranslating && turn.id == turns.last?.id)
         return HStack {
-            if turn.fromMine { Spacer(minLength: 40) }
+            if turn.fromMine { Spacer(minLength: DS.Space.xxl) }
 
-            VStack(alignment: turn.fromMine ? .trailing : .leading, spacing: 6) {
+            VStack(alignment: turn.fromMine ? .trailing : .leading, spacing: DS.Space.s) {
+                // What was said, smaller; on the tinted bubble in the
+                // text colour, where the secondary grey is too pale.
                 Text(turn.original)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(turn.fromMine ? DS.Palette.textPrimary : DS.Palette.textSecondary)
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                     Text(turn.translation.isEmpty ? "..." : turn.translation)
                         .font(.title3.weight(.medium))
+                        .foregroundStyle(DS.Palette.textPrimary)
                         .textSelection(.enabled)
                     if canReplay {
                         Image(systemName: "speaker.wave.2")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Palette.accent)
                             .accessibilityHidden(true)
                     }
                 }
             }
-            .padding(12)
+            .padding(DS.Space.m)
             .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(turn.fromMine ? Color.blue.opacity(0.12) : Color(.secondarySystemGroupedBackground))
+                turn.fromMine ? DS.Palette.accentSoft : DS.Palette.surfaceGrouped,
+                in: DS.shape(DS.Radius.card)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .contentShape(DS.shape(DS.Radius.card))
             // A noisy counter means the other person often missed it; this
             // replays the line instead of making someone say it again.
             .onTapGesture {
@@ -379,9 +376,9 @@ struct TranslateModeView: View {
             }
             .frame(maxWidth: .infinity, alignment: turn.fromMine ? .trailing : .leading)
 
-            if !turn.fromMine { Spacer(minLength: 40) }
+            if !turn.fromMine { Spacer(minLength: DS.Space.xxl) }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, DS.Space.l)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(canReplay ? .isButton : [])
         .accessibilityHint(Text(verbatim: canReplay ? L10n.text("Double tap to hear the translation again") : ""))
@@ -411,9 +408,17 @@ struct TranslateModeView: View {
     @ViewBuilder
     private var controls: some View {
         let compact = verticalSizeClass == .compact
-        Group {
+        VStack(spacing: DS.Space.s) {
+            // The chip's room is always there, so the conversation above
+            // does not jump each time it comes and goes.
+            ZStack {
+                DSChip("Translating...", systemImage: "ellipsis")
+                    .hidden()
+                    .accessibilityHidden(true)
+                activityChip
+            }
             if compact {
-                HStack(spacing: 10) {
+                HStack(spacing: DS.Space.m) {
                     handsFreeButton
                     if !isHandsFree {
                         talkButton(mine: true, language: myLanguage)
@@ -421,44 +426,50 @@ struct TranslateModeView: View {
                     }
                 }
             } else {
-                VStack(spacing: 10) {
-                    handsFreeButton
+                VStack(spacing: DS.Space.m) {
                     if !isHandsFree {
-                        HStack(spacing: 12) {
+                        HStack(spacing: DS.Space.m) {
                             talkButton(mine: true, language: myLanguage)
                             talkButton(mine: false, language: theirLanguage)
                         }
                     }
+                    handsFreeButton
                 }
             }
         }
-        .padding(compact ? 10 : 16)
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
+        .padding(compact ? DS.Space.m : DS.Space.l)
+        .dsReadableWidth(DS.Size.chatWidth)
     }
 
+    /// What the translator is doing right now, as a symbol and a word:
+    /// whose language it is listening for, that it is translating, or in
+    /// which language it is speaking. Hands-free, with the phone on a
+    /// table between two people, this is how each knows whose turn it is.
+    @ViewBuilder
+    private var activityChip: some View {
+        if let mine = listeningForMine {
+            let language = mine ? myLanguage : theirLanguage
+            DSChip(title: Text(verbatim: language.displayName), systemImage: "waveform", tint: .accent)
+                .accessibilityLabel(Text(verbatim: L10n.text("Listening") + ", " + language.displayName))
+        } else if isTranslating {
+            DSChip("Translating...", systemImage: "ellipsis")
+        } else if voice.isSpeaking, let target = turns.last?.target {
+            DSChip(title: Text(verbatim: target.displayName), systemImage: "speaker.wave.2.fill", tint: .accent)
+        }
+    }
+
+    /// Hands-free: the phone can sit on the table between two people.
+    /// The screen's main action, unless one side is taking a single turn.
     private var handsFreeButton: some View {
-        // Hands-free: the phone can sit on the table between two people.
         Button {
             toggleHandsFree()
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: isHandsFree ? "stop.circle.fill" : "infinity.circle.fill")
-                    .font(.title3)
-                Text(isHandsFree ? "Stop hands-free" : "Hands-free conversation")
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(isHandsFree ? Color.red.opacity(0.15) : Color.blue.opacity(0.15))
+            Label(
+                isHandsFree ? L10n.text("Stop Hands-Free") : L10n.text("Hands-Free Conversation"),
+                systemImage: isHandsFree ? "stop.fill" : "infinity"
             )
-            .foregroundStyle(isHandsFree ? Color.tintedRed : Color.tintedBlue)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HandsFreeButtonStyle(isMain: isHandsFree || listeningForMine == nil))
         .disabled(permissionDenied)
         .accessibilityHint(Text("Listens, translates and speaks continuously, switching languages automatically"))
     }
@@ -480,20 +491,18 @@ struct TranslateModeView: View {
                 beginListening(mine: mine)
             }
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: isListening ? "mic.fill" : "mic")
-                    .font(.title2)
+            // The microphone above the language's name; filled while it
+            // listens, so the open side is told by shape as well.
+            VStack(spacing: DS.Space.xs) {
+                Image(systemName: isListening ? "waveform" : "mic.fill")
+                    .font(.title3.weight(DS.Symbol.tile))
                 Text(verbatim: language.displayName)
-                    .font(.caption)
+                    .font(DS.TextRole.bodyStrong.font)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity, minHeight: verticalSizeClass == .compact ? 48 : 62)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(isListening ? Color.blue.opacity(0.25) : Color(.secondarySystemGroupedBackground))
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HandsFreeButtonStyle(isMain: isListening))
         .disabled(isTranslating || permissionDenied)
         // Which language this button listens in (the visible text, which the
         // old label replaced), and whether the microphone is open now.
@@ -984,5 +993,20 @@ struct TranslateModeView: View {
             text = String(text.dropFirst().dropLast())
         }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// The translator's buttons take turns being the main one: Hands-Free
+/// when nothing else is happening, the side that is listening while it
+/// listens. One style that is the primary or the secondary look.
+private struct HandsFreeButtonStyle: ButtonStyle {
+    let isMain: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if isMain {
+            DSPrimaryButtonStyle().makeBody(configuration: configuration)
+        } else {
+            DSSecondaryButtonStyle().makeBody(configuration: configuration)
+        }
     }
 }

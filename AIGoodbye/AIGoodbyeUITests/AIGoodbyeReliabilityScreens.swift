@@ -403,8 +403,8 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         let named = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Download ' AND label CONTAINS ','")).firstMatch
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'everyday helper' OR label CONTAINS 'Quick and light' OR label CONTAINS 'Takes its time'")).firstMatch
         XCTAssertTrue(rows.exists, "a model row reads out its honest line")
-        // The info button opens the longer version, in plain words.
-        let details = app.buttons["Details"].firstMatch
+        // The row's chevron opens the longer version, in plain words.
+        let details = app.buttons["model-details"].firstMatch
         if details.exists, details.isHittable {
             details.tap()
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Good at:'")).firstMatch.waitForExistence(timeout: 3))

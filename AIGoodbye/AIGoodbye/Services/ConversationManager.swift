@@ -343,6 +343,8 @@ class ConversationManager: ObservableObject {
         // must not outlive the chat it belongs to.
         let id = conversation.id
         defaults.removeObject(forKey: Self.draftKey(for: id))
+        // Nor must the summary of its older turns (ChatContextStore).
+        ChatContextStore.shared.remove(id)
         modelContext?.delete(conversation)
         save()
         conversations.removeAll { $0.id == id }
@@ -632,6 +634,8 @@ class ConversationManager: ObservableObject {
         keep.formUnion(inUse.documents)
         // Library documents are permanent and belong to no single chat.
         keep.formUnion(KnowledgeLibrary.shared.documents.map(\.id))
+        // So are a project's documents (ProjectStore).
+        keep.formUnion(ProjectStore.shared.allDocumentIds)
         keep.formUnion(alsoKeep)
         return keep
     }
@@ -654,6 +658,8 @@ class ConversationManager: ObservableObject {
         guard isStoreLoaded else { return nil }
         var listed = Set(conversations.flatMap { $0.attachedDocumentIds })
         listed.formUnion(KnowledgeLibrary.shared.documents.map(\.id))
+        // So are a project's documents (ProjectStore).
+        listed.formUnion(ProjectStore.shared.allDocumentIds)
         listed.formUnion(alsoKeep)
         let stored: Set<UUID>
         do {
@@ -1169,6 +1175,8 @@ class ConversationManager: ObservableObject {
         }
 
         let id = folder.id
+        // The folder's project settings, facts and documents go with it.
+        ProjectStore.shared.deleteProject(id)
         modelContext?.delete(folder)
         save()
         folders.removeAll { $0.id == id }
@@ -1190,6 +1198,11 @@ class ConversationManager: ObservableObject {
             deleteAttachmentFiles(for: conversation)
             modelContext?.delete(conversation)
         }
+
+        // Summaries of older turns and everything the folders had as
+        // projects are conversation data too.
+        ChatContextStore.shared.removeAll()
+        ProjectStore.shared.deleteAll()
 
         // Delete all folders
         for folder in folders {

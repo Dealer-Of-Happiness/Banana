@@ -33,38 +33,51 @@ struct TranscriptStack<Content: View>: View {
     }
 }
 
-/// What holds the transcript at its end: it opens there, stays there
-/// while its content grows, and is scrolled there by `ChatView.scrollToEnd`.
-struct TranscriptAnchoring: ViewModifier {
-    @Binding var position: ScrollPosition
-    /// Store screenshots open a chat at its first message.
-    let opensAtTop: Bool
+// MARK: - A row
 
-    func body(content: Content) -> some View {
-        #if DEBUG
-        if TranscriptProbe.variant == "free" {
-            content
-        } else {
-            anchored(content)
-        }
-        #else
-        anchored(content)
-        #endif
+/// What a row of the transcript shows, as a value that can be compared
+/// (see `ChatView.rowKey`).
+nonisolated struct TranscriptRowKey: Equatable, Sendable {
+    var id: UUID
+    var content: String
+    var timestamp: Date
+    var attachments: Data?
+    var attachmentId: UUID?
+    var pictureCount: Int
+    var sources: Data?
+    var speed: String?
+    var showsTime: Bool
+    var startsWordForWord: Bool
+    var canEdit: Bool
+    var canRegenerate: Bool
+    var isUnanswered: Bool
+    var isGenerating: Bool
+    var version: VersionPosition?
+    var variant: VersionPosition?
+    var offers: [MemoryExtractor.Suggestion]
+    var projectInstructions: String?
+}
+
+/// A row of the transcript that is built again only when its key has
+/// changed. Use it with `.equatable()`.
+///
+/// The chat screen's body runs for every change of the view model, which
+/// while an answer streams is a dozen times a second. Each run made every
+/// row anew, closures and all, and a row with closures cannot be told
+/// from the one before: SwiftUI built all of them again. Measured in the
+/// Simulator with `TranscriptProbe` on a chat of 500 messages, the same
+/// answer took two to three times as long to stream with 80 rows on
+/// screen as with a lazy stack, and four times as long with all 500.
+struct TranscriptRow<Content: View>: View, Equatable {
+    nonisolated let key: TranscriptRowKey
+    @ViewBuilder let content: () -> Content
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.key == rhs.key
     }
 
-    private func anchored(_ content: Content) -> some View {
-        content
-            // Open at the newest message. A scroll on the first change of
-            // the message count never fired on a cold launch or when
-            // coming back from an empty New Chat: the scroll view was
-            // created in the same update the messages arrived, so there
-            // was no change to observe.
-            .defaultScrollAnchor(opensAtTop ? .top : .bottom)
-            // A chat shorter than the screen starts under the bar, as in
-            // Messages; anchored to the end like a long one, its first
-            // message hung in the middle of the page.
-            .defaultScrollAnchor(.top, for: .alignment)
-            .scrollPosition($position)
+    var body: some View {
+        content()
     }
 }
 

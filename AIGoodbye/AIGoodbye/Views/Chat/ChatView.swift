@@ -127,6 +127,9 @@ struct ChatView: View {
         var followIsScheduled = false
         /// How far the transcript can be scrolled, for `TranscriptProbe`.
         var scrollableDistance: CGFloat = 0
+        /// A page of earlier messages is about to be added
+        /// (`showEarlierMessages`).
+        var earlierPageIsScheduled = false
     }
 
     /// The context meter, from the chat's menu: what was measured when
@@ -142,7 +145,7 @@ struct ChatView: View {
         let isSummarized: Bool
     }
     /// The online lookup's switch (`OnlineLookup`): with it on, the
-    /// composer has a globe.
+    /// composer's tools menu has "Look Up Online" for the next message.
     @AppStorage(OnlineLookup.enabledKey) private var onlineLookupEnabled = false
 
     /// Store screenshots want the question at the top of the chat, not the
@@ -157,7 +160,6 @@ struct ChatView: View {
     }
     @State private var showingSetup = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// What the empty chat may say about staying on the device, as the
     /// Online lookup and iCloud sync switches stand (`ScreenTruth`).
@@ -867,11 +869,23 @@ struct ChatView: View {
     /// Follows the newest message: to the bottom edge of the transcript,
     /// after the update that asked for it, once, and not animated.
     ///
-    /// Behind this function and the plain `VStack` of the transcript is
-    /// one hang, in which the main thread never leaves a single SwiftUI
-    /// update: sampled in the Simulator, `ViewGraphRootValueUpdater.render`
-    /// with `GraphHost.flushTransactions`, `LazySubviewPlacements` and
-    /// `ScrollActionDispatcher` by turns, for good.
+    /// Behind this function and the plain stack of the transcript
+    /// (`TranscriptStack`) is one hang, in which the main thread never
+    /// leaves a single SwiftUI update.
+    ///
+    /// What it is, from samples of the hung app in the Simulator (iOS
+    /// 26.5): the lazy stack asks for rows to be made ready ahead of
+    /// need (`LazyLayoutViewCache.signalPrefetch`), and that request is
+    /// run as a transaction of its own at the end of the update
+    /// (`Update.dispatchActions`, `GraphHost.asyncTransaction`). The
+    /// transaction is flushed within the same update
+    /// (`GraphHost.flushTransactions`) and places the lazy rows again
+    /// (`LazySubviewPlacements.placeSubviews`), with a scroll to the end
+    /// still being dispatched (`ScrollActionDispatcher`); the placement
+    /// signals the next prefetch. None of the circle is the app's code
+    /// and none of it waits for the run loop: a livelock inside the
+    /// framework, which a scroll view held at its bottom edge over lazy
+    /// rows of very different heights can get into.
     ///
     /// It was first seen in 3.x with `withAnimation { proxy.scrollTo(...) }`
     /// on the second message of a chat, and seemed gone once the scroll
@@ -887,7 +901,7 @@ struct ChatView: View {
     /// this file, hung in the one run of five in which XCUITest had to
     /// scroll.
     ///
-    /// Tried first, and not what cured it (the test still hung with all
+    /// Tried then, and not what cured it (the test still hung with all
     /// of them in place): no animation anywhere near the transcript, the
     /// typing dots without their repeating animation, this scroll made
     /// after the update instead of inside it, the scroll going to the
@@ -896,12 +910,34 @@ struct ChatView: View {
     /// kinder anyway (a notice that does not animate the transcript's
     /// height, one scroll per update); the anchor is back.
     ///
+    /// Which property of the rows sets it off is still not known. With
+    /// the transcript as it is drawn since the 4.0 design pass (answers
+    /// on the page instead of in a bubble, the composer floating over the
+    /// transcript's end) the lazy stack went through the same test, and
+    /// through `testSendingAfterTheTranscriptWasScrolledThroughAccessibilityStillAnswers`,
+    /// 17 times without hanging once; 9 of those with the composer back
+    /// under the transcript, and 4 of them also with the hard top edge
+    /// and without the alignment anchor, which is as near to the old
+    /// arrangement as the new rows allow. So it was something about the
+    /// old rows, and a lazy stack that happens not to hang with today's
+    /// rows is not one to ship: the next change to a row could be the
+    /// one that brings it back.
+    ///
     /// So: no lazy stack in the transcript. A long chat is windowed
-    /// instead (`transcriptWindow`).
+    /// instead (`transcriptWindow`), earlier messages come a page at a
+    /// time as they are scrolled to, and a row is built again only when
+    /// what it shows has changed (`TranscriptRow`). Measured with
+    /// `TranscriptProbe` on a chat of 500 messages, in the Simulator, in
+    /// a debug build, on a Mac busy with other builds (the figures
+    /// compare the two stacks and say little about a phone): the same
+    /// answer streamed in 3 s into the plain stack of 80 rows and in 3 to
+    /// 4 s into the lazy stack of all 500; a scripted scroll through the
+    /// 80 rows drew 135 to 154 frames where the lazy stack drew 86 to
+    /// 111; Send held the main thread for 0.3 s with either. Before
+    /// `TranscriptRow` the plain stack took 6 to 10 s for that answer.
+    /// Showing all 500 rows at once held the main thread for 2 s, a page
+    /// of 80 for a fifth of that.
     private func scrollToEnd() {
-        #if DEBUG
-        if TranscriptProbe.variant == "free" { return }
-        #endif
         guard !scrollFacts.followIsScheduled else { return }
         scrollFacts.followIsScheduled = true
         DispatchQueue.main.async {
@@ -939,21 +975,36 @@ struct ChatView: View {
                     }
                 }
                 ForEach(shown, id: \.id) { message in
-                    messageRow(
-                        message,
-                        // Only an answer that ends the chat: with an
-                        // unanswered question after it, the new answer
-                        // would land under the wrong question.
-                        canRegenerate: message.role == .assistant && !viewModel.isGenerating
-                            && message.id == lastMessageId,
-                        // A question that ends the chat with nothing
-                        // under way and nothing said about it.
-                        isUnanswered: message.role == .user && message.id == lastMessageId
-                            && nothingIsAnsweringIt,
-                        showsTime: timed.contains(message.id),
-                        version: versions[message.id],
-                        projectInstructions: projectInstructions
-                    )
+                    // Only an answer that ends the chat: with an
+                    // unanswered question after it, the new answer
+                    // would land under the wrong question.
+                    let canRegenerate = message.role == .assistant && !viewModel.isGenerating
+                        && message.id == lastMessageId
+                    // A question that ends the chat with nothing
+                    // under way and nothing said about it.
+                    let isUnanswered = message.role == .user && message.id == lastMessageId
+                        && nothingIsAnsweringIt
+                    let showsTime = timed.contains(message.id)
+                    let version = versions[message.id]
+                    // Drawn again only when something it shows has
+                    // changed (`TranscriptRow`): every word of a streamed
+                    // answer comes through this body, and without the
+                    // gate every message on screen was built again for
+                    // each of them.
+                    TranscriptRow(key: rowKey(
+                        for: message, canRegenerate: canRegenerate, isUnanswered: isUnanswered,
+                        showsTime: showsTime, version: version, projectInstructions: projectInstructions
+                    )) {
+                        messageRow(
+                            message,
+                            canRegenerate: canRegenerate,
+                            isUnanswered: isUnanswered,
+                            showsTime: showsTime,
+                            version: version,
+                            projectInstructions: projectInstructions
+                        )
+                    }
+                    .equatable()
                     .id(message.id.uuidString)
                 }
 
@@ -1005,6 +1056,23 @@ struct ChatView: View {
             // Not view state: see `scrollFacts`.
             scrollFacts.isScrollable = scrollable
         }
+        // Scrolled back to within a screen of the first message shown:
+        // the page before it is added, so a long chat can be read back
+        // to its beginning without a button, the way every messaging app
+        // lets one. (The button is there all the same, for VoiceOver and
+        // for a keyboard.) After the layout pass that reported it, like
+        // the pin below.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y < geometry.containerSize.height
+        } action: { _, nearTop in
+            guard nearTop, !demoOpensAtTop, !scrollFacts.earlierPageIsScheduled,
+                  viewModel.messages.count > transcriptWindow else { return }
+            scrollFacts.earlierPageIsScheduled = true
+            DispatchQueue.main.async {
+                scrollFacts.earlierPageIsScheduled = false
+                showEarlierMessages()
+            }
+        }
         #if DEBUG
         // For `TranscriptProbe`, which scrolls the transcript by itself
         // and shows a long chat in full to measure both.
@@ -1035,7 +1103,12 @@ struct ChatView: View {
         // fired on a cold launch or when coming back from an empty New
         // Chat: the scroll view was created in the same update the
         // messages arrived, so there was no change to observe.
-        .modifier(TranscriptAnchoring(position: $transcriptPosition, opensAtTop: demoOpensAtTop))
+        .defaultScrollAnchor(demoOpensAtTop ? .top : .bottom)
+        // A chat shorter than the screen starts under the bar, as in
+        // Messages; anchored to the end like a long one, its first
+        // message hung in the middle of the page.
+        .defaultScrollAnchor(.top, for: .alignment)
+        .scrollPosition($transcriptPosition)
         .onChange(of: appState.currentConversation?.id, initial: true) { _, _ in
             transcriptWindow = Self.transcriptPage
             isPinnedToBottom = true
@@ -1115,13 +1188,49 @@ struct ChatView: View {
 
     /// A page more of the chat's past. What is on screen stays where it
     /// is: the transcript is anchored to its end (`defaultScrollAnchor`),
-    /// so the earlier messages arrive above the top edge, the way they
-    /// would have been there all along, and are scrolled to by hand.
+    /// so the earlier messages arrive above the top edge, as if they had
+    /// been there all along, and are scrolled to by hand.
     private func showEarlierMessages() {
+        guard viewModel.messages.count > transcriptWindow else { return }
         transcriptWindow += Self.transcriptPage
     }
 
     // MARK: - One message
+
+    /// Everything a row of the transcript shows that can change, as one
+    /// value: what `messageRow` is given and what it reads for itself.
+    /// A row is built again when its key differs and not otherwise, so
+    /// whatever `messageRow` comes to depend on has to be in here.
+    private func rowKey(
+        for message: Message,
+        canRegenerate: Bool,
+        isUnanswered: Bool,
+        showsTime: Bool,
+        version: VersionPosition?,
+        projectInstructions: String?
+    ) -> TranscriptRowKey {
+        let isUser = message.role == .user
+        return TranscriptRowKey(
+            id: message.id,
+            content: message.content,
+            timestamp: message.timestamp,
+            attachments: message.attachmentsData,
+            attachmentId: message.attachmentId,
+            pictureCount: attachedPictures(of: message).count,
+            sources: message.sourcesData,
+            speed: shownSpeed(of: message),
+            showsTime: showsTime,
+            startsWordForWord: message.id == viewModel.summaryMarkerMessageId,
+            canEdit: viewModel.canEdit(message),
+            canRegenerate: canRegenerate,
+            isUnanswered: isUnanswered,
+            isGenerating: viewModel.isGenerating,
+            version: version,
+            variant: ChatViewModel.variantPosition(of: message),
+            offers: isUser ? viewModel.memorySuggestions[message.id] ?? [] : [],
+            projectInstructions: message.role == .assistant ? projectInstructions : nil
+        )
+    }
 
     /// A message with everything that belongs to it in the transcript:
     /// the time and the summary marker above it, the bubble with its
@@ -1276,6 +1385,9 @@ struct ChatView: View {
                     )
                     if !isUser { Spacer(minLength: 0) }
                 }
+                // Its outer symbol under the bubble's edge: a 44 pt target
+                // puts the symbol 14 pt in from its own.
+                .padding(isUser ? .trailing : .leading, -(DS.Space.m + DS.Space.xxs))
             }
 
             // The chat ends in a question nobody is answering (Stop
@@ -1323,6 +1435,7 @@ struct ChatView: View {
                         )
                         Spacer(minLength: 0)
                     }
+                    .padding(.leading, -(DS.Space.m + DS.Space.xxs))
                 }
                 // Under the newest answer, in sight: copying it and
                 // asking again. Both were only in the menu a long press
@@ -1672,13 +1785,7 @@ struct ChatView: View {
             // This state was computed and never rendered, so on a device
             // without Apple Intelligence the app looked completely ready and
             // only demanded a 1.8 GB download after the user's first message.
-            DSBanner(
-                .info,
-                message: Text("Set up your AI model to start chatting"),
-                actionTitle: Text("Set Up"),
-                action: { showingSetup = true }
-            )
-            .chatDockSurface()
+            SetupPrompt { showingSetup = true }
         default:
             EmptyView()
         }
@@ -1784,21 +1891,14 @@ struct ChatView: View {
 
     // MARK: - Empty State View
 
-    /// How many quick actions stand side by side: one at the
-    /// accessibility text sizes, where a card needs the width for its
-    /// words; three where there is room (an iPad, a phone on its side);
-    /// two on a phone. On an iPhone Duo folded like a book, two columns
-    /// put the gutter on the hinge rather than every card across it.
-    private var quickActionColumns: [GridItem] {
-        let count: Int
-        if dynamicTypeSize.isAccessibilitySize {
-            count = 1
-        } else if horizontalSizeClass == .regular || verticalSizeClass == .compact {
-            count = 3
-        } else {
-            count = 2
+    /// The quick actions, a given number side by side.
+    private func quickActionGrid(columns: Int) -> some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.m, alignment: .top), count: columns),
+            spacing: DS.Space.m
+        ) {
+            quickActions
         }
-        return Array(repeating: GridItem(.flexible(), spacing: DS.Space.m, alignment: .top), count: count)
     }
 
     private var emptyStateView: some View {
@@ -1833,61 +1933,23 @@ struct ChatView: View {
                 // "attach something". Nine features had been living behind a
                 // "+" button labelled "Add photo or document", where nobody
                 // would ever find them.
-                LazyVGrid(columns: quickActionColumns, spacing: DS.Space.m) {
-                    QuickActionButton(
-                        icon: "waveform",
-                        title: L10n.text("Talk Out Loud"),
-                        subtitle: L10n.text("A hands-free voice conversation")
-                    ) {
-                        voiceModeListensOnOpen = false
-                        showingVoiceMode = true
-                    }
-
-                    QuickActionButton(
-                        icon: "waveform.badge.mic",
-                        title: L10n.text("Record a Meeting"),
-                        subtitle: L10n.text("Transcript, summary and action items")
-                    ) {
-                        showingRecorder = true
-                    }
-
-                    QuickActionButton(
-                        icon: "character.bubble",
-                        title: L10n.text("Translate a Conversation"),
-                        subtitle: L10n.text("Two-way, out loud, with no internet")
-                    ) {
-                        showingTranslate = true
-                    }
-
-                    // The feature blind and low-vision users come for; it
-                    // was reachable only through the plus menu. Same
-                    // availability rule as that menu.
-                    #if !targetEnvironment(simulator)
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        QuickActionButton(
-                            icon: "eye",
-                            title: L10n.text("Describe Surroundings"),
-                            subtitle: L10n.text("Describes what the camera is pointed at right now")
-                        ) {
-                            showingSceneDescription = true
-                        }
-                    }
-                    #endif
-
-                    QuickActionButton(
-                        icon: "photo",
-                        title: L10n.text("Analyze an Image"),
-                        subtitle: L10n.text("Add a photo and ask about it")
-                    ) {
-                        showingPhotoPicker = true
-                    }
-
-                    QuickActionButton(
-                        icon: "doc.text",
-                        title: L10n.text("Read a Document"),
-                        subtitle: L10n.text("Upload PDF or text files")
-                    ) {
-                        showingDocumentPicker = true
+                //
+                // One to a row at the accessibility text sizes, where a
+                // card needs the width for its words; otherwise three
+                // side by side where the chat is wide enough for three (an
+                // iPad without its chat list, a phone on its side) and two
+                // where it is not. By the width the chat has, not by the
+                // size class: beside its chat list an iPad's chat is no
+                // wider than a phone's. On an iPhone Duo folded like a
+                // book, two columns put the gutter on the hinge rather
+                // than every card across it.
+                if dynamicTypeSize.isAccessibilitySize {
+                    quickActionGrid(columns: 1)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        quickActionGrid(columns: 3)
+                            .frame(minWidth: 520)
+                        quickActionGrid(columns: 2)
                     }
                 }
 
@@ -1905,6 +1967,66 @@ struct ChatView: View {
             .padding(.top, verticalSizeClass == .compact ? DS.Space.m : DS.Space.xxl)
             .padding(.bottom, DS.Space.l)
             .dsReadableWidth()
+        }
+    }
+
+    /// What the app can do besides answering a typed question, as cards.
+    @ViewBuilder
+    private var quickActions: some View {
+        QuickActionButton(
+            icon: "waveform",
+            title: L10n.text("Talk Out Loud"),
+            subtitle: L10n.text("A hands-free voice conversation")
+        ) {
+            voiceModeListensOnOpen = false
+            showingVoiceMode = true
+        }
+
+        QuickActionButton(
+            icon: "waveform.badge.mic",
+            title: L10n.text("Record a Meeting"),
+            subtitle: L10n.text("Transcript, summary and action items")
+        ) {
+            showingRecorder = true
+        }
+
+        QuickActionButton(
+            icon: "character.bubble",
+            title: L10n.text("Translate a Conversation"),
+            subtitle: L10n.text("Two-way, out loud, with no internet")
+        ) {
+            showingTranslate = true
+        }
+
+        // The feature blind and low-vision users come for; it
+        // was reachable only through the plus menu. Same
+        // availability rule as that menu.
+        #if !targetEnvironment(simulator)
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            QuickActionButton(
+                icon: "eye",
+                title: L10n.text("Describe Surroundings"),
+                subtitle: L10n.text("Describes what the camera is pointed at right now")
+            ) {
+                showingSceneDescription = true
+            }
+        }
+        #endif
+
+        QuickActionButton(
+            icon: "photo",
+            title: L10n.text("Analyze an Image"),
+            subtitle: L10n.text("Add a photo and ask about it")
+        ) {
+            showingPhotoPicker = true
+        }
+
+        QuickActionButton(
+            icon: "doc.text",
+            title: L10n.text("Read a Document"),
+            subtitle: L10n.text("Upload PDF or text files")
+        ) {
+            showingDocumentPicker = true
         }
     }
 

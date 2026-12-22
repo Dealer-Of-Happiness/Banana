@@ -228,6 +228,45 @@ struct ComposerNotice: View {
     }
 }
 
+// MARK: - "Set up your AI model"
+
+/// Above the composer while no model can answer yet: one line that says
+/// so and opens Setup, the whole of it a button. In the info banner's
+/// colours (`DSBanner`), on one line: with the button under the sentence
+/// it was as tall as the composer itself, on every screen of a new user.
+struct SetupPrompt: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DS.Space.m) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.body.weight(DS.Symbol.tile))
+                    .foregroundStyle(DS.Palette.accent)
+                    .accessibilityHidden(true)
+                Text("Set up your AI model to start chatting")
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(DS.Symbol.accessory))
+                    .foregroundStyle(DS.Palette.accent)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, DS.Space.m)
+            .padding(.vertical, DS.Space.s)
+            .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+            .background(DS.Palette.accentSoft, in: DS.shape(DS.Radius.control))
+            .chatDockSurface()
+            .contentShape(DS.shape(DS.Radius.control))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("setup-prompt")
+    }
+}
+
 extension View {
     /// The page's colour behind something that sits above the composer
     /// (a banner, a status card). Their own colours are tints, and the

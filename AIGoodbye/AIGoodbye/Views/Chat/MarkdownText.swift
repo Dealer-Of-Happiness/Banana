@@ -81,10 +81,17 @@ struct MarkdownText: View {
                 case .text(let text):
                     Text(MarkdownCache.shared.attributed(for: text))
                         .textSelection(.enabled)
+                        // As tall as its words need at the width it is
+                        // given, always: on an iPad whose chat list slid
+                        // in after the first layout, lines measured for
+                        // the wider column were cut with "..." in the
+                        // narrower one.
+                        .fixedSize(horizontal: false, vertical: true)
                 case .heading(let level, let text):
                     Text(MarkdownCache.shared.attributed(for: text))
                         .font(level <= 2 ? DS.TextRole.sectionTitle.font : DS.TextRole.bodyStrong.font)
                         .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                         // A heading belongs to what follows it: more room
                         // above it than below, except at the top of an answer.
@@ -220,6 +227,7 @@ private struct MarkdownListView: View {
                         }
                     Text(MarkdownCache.shared.attributed(for: item.text))
                         .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.leading, CGFloat(item.level) * DS.Space.l)

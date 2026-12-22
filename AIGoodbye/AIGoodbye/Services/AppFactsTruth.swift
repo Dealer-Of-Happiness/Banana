@@ -130,7 +130,7 @@ nonisolated enum AppTruth {
         static let all: [AppLanguage: Phrases] = [
             .english: Phrases(
                 lookupOff: "I can't look anything up online: Online lookup is switched off, as it is unless you turn it on in Settings.",
-                lookupOn: "Online lookup is switched on in Settings: when you tap the globe, send a link, or ask about someone or something I don't know, the app fetches a Wikipedia article or that page, and I answer from that text. Only the words to look up, or the link, go online for that.",
+                lookupOn: "Online lookup is switched on in Settings: when you choose \"Look Up Online\" for a message, send a link, or ask about someone or something I don't know, the app fetches a Wikipedia article or that page, and I answer from that text. Only the words to look up, or the link, go online for that.",
                 storedLocal: "Your chats are stored only on this device.",
                 storedSynced: "Your chats are stored on this device and, because iCloud sync is switched on in Settings, end-to-end encrypted in your iCloud.",
                 offlineClaims: [
@@ -148,7 +148,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .german: Phrases(
                 lookupOff: "Ich kann nichts im Internet nachsehen: Die Online-Suche ist ausgeschaltet, und das bleibt sie, solange du sie nicht in den Einstellungen einschaltest.",
-                lookupOn: "Die Online-Suche ist in den Einstellungen eingeschaltet: Wenn du auf die Weltkugel tippst, einen Link schickst oder nach jemandem oder etwas fragst, das ich nicht kenne, holt die App einen Wikipedia-Artikel oder diese Seite, und ich antworte aus diesem Text. Dafür gehen nur die Suchwörter oder der Link ins Internet.",
+                lookupOn: "Die Online-Suche ist in den Einstellungen eingeschaltet: Wenn du für eine Nachricht „Online nachschlagen“ wählst, einen Link schickst oder nach jemandem oder etwas fragst, das ich nicht kenne, holt die App einen Wikipedia-Artikel oder diese Seite, und ich antworte aus diesem Text. Dafür gehen nur die Suchwörter oder der Link ins Internet.",
                 storedLocal: "Deine Chats sind nur auf diesem Gerät gespeichert.",
                 storedSynced: "Deine Chats sind auf diesem Gerät gespeichert und, weil iCloud-Sync in den Einstellungen eingeschaltet ist, Ende-zu-Ende-verschlüsselt in deiner iCloud.",
                 offlineClaims: [
@@ -166,7 +166,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .french: Phrases(
                 lookupOff: "Je ne peux rien chercher en ligne : la Recherche en ligne est désactivée, et elle le reste tant que tu ne l'actives pas dans les Réglages.",
-                lookupOn: "La Recherche en ligne est activée dans les Réglages : quand tu touches le globe, que tu envoies un lien ou que tu demandes qui ou ce qu'est quelque chose que je ne connais pas, l'app récupère un article de Wikipédia ou cette page, et je réponds à partir de ce texte. Seuls les mots à rechercher, ou le lien, partent en ligne pour cela.",
+                lookupOn: "La Recherche en ligne est activée dans les Réglages : quand tu choisis « Rechercher en ligne » pour un message, que tu envoies un lien ou que tu demandes qui ou ce qu'est quelque chose que je ne connais pas, l'app récupère un article de Wikipédia ou cette page, et je réponds à partir de ce texte. Seuls les mots à rechercher, ou le lien, partent en ligne pour cela.",
                 storedLocal: "Tes conversations sont enregistrées uniquement sur cet appareil.",
                 storedSynced: "Tes conversations sont enregistrées sur cet appareil et, comme la Synchronisation iCloud est activée dans les Réglages, chiffrées de bout en bout dans ton iCloud.",
                 offlineClaims: [
@@ -184,7 +184,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: " ; "),
             .spanish: Phrases(
                 lookupOff: "No puedo buscar nada en línea: la Búsqueda en línea está desactivada, y lo sigue estando mientras no la actives en Ajustes.",
-                lookupOn: "La Búsqueda en línea está activada en Ajustes: cuando tocas el globo, envías un enlace o preguntas por alguien o algo que no conozco, la app trae un artículo de Wikipedia o esa página, y respondo a partir de ese texto. Para eso solo salen a internet las palabras de búsqueda o el enlace.",
+                lookupOn: "La Búsqueda en línea está activada en Ajustes: cuando eliges «Buscar en línea» para un mensaje, envías un enlace o preguntas por alguien o algo que no conozco, la app trae un artículo de Wikipedia o esa página, y respondo a partir de ese texto. Para eso solo salen a internet las palabras de búsqueda o el enlace.",
                 storedLocal: "Tus chats se guardan solo en este dispositivo.",
                 storedSynced: "Tus chats se guardan en este dispositivo y, como la Sincronización con iCloud está activada en Ajustes, cifrados de extremo a extremo en tu iCloud.",
                 offlineClaims: [
@@ -202,7 +202,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .italian: Phrases(
                 lookupOff: "Non posso cercare nulla online: la Ricerca online è disattivata, e lo resta finché non la attivi nelle Impostazioni.",
-                lookupOn: "La Ricerca online è attivata nelle Impostazioni: quando tocchi il globo, invii un link o chiedi di qualcuno o qualcosa che non conosco, l'app recupera un articolo di Wikipedia o quella pagina, e io rispondo da quel testo. Per questo vanno online solo le parole da cercare o il link.",
+                lookupOn: "La Ricerca online è attivata nelle Impostazioni: quando scegli «Cerca online» per un messaggio, invii un link o chiedi di qualcuno o qualcosa che non conosco, l'app recupera un articolo di Wikipedia o quella pagina, e io rispondo da quel testo. Per questo vanno online solo le parole da cercare o il link.",
                 storedLocal: "Le tue chat sono salvate solo su questo dispositivo.",
                 storedSynced: "Le tue chat sono salvate su questo dispositivo e, poiché la Sincronizzazione iCloud è attivata nelle Impostazioni, cifrate end-to-end nel tuo iCloud.",
                 offlineClaims: [
@@ -220,7 +220,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .portuguese: Phrases(
                 lookupOff: "Não consigo pesquisar nada online: a Busca online está desativada, e continua assim enquanto você não a ativar nos Ajustes.",
-                lookupOn: "A Busca online está ativada nos Ajustes: quando você toca no globo, envia um link ou pergunta sobre alguém ou algo que eu não conheço, o app busca um artigo da Wikipédia ou essa página, e eu respondo a partir desse texto. Para isso, só as palavras da busca ou o link vão para a internet.",
+                lookupOn: "A Busca online está ativada nos Ajustes: quando você escolhe “Buscar online” para uma mensagem, envia um link ou pergunta sobre alguém ou algo que eu não conheço, o app busca um artigo da Wikipédia ou essa página, e eu respondo a partir desse texto. Para isso, só as palavras da busca ou o link vão para a internet.",
                 storedLocal: "Seus chats ficam guardados só neste dispositivo.",
                 storedSynced: "Seus chats ficam guardados neste dispositivo e, como a Sincronização com o iCloud está ativada nos Ajustes, criptografados de ponta a ponta no seu iCloud.",
                 offlineClaims: [
@@ -238,7 +238,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .russian: Phrases(
                 lookupOff: "Я не могу ничего искать в интернете: «Поиск в интернете» выключен и остаётся выключенным, пока ты не включишь его в Настройках.",
-                lookupOn: "«Поиск в интернете» включён в Настройках: когда ты нажимаешь на глобус, присылаешь ссылку или спрашиваешь о ком-то или о чём-то, чего я не знаю, приложение загружает статью из Википедии или эту страницу, и я отвечаю по этому тексту. Для этого в интернет уходят только слова для поиска или ссылка.",
+                lookupOn: "«Поиск в интернете» включён в Настройках: когда ты выбираешь «Найти в интернете» для сообщения, присылаешь ссылку или спрашиваешь о ком-то или о чём-то, чего я не знаю, приложение загружает статью из Википедии или эту страницу, и я отвечаю по этому тексту. Для этого в интернет уходят только слова для поиска или ссылка.",
                 storedLocal: "Твои чаты хранятся только на этом устройстве.",
                 storedSynced: "Твои чаты хранятся на этом устройстве и, поскольку в Настройках включена «Синхронизация iCloud», со сквозным шифрованием в твоём iCloud.",
                 offlineClaims: [
@@ -256,7 +256,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .ukrainian: Phrases(
                 lookupOff: "Я не можу нічого шукати в інтернеті: «Пошук в інтернеті» вимкнено, і так буде, доки ти не ввімкнеш його в Налаштуваннях.",
-                lookupOn: "«Пошук в інтернеті» ввімкнено в Налаштуваннях: коли ти натискаєш на глобус, надсилаєш посилання або питаєш про когось чи щось, чого я не знаю, застосунок завантажує статтю з Вікіпедії або цю сторінку, і я відповідаю за цим текстом. Для цього в інтернет ідуть лише слова для пошуку або посилання.",
+                lookupOn: "«Пошук в інтернеті» ввімкнено в Налаштуваннях: коли ти вибираєш «Знайти в інтернеті» для повідомлення, надсилаєш посилання або питаєш про когось чи щось, чого я не знаю, застосунок завантажує статтю з Вікіпедії або цю сторінку, і я відповідаю за цим текстом. Для цього в інтернет ідуть лише слова для пошуку або посилання.",
                 storedLocal: "Твої чати зберігаються лише на цьому пристрої.",
                 storedSynced: "Твої чати зберігаються на цьому пристрої і, оскільки в Налаштуваннях увімкнено «Синхронізацію iCloud», із наскрізним шифруванням у твоєму iCloud.",
                 offlineClaims: [
@@ -274,7 +274,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "; "),
             .greek: Phrases(
                 lookupOff: "Δεν μπορώ να ψάξω τίποτα στο διαδίκτυο: η Διαδικτυακή αναζήτηση είναι απενεργοποιημένη και μένει έτσι μέχρι να την ενεργοποιήσεις στις Ρυθμίσεις.",
-                lookupOn: "Η Διαδικτυακή αναζήτηση είναι ενεργοποιημένη στις Ρυθμίσεις: όταν πατάς την υδρόγειο, στέλνεις έναν σύνδεσμο ή ρωτάς για κάποιον ή κάτι που δεν γνωρίζω, η εφαρμογή φέρνει ένα άρθρο της Βικιπαίδειας ή αυτή τη σελίδα, και απαντώ από αυτό το κείμενο. Για αυτό, στο διαδίκτυο φεύγουν μόνο οι λέξεις αναζήτησης ή ο σύνδεσμος.",
+                lookupOn: "Η Διαδικτυακή αναζήτηση είναι ενεργοποιημένη στις Ρυθμίσεις: όταν επιλέγεις «Αναζήτηση στο διαδίκτυο» για ένα μήνυμα, στέλνεις έναν σύνδεσμο ή ρωτάς για κάποιον ή κάτι που δεν γνωρίζω, η εφαρμογή φέρνει ένα άρθρο της Βικιπαίδειας ή αυτή τη σελίδα, και απαντώ από αυτό το κείμενο. Για αυτό, στο διαδίκτυο φεύγουν μόνο οι λέξεις αναζήτησης ή ο σύνδεσμος.",
                 storedLocal: "Οι συνομιλίες σου αποθηκεύονται μόνο σε αυτή τη συσκευή.",
                 storedSynced: "Οι συνομιλίες σου αποθηκεύονται σε αυτή τη συσκευή και, επειδή ο Συγχρονισμός iCloud είναι ενεργοποιημένος στις Ρυθμίσεις, κρυπτογραφημένες από άκρο σε άκρο στο iCloud σου.",
                 offlineClaims: [
@@ -292,7 +292,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "· "),
             .japanese: Phrases(
                 lookupOff: "インターネットで調べることはできません。「オンライン検索」はオフで、設定でオンにしない限りオフのままです。",
-                lookupOn: "「オンライン検索」が設定でオンになっています。地球儀をタップしたとき、リンクを送ったとき、私の知らない人や物事について尋ねたときに、アプリが Wikipedia の記事やそのページを取得し、私はその文章をもとに答えます。そのためにインターネットへ送られるのは、検索する言葉かリンクだけです。",
+                lookupOn: "「オンライン検索」が設定でオンになっています。メッセージに「オンラインで調べる」を選んだとき、リンクを送ったとき、私の知らない人や物事について尋ねたときに、アプリが Wikipedia の記事やそのページを取得し、私はその文章をもとに答えます。そのためにインターネットへ送られるのは、検索する言葉かリンクだけです。",
                 storedLocal: "チャットはこのデバイスにだけ保存されます。",
                 storedSynced: "チャットはこのデバイスに保存され、設定で「iCloud同期」がオンになっているため、エンドツーエンドで暗号化されてあなたの iCloud にも保存されます。",
                 offlineClaims: [
@@ -310,7 +310,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "、"),
             .korean: Phrases(
                 lookupOff: "인터넷에서 찾아볼 수 없습니다. ‘온라인 검색’이 꺼져 있으며, 설정에서 켜지 않는 한 꺼진 상태로 유지됩니다.",
-                lookupOn: "‘온라인 검색’이 설정에서 켜져 있습니다. 지구본을 누르거나, 링크를 보내거나, 제가 모르는 사람이나 대상에 대해 물으시면 앱이 위키백과 문서나 해당 페이지를 가져오고, 저는 그 글을 바탕으로 답합니다. 이를 위해 인터넷으로 나가는 것은 검색어나 링크뿐입니다.",
+                lookupOn: "‘온라인 검색’이 설정에서 켜져 있습니다. 메시지에 ‘온라인으로 찾아보기’를 선택하거나, 링크를 보내거나, 제가 모르는 사람이나 대상에 대해 물으시면 앱이 위키백과 문서나 해당 페이지를 가져오고, 저는 그 글을 바탕으로 답합니다. 이를 위해 인터넷으로 나가는 것은 검색어나 링크뿐입니다.",
                 storedLocal: "채팅은 이 기기에만 저장됩니다.",
                 storedSynced: "채팅은 이 기기에 저장되며, 설정에서 ‘iCloud 동기화’가 켜져 있어 종단간 암호화된 상태로 iCloud에도 저장됩니다.",
                 offlineClaims: [
@@ -328,7 +328,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: ", "),
             .mandarin: Phrases(
                 lookupOff: "我不能上网查资料：“在线查询”处于关闭状态，除非你在设置里打开，否则一直关闭。",
-                lookupOn: "“在线查询”已在设置里打开：当你点按地球图标、发来链接，或者问到我不认识的人或事物时，应用会获取一篇维基百科文章或该网页，我根据这段文字回答。为此只有要查询的词语或链接会发送到网上。",
+                lookupOn: "“在线查询”已在设置里打开：当你为一条消息选择“在线查询”、发来链接，或者问到我不认识的人或事物时，应用会获取一篇维基百科文章或该网页，我根据这段文字回答。为此只有要查询的词语或链接会发送到网上。",
                 storedLocal: "你的聊天只保存在这台设备上。",
                 storedSynced: "你的聊天保存在这台设备上；由于设置里打开了“iCloud 同步”，它们也会以端到端加密的方式保存在你的 iCloud 中。",
                 offlineClaims: [
@@ -344,7 +344,7 @@ nonisolated enum AppTruth {
                 reasonSeparator: "，"),
             .cantonese: Phrases(
                 lookupOff: "我上唔到網查資料：「網上查詢」而家係熄咗，除非你喺設定度開返，否則會一直熄住。",
-                lookupOn: "「網上查詢」已經喺設定度開咗：當你撳地球圖示、傳條連結嚟，或者問到我唔識嘅人或者嘢嘅時候，App 會攞一篇維基百科文章或者嗰版網頁，我就根據嗰段文字回答。為咗咁，只有要查嘅字眼或者條連結會傳上網。",
+                lookupOn: "「網上查詢」已經喺設定度開咗：當你為一條訊息揀「網上查詢」、傳條連結嚟，或者問到我唔識嘅人或者嘢嘅時候，App 會攞一篇維基百科文章或者嗰版網頁，我就根據嗰段文字回答。為咗咁，只有要查嘅字眼或者條連結會傳上網。",
                 storedLocal: "你嘅對話只會儲存喺呢部機度。",
                 storedSynced: "你嘅對話儲存喺呢部機度；因為設定度開咗「iCloud 同步」，佢哋亦會以端對端加密嘅方式儲存喺你嘅 iCloud 入面。",
                 offlineClaims: [

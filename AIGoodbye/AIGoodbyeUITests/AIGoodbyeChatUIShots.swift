@@ -92,7 +92,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
 
     @MainActor
     private func done(_ app: XCUIApplication) {
-        let button = app.buttons["Done"].firstMatch
+        let button = app.sheetCloseButton
         if button.waitForExistence(timeout: 5) { button.tap() }
         usleep(700_000)
     }
@@ -314,7 +314,7 @@ final class AIGoodbyeChatUIShots: XCTestCase {
             usleep(300_000)
         }
         snap(prefix + "41-summary-marker")
-        let options = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@ OR label == %@", "More", "Chat options", "Chat Options")).firstMatch
+        let options = app.chatMenuButton
         if options.waitForExistence(timeout: 5) {
             options.tap()
             sleep(1)

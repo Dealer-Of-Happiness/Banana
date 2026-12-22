@@ -36,10 +36,14 @@ struct QuickActionButton: View {
                     Text(title)
                         .dsText(.bodyStrong)
                         .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    // As many lines as the words need: in German two
+                    // lines ended in "..." ("In beide Richtungen, laut,
+                    // ganz ohn..."). The cards of a row share its height.
                     Text(subtitle)
                         .dsText(.support)
                         .multilineTextAlignment(.leading)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

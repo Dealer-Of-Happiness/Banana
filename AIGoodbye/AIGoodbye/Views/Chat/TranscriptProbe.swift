@@ -13,7 +13,9 @@
 //  transcript as a lazy stack stopped the main thread for good at the
 //  next Send after an accessibility scroll, and the cure, a plain stack
 //  of the newest messages, had to be shown to be smooth with a long chat
-//  too. The numbers of the run that decided it are in that comment.
+//  too. The numbers of the run that decided it are in that comment. A
+//  machine busy with other work stretches every figure, so compare runs
+//  made one after the other and look at the load at both ends of each.
 //
 //      AIG_TEST_CHAT_UI=1 AIG_TEST_CHAT_UI_ROUNDS=250 AIG_TEST_CHAT_UI_PROBE=1
 //      AIG_TEST_CHAT_UI_LOG=/tmp/probe.log  -lastConversationId <long chat>
@@ -38,12 +40,6 @@ final class TranscriptProbe: NSObject {
     /// in the app as it ships.
     static var usesLazyStack: Bool {
         ChatUITestContent.isEnabled && ProcessInfo.processInfo.environment["AIG_TEST_CHAT_UI_LAZY"] == "1"
-    }
-
-    /// AIG_TEST_CHAT_UI_VARIANT, for taking the transcript apart:
-    /// "free" leaves it unanchored, with nothing scrolling it to its end.
-    static var variant: String? {
-        ChatUITestContent.isEnabled ? ProcessInfo.processInfo.environment["AIG_TEST_CHAT_UI_VARIANT"] : nil
     }
 
     /// What the scenario asks the chat screen to do: scroll to an edge

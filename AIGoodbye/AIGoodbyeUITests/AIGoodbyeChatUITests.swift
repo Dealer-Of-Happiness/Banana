@@ -42,7 +42,7 @@ final class AIGoodbyeChatUITests: XCTestCase {
         // app): the lazy stack, and a log that says when the main thread
         // stops answering. Set on the test runner, as
         // TEST_RUNNER_AIG_TEST_CHAT_UI_LAZY=1 and so on.
-        for key in ["AIG_TEST_CHAT_UI_LAZY", "AIG_TEST_CHAT_UI_LOG", "AIG_TEST_CHAT_UI_VARIANT"] {
+        for key in ["AIG_TEST_CHAT_UI_LAZY", "AIG_TEST_CHAT_UI_LOG"] {
             if let value = ProcessInfo.processInfo.environment[key] { app.launchEnvironment[key] = value }
         }
         app.launchArguments += ["-lastConversationId", chat ?? UUID().uuidString] + arguments

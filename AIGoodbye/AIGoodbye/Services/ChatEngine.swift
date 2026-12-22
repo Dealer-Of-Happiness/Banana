@@ -524,7 +524,8 @@ final class ChatEngine: ObservableObject {
             // The other device does the work and applies its own rules
             // about heat; this one is only reading. Keeping the answer
             // short "because this device is hot" would be wrong twice.
-            return rawStream(model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic)
+            return rawStream(model: model, prompt: prompt, image: image, blocksCJK: blocksCJK, blocksCyrillic: blocksCyrillic,
+                             temperature: temperature)
         }
         return HeatGovernor.stream(
             appliesNotes: isChatAnswer,
@@ -881,7 +882,8 @@ extension ChatEngine: DeviceLinkEngine {
                     let image = request.image.flatMap { UIImage(data: $0) }
                     let stream = self.rawStream(
                         model: model, prompt: request.prompt, image: image,
-                        blocksCJK: request.blocksCJK, blocksCyrillic: request.blocksCyrillic)
+                        blocksCJK: request.blocksCJK, blocksCyrillic: request.blocksCyrillic,
+                        temperature: nil)
                     for try await snapshot in stream {
                         if Task.isCancelled { break }
                         // Critical in the middle of an answer: it ends

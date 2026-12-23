@@ -137,11 +137,17 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
         // lines made the menu about 70 pt tall.
         XCTAssertLessThan(mine.frame.height, 60, "your language's name wraps (\(mine.frame.height) pt)")
         XCTAssertLessThan(theirs.frame.height, 60, "their language's name wraps (\(theirs.frame.height) pt)")
-        // By its German name, or by the English one for as long as the
-        // title-case string waits in l10n-pending for its translations.
-        let handsFree = app.buttons["Freihändiges Gespräch"].exists
-            ? app.buttons["Freihändiges Gespräch"] : app.buttons["Hands-Free Conversation"]
-        XCTAssertTrue(handsFree.isHittable, "hands-free button not reachable")
+        // On a clean install the screen asks for the microphone as it
+        // opens, and the system's question covers the buttons.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        // By its German name (the glossary's word since the translation
+        // review, or the earlier one), or by the English one.
+        let handsFree = ["Freihändige Unterhaltung", "Freihändiges Gespräch", "Hands-Free Conversation"]
+            .map { app.buttons[$0] }
+            .first { $0.waitForExistence(timeout: 2) }
+        XCTAssertTrue(handsFree?.isHittable == true, "hands-free button not reachable")
     }
 }
 

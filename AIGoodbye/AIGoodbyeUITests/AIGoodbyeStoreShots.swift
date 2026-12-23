@@ -24,6 +24,10 @@ final class AIGoodbyeStoreShots: XCTestCase {
     private let sunday = "D0000000-0000-4000-8000-000000000001"
     private let japanese = "D0000000-0000-4000-8000-000000000002"
     private let lease = "D0000000-0000-4000-8000-000000000003"
+    /// The 4.0 scenes: the answer with its memory chip, and the project
+    /// chat with a picture and two documents.
+    private let dinner = "D0000000-0000-4000-8000-000000000020"
+    private let move = "D0000000-0000-4000-8000-000000000021"
 
     @MainActor
     func testStoreShots() throws {
@@ -123,22 +127,29 @@ final class AIGoodbyeStoreShots: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// The store set in any of the app's languages, with sample content in
-    /// that language (DemoContentStrings) and no element lookups, since
-    /// every label is translated. Each screen is named at launch through
-    /// AIG_DEMO_OPEN. Uninstall the app between languages so the sample
-    /// content is seeded again: AIG_SHOT_LANGUAGE=de (default en).
+    /// The 4.0 store set in any of the app's languages, with sample content
+    /// in that language (DemoContentStrings, DemoContentScenes) and no
+    /// element lookups, since every label is translated. Each screen is
+    /// named at launch through the app's debug switches. Uninstall the app
+    /// between languages so the sample content is seeded again:
+    /// AIG_SHOT_LANGUAGE=de (default en).
+    ///
+    /// `docs-internal/tools/store/shots400.sh` takes the same pictures
+    /// without a test runner, which is how the 4.0 sets were made; this
+    /// test is the same list for whoever wants them as attachments.
     @MainActor
     func testLocalizedStoreShots() throws {
         let language = ProcessInfo.processInfo.environment["AIG_SHOT_LANGUAGE"] ?? "en"
         let memory = ProcessInfo.processInfo.environment["AIG_MEMORY_LIMIT_GB"] ?? "6.3"
         let shots: [(String, String, [String: String])] = [
-            ("01-hero", sunday, [:]),
-            ("02-voice", sunday, ["AIG_DEMO_OPEN": "voice", "AIG_DEMO_VOICE": "1"]),
-            ("03-recording", sunday, ["AIG_DEMO_OPEN": "recording"]),
-            ("04-document", lease, [:]),
-            ("05-language", japanese, [:]),
-            ("06-models", sunday, ["AIG_DEMO_OPEN": "models", "AIG_MEMORY_LIMIT_GB": memory]),
+            ("01-chat", dinner, [:]),
+            ("02-project", dinner, ["AIG_MENU_OPEN": "project"]),
+            ("03-memory", dinner, ["AIG_MENU_OPEN": "settings", "AIG_SETTINGS_SCREEN": "memory"]),
+            ("04-voice", dinner, ["AIG_DEMO_OPEN": "voice", "AIG_DEMO_VOICE": "1"]),
+            ("05-recording", dinner, ["AIG_DEMO_OPEN": "recording"]),
+            ("06-documents", move, [:]),
+            ("07-models", dinner, ["AIG_DEMO_OPEN": "models", "AIG_DEMO_MAC": "1", "AIG_MEMORY_LIMIT_GB": memory]),
+            ("08-privacy", dinner, ["AIG_MENU_OPEN": "settings", "AIG_SETTINGS_SCREEN": "privacy", "AIG_DEMO_MAC": "1"]),
         ]
         for (name, conversation, environment) in shots {
             let app = XCUIApplication()
@@ -155,7 +166,7 @@ final class AIGoodbyeStoreShots: XCTestCase {
                 "-lastConversationId", conversation,
             ]
             app.launch()
-            sleep(environment["AIG_DEMO_OPEN"] == nil ? 4 : 6)
+            sleep(environment.isEmpty ? 5 : 7)
             snap(app, "\(language)-\(name)")
             app.terminate()
         }

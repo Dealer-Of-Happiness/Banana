@@ -454,7 +454,7 @@ class AppState: ObservableObject {
         await ChatUITestContent.seedIfAsked(into: conversationManager)
         // Sample content for store screenshots (AIG_DEMO=1), before the
         // last-conversation restore so a launch argument can pick the chat.
-        if DemoContent.isEnabled { DemoContent.seed(into: conversationManager) }
+        if DemoContent.isEnabled { await DemoContent.seed(into: conversationManager) }
         // The recordings the recorder's UI test walks through
         // (AIG_TEST_RECORDINGS=1).
         RecorderTourContent.seedIfAsked()

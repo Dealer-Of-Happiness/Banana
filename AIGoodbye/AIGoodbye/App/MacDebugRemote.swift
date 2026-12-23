@@ -11,6 +11,9 @@
 //  line by line and then renamed to `commands.done`:
 //
 //      shot mac-01-chat          picture of the window into the folder
+//      parts mac-01-chat         the same as two pictures, the window and
+//                                the sheet over it, for whoever puts
+//                                them together as the Mac does
 //      menu chooseModel          a menu bar command (see MacCommand)
 //      route translate           a deep link's screen (see AppState.Route)
 //      settings | sidebar | private | newchat | newwindow | dismiss
@@ -83,6 +86,8 @@ enum MacDebugRemote {
         switch verb {
         case "shot":
             shoot(named: argument, into: folder)
+        case "parts":
+            shootParts(named: argument, into: folder)
         case "menu":
             if let command = command(named: argument) { center.send(command) }
         case "route":
@@ -365,6 +370,31 @@ enum MacDebugRemote {
             }
         }
         try? image.pngData()?.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    /// The window and the topmost presented screen as pictures of their
+    /// own (`name-window.png`, `name-sheet.png`), for the store pictures
+    /// taken while the screen is locked: `shoot` lays the sheet flat over
+    /// the window, where the Mac dims the window and gives the sheet a
+    /// shadow, which only a compositor outside the app can redraw.
+    private static func shootParts(named name: String, into folder: URL) {
+        guard let window = windows.first(where: { !$0.isHidden && $0.windowLevel == .normal }) ?? windows.first else { return }
+        var top = window.rootViewController
+        while let presented = top?.presentedViewController { top = presented }
+        let sheet: UIView? = (top !== window.rootViewController && top?.view.window !== window) ? top?.view : nil
+        for (view, suffix) in [(window as UIView?, "window"), (sheet, "sheet")] {
+            let file = folder.appendingPathComponent("\(name)-\(suffix).png")
+            try? FileManager.default.removeItem(at: file)
+            guard let view else { continue }
+            let image = UIGraphicsImageRenderer(bounds: view.bounds).image { context in
+                // The sheet's own window gives it a background; a view
+                // without one of its own would be drawn see-through.
+                UIColor.systemBackground.resolvedColor(with: view.traitCollection).setFill()
+                context.fill(view.bounds)
+                draw(view, in: view.bounds, context: context)
+            }
+            try? image.pngData()?.write(to: file)
+        }
     }
 
     private static func draw(_ view: UIView, in bounds: CGRect, context: UIGraphicsImageRendererContext) {

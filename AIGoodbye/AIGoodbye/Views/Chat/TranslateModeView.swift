@@ -515,6 +515,27 @@ struct TranslateModeView: View {
 
     // MARK: - Flow
 
+    #if DEBUG
+    /// Store screenshots (AIG_DEMO=1): a question and its answer already
+    /// on the screen, between the screenshot's language and Spanish
+    /// (English for a Spanish screenshot). The Simulator has no
+    /// microphone, so a real exchange cannot be staged.
+    private func showDemoExchange() {
+        guard DemoContent.isEnabled, turns.isEmpty else { return }
+        let scenes = DemoScenes.current
+        let code = DemoStrings.current.languageCode
+        let mine = AppLanguage(rawValue: code) ?? (code == "zh-Hant" ? .cantonese : .english)
+        let theirs: AppLanguage = mine == .spanish ? .english : .spanish
+        guard let other = DemoScenes.all[theirs.rawValue] else { return }
+        myLanguage = mine
+        theirLanguage = theirs
+        turns = [
+            Turn(original: scenes.translateMine, translation: other.translateMine, fromMine: true, target: theirs),
+            Turn(original: other.translateTheirs, translation: scenes.translateTheirs, fromMine: false, target: mine),
+        ]
+    }
+    #endif
+
     private func start() {
         voice.playsListeningSounds = appState.settings.listeningSounds
         voice.speechRate = Float(appState.settings.speechRate)
@@ -531,6 +552,9 @@ struct TranslateModeView: View {
         if theirLanguage == .automatic || theirLanguage == myLanguage {
             theirLanguage = myLanguage == .english ? .spanish : .english
         }
+        #if DEBUG
+        showDemoExchange()
+        #endif
 
         voice.onFinalTranscript = { heard in
             translateTask = Task { @MainActor in

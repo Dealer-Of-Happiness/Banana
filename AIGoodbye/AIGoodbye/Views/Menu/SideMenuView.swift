@@ -846,7 +846,10 @@ struct SideMenuView: View {
             case "search":
                 showSearch = true
             case "project":
-                if let folder = manager.folders.first { projectToView = ProjectRef(folder) }
+                // The sample project with instructions, notes and a file,
+                // wherever its name sorts in this language.
+                let sample = manager.folders.first { $0.name == DemoScenes.current.project }
+                if let folder = sample ?? manager.folders.first { projectToView = ProjectRef(folder) }
             case "new-project":
                 showNewFolderAlert = true
             case "move":

@@ -1,0 +1,30 @@
+{
+  "memory": [
+    "Ma sœur Lotti ne peut pas manger de fruits à coque",
+    "J'aime les réponses courtes avec une liste"
+  ],
+  "dinnerQuestion": "Lotti vient dîner samedi. Qu'est-ce que je pourrais cuisiner ?",
+  "dinnerAnswer": "Un menu qui vous convient à tous les deux : végétarien pour vous, sans fruits à coque pour Lotti.\n\n**Entrée**\n- Soupe de tomates rôties au basilic\n\n**Plat**\n- Risotto aux champignons, citron et parmesan\n- Salade verte, vinaigrette à la moutarde\n\n**Dessert**\n- Pommes au four à la cannelle, glace vanille\n\nTout se prépare à l'avance : vous aurez du temps pour Lotti.",
+  "project": "Déménagement à Lindau",
+  "instructions": "Je déménage de Bregenz à Lindau le 1er mars 2027. Réponses courtes, dates écrites en entier.",
+  "notes": [
+    "Le camion de déménagement est réservé pour le 27 février.",
+    "Remise des clés avec Jonas von Halden : 28 février, 10 h."
+  ],
+  "leaseName": "Bail Lindau.pdf",
+  "leaseTitle": "Contrat de location",
+  "leaseParties": "Entre Jonas von Halden, Lindau (le bailleur) et Mara Lindqvist, Bregenz (la locataire). L'appartement au deuxième étage du Uferweg 4 à Lindau comprend trois pièces, une cuisine, une salle de bain et une cave.",
+  "leaseSection": "Durée et loyer",
+  "leaseQuote": "Le bail commence le 1er mars 2027 et se termine le 28 février 2029.",
+  "leaseRent": "Le loyer mensuel est de 890 euros, payable le troisième jour ouvrable de chaque mois. Le dépôt de garantie est de trois mois de loyer.",
+  "leaseNoticeSection": "Résiliation",
+  "leaseNotice": "Chaque partie peut résilier avec un préavis de trois mois pour la fin d'un mois civil. La résiliation doit être faite par écrit.",
+  "rulesName": "Règlement intérieur.txt",
+  "rulesText": "Règlement intérieur, Uferweg 4\n\nLe calme est de rigueur de 22 h à 6 h. Les vélos se rangent à la cave, pas dans la cage d'escalier. La buanderie est commune.",
+  "moveQuestion": "Le plan correspond-il au bail ? Et quand commence la location ?",
+  "moveAnswer": "Oui. Le plan montre **trois pièces, une cuisine et une salle de bain**, comme le bail décrit l'appartement.\n\nLe bail indique : « Le bail commence le 1er mars 2027 et se termine le 28 février 2029. »\n\nLe dépôt de garantie est de trois mois de loyer : 3 × 890 = **2 670 euros**.",
+  "checklistQuestion": "Que reste-t-il à faire avant le déménagement ?",
+  "checklistAnswer": "Il reste trois choses :\n\n- Confirmer le camion pour le 27 février\n- Remise des clés le 28 février à 10 h\n- Déclarer la nouvelle adresse à Lindau",
+  "translateMine": "Excusez-moi, où est la pharmacie la plus proche ?",
+  "translateTheirs": "À deux rues d'ici, juste à côté de la boulangerie."
+}

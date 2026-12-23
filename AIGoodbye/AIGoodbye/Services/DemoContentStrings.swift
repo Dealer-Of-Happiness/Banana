@@ -40,6 +40,9 @@ struct DemoStrings {
         let code = ProcessInfo.processInfo.environment["AIG_DEMO_LANG"]
             ?? Bundle.main.preferredLocalizations.first
             ?? Locale.preferredLanguages.first ?? "en"
+        // The app's Traditional Chinese is Hong Kong's (zh-HK); the sample
+        // texts are filed under the script, as the store's locale is.
+        if code.hasPrefix("zh-HK") || code.hasPrefix("zh-Hant") { return all["zh-Hant"]! }
         var parts = code.split(separator: "-").map(String.init)
         while !parts.isEmpty {
             if let match = all[parts.joined(separator: "-")] { return match }

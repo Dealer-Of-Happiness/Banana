@@ -1,0 +1,756 @@
+{
+  "en-US": {
+    "hero_iphone": [
+      "Your private AI.",
+      "On your iPhone. Free."
+    ],
+    "hero_ipad": [
+      "Your private AI.",
+      "On your iPad. Free."
+    ],
+    "hero_mac": [
+      "Your private AI.",
+      "Now on your Mac. Free."
+    ],
+    "projects": [
+      "Projects that remember.",
+      "Instructions, notes and files."
+    ],
+    "memory": [
+      "Memory you control.",
+      "Read, edit or delete every note."
+    ],
+    "voice": [
+      "Just talk.",
+      "Voice chat, fully offline."
+    ],
+    "record": [
+      "Record meetings.",
+      "Summaries stay on your device."
+    ],
+    "documents": [
+      "Pictures and documents.",
+      "Answers that quote the source."
+    ],
+    "macmodels_iphone": [
+      "Use your Mac's models.",
+      "Right from your iPhone."
+    ],
+    "macmodels_ipad": [
+      "Use your Mac's models.",
+      "Right from your iPad."
+    ],
+    "privacy": [
+      "Works offline.",
+      "Check it in the Privacy Center."
+    ],
+    "mac_models": [
+      "Choose your AI.",
+      "Large models for your Mac."
+    ],
+    "mac_share": [
+      "Share your Mac's models.",
+      "With your iPhone, on your network."
+    ],
+    "mac_made": [
+      "Made for the Mac.",
+      "Menus, shortcuts, light and dark."
+    ]
+  },
+  "de-DE": {
+    "hero_iphone": [
+      "Deine private KI.",
+      "Auf deinem iPhone. Gratis."
+    ],
+    "hero_ipad": [
+      "Deine private KI.",
+      "Auf deinem iPad. Gratis."
+    ],
+    "hero_mac": [
+      "Deine private KI.",
+      "Jetzt auf dem Mac. Gratis."
+    ],
+    "projects": [
+      "Projekte, die mitdenken.",
+      "Anweisungen, Notizen, Dateien."
+    ],
+    "memory": [
+      "Gedächtnis in deiner Hand.",
+      "Jede Notiz lesen, ändern, löschen."
+    ],
+    "voice": [
+      "Einfach reden.",
+      "Sprachchat ohne Netz."
+    ],
+    "record": [
+      "Meetings aufnehmen.",
+      "Lokal zusammengefasst."
+    ],
+    "documents": [
+      "Bilder und Dokumente.",
+      "Antworten zitieren die Quelle."
+    ],
+    "macmodels_iphone": [
+      "Die Modelle deines Mac.",
+      "Direkt vom iPhone gefragt."
+    ],
+    "macmodels_ipad": [
+      "Die Modelle deines Mac.",
+      "Direkt vom iPad gefragt."
+    ],
+    "privacy": [
+      "Läuft offline.",
+      "Prüf es im Datenschutz-Center."
+    ],
+    "mac_models": [
+      "Wähl deine KI.",
+      "Große Modelle für deinen Mac."
+    ],
+    "mac_share": [
+      "Teile die Modelle deines Mac.",
+      "Mit dem iPhone, im eigenen Netz."
+    ],
+    "mac_made": [
+      "Gemacht für den Mac.",
+      "Menüs, Tastaturkürzel, hell und dunkel."
+    ]
+  },
+  "fr-FR": {
+    "hero_iphone": [
+      "Votre IA privée.",
+      "Sur votre iPhone. Gratuite."
+    ],
+    "hero_ipad": [
+      "Votre IA privée.",
+      "Sur votre iPad. Gratuite."
+    ],
+    "hero_mac": [
+      "Votre IA privée.",
+      "Désormais sur Mac. Gratuite."
+    ],
+    "projects": [
+      "Des projets qui se souviennent.",
+      "Consignes, notes et fichiers."
+    ],
+    "memory": [
+      "Une mémoire sous contrôle.",
+      "Notes à lire, modifier ou effacer."
+    ],
+    "voice": [
+      "Parlez, tout simplement.",
+      "Chat vocal hors ligne."
+    ],
+    "record": [
+      "Enregistrez vos réunions.",
+      "Résumés sur l'appareil."
+    ],
+    "documents": [
+      "Photos et documents.",
+      "Des réponses qui citent la source."
+    ],
+    "macmodels_iphone": [
+      "Les modèles de votre Mac.",
+      "Interrogés depuis l'iPhone."
+    ],
+    "macmodels_ipad": [
+      "Les modèles de votre Mac.",
+      "Interrogés depuis l'iPad."
+    ],
+    "privacy": [
+      "Fonctionne hors ligne.",
+      "Voyez le Centre de confidentialité."
+    ],
+    "mac_models": [
+      "Choisissez votre IA.",
+      "De grands modèles pour votre Mac."
+    ],
+    "mac_share": [
+      "Partagez les modèles du Mac.",
+      "Avec l'iPhone, sur votre réseau."
+    ],
+    "mac_made": [
+      "Pensée pour le Mac.",
+      "Menus, raccourcis, clair et sombre."
+    ]
+  },
+  "es-ES": {
+    "hero_iphone": [
+      "Tu IA privada.",
+      "En tu iPhone. Gratis."
+    ],
+    "hero_ipad": [
+      "Tu IA privada.",
+      "En tu iPad. Gratis."
+    ],
+    "hero_mac": [
+      "Tu IA privada.",
+      "Ahora en tu Mac. Gratis."
+    ],
+    "projects": [
+      "Proyectos con memoria.",
+      "Instrucciones, notas y archivos."
+    ],
+    "memory": [
+      "Una memoria que controlas.",
+      "Lee, edita o borra cada nota."
+    ],
+    "voice": [
+      "Simplemente, habla.",
+      "Chat de voz sin conexión."
+    ],
+    "record": [
+      "Graba tus reuniones.",
+      "Y resúmelas en privado."
+    ],
+    "documents": [
+      "Fotos y documentos.",
+      "Respuestas que citan la fuente."
+    ],
+    "macmodels_iphone": [
+      "Los modelos de tu Mac.",
+      "Desde tu iPhone."
+    ],
+    "macmodels_ipad": [
+      "Los modelos de tu Mac.",
+      "Desde tu iPad."
+    ],
+    "privacy": [
+      "Funciona sin conexión.",
+      "Míralo en el Centro de privacidad."
+    ],
+    "mac_models": [
+      "Elige tu IA.",
+      "Modelos grandes para tu Mac."
+    ],
+    "mac_share": [
+      "Comparte los modelos del Mac.",
+      "Con tu iPhone, en tu red."
+    ],
+    "mac_made": [
+      "Hecha para el Mac.",
+      "Menús, atajos, claro y oscuro."
+    ]
+  },
+  "it": {
+    "hero_iphone": [
+      "La tua IA privata.",
+      "Sul tuo iPhone. Gratis."
+    ],
+    "hero_ipad": [
+      "La tua IA privata.",
+      "Sul tuo iPad. Gratis."
+    ],
+    "hero_mac": [
+      "La tua IA privata.",
+      "Ora sul tuo Mac. Gratis."
+    ],
+    "projects": [
+      "Progetti che ricordano.",
+      "Istruzioni, note e file."
+    ],
+    "memory": [
+      "Una memoria che controlli.",
+      "Leggi, modifica, elimina ogni nota."
+    ],
+    "voice": [
+      "Basta la voce.",
+      "Chat vocale offline."
+    ],
+    "record": [
+      "Registra le riunioni.",
+      "Riassunti in locale."
+    ],
+    "documents": [
+      "Foto e documenti.",
+      "Risposte che citano la fonte."
+    ],
+    "macmodels_iphone": [
+      "I modelli del tuo Mac.",
+      "Direttamente da iPhone."
+    ],
+    "macmodels_ipad": [
+      "I modelli del tuo Mac.",
+      "Direttamente da iPad."
+    ],
+    "privacy": [
+      "Funziona offline.",
+      "Verificalo nel Centro privacy."
+    ],
+    "mac_models": [
+      "Scegli la tua IA.",
+      "Modelli grandi per il tuo Mac."
+    ],
+    "mac_share": [
+      "Condividi i modelli del Mac.",
+      "Con il tuo iPhone, sulla tua rete."
+    ],
+    "mac_made": [
+      "Fatta per il Mac.",
+      "Menu, scorciatoie, chiaro e scuro."
+    ]
+  },
+  "pt-BR": {
+    "hero_iphone": [
+      "Sua IA privada.",
+      "No seu iPhone. Grátis."
+    ],
+    "hero_ipad": [
+      "Sua IA privada.",
+      "No seu iPad. Grátis."
+    ],
+    "hero_mac": [
+      "Sua IA privada.",
+      "Agora no seu Mac. Grátis."
+    ],
+    "projects": [
+      "Projetos que lembram.",
+      "Instruções, notas e arquivos."
+    ],
+    "memory": [
+      "Uma memória sob seu controle.",
+      "Leia, edite ou apague cada nota."
+    ],
+    "voice": [
+      "É só falar.",
+      "Chat de voz 100% offline."
+    ],
+    "record": [
+      "Grave reuniões.",
+      "Os resumos ficam com você."
+    ],
+    "documents": [
+      "Fotos e documentos.",
+      "Respostas que citam a fonte."
+    ],
+    "macmodels_iphone": [
+      "Os modelos do seu Mac.",
+      "Direto do seu iPhone."
+    ],
+    "macmodels_ipad": [
+      "Os modelos do seu Mac.",
+      "Direto do seu iPad."
+    ],
+    "privacy": [
+      "Funciona offline.",
+      "Confira na Central de privacidade."
+    ],
+    "mac_models": [
+      "Escolha sua IA.",
+      "Modelos grandes para o seu Mac."
+    ],
+    "mac_share": [
+      "Compartilhe os modelos do Mac.",
+      "Com seu iPhone, na sua rede."
+    ],
+    "mac_made": [
+      "Feita para o Mac.",
+      "Menus, atalhos, claro e escuro."
+    ]
+  },
+  "ru": {
+    "hero_iphone": [
+      "Ваш приватный ИИ.",
+      "На вашем iPhone. Бесплатно."
+    ],
+    "hero_ipad": [
+      "Ваш приватный ИИ.",
+      "На вашем iPad. Бесплатно."
+    ],
+    "hero_mac": [
+      "Ваш приватный ИИ.",
+      "Теперь и на Mac. Бесплатно."
+    ],
+    "projects": [
+      "Проекты, которые помнят.",
+      "Инструкции, заметки и файлы."
+    ],
+    "memory": [
+      "Память под вашим контролем.",
+      "Меняйте и удаляйте заметки."
+    ],
+    "voice": [
+      "Просто говорите.",
+      "Голосовой чат офлайн."
+    ],
+    "record": [
+      "Записывайте встречи.",
+      "Резюме остаются у вас."
+    ],
+    "documents": [
+      "Фото и документы.",
+      "Ответы с цитатой из источника."
+    ],
+    "macmodels_iphone": [
+      "Модели вашего Mac.",
+      "Прямо с iPhone."
+    ],
+    "macmodels_ipad": [
+      "Модели вашего Mac.",
+      "Прямо с iPad."
+    ],
+    "privacy": [
+      "Работает офлайн.",
+      "Проверьте сами в Настройках."
+    ],
+    "mac_models": [
+      "Выберите свой ИИ.",
+      "Большие модели для вашего Mac."
+    ],
+    "mac_share": [
+      "Делитесь моделями Mac.",
+      "С iPhone, в своей сети."
+    ],
+    "mac_made": [
+      "Создано для Mac.",
+      "Меню, горячие клавиши, две темы."
+    ]
+  },
+  "uk": {
+    "hero_iphone": [
+      "Ваш приватний ШІ.",
+      "На вашому iPhone. Безкоштовно."
+    ],
+    "hero_ipad": [
+      "Ваш приватний ШІ.",
+      "На вашому iPad. Безкоштовно."
+    ],
+    "hero_mac": [
+      "Ваш приватний ШІ.",
+      "Тепер і на Mac. Безкоштовно."
+    ],
+    "projects": [
+      "Проєкти, які пам'ятають.",
+      "Інструкції, нотатки та файли."
+    ],
+    "memory": [
+      "Пам'ять під вашим контролем.",
+      "Змінюйте й видаляйте нотатки."
+    ],
+    "voice": [
+      "Просто говоріть.",
+      "Голосовий чат офлайн."
+    ],
+    "record": [
+      "Записуйте зустрічі.",
+      "Підсумки лише у вас."
+    ],
+    "documents": [
+      "Фото й документи.",
+      "Відповіді з цитатою з джерела."
+    ],
+    "macmodels_iphone": [
+      "Моделі вашого Mac.",
+      "Просто з iPhone."
+    ],
+    "macmodels_ipad": [
+      "Моделі вашого Mac.",
+      "Просто з iPad."
+    ],
+    "privacy": [
+      "Працює офлайн.",
+      "Перевірте самі в Налаштуваннях."
+    ],
+    "mac_models": [
+      "Оберіть свій ШІ.",
+      "Великі моделі для вашого Mac."
+    ],
+    "mac_share": [
+      "Діліться моделями Mac.",
+      "З iPhone, у своїй мережі."
+    ],
+    "mac_made": [
+      "Створено для Mac.",
+      "Меню, гарячі клавіші, дві теми."
+    ]
+  },
+  "el": {
+    "hero_iphone": [
+      "Η ιδιωτική σου AI.",
+      "Στο iPhone σου. Δωρεάν."
+    ],
+    "hero_ipad": [
+      "Η ιδιωτική σου AI.",
+      "Στο iPad σου. Δωρεάν."
+    ],
+    "hero_mac": [
+      "Η ιδιωτική σου AI.",
+      "Τώρα και στο Mac. Δωρεάν."
+    ],
+    "projects": [
+      "Έργα που θυμούνται.",
+      "Οδηγίες, σημειώσεις και αρχεία."
+    ],
+    "memory": [
+      "Μνήμη που ελέγχεις εσύ.",
+      "Άλλαξε ή σβήσε κάθε σημείωση."
+    ],
+    "voice": [
+      "Απλώς μίλα.",
+      "Ακόμα και χωρίς ίντερνετ."
+    ],
+    "record": [
+      "Ηχογράφησε συσκέψεις.",
+      "Η περίληψη μένει σε σένα."
+    ],
+    "documents": [
+      "Φωτογραφίες και έγγραφα.",
+      "Με παραπομπή στην πηγή."
+    ],
+    "macmodels_iphone": [
+      "Τα μοντέλα του Mac σου.",
+      "Απευθείας από το iPhone."
+    ],
+    "macmodels_ipad": [
+      "Τα μοντέλα του Mac σου.",
+      "Απευθείας από το iPad."
+    ],
+    "privacy": [
+      "Λειτουργεί εκτός σύνδεσης.",
+      "Δες το στο Κέντρο απορρήτου."
+    ],
+    "mac_models": [
+      "Διάλεξε την AI σου.",
+      "Μεγάλα μοντέλα για το Mac σου."
+    ],
+    "mac_share": [
+      "Μοιράσου τα μοντέλα του Mac.",
+      "Με το iPhone, στο δίκτυό σου."
+    ],
+    "mac_made": [
+      "Φτιαγμένη για Mac.",
+      "Μενού, συντομεύσεις, φωτεινό και σκούρο."
+    ]
+  },
+  "ja": {
+    "hero_iphone": [
+      "あなただけのAI。",
+      "iPhoneの中で。無料。"
+    ],
+    "hero_ipad": [
+      "あなただけのAI。",
+      "iPadの中で。無料。"
+    ],
+    "hero_mac": [
+      "あなただけのAI。",
+      "Macにも登場。無料。"
+    ],
+    "projects": [
+      "覚えてくれるプロジェクト。",
+      "指示もメモもファイルも。"
+    ],
+    "memory": [
+      "記憶は自分で管理。",
+      "メモの編集も削除も自由。"
+    ],
+    "voice": [
+      "話しかけるだけ。",
+      "音声会話も完全オフライン。"
+    ],
+    "record": [
+      "会議を録音。",
+      "要約も端末の外に出ない。"
+    ],
+    "documents": [
+      "写真も書類も。",
+      "回答は出典を引用。"
+    ],
+    "macmodels_iphone": [
+      "Macのモデルを使う。",
+      "iPhoneからそのまま。"
+    ],
+    "macmodels_ipad": [
+      "Macのモデルを使う。",
+      "iPadからそのまま。"
+    ],
+    "privacy": [
+      "オフラインで動く。",
+      "プライバシーセンターで確認。"
+    ],
+    "mac_models": [
+      "使うAIを選べる。",
+      "Mac向けの大きなモデルも。"
+    ],
+    "mac_share": [
+      "Macのモデルを共有。",
+      "同じネットワークのiPhoneと。"
+    ],
+    "mac_made": [
+      "Macのために。",
+      "メニュー、ショートカット、ライトとダーク。"
+    ]
+  },
+  "ko": {
+    "hero_iphone": [
+      "나만의 프라이빗 AI.",
+      "내 iPhone에서. 무료."
+    ],
+    "hero_ipad": [
+      "나만의 프라이빗 AI.",
+      "내 iPad에서. 무료."
+    ],
+    "hero_mac": [
+      "나만의 프라이빗 AI.",
+      "이제 Mac에서도. 무료."
+    ],
+    "projects": [
+      "기억하는 프로젝트.",
+      "지침, 메모, 파일을 한곳에."
+    ],
+    "memory": [
+      "내가 관리하는 기억.",
+      "메모마다 확인, 수정, 삭제."
+    ],
+    "voice": [
+      "말만 하세요.",
+      "인터넷 없이 음성 대화."
+    ],
+    "record": [
+      "회의를 녹음하세요.",
+      "요약은 기기에만 남아요."
+    ],
+    "documents": [
+      "사진과 문서까지.",
+      "출처를 인용해 답해요."
+    ],
+    "macmodels_iphone": [
+      "Mac의 모델을 그대로.",
+      "iPhone에서 바로 사용."
+    ],
+    "macmodels_ipad": [
+      "Mac의 모델을 그대로.",
+      "iPad에서 바로 사용."
+    ],
+    "privacy": [
+      "오프라인으로 작동.",
+      "개인정보 보호 센터에서 확인하세요."
+    ],
+    "mac_models": [
+      "원하는 AI를 고르세요.",
+      "Mac을 위한 대형 모델까지."
+    ],
+    "mac_share": [
+      "Mac의 모델을 공유하세요.",
+      "내 네트워크의 iPhone과 함께."
+    ],
+    "mac_made": [
+      "Mac을 위해 만들었어요.",
+      "메뉴, 단축키, 라이트와 다크."
+    ]
+  },
+  "zh-Hans": {
+    "hero_iphone": [
+      "你的私人AI。",
+      "就在你的iPhone上。免费。"
+    ],
+    "hero_ipad": [
+      "你的私人AI。",
+      "就在你的iPad上。免费。"
+    ],
+    "hero_mac": [
+      "你的私人AI。",
+      "现已登陆Mac。免费。"
+    ],
+    "projects": [
+      "会记事的项目。",
+      "指令、笔记和文件。"
+    ],
+    "memory": [
+      "记忆由你掌控。",
+      "每条笔记都可查看、修改、删除。"
+    ],
+    "voice": [
+      "开口就好。",
+      "语音聊天，完全离线。"
+    ],
+    "record": [
+      "录下每场会议。",
+      "摘要只留在你的设备上。"
+    ],
+    "documents": [
+      "图片和文档。",
+      "回答会引用原文。"
+    ],
+    "macmodels_iphone": [
+      "用上Mac里的模型。",
+      "直接在iPhone上提问。"
+    ],
+    "macmodels_ipad": [
+      "用上Mac里的模型。",
+      "直接在iPad上提问。"
+    ],
+    "privacy": [
+      "离线也能用。",
+      "到隐私中心亲自查看。"
+    ],
+    "mac_models": [
+      "选择你的AI。",
+      "为Mac准备的大模型。"
+    ],
+    "mac_share": [
+      "共享Mac里的模型。",
+      "给同一网络下的iPhone使用。"
+    ],
+    "mac_made": [
+      "为Mac而生。",
+      "菜单、快捷键、浅色与深色。"
+    ]
+  },
+  "zh-Hant": {
+    "hero_iphone": [
+      "你的私人AI。",
+      "就在你的iPhone上。免費。"
+    ],
+    "hero_ipad": [
+      "你的私人AI。",
+      "就在你的iPad上。免費。"
+    ],
+    "hero_mac": [
+      "你的私人AI。",
+      "現已登陸Mac。免費。"
+    ],
+    "projects": [
+      "會記事的項目。",
+      "指示、筆記和檔案。"
+    ],
+    "memory": [
+      "記憶由你掌控。",
+      "每則筆記都可查看、修改、刪除。"
+    ],
+    "voice": [
+      "開口就好。",
+      "語音聊天，完全離線。"
+    ],
+    "record": [
+      "錄下每場會議。",
+      "摘要只留在你的裝置上。"
+    ],
+    "documents": [
+      "圖片和文件。",
+      "回答會引用原文。"
+    ],
+    "macmodels_iphone": [
+      "用上Mac裏的模型。",
+      "直接在iPhone上提問。"
+    ],
+    "macmodels_ipad": [
+      "用上Mac裏的模型。",
+      "直接在iPad上提問。"
+    ],
+    "privacy": [
+      "離線也能用。",
+      "到私隱中心親自查看。"
+    ],
+    "mac_models": [
+      "選擇你的AI。",
+      "為Mac準備的大型模型。"
+    ],
+    "mac_share": [
+      "共享Mac裏的模型。",
+      "給同一網絡下的iPhone使用。"
+    ],
+    "mac_made": [
+      "為Mac而生。",
+      "選單、快捷鍵、淺色與深色。"
+    ]
+  }
+}

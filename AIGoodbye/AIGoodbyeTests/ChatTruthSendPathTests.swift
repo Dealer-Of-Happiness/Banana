@@ -198,7 +198,8 @@ extension ChatSendPathTests {
         #expect(sentSystem.contains("- The countertop will be oak"))
         #expect(sentPrompt.hasPrefix("[Project instructions, follow them in this answer: Answer in one sentence and sign with Mara.]"))
         #expect(sentPrompt.contains("1.4 meters wide"))
-        #expect(sentPrompt.hasSuffix(TurnPrompt.documentLead + "\n" + question))
+        // Passages of the project's files stand under the line for files.
+        #expect(sentPrompt.hasSuffix(TurnPrompt.fileLead + "\n" + question))
 
         // The answer keeps the file and the passage it was given.
         let answer = try #require(chat.answers.last)
@@ -626,12 +627,12 @@ extension ChatSendPathTests {
         #expect(!Self.prompt(chat).contains("Halden"))
 
         // The same chat, no longer incognito, is found.
-        chat.appState.conversationManager.setIncognito(false, for: secret)
+        let kept = chat.appState.conversationManager.setIncognito(false, for: secret)
         await chat.send("What is my landlord in Konstanz called?")
         #expect(Self.system(chat).contains("From earlier chats"))
         #expect(Self.system(chat).contains("Jonas von Halden"))
         // And made incognito again, it is gone with the next message.
-        chat.appState.conversationManager.setIncognito(true, for: secret)
+        chat.appState.conversationManager.setIncognito(true, for: kept)
         await chat.send("What is my landlord in Konstanz called?")
         #expect(!Self.system(chat).contains("Halden"))
 
@@ -697,9 +698,63 @@ extension ChatSendPathTests {
         // Another chat of the garden project recalls it,
         await ask("How high may the garden fence be?", in: garden)
         #expect(Self.system(chat).contains("1.8 meters"))
-        // and so does a chat outside any project.
-        await ask("How high may the garden fence be?", in: nil)
-        #expect(Self.system(chat).contains("1.8 meters"))
+        // and a chat outside any project does not: a project keeps what
+        // was said in it together (`ChatRecall.scope`)...
+        Self.pastChat(chat, question: "Which roses did we plant by the gate?", answer: "We planted Gloria Dei roses by the gate.",
+                      folderId: garden.id)
+        await ask("Which roses did we plant by the gate?", in: nil)
+        let loose = chat.appState.currentConversation
+        #expect(!Self.system(chat).contains("Gloria Dei"))
+        #expect(chat.answers.last?.sources.contains { $0.kind == .chat } == false)
+        // ...unless the question names the project.
+        await ask("Which roses did we plant by the gate, as we said in Garten Lindau?", in: nil)
+        #expect(Self.system(chat).contains("Gloria Dei"))
+        #expect(chat.answers.last?.sources.contains { $0.kind == .chat && $0.title == "Earlier" } == true)
+        for conversation in [loose, chat.appState.currentConversation].compactMap({ $0 }) {
+            manager.deleteConversation(conversation)
+        }
+    }
+
+    @Test func anAnswerThatUsedAnEarlierChatNamesItAsASource() async throws {
+        let chat = await Chat()
+        defer { chat.restore() }
+        chat.appState.settings.useEarlierChats = true
+        let manager = chat.appState.conversationManager
+        let earlier = Self.pastChat(chat, question: "When does the ferry to Meersburg leave, and from which pier?",
+                                    answer: "The ferry to Meersburg leaves at 14:35 from pier 3.")
+        manager.renameConversation(earlier, to: "Ferry to Meersburg")
+        try chat.newChat()
+        let asking = try #require(chat.appState.currentConversation)
+        defer { manager.deleteConversation(asking) }
+        await chat.send("When does the ferry to Meersburg leave?")
+        #expect(Self.system(chat).contains("14:35 from pier 3"))
+
+        // Kept with the answer: the chat by its name and id, and what was
+        // asked there.
+        let answer = try #require(chat.answers.last)
+        let sources = answer.sources.filter { $0.kind == .chat }
+        #expect(sources.count == 1)
+        #expect(sources.first?.title == "Ferry to Meersburg")
+        #expect(sources.first?.conversationId == earlier.id)
+        #expect(sources.first?.quote == "When does the ferry to Meersburg leave, and from which pier?")
+        // Shown under the answer as a chip of its own, and counted in the
+        // message's details.
+        let chips = ChatViewModel.sourceChips(for: answer.sources)
+        let chip = try #require(chips.first { $0.kind == .chat })
+        #expect(chip.title == "Earlier chat: Ferry to Meersburg")
+        #expect(chip.symbol == "clock.arrow.circlepath")
+        #expect(ChatViewModel.details(for: answer).sourceCount >= 1)
+
+        // A question the earlier chat has nothing to do with has no such source.
+        await chat.send("What is the capital of Portugal?")
+        #expect(chat.answers.last?.sources.contains { $0.kind == .chat } == false)
+
+        // Still readable after it was written by a later version and
+        // read by this one: the kind and the id survive the stored JSON.
+        let stored = try #require(StoredJSON.data(sources))
+        let read = StoredJSON.list(SourceReference.self, from: stored)
+        #expect(read.first?.kind == .chat && read.first?.conversationId == earlier.id)
+        manager.deleteConversation(earlier)
     }
 
     @Test func aDeletedChatAClearedChatAndADeletedNoteAreGoneWithTheNextMessage() async throws {

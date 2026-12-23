@@ -36,6 +36,7 @@ struct LiveTurn {
     /// - Parameters:
     ///   - windowTokens: `LiveTurn.windowTokens(for:requested:)`.
     ///   - summary: of the chat's older turns (`ChatContextStore`).
+    ///   - said: what the user said in those turns, in their own words.
     ///   - recalled: exchanges from earlier chats (`ChatRecall`).
     ///   - onlineLookup: whether Online lookup is on; nil reads the switch.
     ///   - fileOpenings: `fileOpenings(of:)` for the chat's project.
@@ -48,6 +49,7 @@ struct LiveTurn {
         windowTokens: Int,
         folder: (id: UUID, name: String)?,
         summary: String? = nil,
+        said: [String] = [],
         recalled: [ChatRecall.Exchange] = [],
         onlineLookup: Bool? = nil,
         fileOpenings: [UUID: String] = [:],
@@ -55,10 +57,11 @@ struct LiveTurn {
         projects: ProjectStore? = nil,
         personas: PersonaStore? = nil
     ) -> LiveTurn {
-        let input = PromptBuilder.liveInput(
+        var input = PromptBuilder.liveInput(
             question: question, appLanguage: appLanguage, model: model, windowTokens: windowTokens,
             folder: folder, summary: summary, recalled: recalled, onlineLookup: onlineLookup,
             fileOpenings: fileOpenings, memory: memory, projects: projects, personas: personas)
+        input.said = said
         return LiveTurn(input: input, built: PromptBuilder.build(input))
     }
 

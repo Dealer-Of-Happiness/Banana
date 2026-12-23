@@ -357,7 +357,12 @@ struct ChatView: View {
                 DocumentPassageSheet(title: document.name, documentId: document.fileId)
             }
             .sheet(item: $shownSource) { source in
-                SourceSheet(shown: source)
+                // The chip of an earlier chat opens that chat.
+                SourceSheet(shown: source, openChat: { id in
+                    guard let chat = appState.conversationManager.conversations.first(where: { $0.id == id && !$0.isIncognito })
+                    else { return nil }
+                    return { appState.currentConversation = chat }
+                })
             }
             .sheet(item: $shownWebPage) { url in
                 SafariView(url: url)
@@ -421,14 +426,10 @@ struct ChatView: View {
             } message: {
                 Text("Camera is not available on this device. Please use Photo Library instead.")
             }
-            .alert("Couldn't Add Attachment", isPresented: $viewModel.showingImportError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(verbatim: viewModel.importErrorMessage)
-            }
-            // Separate from the error alert above: the scan succeeded, it
-            // just didn't include everything, and "Couldn't Add Attachment"
-            // over a document that was added reads as a failure.
+            // Not the notice for a file that could not be attached: the
+            // scan succeeded, it just didn't include everything, and
+            // words about a failure over a document that was added read
+            // as one.
             .alert(
                 "Scan finished",
                 isPresented: Binding(
@@ -1761,6 +1762,16 @@ struct ChatView: View {
                     viewModel.composer.documentWarning = nil
                 }
                 .accessibilityIdentifier("document-warning")
+            }
+
+            // A file that could not be attached. Above the composer and
+            // not in an alert: nothing here has to be answered first, and
+            // an alert kept New Chat from the Mac's menu from working.
+            if let failure = viewModel.composer.attachmentFailure {
+                ComposerNotice(text: failure, tone: .warning) {
+                    viewModel.composer.attachmentFailure = nil
+                }
+                .accessibilityIdentifier("attachment-failure")
             }
 
             // The attachment limit, or a private chat that was kept.

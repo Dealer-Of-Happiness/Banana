@@ -38,6 +38,11 @@ nonisolated extension AnswerPipeline {
         guard let command = MemoryExtractor.command(in: message) else { return nil }
         switch command {
         case .save(let text, let saidForProject):
+            // A private chat leaves nothing behind, and a fact in the
+            // memory file would be exactly that.
+            guard !memory.isPrivateChat else {
+                return AppAnswer(MemoryAnswers.privateChat(language: language), kind: .memory)
+            }
             guard memory.isEnabled else {
                 // "Remember that..." with memory off used to do nothing at
                 // all, while the model cheerfully answered that it would.

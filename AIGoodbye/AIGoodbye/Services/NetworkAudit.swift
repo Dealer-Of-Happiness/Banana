@@ -275,11 +275,26 @@ final class NetworkAudit: ObservableObject {
     /// and path alone, so the request states it. The note travels with the
     /// request inside the app only; it is not a header and never leaves
     /// the device.
-    nonisolated static func describe(_ request: inout URLRequest, as purpose: String) {
+    ///
+    /// - Parameter withholdingPath: for a lookup made from a private chat.
+    ///   The log is a file, and a private chat leaves nothing in a file:
+    ///   the request is listed (something went to this host, now), but
+    ///   not what was asked for, which is in the address after the host
+    ///   ("/wiki/..."). `purpose` must not say it either
+    ///   (`privateLookupPurpose`).
+    nonisolated static func describe(_ request: inout URLRequest, as purpose: String, withholdingPath: Bool = false) {
         guard let marked = (request as NSURLRequest).mutableCopy() as? NSMutableURLRequest else { return }
         URLProtocol.setProperty(purpose, forKey: statedPurposeKey, in: marked)
+        if withholdingPath { URLProtocol.setProperty(true, forKey: withheldPathKey, in: marked) }
         request = marked as URLRequest
     }
+
+    /// What the log says about a lookup made from a private chat.
+    nonisolated static var privateLookupPurpose: String {
+        L10n.text("Online lookup from a private chat. What was looked up is not kept.")
+    }
+
+    nonisolated private static let withheldPathKey = "AIGoodbyeWithheldPath"
 
     /// What `describe` said about a request, if anything.
     nonisolated static func statedPurpose(of request: URLRequest) -> String? {
@@ -304,7 +319,10 @@ final class NetworkAudit: ObservableObject {
 
     func record(_ request: URLRequest, now: Date = Date()) {
         guard let url = request.url, let host = url.host() else { return }
-        let path = url.path().isEmpty ? "/" : url.path()
+        // From a private chat: the host, and nothing of the address
+        // after it (`describe`).
+        let withheld = URLProtocol.property(forKey: Self.withheldPathKey, in: request) as? Bool ?? false
+        let path = withheld || url.path().isEmpty ? "/" : url.path()
         // Only the online lookup states its purpose, and only it carries
         // anything the user wrote.
         let stated = Self.statedPurpose(of: request)

@@ -405,7 +405,7 @@ enum MacDebugRemote {
         for message in chat.messages {
             // Who answered (the app itself or a model), with how many
             // sources and remembered facts.
-            let details = "answeredBy=\(message.answeredBy ?? "-") model=\(message.modelName ?? "-") sources=\(message.sources.count) memories=\(ChatViewModel.memoriesUsed(by: message).count)"
+            let details = "answeredBy=\(message.answeredBy ?? "-") model=\(message.modelName ?? "-") sources=\(message.sources.count)[\(message.sources.map(\.kind.rawValue).joined(separator: ","))] memories=\(ChatViewModel.memoriesUsed(by: message).count)"
             lines.append("[\(message.role)] (\(details)) \(message.content)")
         }
         // What the Mac build can reach outside its own folder.

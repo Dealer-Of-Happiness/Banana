@@ -41,12 +41,14 @@ struct ConversationManagerTests {
             let chat = manager.createConversation(isIncognito: true)
             #expect(chat.isIncognito)
             let stamp = chat.updatedAt
-            manager.setIncognito(false, for: chat)
-            #expect(!chat.isIncognito)
-            manager.setIncognito(true, for: chat)
-            #expect(chat.isIncognito)
+            // Kept: the chat as it is in the store on disk from now on
+            // (a private chat is in memory only until then).
+            let kept = manager.setIncognito(false, for: chat)
+            #expect(!kept.isIncognito)
+            manager.setIncognito(true, for: kept)
+            #expect(kept.isIncognito)
             // Not activity in the chat: it keeps its place in the list.
-            #expect(chat.updatedAt == stamp)
+            #expect(kept.updatedAt == stamp)
         }
     }
 

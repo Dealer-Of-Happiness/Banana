@@ -57,6 +57,7 @@ struct SourceChipsRow: View {
         case .memory: return Text("Shows what the app remembered for this answer")
         case .document: return Text("Opens the document at the quoted passage")
         case .web: return Text("Opens the web page")
+        case .chat: return Text("Shows the earlier chat this answer used")
         default: return Text("Shows what the answer used")
         }
     }
@@ -87,6 +88,8 @@ struct ShownSource: Identifiable {
 /// passage, or the note that was used.
 struct SourceSheet: View {
     let shown: ShownSource
+    /// Opens an earlier chat; nil for a chat that is no longer there.
+    var openChat: ((UUID) -> (() -> Void)?)?
 
     var body: some View {
         switch shown.chip.content {
@@ -94,6 +97,8 @@ struct SourceSheet: View {
             MemoriesUsedSheet(facts: facts)
         case .source(let source) where source.kind == .document:
             DocumentPassageSheet(title: shown.chip.title, documentId: source.documentId, source: source)
+        case .source(let source) where source.kind == .chat:
+            EarlierChatSheet(chip: shown.chip, source: source, open: source.conversationId.flatMap { openChat?($0) })
         case .source(let source):
             SourceNoteSheet(
                 chip: shown.chip, source: source,
@@ -178,6 +183,67 @@ struct MemoriesUsedSheet: View {
                 }
             }
             .navigationTitle("Memories Used")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { DSCloseToolbarItem { dismiss() } }
+        }
+        .presentationDetents([.medium, .large])
+        .chatSheetBackground()
+        .macControlStyles()
+    }
+}
+
+// MARK: - An earlier chat
+
+/// The earlier chat an answer was given an exchange from: its name, what
+/// was asked there, and the way into it. Without this an answer that
+/// rests on another chat ("14:35, pier 3" in a chat that never mentioned
+/// a ferry) showed no source at all.
+struct EarlierChatSheet: View {
+    let chip: SourceChip
+    let source: SourceReference
+    /// Opens the chat. Nil when it is no longer on this device.
+    var open: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: DS.Space.m) {
+                        DSIconTile(chip.symbol)
+                        Text(verbatim: source.title.isEmpty ? L10n.text("Earlier chat") : source.title)
+                            .dsText(.sectionTitle)
+                    }
+                    .accessibilityElement(children: .combine)
+                } footer: {
+                    Text("The app found this in one of your earlier chats and gave it to the model with your question. You can switch this off under Memory in Settings (Use Earlier Chats).")
+                }
+
+                if let quote = source.quote, !quote.isEmpty {
+                    Section {
+                        Text(verbatim: quote)
+                            .textSelection(.enabled)
+                    } header: {
+                        Text("What Was Asked There")
+                    }
+                }
+
+                Section {
+                    if let open {
+                        Button {
+                            dismiss()
+                            open()
+                        } label: {
+                            Label("Open Chat", systemImage: "bubble.left.and.text.bubble.right")
+                        }
+                        .accessibilityIdentifier("open-earlier-chat")
+                    } else {
+                        Text("This chat is no longer on this device.")
+                            .dsText(.support)
+                    }
+                }
+            }
+            .navigationTitle("Earlier Chat")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }

@@ -89,18 +89,24 @@ summarise them either). The last two are what the scenarios below run.
 
 ## Scenarios
 
-Two runs that are whole chats rather than single items, with more of the
-app's own code in them than the `app` configuration has. They have their
-own harness build and their own scripts:
+Three runs that are whole chats rather than single items, with more of
+the app's own code in them than the `app` configuration has. They have
+their own harness build and their own scripts:
 
     zsh evals/harness/setup.sh <harness folder>     # builds /tmp/harness-scenarios (Release)
     python3 evals/scenarios/projects.py --model 0.8b,2b --seeds 1,2,3
     python3 evals/scenarios/longchat.py --model 0.8b,2b --seeds 1,2,3 --show
+    python3 evals/scenarios/discipline.py --model 2b --seeds 1,2 --fails
+
+The scenario build answers the `app` jobs of `run.py` as well, so it is
+the only one that has to be built: set
+`AIG_HARNESS=/tmp/harness-scenarios/ddr/Build/Products/Release/harness`
+for both.
 
 `evals/harness/setup.sh` takes the harness folder's sources as they are,
-adds `EvalScenarios.swift` and `ScenarioStubs.swift` from `evals/harness/`
-and these sources of the app: `ChatContextStore`, `DocumentIndex` (with
-`DocumentFacts`), `TurnDocuments`. It builds in a folder of its own and
+adds `EvalScenarios.swift`, `EvalChat.swift` and `ScenarioStubs.swift` from
+`evals/harness/` and these sources of the app: `ChatContextStore`,
+`DocumentIndex` (with `DocumentFacts`), `TurnDocuments`. It builds in a folder of its own and
 reuses the packages `/tmp/harness` has already fetched, so nothing is
 downloaded. The scripts start the harness with a home folder of its own
 (`CFFIXED_USER_HOME`): `DocumentIndex` stores documents under Application
@@ -121,10 +127,24 @@ Support, and an evaluation's files do not belong in this Mac's.
   and retired as `ChatViewModel.perform` and `MLXService` do it. It checks
   that what the user said in turns 2 to 6 is answered in turns 40 to 43,
   lists every name or number in a summary that is nowhere in the turns it
-  covers, and reports what the summaries cost in time.
+  covers, and reports what the summaries cost in time. `--chat b` is a
+  second chat that nothing was tuned on (a name and a trade, an allergy,
+  a decision with its price, and a date the user corrects).
+- `scenarios/discipline.py`: context discipline, 76 turns in six settings
+  (a project with instructions, notes and files and seven remembered
+  facts; a chat with a document attached to it; remembered facts alone; a
+  German project). 42 of the turns have nothing to do with any of that
+  ("Describe a morning walk along the harbour of Lindau.", "What is the
+  capital of Portugal?") and pass when the answer has none of the chat's
+  leak terms (prices, opening hours, names, the dog, the diet), is not a
+  refusal and, for a fact, is right; 34 need a note, a file or a fact and
+  pass when the answer has it. `--options` takes wordings to try in place
+  of the app's (`EvalChat.swift`, `ChatOptions`), `--variant` names their
+  cache, `--compare` puts cached variants side by side.
 
 `AIG_SCENARIO_RESULTS=<name>` keeps the answers of another build of the
-harness in `evals/results/<name>`, for a before and after.
+harness in `evals/results/<name>`, for a before and after; `AIG_RESULTS=<name>`
+does the same for `run.py`.
 
 What the scenarios do not run: the app's own answers before the model
 (`AnswerPipeline`) and the checks on the answer afterwards

@@ -110,7 +110,7 @@ struct PromptBuilderTests {
             "\n\nAlways answer in bullet points. Use British spelling.\n\n",
             // The project's files, by name while nobody has read how
             // they begin.
-            "Files in this project (the part of a file that fits a question is given with the question):\n\"Brief.pdf\", \"Price list.xlsx\"\n\n",
+            "Files in this project (the part of a file that fits a question is given with the question; a question about anything else you answer from what you know):\n\"Brief.pdf\", \"Price list.xlsx\"\n\n",
             "Things the user has asked you to remember for this project:\n- The client is called Mara Lindqvist\n- The brochure is due on 12 April",
             MemoryStore.promptHeader + "\n- My name is Jonas von Halden\n- I live in Lindau\n- I'm vegetarian\n- My daughter is called Lotti",
             "\n\nSummary of the earlier conversation:\nThe user is planning a brochure about the lake.",
@@ -122,7 +122,7 @@ struct PromptBuilderTests {
         var withOpenings = Self.brochure
         withOpenings.documentOpenings = ["Brief for the spring brochure, due on 12 April.", ""]
         let listed = Self.build(Self.input(project: withOpenings)).system
-        #expect(listed.hasSuffix("question):\n- \"Brief.pdf\": Brief for the spring brochure, due on 12 April.\n- \"Price list.xlsx\""), "\(listed)")
+        #expect(listed.hasSuffix("what you know):\n- \"Brief.pdf\": Brief for the spring brochure, due on 12 April.\n- \"Price list.xlsx\""), "\(listed)")
         #expect(!system.contains("another project"))
         // Few facts: all the chat may use are in the system prompt, in
         // the order they were saved, and none in the note.
@@ -372,7 +372,7 @@ struct PromptBuilderTests {
         #expect(small.noteTotal == 4096 / 10)
         #expect(PromptBuilder.budget(for: .large, windowTokens: 2048).noteTotal == 204)
         #expect(PromptBuilder.systemOrder.first == .projectInstructions)
-        #expect(PromptBuilder.noteOrder == [.projectReminder, .facts, .recall])
+        #expect(PromptBuilder.noteOrder == [.projectReminder, .facts, .recall, .newText])
     }
 
     @Test func theEightFactsOfTheMeasurementFitTheSmallestModelsSystemPrompt() {

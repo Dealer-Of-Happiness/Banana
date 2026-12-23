@@ -65,6 +65,10 @@ nonisolated enum OnlineLookup {
         /// The addresses a host name stands for, to refuse a name that
         /// leads into the local network (`LinkReader`).
         let resolve: @Sendable (String) async -> [String]
+        /// The lookup is made from a private chat: the network log lists
+        /// the request and its host, not what was looked up
+        /// (`NetworkAudit.describe`).
+        var withholdsWords = false
 
         init(session: URLSession, resolve: @escaping @Sendable (String) async -> [String]) {
             self.session = session
@@ -128,8 +132,9 @@ nonisolated enum OnlineLookup {
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue(accept, forHTTPHeaderField: "Accept")
         if let language { request.setValue(language, forHTTPHeaderField: "Accept-Language") }
-        NetworkAudit.describe(&request, as: purpose)
-        let follower = Follower(purpose: purpose, redirect: redirect)
+        let logged = transport.withholdsWords ? NetworkAudit.privateLookupPurpose : purpose
+        NetworkAudit.describe(&request, as: logged, withholdingPath: transport.withholdsWords)
+        let follower = Follower(purpose: logged, withholdsPath: transport.withholdsWords, redirect: redirect)
         do {
             let (bytes, response) = try await transport.session.bytes(for: request, delegate: follower)
             guard let http = response as? HTTPURLResponse else { throw Failure.unreachable }
@@ -152,7 +157,14 @@ nonisolated enum OnlineLookup {
                 }
             }
             // For the size column of the Privacy Center's list.
-            NetworkAudit.noteReceived(Int64(data.count), from: url)
+            // (The log has a withheld address as the host alone.)
+            var listed = url
+            if transport.withholdsWords, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                parts.path = ""
+                parts.query = nil
+                listed = parts.url ?? url
+            }
+            NetworkAudit.noteReceived(Int64(data.count), from: listed)
             return (data, http)
         } catch let failure as Failure {
             throw failure
@@ -170,13 +182,15 @@ nonisolated enum OnlineLookup {
     /// Decides every redirect, and keeps count: five and no more.
     nonisolated private final class Follower: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         private let purpose: String
+        private let withholdsPath: Bool
         private let redirect: @Sendable (URLRequest) async -> URLRequest?
         private let lock = NSLock()
         private var hops = 0
         private var refused = false
 
-        init(purpose: String, redirect: @escaping @Sendable (URLRequest) async -> URLRequest?) {
+        init(purpose: String, withholdsPath: Bool = false, redirect: @escaping @Sendable (URLRequest) async -> URLRequest?) {
             self.purpose = purpose
+            self.withholdsPath = withholdsPath
             self.redirect = redirect
         }
 
@@ -204,7 +218,7 @@ nonisolated enum OnlineLookup {
         /// in the app's build.
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-            let purpose = purpose, redirect = redirect
+            let purpose = purpose, redirect = redirect, withholdsPath = withholdsPath
             let hop = count()
             Task {
                 guard hop <= 5, var next = await redirect(request) else {
@@ -218,7 +232,7 @@ nonisolated enum OnlineLookup {
                 // Cookies a redirect tries to set are not carried on.
                 next.httpShouldHandleCookies = false
                 next.setValue(nil, forHTTPHeaderField: "Cookie")
-                NetworkAudit.describe(&next, as: purpose)
+                NetworkAudit.describe(&next, as: purpose, withholdingPath: withholdsPath)
                 completionHandler(next)
             }
         }

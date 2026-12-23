@@ -13,6 +13,12 @@
 //  Every failure that can cost the user data is logged and published
 //  (`lastIssue`); the folder lock nobody could reach is gone.
 //
+//  v4.0 (private chats): a private chat is never written to the store on
+//  disk. It lives in a second store that exists in memory only
+//  (ConversationManager+Private.swift), so nothing of it is in the store's
+//  file or its write-ahead log, while it is open, after it is left or
+//  after a crash.
+//
 
 import Foundation
 import SwiftData
@@ -51,7 +57,16 @@ class ConversationManager: ObservableObject {
     /// Readable so background work (ChatSearchIndex) can open its own
     /// context on the same store; nil until `initialize` succeeds.
     private(set) var modelContainer: ModelContainer?
-    private var modelContext: ModelContext?
+    var modelContext: ModelContext?
+
+    /// The store private chats live in: in memory only, opened with the
+    /// first private chat (ConversationManager+Private.swift).
+    var privateContainer: ModelContainer?
+    var privateContext: ModelContext?
+    /// Tests set it to stand for a device where the store in memory
+    /// cannot be opened: a private chat is then written to the store on
+    /// disk and scrubbed out of it when it is left.
+    var privateStoreUnavailable = false
 
     @Published var conversations: [Conversation] = []
     @Published var folders: [Folder] = []
@@ -82,8 +97,8 @@ class ConversationManager: ObservableObject {
     /// Where this manager keeps attached images; `Self.imagesDirectory`
     /// unless a test passes its own.
     let imagesDirectoryURL: URL
-    private let defaults: UserDefaults
-    private var storeURL: URL?
+    let defaults: UserDefaults
+    private(set) var storeURL: URL?
 
     init(imagesDirectory: URL? = nil, defaults: UserDefaults = .standard) {
         self.imagesDirectoryURL = imagesDirectory ?? Self.imagesDirectory
@@ -122,6 +137,10 @@ class ConversationManager: ObservableObject {
 
         let fileURL: URL? = inMemory ? nil : configuration.url
         self.storeURL = fileURL
+        // What a private chat that had to be written to disk left in the
+        // store's files, while nothing has the store open
+        // (ConversationManager+Private.swift).
+        if let fileURL { scrubStoreBeforeOpening(fileURL) }
         let preparation = fileURL.map { StoreUpgradeGuard.prepare(store: $0) } ?? .notNeeded
 
         do {
@@ -244,7 +263,7 @@ class ConversationManager: ObservableObject {
 
     /// Publish a failure for the UI. One of a kind at a time: a loop that
     /// fails on every file must not flash a new alert for each.
-    private func report(_ kind: StorageIssue.Kind) {
+    func report(_ kind: StorageIssue.Kind) {
         guard lastIssue?.kind != kind else { return }
         lastIssue = StorageIssue(kind: kind, message: Self.message(for: kind))
     }
@@ -257,10 +276,13 @@ class ConversationManager: ObservableObject {
     /// Save, surfacing failures instead of silently dropping data. Returns
     /// whether the changes are on disk.
     @discardableResult
-    private func save() -> Bool {
+    func save() -> Bool {
         guard let context = modelContext else { return false }
         do {
             try context.save()
+            // The store in memory: nothing is written anywhere, the save
+            // only settles its objects (ids, relationships, deletions).
+            if let privateContext, privateContext.hasChanges { try privateContext.save() }
             if storageError != nil { storageError = nil }
             return true
         } catch {
@@ -296,7 +318,7 @@ class ConversationManager: ObservableObject {
     }
 
     /// Keep the sidebar ordered by recency as conversations change.
-    private func resortConversations() {
+    func resortConversations() {
         conversations.sort { $0.updatedAt > $1.updatedAt }
     }
 
@@ -309,7 +331,8 @@ class ConversationManager: ObservableObject {
     ) -> Conversation {
         let conversation = Conversation(title: title, folderId: folderId, isIncognito: isIncognito)
 
-        modelContext?.insert(conversation)
+        // A private chat goes to the store in memory and never to disk.
+        context(forNew: conversation)?.insert(conversation)
         save()
 
         conversations.insert(conversation, at: 0)
@@ -320,6 +343,7 @@ class ConversationManager: ObservableObject {
         conversation.updatedAt = Date()
         save()
         resortConversations()
+        notePrivateFiles(of: conversation)
     }
 
     /// Naming a chat is not activity in it: `updatedAt` stays put, so a
@@ -338,11 +362,18 @@ class ConversationManager: ObservableObject {
 
     /// Keep a chat out of search and Spotlight, or let it back in. Like
     /// renaming, not activity in the chat.
-    func setIncognito(_ incognito: Bool, for conversation: Conversation) {
-        guard conversation.isIncognito != incognito else { return }
+    ///
+    /// Keeping a private chat writes it to the store on disk for the first
+    /// time, as new objects: the conversation to use from then on is the
+    /// one returned (the one passed in is gone from its store).
+    @discardableResult
+    func setIncognito(_ incognito: Bool, for conversation: Conversation) -> Conversation {
+        guard conversation.isIncognito != incognito else { return conversation }
+        if !incognito, isInPrivateStore(conversation) { return keepPrivateConversation(conversation) }
         conversation.isIncognito = incognito
         save()
         objectWillChange.send()
+        return conversation
     }
 
     func deleteConversation(_ conversation: Conversation) {
@@ -353,9 +384,17 @@ class ConversationManager: ObservableObject {
         defaults.removeObject(forKey: Self.draftKey(for: id))
         // Nor must the summary of its older turns (ChatContextStore).
         ChatContextStore.shared.remove(id)
-        modelContext?.delete(conversation)
+        // A private chat that had to be written to disk (the store in
+        // memory could not be opened, or a build before it existed wrote
+        // it) leaves its text in the store's files when its rows are
+        // deleted: noted below, and scrubbed by the next launch.
+        let wasPrivateOnDisk = conversation.isIncognito && !isInPrivateStore(conversation)
+        let files = conversation.isIncognito ? Set(conversation.attachedImageIds + conversation.attachedDocumentIds) : []
+        context(of: conversation)?.delete(conversation)
         save()
         conversations.removeAll { $0.id == id }
+        forgetPrivateFiles(files)
+        if wasPrivateOnDisk { scrubStoreOnDisk() }
     }
 
     /// The UserDefaults key ChatViewModel stores a conversation's draft under.
@@ -454,7 +493,7 @@ class ConversationManager: ObservableObject {
     /// Delete a file the user no longer wants kept. A file that is already
     /// gone is what was asked for; anything else is logged and returns false.
     @discardableResult
-    private func removeFile(at url: URL) -> Bool {
+    func removeFile(at url: URL) -> Bool {
         do {
             try FileManager.default.removeItem(at: url)
             return true
@@ -552,13 +591,17 @@ class ConversationManager: ObservableObject {
         guard isStoreLoaded, let context = modelContext else { return nil }
         var attachments: [MessageAttachment] = []
         do {
-            // Only messages that carry an attachment are loaded.
+            // Only messages that carry an attachment are loaded. The open
+            // private chat's messages are in the store in memory, and its
+            // files are in use like any other chat's.
             let withAttachments = FetchDescriptor<Message>(
                 predicate: #Predicate<Message> { $0.attachmentId != nil || $0.attachmentsData != nil }
             )
-            for message in try context.fetch(withAttachments) { attachments += message.attachments }
-            for branch in try context.fetch(FetchDescriptor<ConversationBranch>()) {
-                for message in branch.messages { attachments += message.attachments }
+            for store in [context, privateContext].compactMap({ $0 }) {
+                for message in try store.fetch(withAttachments) { attachments += message.attachments }
+                for branch in try store.fetch(FetchDescriptor<ConversationBranch>()) {
+                    for message in branch.messages { attachments += message.attachments }
+                }
             }
         } catch {
             Self.log.error("Could not list the attachments in use: \(String(describing: error), privacy: .public)")
@@ -736,6 +779,7 @@ class ConversationManager: ObservableObject {
 
         save()
         resortConversations()
+        notePrivateFiles(of: conversation)
         return message
     }
 
@@ -792,7 +836,7 @@ class ConversationManager: ObservableObject {
             reattachBranches(of: conversation, ordered: ordered, doomed: doomed, survivors: survivors)
         }
         for message in messages {
-            modelContext?.delete(message)
+            (message.modelContext ?? modelContext)?.delete(message)
         }
         save()
     }
@@ -807,7 +851,7 @@ class ConversationManager: ObservableObject {
         let branches = conversation.branches
         guard !branches.isEmpty else { return }
         if survivors.isEmpty {
-            for branch in branches { modelContext?.delete(branch) }
+            for branch in branches { context(of: conversation)?.delete(branch) }
             return
         }
         for branch in branches {
@@ -938,7 +982,7 @@ class ConversationManager: ObservableObject {
         hiddenContext: String? = nil,
         attachments: [MessageAttachment]? = nil
     ) -> Message? {
-        guard let context = modelContext, let conversation = message.conversation else { return nil }
+        guard let conversation = message.conversation, let context = context(of: conversation) else { return nil }
         let ordered = conversation.orderedMessages
         guard let index = ordered.firstIndex(where: { $0.id == message.id }) else { return nil }
         let tail = Array(ordered[index...])
@@ -1034,7 +1078,7 @@ class ConversationManager: ObservableObject {
     /// branch's parent is not on screen, or the branch is damaged).
     @discardableResult
     func switchBranch(to branch: ConversationBranch) -> [Message] {
-        guard let context = modelContext, let conversation = branch.conversation else { return [] }
+        guard let conversation = branch.conversation, let context = context(of: conversation) else { return [] }
         let archived = branch.messages
         // A branch that no longer reads in full is never swapped in over a
         // healthy tail.
@@ -1095,7 +1139,7 @@ class ConversationManager: ObservableObject {
     /// one of its messages (nothing could ever switch those in again) and
     /// the attachment files only they referred to.
     func deleteBranch(_ branch: ConversationBranch) {
-        guard let context = modelContext, let conversation = branch.conversation else { return }
+        guard let conversation = branch.conversation, let context = context(of: conversation) else { return }
 
         // The branch and everything that depends on it.
         var doomed: [ConversationBranch] = [branch]
@@ -1202,10 +1246,12 @@ class ConversationManager: ObservableObject {
     func clearAllData() {
         // Delete all conversations (and their attachment files; archived
         // branches go with their conversation)
+        let hadPrivateOnDisk = conversations.contains { $0.isIncognito && !isInPrivateStore($0) }
         for conversation in conversations {
             deleteAttachmentFiles(for: conversation)
-            modelContext?.delete(conversation)
+            context(of: conversation)?.delete(conversation)
         }
+        forgetPrivateFiles(nil)
 
         // Summaries of older turns and everything the folders had as
         // projects are conversation data too.
@@ -1244,5 +1290,6 @@ class ConversationManager: ObservableObject {
 
         conversations.removeAll()
         folders.removeAll()
+        if hadPrivateOnDisk { scrubStoreOnDisk() }
     }
 }

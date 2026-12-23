@@ -35,6 +35,7 @@ extension ChatViewModel {
         pendingDocumentContent = nil
         pendingDocumentId = nil
         errorBanner = nil
+        composer.attachmentFailure = nil
         // The globe counts for this message only.
         let lookUp = lookUpNextMessage
         lookUpNextMessage = false
@@ -244,6 +245,13 @@ extension ChatViewModel {
                 // and a deleted SwiftData object must not be read again.
                 let folder = self.folder(of: conversation)
                 let isIncognito = conversation?.isIncognito ?? false
+                // A lookup from a private chat is listed in the network
+                // log without what was looked up: the log is a file.
+                let lookupTransport: OnlineLookup.Transport = {
+                    var transport = self.lookupTransport
+                    transport.withholdsWords = isIncognito
+                    return transport
+                }()
                 let attachedDocumentIds = conversation?.attachedDocumentIds ?? []
                 let libraryIds = KnowledgeLibrary.shared.activeDocumentIds
                 // A project's documents take part in every chat of the
@@ -264,6 +272,12 @@ extension ChatViewModel {
                 // generation only - never written into history, which would
                 // crowd out the conversation itself.
                 var passages: String?
+                // The turn before read the chat's own documents and this
+                // one does not: see where the session is started.
+                var leftDocuments = false
+                // The passages are all from the project's or the
+                // library's files: none of the chat's own documents.
+                var passagesFromFilesOnly = false
                 // The documents' text, when the answer is about them: its
                 // dates are checked against it afterwards (`DocumentFacts`).
                 var documentSource: String?
@@ -287,6 +301,17 @@ extension ChatViewModel {
                 // Documents attached to this chat, not the ones in the
                 // background of every chat.
                 let attachedHere = documents.attachedHere
+                // The message being answered and the one before it, for
+                // whether this turn is about those documents: one came
+                // with the message, or the turn before read them.
+                let asked = messages.last { $0.role == .user }
+                let sentWithDocument = request.documentId != nil
+                    || asked?.attachments.contains { $0.type == .document } == true
+                let followsDocumentTurn: Bool = {
+                    if let conversationId, let known = documentTurns[conversationId] { return known }
+                    let earlier = messages.filter { $0.role == .user }.dropLast()
+                    return earlier.last?.attachments.contains { $0.type == .document } ?? false
+                }()
                 if request.image == nil, !searchableIds.isEmpty {
                     // Whole, for what the app looks up itself, even when a
                     // question has no words to search for ("Von wann bis
@@ -299,12 +324,26 @@ extension ChatViewModel {
                         documentFullText = wholeTexts.joined(separator: "\n\n")
                     }
                     // Budgeted against the window the ROUTED backend has
-                    // (`TurnDocuments.passageBudget`).
-                    if !aboutLatestPicture,
-                       let retrieved = await documents.passages(for: request.prompt, windowTokens: windowTokens) {
-                        passages = retrieved
-                        if !attachedHere.isEmpty {
-                            documentSource = ([retrieved] + wholeTexts).joined(separator: "\n")
+                    // (`TurnDocuments.passageBudget`). The chat's own
+                    // documents come along when the message is about
+                    // them, not with every message from the one that
+                    // attached them on: asked to describe a morning walk
+                    // with a price list in front of the request, the 2B
+                    // model answered that it could not describe one
+                    // (`DocumentRelevance`).
+                    if !aboutLatestPicture {
+                        let found = await documents.find(
+                            for: request.prompt, windowTokens: windowTokens,
+                            sentWithMessage: sentWithDocument,
+                            afterDocumentTurn: followsDocumentTurn)
+                        if let conversationId { documentTurns[conversationId] = found?.readAttached ?? false }
+                        leftDocuments = followsDocumentTurn && !(found?.readAttached ?? false)
+                        if let retrieved = found?.text {
+                            passages = retrieved
+                            passagesFromFilesOnly = found?.readAttached == false
+                            if found?.readAttached == true {
+                                documentSource = ([retrieved] + wholeTexts).joined(separator: "\n")
+                            }
                         }
                     }
                 }
@@ -313,7 +352,8 @@ extension ChatViewModel {
                 var body = TurnPrompt.body(
                     question: request.prompt, passages: passages,
                     keepsSections: passages.map(DocumentFacts.listsSchooling) ?? false,
-                    seed: request.transientContext
+                    seed: request.transientContext,
+                    fromFilesOnly: passagesFromFilesOnly
                 )
                 try Task.checkCancellation()
 
@@ -324,11 +364,13 @@ extension ChatViewModel {
                 // documents, places, sums, today's date. One call; the
                 // responders and their order are in `AnswerPipeline`.
                 let pictureInChat = pictureInReach(of: request)
+                var memoryForCommands = memoryActions(folder: folder)
+                memoryForCommands.isPrivateChat = isIncognito
                 let answerContext = makeAnswerContext(
                     for: request, model: routedModel, appLanguage: appState.settings.appLanguage,
                     ownDocumentIds: attachedDocumentIds.filter { !libraryIds.contains($0) },
                     documentFullText: documentFullText, pictureInChat: pictureInChat,
-                    memory: memoryActions(folder: folder)
+                    memory: memoryForCommands
                 )
                 var appAnswer = await AnswerPipeline.answer(for: answerContext)
                 // What a tool worked out for a part of the message goes to
@@ -475,7 +517,7 @@ extension ChatViewModel {
                     try Task.checkCancellation()
                     let turn = LiveTurn.make(
                         question: request.prompt, appLanguage: appLanguage, model: routedModel, windowTokens: windowTokens,
-                        folder: folder, summary: context.summary, recalled: recalled,
+                        folder: folder, summary: context.summary, said: context.said, recalled: recalled,
                         onlineLookup: OnlineLookup.isEnabled(in: switches), fileOpenings: fileOpenings)
                     let input = turn.input
                     let built = turn.built
@@ -499,7 +541,16 @@ extension ChatViewModel {
                         try await startSession(for: routedModel, history: [], instructions: built.system, engine: appState.engine)
                         sessionKey = nil
                         sessionMaterial = SessionMaterial()
-                    } else if !appState.engine.hasSession(for: routedModel) || sessionKey != key || holdsDeleted {
+                    } else if !appState.engine.hasSession(for: routedModel) || sessionKey != key || holdsDeleted || leftDocuments {
+                        // `leftDocuments`: the last message went to the
+                        // model with the chat's document in front of it
+                        // and the line "if the answer is not in it, say
+                        // that the document does not say", and this one
+                        // is about something else. With that turn still
+                        // in the session the 2B model answered "What is
+                        // the capital of Portugal?" with "I do not
+                        // know." The saved chat has the question without
+                        // the document; the session starts again from it.
                         let history = spoken.dropFirst(context.verbatimFrom).map { ($0.role.rawValue, $0.modelFacingContent) }
                         try await startSession(
                             for: routedModel, history: Array(history), instructions: built.system, engine: appState.engine)
@@ -767,7 +818,10 @@ extension ChatViewModel {
                         modelName = routedModel.name
                         let relevant = Set(built.relevantFactIds)
                         if !relevant.isEmpty {
-                            MemoryStore.shared.markUsed(built.relevantFactIds)
+                            // Not from a private chat: "last used" is
+                            // written to the memory file, and would say
+                            // when which fact was asked about.
+                            if !isIncognito { MemoryStore.shared.markUsed(built.relevantFactIds) }
                             let byId = Dictionary(input.facts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                             sources.append(contentsOf: built.relevantFactIds.compactMap { byId[$0] }.map {
                                 SourceReference(kind: .memory, title: $0.text)
@@ -776,6 +830,11 @@ extension ChatViewModel {
                         if built.hasProjectInstructions, let folder {
                             sources.append(SourceReference(kind: .project, title: folder.name))
                         }
+                        // The earlier chats an exchange in the prompt
+                        // came from ("Use earlier chats"): an answer that
+                        // rests on one says so, like any other source.
+                        sources.append(contentsOf: Self.recallSources(
+                            for: built.recalledConversationIds, among: recalled))
                         if let grounded {
                             sources.append(SourceReference(kind: .web, title: grounded.title, quote: grounded.quote, url: grounded.url))
                         }
@@ -849,22 +908,27 @@ extension ChatViewModel {
             // Still exists? Deleting the open chat (or Clear All) while it
             // answers removes the model from the store; writing into it
             // afterwards traps, and even reading `conv.id` is unsafe.
-            let conversationAlive = conversationId.map { id in
-                appState.conversationManager.conversations.contains { $0.id == id }
-            } ?? false
+            // Found by its id, as it is in the store now: "Keep this
+            // chat", tapped while the answer was being written, has moved
+            // a private chat to the store on disk as new objects, and the
+            // ones this run started with are gone with the old store's.
+            let stored = conversationId.flatMap { id in
+                appState.conversationManager.conversations.first { $0.id == id }
+            }
+            let conversationAlive = stored != nil
             let onScreen = conversationId != nil && currentConversationId == conversationId
 
-            if !cleaned.isEmpty, conversationAlive, let conv = conversation {
+            if !cleaned.isEmpty, let conv = stored {
                 let assistantMessage: Message
-                if let replaced {
+                if let replaced, let target = conv.messages.first(where: { $0.id == replaced.id }) {
                     // Regenerate: the answer it replaces stays as an
                     // earlier version of the same message, and the new
                     // text is the one shown.
                     appState.conversationManager.addVariant(
-                        to: replaced.message, text: cleaned, modelName: modelName,
+                        to: target, text: cleaned, modelName: modelName,
                         answeredBy: answeredBy?.rawValue, sources: sources, stats: stats
                     )
-                    assistantMessage = replaced.message
+                    assistantMessage = target
                 } else {
                     assistantMessage = appState.conversationManager.addMessage(
                         to: conv,
@@ -987,7 +1051,10 @@ extension ChatViewModel {
     private func restore(_ replaced: ReplacedAnswer?, in conversationId: UUID?) {
         guard let replaced, conversationId != nil, currentConversationId == conversationId,
               !messages.contains(where: { $0.id == replaced.id }) else { return }
-        messages.insert(replaced.message, at: min(replaced.index, messages.count))
+        // As it is in the store now (see the finalizer of `perform`).
+        let stored = appState?.conversationManager.conversations.first { $0.id == conversationId }
+        guard let message = stored?.messages.first(where: { $0.id == replaced.id }) else { return }
+        messages.insert(message, at: min(replaced.index, messages.count))
     }
 
     private func handleRouteError(_ error: ChatEngine.RouteError) {

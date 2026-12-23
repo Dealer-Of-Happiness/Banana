@@ -497,11 +497,15 @@ struct ChatUIFlowTests {
         defer { chat.restore() }
         let viewModel = chat.viewModel
         chat.appState.startPrivateChat()
-        let kept = try #require(chat.appState.currentConversation)
-        viewModel.loadConversation(kept)
+        let opened = try #require(chat.appState.currentConversation)
+        viewModel.loadConversation(opened)
+        let openedId = opened.id
         await chat.send("Tell me about Bregenz")
 
         viewModel.keepPrivateChat()
+        // The same chat, now in the store on disk.
+        let kept = try #require(chat.appState.currentConversation)
+        #expect(kept.id == openedId && viewModel.messages.count == 2)
         #expect(!kept.isIncognito && !chat.appState.isInPrivateChat)
         #expect(viewModel.composer.notice != nil)
 

@@ -106,6 +106,10 @@ actor DocumentIndex {
     private var cachedCharacters = 0
     private var nameCache: [UUID: String] = [:]
     private static let maxCachedCharacters = 2_000_000
+    /// The words of a document, for `vocabulary(of:)`. A document's text
+    /// never changes under its id, so this is worked out once.
+    private var vocabularyCache: [UUID: Set<String>] = [:]
+    private static let maxCachedVocabularies = 48
 
     /// Reused embedding models (loading one is expensive). Each is tens of
     /// megabytes, so only a couple are kept.
@@ -116,6 +120,7 @@ actor DocumentIndex {
     /// Release everything re-creatable. Called on a memory warning, when the
     /// alternative is the system killing the app outright.
     func purgeCaches() {
+        vocabularyCache.removeAll()
         chunkCache.removeAll()
         cacheOrder.removeAll()
         cachedCharacters = 0
@@ -206,6 +211,7 @@ actor DocumentIndex {
         chunkCache[id] = nil
         cacheOrder.removeAll { $0 == id }
         nameCache[id] = nil
+        vocabularyCache[id] = nil
         unreadable.remove(id)
         Self.remove(Self.textURL(for: id))
         Self.remove(Self.nameURL(for: id))
@@ -274,6 +280,35 @@ actor DocumentIndex {
         let chunks = Self.chunk(text, documentName: name)
         cache(chunks, for: id)
         return chunks
+    }
+
+    // MARK: - What a document is about
+
+    /// The words with a meaning in these documents, reduced the way
+    /// `MemoryText.terms` reduces a question's ("prices" and "price" are
+    /// one word). For telling whether a message has to do with the
+    /// documents at all (`DocumentRelevance`).
+    func vocabulary(of ids: [UUID]) -> Set<String> {
+        var words = Set<String>()
+        for id in ids {
+            if let known = vocabularyCache[id] {
+                words.formUnion(known)
+                continue
+            }
+            var own = Set<String>()
+            for chunk in chunks(for: id) {
+                for token in chunk.tokens { own.formUnion(MemoryText.terms(of: token)) }
+            }
+            if vocabularyCache.count >= Self.maxCachedVocabularies { vocabularyCache.removeAll() }
+            vocabularyCache[id] = own
+            words.formUnion(own)
+        }
+        return words
+    }
+
+    /// The file names of these documents, without the ones that have none.
+    func names(of ids: [UUID]) -> [String] {
+        ids.compactMap { documentName(for: $0) }
     }
 
     // MARK: - Retrieval

@@ -84,11 +84,14 @@ nonisolated struct MessageAttachment: Codable, Hashable, Sendable, Identifiable 
 // MARK: - Source reference
 
 /// One thing an answer rests on: a passage of a document, a picture, a web
-/// page, a tool's result, a remembered fact, a project, or the app's own
-/// knowledge.
+/// page, a tool's result, a remembered fact, a project, an earlier chat, or
+/// the app's own knowledge.
 nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
     nonisolated enum Kind: String, Codable, Sendable, CaseIterable {
         case document, picture, web, tool, memory, project, app
+        /// An exchange from an earlier chat that the app gave the model
+        /// with the question ("Use earlier chats", `ChatRecall`).
+        case chat
     }
 
     /// Where an exact quote stands in its source. All optional: a PDF knows
@@ -126,6 +129,9 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
     /// answer quotes it (see `DocumentCitations`). Nil for a quote the app
     /// found outside any passage, and in answers saved before 4.0.
     var passage: Location?
+    /// For an earlier chat: the chat, so that its chip can open it. The
+    /// chat may have been deleted since.
+    var conversationId: UUID?
 
     init(
         id: UUID = UUID(),
@@ -135,7 +141,8 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
         quote: String? = nil,
         quoteLocation: Location? = nil,
         url: URL? = nil,
-        passage: Location? = nil
+        passage: Location? = nil,
+        conversationId: UUID? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -145,9 +152,12 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
         self.quoteLocation = quoteLocation
         self.url = url
         self.passage = passage
+        self.conversationId = conversationId
     }
 
-    private enum CodingKeys: String, CodingKey { case id, kind, title, documentId, quote, quoteLocation, url, passage }
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, title, documentId, quote, quoteLocation, url, passage, conversationId
+    }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -159,6 +169,7 @@ nonisolated struct SourceReference: Codable, Hashable, Sendable, Identifiable {
         quoteLocation = try container.decodeIfPresent(Location.self, forKey: .quoteLocation)
         url = try container.decodeIfPresent(URL.self, forKey: .url)
         passage = try container.decodeIfPresent(Location.self, forKey: .passage)
+        conversationId = try container.decodeIfPresent(UUID.self, forKey: .conversationId)
     }
 }
 

@@ -252,7 +252,9 @@ def run_item(harness, item, cfg, seed):
 
 
 def results_path(model, name, seed):
-    return os.path.join(HERE, "results", model, f"{name}__s{seed}.jsonl")
+    # AIG_RESULTS names a folder under results/, to keep the answers of two
+    # builds of the harness apart ("before" and "after" a change to the app).
+    return os.path.join(HERE, "results", os.environ.get("AIG_RESULTS", ""), model, f"{name}__s{seed}.jsonl")
 
 
 def config_hash(cfg):

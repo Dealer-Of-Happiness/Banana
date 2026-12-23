@@ -22,14 +22,59 @@ struct ChatTruthLogicTests {
         (garden, "Garten Lindau"), (taxes, "Steuer 2026"), (UUID(), "AI"), (UUID(), "Art"),
     ]
 
-    @Test func aChatOutsideAnyProjectRecallsFromEverywhereAndOneInsideFromItsOwn() {
-        #expect(ChatRecall.scope(for: "How high may the fence be?", inFolder: nil, folders: Self.folders) == nil)
-        #expect(ChatRecall.scope(for: "How high may the fence be?", inFolder: Self.taxes, folders: Self.folders) == [Self.taxes])
-        // Another project named in the question is recalled from as well.
+    @Test func aChatRecallsFromItsOwnSideOfAProjectsEdgeUnlessTheQuestionNamesAProject() {
+        typealias Scope = ChatRecall.Scope
+        // Outside any project: the chats outside any project.
+        #expect(ChatRecall.scope(for: "How high may the fence be?", inFolder: nil, folders: Self.folders)
+            == Scope(folders: [], includesUnfiled: true))
+        // In a project: that project's chats, and none from outside.
+        #expect(ChatRecall.scope(for: "How high may the fence be?", inFolder: Self.taxes, folders: Self.folders)
+            == Scope(folders: [Self.taxes], includesUnfiled: false))
+        // A project named in the question is recalled from as well, from
+        // inside another project and from outside any.
         #expect(ChatRecall.scope(for: "What did we decide in the garten lindau project?", inFolder: Self.taxes, folders: Self.folders)
-            == [Self.taxes, Self.garden])
+            == Scope(folders: [Self.taxes, Self.garden], includesUnfiled: false))
         #expect(ChatRecall.scope(for: "Wie war das im Projekt „Garten Lindau“?", inFolder: Self.taxes, folders: Self.folders)
-            == [Self.taxes, Self.garden])
+            == Scope(folders: [Self.taxes, Self.garden], includesUnfiled: false))
+        #expect(ChatRecall.scope(for: "What did we decide in the Garten Lindau project?", inFolder: nil, folders: Self.folders)
+            == Scope(folders: [Self.garden], includesUnfiled: true))
+    }
+
+    @Test func aPlainChatFindsPlainChatsAndAProjectsOnlyWhenTheProjectIsNamed() {
+        let now = Date(timeIntervalSince1970: 1_797_000_000)
+        func exchange(_ chat: UUID, _ folder: UUID?, _ question: String, _ answer: String, incognito: Bool = false)
+            -> [ChatRecall.PastMessage] {
+            [ChatRecall.PastMessage(conversationId: chat, title: "Chat", date: now, role: .user, text: question,
+                                    isIncognito: incognito, folderId: folder),
+             ChatRecall.PastMessage(conversationId: chat, title: "Chat", date: now.addingTimeInterval(1), role: .assistant,
+                                    text: answer, isIncognito: incognito, folderId: folder)]
+        }
+        let inGarden = UUID(), loose = UUID(), secret = UUID()
+        let index = ChatRecall.Index(messages:
+            exchange(inGarden, Self.garden, "When does the ferry to Meersburg leave?", "The ferry to Meersburg leaves at 14:35 from pier 3.")
+            + exchange(loose, nil, "When does the ferry to Bregenz leave on Sundays?", "The ferry to Bregenz leaves at 10:05 on Sundays.")
+            + exchange(secret, nil, "When does the ferry to Konstanz leave?", "The ferry to Konstanz leaves at 9:15.", incognito: true))
+        func found(_ question: String, inFolder folder: UUID?) -> Set<UUID> {
+            let scope = ChatRecall.scope(for: question, inFolder: folder, folders: Self.folders)
+            let query = ChatRecall.query(for: question, folders: Self.folders)
+            return Set(index.search(query, excluding: nil, inFolder: folder, scope: scope).map(\.conversationId))
+        }
+        // A plain chat: the plain chat, not the project's and never the
+        // private one.
+        #expect(found("When does the ferry leave?", inFolder: nil) == [loose])
+        // With the project named, its chat too.
+        #expect(found("When does the ferry leave, as we said in Garten Lindau?", inFolder: nil) == [loose, inGarden])
+        // A chat of the project: its own chats, not the plain one.
+        #expect(found("When does the ferry leave?", inFolder: Self.garden) == [inGarden])
+        // A chat of another project: neither.
+        #expect(found("When does the ferry leave?", inFolder: Self.taxes).isEmpty)
+        // The project's name is where to look, not a word to look for.
+        #expect(ChatRecall.query(for: "When does the ferry leave, as we said in Garten Lindau?", folders: Self.folders)
+            == "when does the ferry leave, as we said in  ?")
+        #expect(ChatRecall.query(for: "When does the ferry leave?", folders: Self.folders) == "When does the ferry leave?")
+        // And no scope at all (callers that have none) finds both, and
+        // still not the private chat.
+        #expect(Set(index.search("When does the ferry leave?", excluding: nil).map(\.conversationId)) == [loose, inGarden])
     }
 
     @Test func aProjectIsNamedByItsWholeNameAsAWord() {

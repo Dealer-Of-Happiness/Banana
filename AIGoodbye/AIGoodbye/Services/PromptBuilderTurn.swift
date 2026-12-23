@@ -45,6 +45,20 @@ nonisolated enum TurnPrompt {
     static let documentLeadKeepingSections =
         documentLead + " Keep every entry in the section it is listed under: schooling is not work."
 
+    /// The line under passages that come from the files in the background
+    /// of a chat alone (a project's files, the library): found by their
+    /// words, not sent with the question.
+    ///
+    /// Under `documentLead` such a passage outranked everything else the
+    /// chat knows. "When is dinner on Saturday, and where?" is in a note
+    /// of the project; the search also found the bike tour's file, which
+    /// has "Saturday" in it, and the answer was "The document does not
+    /// mention dinner on Saturday" (`evals/RESULTS.md`, "Context
+    /// discipline").
+    static let fileLead =
+        "Answer from the text above when it has the answer. If it does not, answer from the notes and facts you were given, "
+        + "and if they do not say either, say that you do not know."
+
     /// The question with what belongs directly around it: the passages of
     /// the chat's documents and the line that says how to use them, or,
     /// for the first "summarise this" with no words to search for, the
@@ -54,9 +68,13 @@ nonisolated enum TurnPrompt {
     ///   - passages: `DocumentIndex.context`, or nil when nothing matched.
     ///   - keepsSections: `DocumentFacts.listsSchooling(passages)`.
     ///   - seed: `PendingRequest.transientContext`.
-    static func body(question: String, passages: String?, keepsSections: Bool = false, seed: String? = nil) -> String {
+    ///   - fromFilesOnly: the passages are all from files in the chat's
+    ///     background (`TurnDocuments.Found.readAttached` is false).
+    static func body(question: String, passages: String?, keepsSections: Bool = false, seed: String? = nil,
+                     fromFilesOnly: Bool = false) -> String {
         if let passages, !passages.isEmpty {
-            return passages + "\n\n" + (keepsSections ? documentLeadKeepingSections : documentLead) + "\n" + question
+            let lead = keepsSections ? documentLeadKeepingSections : (fromFilesOnly ? fileLead : documentLead)
+            return passages + "\n\n" + lead + "\n" + question
         }
         if let seed, !seed.isEmpty {
             return seed + "\n\n" + question

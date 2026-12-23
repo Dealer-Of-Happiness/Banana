@@ -37,11 +37,14 @@ extension ChatViewModel {
     /// chat is restored: a private chat the app was closed on (or killed
     /// in) was never left, so it is still there, and "deleted when
     /// closed" has to hold for that case too.
-    static func discardPrivateChats(in manager: ConversationManager) {
-        guard manager.isStoreLoaded else { return }
-        for conversation in manager.conversations where conversation.isIncognito {
-            manager.deleteConversation(conversation)
-        }
+    ///
+    /// Since private chats are kept in memory only
+    /// (ConversationManager+Private.swift) there is no such chat in the
+    /// store after a launch; what is left of one are the files that were
+    /// attached to it, and those go here.
+    @discardableResult
+    static func discardPrivateChats(in manager: ConversationManager) -> Task<Void, Never>? {
+        manager.removePrivateLeftovers()
     }
 
     /// The chat with this id is being left for another one. A private
@@ -60,7 +63,19 @@ extension ChatViewModel {
     /// offered after the fact.
     func keepPrivateChat() {
         guard let appState, let conversation = appState.currentConversation, conversation.isIncognito else { return }
-        appState.conversationManager.setIncognito(false, for: conversation)
+        // Written to the store on disk now, for the first time, as new
+        // objects (`ConversationManager.keepPrivateConversation`): the
+        // chat on screen and its messages are those from here on. An
+        // answer in flight finds its chat by id when it is done.
+        let kept = appState.conversationManager.setIncognito(false, for: conversation)
+        guard !kept.isIncognito else { return }
+        if kept !== conversation {
+            appState.currentConversation = kept
+            if currentConversationId == kept.id {
+                let shown = Set(messages.map(\.id))
+                messages = kept.orderedMessages.filter { shown.contains($0.id) }
+            }
+        }
         // The summary of its older turns was held in memory only
         // (`ChatContextStore.prepare(persist:)`); the next long turn
         // writes it like any other chat's.
@@ -79,6 +94,7 @@ extension ChatViewModel {
         // this chat's draft.
         cancelEditing()
         composer.documentWarning = nil
+        composer.attachmentFailure = nil
         discardExtraAttachments()
         discardPrivateChatIfLeaving(conversationId)
     }
@@ -88,6 +104,7 @@ extension ChatViewModel {
     func chatWasCleared() {
         cancelEditing()
         composer.documentWarning = nil
+        composer.attachmentFailure = nil
         discardExtraAttachments()
     }
 }

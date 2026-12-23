@@ -22,6 +22,8 @@ nonisolated extension MemoryAnswers {
         let alreadyKnown: String
         let nothingToSave: String
         let memoryOff: String
+        /// "Remember that ..." said in a private chat.
+        let privateChat: String
         let whereToFind: String
         /// {fact}
         let forgotOne: String
@@ -59,6 +61,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "That is already in memory: “{fact}”.",
             nothingToSave: "There was nothing to save. Write what to remember after “Remember that”.",
             memoryOff: "Memory is switched off, so this was not saved. You can turn it on in Settings under Memory.",
+            privateChat: "This is a private chat, so nothing from it is saved to memory. Tap “Keep this chat” first, or say it in an ordinary chat.",
             whereToFind: "You can see, change and delete what is remembered in Settings under Memory.",
             forgotOne: "Forgotten: “{fact}”.",
             forgotMany: "Forgotten ({count}):",
@@ -78,6 +81,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "Das steht schon im Gedächtnis: „{fact}“.",
             nothingToSave: "Es gab nichts zu speichern. Schreib nach „Merke dir, dass“, was gemerkt werden soll.",
             memoryOff: "Das Gedächtnis ist ausgeschaltet, deshalb wurde nichts gespeichert. Du kannst es in den Einstellungen unter „Gedächtnis“ einschalten.",
+            privateChat: "Das ist ein privater Chat, deshalb wird nichts daraus im Gedächtnis gespeichert. Tippe zuerst auf „Diesen Chat behalten“ oder sag es in einem normalen Chat.",
             whereToFind: "Was gemerkt ist, kannst du in den Einstellungen unter „Gedächtnis“ ansehen, ändern und löschen.",
             forgotOne: "Vergessen: „{fact}“.",
             forgotMany: "Vergessen ({count}):",
@@ -97,6 +101,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "C'est déjà dans la mémoire : « {fact} ».",
             nothingToSave: "Il n'y avait rien à enregistrer. Écris ce qu'il faut retenir après « Retiens que ».",
             memoryOff: "La mémoire est désactivée, donc rien n'a été enregistré. Tu peux l'activer dans Réglages, sous Mémoire.",
+            privateChat: "C'est une conversation privée, donc rien n'en est enregistré dans la mémoire. Touche d'abord « Garder cette conversation », ou dis-le dans une conversation ordinaire.",
             whereToFind: "Tu peux voir, modifier et supprimer ce qui est retenu dans Réglages, sous Mémoire.",
             forgotOne: "Oublié : « {fact} ».",
             forgotMany: "Oublié ({count}) :",
@@ -116,6 +121,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "Eso ya está en la memoria: «{fact}».",
             nothingToSave: "No había nada que guardar. Escribe lo que hay que recordar después de «Recuerda que».",
             memoryOff: "La memoria está desactivada, así que no se ha guardado nada. Puedes activarla en Ajustes, en Memoria.",
+            privateChat: "Este es un chat privado, así que nada de él se guarda en la memoria. Toca primero «Conservar este chat» o dilo en un chat normal.",
             whereToFind: "Puedes ver, cambiar y borrar lo que se recuerda en Ajustes, en Memoria.",
             forgotOne: "Olvidado: «{fact}».",
             forgotMany: "Olvidado ({count}):",
@@ -135,6 +141,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "È già nella memoria: «{fact}».",
             nothingToSave: "Non c'era niente da salvare. Scrivi cosa ricordare dopo «Ricorda che».",
             memoryOff: "La memoria è disattivata, quindi non è stato salvato nulla. Puoi attivarla in Impostazioni, alla voce Memoria.",
+            privateChat: "Questa è una chat privata, quindi nulla viene salvato nella memoria. Tocca prima «Conserva questa chat» oppure dillo in una chat normale.",
             whereToFind: "Puoi vedere, modificare ed eliminare ciò che è ricordato in Impostazioni, alla voce Memoria.",
             forgotOne: "Dimenticato: «{fact}».",
             forgotMany: "Dimenticato ({count}):",
@@ -154,6 +161,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "Isso já está na memória: “{fact}”.",
             nothingToSave: "Não havia nada para salvar. Escreva o que deve ser lembrado depois de “Lembre-se de que”.",
             memoryOff: "A memória está desativada, então nada foi salvo. Você pode ativá-la em Ajustes, em Memória.",
+            privateChat: "Esta é uma conversa privada, então nada dela é salvo na memória. Toque primeiro em “Manter esta conversa” ou diga isso em uma conversa comum.",
             whereToFind: "Você pode ver, alterar e apagar o que é lembrado em Ajustes, em Memória.",
             forgotOne: "Esquecido: “{fact}”.",
             forgotMany: "Esquecido ({count}):",
@@ -173,6 +181,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "Это уже есть в памяти: «{fact}».",
             nothingToSave: "Сохранять было нечего. Напиши после «Запомни, что», что нужно запомнить.",
             memoryOff: "Память выключена, поэтому ничего не сохранено. Включить её можно в Настройках, в разделе «Память».",
+            privateChat: "Это приватный чат, поэтому из него ничего не сохраняется в память. Сначала нужно нажать «Сохранить этот чат» или сказать это в обычном чате.",
             whereToFind: "Посмотреть, изменить и удалить то, что запомнено, можно в Настройках, в разделе «Память».",
             forgotOne: "Забыто: «{fact}».",
             forgotMany: "Забыто ({count}):",
@@ -192,6 +201,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "Це вже є в пам'яті: «{fact}».",
             nothingToSave: "Зберігати було нічого. Напиши після «Запам'ятай, що», що треба запам'ятати.",
             memoryOff: "Пам'ять вимкнено, тому нічого не збережено. Увімкнути її можна в Налаштуваннях, у розділі «Пам'ять».",
+            privateChat: "Це приватний чат, тому з нього нічого не зберігається в пам'ять. Спочатку треба натиснути «Зберегти цей чат» або сказати це у звичайному чаті.",
             whereToFind: "Переглянути, змінити й видалити те, що запам'ятано, можна в Налаштуваннях, у розділі «Пам'ять».",
             forgotOne: "Забуто: «{fact}».",
             forgotMany: "Забуто ({count}):",
@@ -211,6 +221,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "Αυτό υπάρχει ήδη στη μνήμη: «{fact}».",
             nothingToSave: "Δεν υπήρχε κάτι για αποθήκευση. Γράψε μετά το «Θυμήσου ότι» αυτό που θέλεις να αποθηκευτεί.",
             memoryOff: "Η μνήμη είναι απενεργοποιημένη, οπότε δεν αποθηκεύτηκε τίποτα. Μπορείς να την ενεργοποιήσεις στις Ρυθμίσεις, στη Μνήμη.",
+            privateChat: "Αυτή είναι ιδιωτική συνομιλία, οπότε τίποτα από αυτήν δεν αποθηκεύεται στη μνήμη. Πάτησε πρώτα «Διατήρηση συνομιλίας» ή πες το σε μια κανονική συνομιλία.",
             whereToFind: "Μπορείς να δεις, να αλλάξεις και να διαγράψεις όσα έχουν αποθηκευτεί στις Ρυθμίσεις, στη Μνήμη.",
             forgotOne: "Ξεχάστηκε: «{fact}».",
             forgotMany: "Ξεχάστηκαν ({count}):",
@@ -230,6 +241,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "すでに記憶にあります：「{fact}」",
             nothingToSave: "保存する内容がありませんでした。覚えてほしいことを書いてから「を覚えておいて」と続けてください。",
             memoryOff: "記憶がオフのため、保存されませんでした。「設定」の「記憶」でオンにできます。",
+            privateChat: "これはプライベートチャットのため、内容は記憶に保存されません。先に「このチャットを残す」をタップするか、通常のチャットで伝えてください。",
             whereToFind: "覚えている内容は「設定」の「記憶」で確認、変更、削除できます。",
             forgotOne: "忘れました：「{fact}」",
             forgotMany: "忘れました（{count}件）：",
@@ -249,6 +261,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "이미 기억에 있습니다: “{fact}”",
             nothingToSave: "저장할 내용이 없었습니다. 기억할 내용을 쓴 뒤 “기억해 줘”라고 덧붙여 주세요.",
             memoryOff: "기억이 꺼져 있어서 저장되지 않았습니다. 설정의 기억에서 켤 수 있습니다.",
+            privateChat: "비공개 채팅이라서 이 채팅의 내용은 기억에 저장되지 않습니다. 먼저 ‘이 채팅 보관’을 누르거나 일반 채팅에서 말해 주세요.",
             whereToFind: "기억된 내용은 설정의 기억에서 보고, 바꾸고, 삭제할 수 있습니다.",
             forgotOne: "잊었습니다: “{fact}”",
             forgotMany: "잊었습니다({count}개):",
@@ -268,6 +281,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "记忆里已经有这一条：“{fact}”。",
             nothingToSave: "没有可保存的内容。请在“记住”后面写上要记住的事。",
             memoryOff: "记忆已关闭，所以没有保存。你可以在“设置”的“记忆”中打开。",
+            privateChat: "这是私密聊天，所以其中的内容不会保存到记忆。请先轻点“保留这个聊天”，或者在普通聊天中再说一次。",
             whereToFind: "你可以在“设置”的“记忆”中查看、修改和删除已记住的内容。",
             forgotOne: "已忘记：“{fact}”。",
             forgotMany: "已忘记（{count} 条）：",
@@ -287,6 +301,7 @@ nonisolated extension MemoryAnswers {
             alreadyKnown: "記憶入面已經有呢條：「{fact}」。",
             nothingToSave: "冇嘢可以儲存。請喺「記住」後面寫低要記住嘅嘢。",
             memoryOff: "記憶已關閉，所以冇儲存到。你可以喺「設定」嘅「記憶」度開返。",
+            privateChat: "呢個係私密聊天，所以入面嘅內容唔會儲存到記憶。請先撳「保留呢個聊天」，或者喺普通聊天度再講一次。",
             whereToFind: "你可以喺「設定」嘅「記憶」度睇、改同刪除已記住嘅內容。",
             forgotOne: "已忘記：「{fact}」。",
             forgotMany: "已忘記（{count} 條）：",

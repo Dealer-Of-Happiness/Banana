@@ -44,6 +44,12 @@ nonisolated enum MemoryAnswers {
         Phrases.for(language).memoryOff
     }
 
+    /// The answer to "Remember that ..." in a private chat: nothing a
+    /// private chat says is written anywhere, the memory included.
+    static func privateChat(language: AppLanguage) -> String {
+        Phrases.for(language).privateChat
+    }
+
     /// The answer to "Forget that ...": what was deleted, or that nothing
     /// in memory matched.
     static func forgot(_ facts: [MemoryFact], query: String, language: AppLanguage) -> String {

@@ -39,6 +39,9 @@ nonisolated struct AnswerContext: Sendable {
     struct Memory: Sendable {
         /// The switch in Settings. Off, nothing is saved.
         var isEnabled: Bool
+        /// The chat is a private one: nothing said in it is saved, an
+        /// explicit "Remember that ..." included, and the app says so.
+        var isPrivateChat = false
         /// The chat's project, when it is in one: "remember" saves to it
         /// unless the user says otherwise.
         var projectName: String?

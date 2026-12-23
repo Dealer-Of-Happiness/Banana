@@ -105,6 +105,25 @@ struct TranscriptFollowTests {
         #expect(TranscriptFollow.pinned(isPinned: false, from: sample(fromEnd: 20), to: sample(fromEnd: 200)) == nil)
     }
 
+    @Test func theEndIsWhereItWasMeasuredNotWhereItIsReported() {
+        // The scroll view reports 100 pt under the last line and scrolls
+        // by none of them: at its end the last line is at the lower edge.
+        let end = TranscriptFollow.Sample(offset: 2300, contentHeight: 3000, containerHeight: 700, topInset: 60, bottomInset: 100)
+        #expect(end.endInsetAtTheEnd == 0)
+        #expect(end.distanceFromEnd == 100, "by the reported inset the end is a composer's height away from itself")
+        var above = end
+        above.offset = 2000
+        // Scrolling back down to it: followed again with the measured
+        // end, never with the reported one.
+        #expect(TranscriptFollow.pinned(isPinned: false, from: above, to: end) == nil)
+        #expect(TranscriptFollow.pinned(isPinned: false, from: above, to: end, endInset: 0) == true)
+        // And the return from a pull past the end lets nobody go.
+        var pulled = end
+        pulled.offset = 2340
+        #expect(TranscriptFollow.pinned(isPinned: true, from: pulled, to: end, endInset: 0) == nil)
+        #expect(TranscriptFollow.pinned(isPinned: true, from: end, to: above, endInset: 0) == false)
+    }
+
     @Test func leavingAndReturningDoNotOverlap() {
         // One movement cannot both let go and take back.
         #expect(TranscriptFollow.leaveDistance < TranscriptFollow.returnDistance)

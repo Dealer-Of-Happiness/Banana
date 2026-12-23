@@ -140,6 +140,9 @@ struct ChatView: View {
         /// A piece of the answer arrived meanwhile and was not followed:
         /// the transcript catches up when it comes to rest.
         var followWasSkipped = false
+        /// The room under the transcript's last line, measured each time
+        /// it has been scrolled to its end (`TranscriptFollow`).
+        var endInset: CGFloat?
     }
 
     /// The context meter, from the chat's menu: what was measured when
@@ -1117,12 +1120,32 @@ struct ChatView: View {
         .onScrollGeometryChange(for: TranscriptFollow.Sample.self) { geometry in
             TranscriptFollow.Sample(geometry)
         } action: { old, new in
-            guard let pinned = TranscriptFollow.pinned(isPinned: isPinnedToBottom, from: old, to: new) else { return }
+            // Following, at rest, just moved down (or not at all) with
+            // nothing added: this is the end, and where it is.
+            if isPinnedToBottom, !scrollFacts.isBeingMoved, new.isScrollable,
+               new.offset > old.offset - 0.5, abs(new.contentHeight - old.contentHeight) < 0.5 {
+                scrollFacts.endInset = new.endInsetAtTheEnd
+            }
+            guard let pinned = TranscriptFollow.pinned(
+                isPinned: isPinnedToBottom, from: old, to: new, endInset: scrollFacts.endInset) else { return }
             DispatchQueue.main.async {
                 guard isPinnedToBottom != pinned else { return }
                 isPinnedToBottom = pinned
                 if pinned { scrollToEnd() }
             }
+        }
+        // The rule the app has always had for coming back, kept beside
+        // the one above: a reader who returns to within a few lines of
+        // the end from further up is followed again. (The one above is
+        // meant to take back a reader who never went that far as well;
+        // in a UI test that drags back down to the end it did not, and
+        // why is not known yet. This one is known from every release.)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            let bottom = geometry.contentOffset.y + geometry.containerSize.height
+            return bottom >= geometry.contentSize.height - 120
+        } action: { _, atBottom in
+            guard atBottom, !isPinnedToBottom else { return }
+            DispatchQueue.main.async { isPinnedToBottom = true }
         }
         // While somebody is moving the transcript the answer does not
         // scroll it: a scroll made between two movements of a wheel

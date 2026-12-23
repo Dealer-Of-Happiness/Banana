@@ -43,7 +43,25 @@ enum TranscriptFollow {
         /// the end, larger the further up the reader is. Negative while
         /// the transcript is pulled past its end.
         var distanceFromEnd: CGFloat {
-            contentHeight + bottomInset - containerHeight - offset
+            distanceFromEnd(endInset: bottomInset)
+        }
+
+        /// The same, with the room under the last line as it was measured
+        /// (`endInset(atTheEnd:)`) instead of as the scroll view reports
+        /// it.
+        func distanceFromEnd(endInset: CGFloat) -> CGFloat {
+            contentHeight + endInset - containerHeight - offset
+        }
+
+        /// The room under the last line, taken from a transcript that is
+        /// known to stand at its end (it has just been scrolled there).
+        /// The inset the scroll view reports is not always the one it
+        /// scrolls by: with the composer floating over the transcript's
+        /// end the two differed, the end seemed a composer's height away
+        /// from itself, and a reader who scrolled back down to it was
+        /// never followed again.
+        var endInsetAtTheEnd: CGFloat {
+            offset + containerHeight - contentHeight
         }
 
         /// Whether there is anywhere to scroll to. A pull on a chat
@@ -72,7 +90,12 @@ enum TranscriptFollow {
     /// scroll view corrects its own offset, and nobody asked to stop
     /// following. A large piece of content arriving (a table, a code
     /// block) moves nothing by itself, so it never lets go either.
-    static func pinned(isPinned: Bool, from old: Sample, to new: Sample) -> Bool? {
+    ///
+    /// - Parameter endInset: the room under the last line as measured at
+    ///   the end (`Sample.endInsetAtTheEnd`); nil until there is one, and
+    ///   the scroll view's own figure is used.
+    static func pinned(isPinned: Bool, from old: Sample, to new: Sample, endInset: CGFloat? = nil) -> Bool? {
+        let distance = new.distanceFromEnd(endInset: endInset ?? new.bottomInset)
         guard abs(new.containerHeight - old.containerHeight) < 0.5,
               abs(new.topInset - old.topInset) < 0.5,
               abs(new.bottomInset - old.bottomInset) < 0.5 else { return nil }
@@ -81,11 +104,11 @@ enum TranscriptFollow {
             guard new.offset < old.offset - 0.5,
                   new.contentHeight > old.contentHeight - 0.5,
                   new.isScrollable,
-                  new.distanceFromEnd > leaveDistance else { return nil }
+                  distance > leaveDistance else { return nil }
             return false
         }
         // Down, and at the end.
-        guard new.offset > old.offset + 0.5, new.distanceFromEnd <= returnDistance else { return nil }
+        guard new.offset > old.offset + 0.5, distance <= returnDistance else { return nil }
         return true
     }
 }

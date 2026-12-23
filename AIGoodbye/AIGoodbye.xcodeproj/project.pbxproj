@@ -659,7 +659,7 @@
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "AiGoodbye uses Face ID to unlock the app when you have switched on the app lock. Nothing about your face ever leaves the device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 AiGoodbye · aigoodbye.ai";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AiGoodbye uses the microphone for voice conversations, translation and the meeting recorder. Audio is processed entirely on your device and never uploaded.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AiGoodbye converts your speech to text on this device only. Nothing is sent anywhere.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AiGoodbye converts your speech to text on this device only.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = NO;
@@ -713,7 +713,7 @@
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "AiGoodbye uses Face ID to unlock the app when you have switched on the app lock. Nothing about your face ever leaves the device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 AiGoodbye · aigoodbye.ai";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AiGoodbye uses the microphone for voice conversations, translation and the meeting recorder. Audio is processed entirely on your device and never uploaded.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AiGoodbye converts your speech to text on this device only. Nothing is sent anywhere.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AiGoodbye converts your speech to text on this device only.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = NO;

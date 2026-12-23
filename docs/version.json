@@ -7,5 +7,17 @@
     "windows": "https://github.com/Dealer-Of-Happiness/Banana/releases/latest/download/AIGoodbye-Windows-Setup.exe",
     "macOS-arm64": "https://github.com/Dealer-Of-Happiness/Banana/releases/latest/download/AIGoodbye-macOS-arm64.dmg",
     "macOS-x64": "https://github.com/Dealer-Of-Happiness/Banana/releases/latest/download/AIGoodbye-macOS-x64.dmg"
+  },
+  "appStore": {
+    "version": "4.0.0",
+    "platforms": [
+      "iPhone",
+      "iPad",
+      "Mac"
+    ],
+    "requires": "iOS 26 or later, iPadOS 26 or later, or macOS 26 or later on a Mac with Apple silicon",
+    "cost": "free",
+    "url": "https://apps.apple.com/app/id6757513032",
+    "notes": "Projects, memory you control, answers that show their sources, a native Mac app."
   }
 }

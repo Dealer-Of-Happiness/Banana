@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy | AiGoodbye</title>
-<meta name="description" content="AiGoodbye collects no data. Everything you type, say or show it is processed and stored on your device.">
+<meta name="description" content="AiGoodbye collects no data. Everything is processed and stored on your device unless you turn on online lookup, iCloud sync or the link between your own devices, and this page says exactly what each of those sends.">
 <link rel="canonical" href="https://aigoodbye.ai/privacy-policy.html">
 <meta name="apple-itunes-app" content="app-id=6757513032">
 <meta name="theme-color" content="#0a0a0f">
@@ -18,25 +18,27 @@
 <header class="top"><div class="wrap"><a class="brand" href="/"><img src="logo-128.png" alt="" width="30" height="30">AiGoodbye</a><a class="back" href="/">Home</a></div></header>
 <main id="main" class="wrap doc">
 <h1>Privacy Policy</h1>
-<p class="meta">Last updated: October 20, 2026</p>
+<p class="meta">Last updated: December 22, 2026. Applies to AiGoodbye 4.0 and later.</p>
 
 <div class="summary">
-<p><b>The short version:</b> AiGoodbye does not collect any data. There is no account, no analytics, no advertising and no tracking. Everything you type, say or show the app is processed and stored on your device. The App Store privacy label for AiGoodbye reads <b>Data Not Collected</b>.</p>
+<p><b>The short version:</b> We do not collect any data. There is no account, no analytics, no advertising and no tracking, and we run no server that could receive anything from the app. As the app is installed, everything you type, say or show it is processed and stored on your device.</p>
+<p>Three features can send something off your device. Each is <b>optional and off until you turn it on</b>: <a href="#lookup">online lookup</a>, <a href="#sync">iCloud sync</a> and the <a href="#devices">link between your own devices</a>. This page says exactly what each one sends, and to whom. None of it comes to us. The App Store privacy label for AiGoodbye reads <b>Data Not Collected</b>.</p>
 </div>
 
 <h2>Who we are</h2>
 <p>AiGoodbye ("the app") is made by Dealer Of Happiness. This policy covers the AiGoodbye app for iPhone, iPad and Mac, and this website.</p>
 
 <h2>What stays on your device</h2>
-<p>The app runs its AI models on your device's own chip. The following never leave your device and are never sent to us or to anyone else:</p>
+<p>The app runs its AI models on your device's own chip. Unless you turn on one of the three optional features described below, the following never leave your device:</p>
 <ul>
-<li>Your conversations, prompts and the AI's answers</li>
-<li>Voice conversations, meeting recordings and their transcripts and summaries</li>
-<li>Photos, screenshots, camera frames and scanned documents you use in the app</li>
-<li>Documents and your Knowledge Library</li>
-<li>Your personas, private memory ("Remember that...") and settings</li>
+<li>Your chats: your messages, the AI's answers, and the pictures and documents you attach</li>
+<li>Your projects, with their instructions, notes and files</li>
+<li>Memory: the notes the AI keeps about you, which you can read, edit and delete</li>
+<li>Voice conversations, recordings and their transcripts and summaries</li>
+<li>Camera frames and scanned documents you use in the app</li>
+<li>Your Knowledge Library, your personas and your settings</li>
 </ul>
-<p>This information is kept in the app's private storage on your device. Like other app data, it can be included in your device backups if you back up your iPhone or iPad. Deleting the app deletes it from your device.</p>
+<p>This information is kept in the app's private storage on your device. Like other app data, it can be included in the backups your device makes (to iCloud or to a computer) if you use them; recordings are left out of those device backups. A <b>private chat</b> is not remembered, not searchable and is deleted when you leave it; it is also left out of sync and of the app's own backups. Deleting the app deletes everything it stored on that device.</p>
 
 <h2>We do not collect</h2>
 <ul>
@@ -45,29 +47,80 @@
 <li>Device identifiers or advertising identifiers</li>
 <li>Location</li>
 </ul>
-<p>There are no AiGoodbye servers that receive your data, and the app contains no third-party analytics or advertising code.</p>
+<p>There are no AiGoodbye servers that receive your data, and the app contains no third-party analytics, crash reporting or advertising code.</p>
+
+<h2 id="lookup">Optional: online lookup</h2>
+<p><b>Off until you turn it on</b> in Settings, Privacy Center. With it off, nothing described in this section happens.</p>
+<p>With it on, the app can do two things so that an answer rests on a source instead of on what a small model happens to remember:</p>
+<ul>
+<li><b>Look a term up on Wikipedia.</b> This happens when you choose Look Up Online for a message, and when you ask who or what something is and the model you use does not know it. The app sends the <b>search words it takes out of your question</b> (the name or the term, a few words) to Wikipedia: the edition in the language of your question and, if that has no article, the English one. From each it fetches the opening of at most two articles. Wikipedia is run by the Wikimedia Foundation; its <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">privacy policy</a> applies to what it receives.</li>
+<li><b>Read a link you send.</b> When your message contains a web link, the app requests that page from the website of the link, always over an encrypted connection, and follows at most five redirects, so a site the link forwards to also receives the request. The <b>address of the link</b> is what is sent. The app refuses links that lead to your own device or your local network, and reads web pages only, up to two megabytes. The privacy policy of the site you linked to applies to what it receives.</li>
+</ul>
+<p>As with any request on the internet, the site also sees your IP address, and the request says that it comes from AiGoodbye and which version. Nothing else is sent: not the chat, not your question as a whole, not your files, your memory or anything else from your device. No cookies are accepted or sent, there is no account, and the request goes straight from your device to that site, with no server of ours in between. To find the site, your device asks its usual name service (DNS), as it does for any web address.</p>
+<p>The text that comes back is given to the model that answers you, and the answer shows its source. Every request is listed in the Privacy Center with what it carried.</p>
+
+<h2 id="sync">Optional: iCloud sync</h2>
+<p><b>Off until you turn it on</b> in Settings, Your Data. It keeps what you created the same on your devices that are signed in to your iCloud account.</p>
+<ul>
+<li><b>What is synced:</b> your chats with their pictures and documents, your projects with their instructions, notes and files, memory, personas and your Knowledge Library.</li>
+<li><b>What is never synced:</b> private chats, recordings, settings, AI models and the Privacy Center's record of connections.</li>
+<li><b>Where it is stored:</b> in the app's own folder in <b>your</b> iCloud Drive, which belongs to your Apple Account. We have no access to it.</li>
+<li><b>How it is protected:</b> every item is encrypted on your device (AES-256-GCM) before it is written to that folder. The key is 256 random bits made on your device and kept in your iCloud Keychain, which Apple encrypts end to end between your devices. Neither Apple nor we can read your chats, notes or files in that folder.</li>
+<li><b>What is not encrypted:</b> Apple, which stores the files, can see that the folder exists, how many files it holds, and each file's size and time of change. File names are scrambled with your key and say neither what an item is nor what it is called, but they end differently for an attached picture or document than for anything else. Each file names the key it was encrypted with by a short identifier (not the key). Two small readable files hold that identifier with the date sync was set up and, after you remove the copy, the time it was removed.</li>
+<li><b>Turning it off:</b> you choose whether to keep the copy in iCloud or remove it. Removing it deletes the files from your iCloud Drive and the key from your iCloud Keychain, and stops sync on your other devices. What is on your devices stays.</li>
+</ul>
+<p>iCloud is provided by Apple under Apple's terms and <a href="https://www.apple.com/legal/privacy/">privacy policy</a>.</p>
+
+<h2 id="devices">Optional: your own devices</h2>
+<p><b>Off until you turn it on</b> in Settings, Devices. It lets a model on one of your devices answer for another: for example a large model on your Mac, asked from your iPhone. There are two switches, one to share a device's models and one to use models from your other devices. Devices are paired once, with a six-digit code shown on one and typed on the other.</p>
+<ul>
+<li><b>What travels when you choose a model on another device:</b> what the app would otherwise have given a model on this device. That is the instructions for the model (they include your persona, a project's instructions, and the memory notes, passages from your documents and parts of earlier chats that the app selected for the question), the chat so far, your question, an attached picture in reduced size, and the answer on the way back. The same holds for anything else you ask of that model, such as the summary of a recording: the text the model needs goes with the request.</li>
+<li><b>Where it goes:</b> straight from one of your devices to the other over your local network (Wi-Fi or wired), never over a mobile connection, never to the internet, with no server in between.</li>
+<li><b>How it is protected:</b> everything after the first greeting is encrypted with keys that only your two paired devices hold. The pairing key is kept in each device's Keychain; every connection uses fresh keys on top of it.</li>
+<li><b>What the answering device keeps:</b> nothing. It holds the session in memory while it lasts and does not store the question or the answer. The other device cannot read its chats, memory, documents or files.</li>
+<li><b>What others on the same network can see:</b> while sharing is on, the device announces itself on the local network with the name you gave it in Devices and a short tag. Nothing of your chats is in it.</li>
+</ul>
+<p>The first time you turn one of these switches on, the system asks for the Local Network permission. Sessions between your devices are listed in the Privacy Center.</p>
+
+<h2>Backups you make in the app</h2>
+<p>In Settings, Your Data, you can write everything you created into one file ending in <b>.aigbackup</b>: chats with their pictures and documents, projects, memory, personas, your Knowledge Library, recordings (their audio only if you ask for it) and settings. Private chats and AI models are not included.</p>
+<p>The file is encrypted with AES-256-GCM, with a key made from a passphrase only you know (PBKDF2 with 600,000 rounds). The only readable part is a short header with the file format, the app version, the date and what is needed to derive the key from your passphrase. The app does not send the file anywhere: you choose where to save it, and it is as safe as that place and your passphrase. We cannot open it or reset the passphrase.</p>
+<p>When you restore a backup by replacing what is on the device, the app first writes a safety copy of the current data to its own storage, encrypted with a random key kept in the device's Keychain, and removes it when the restore has finished.</p>
+
+<h2>Spotlight, Siri, Shortcuts, widgets and sharing</h2>
+<ul>
+<li><b>Spotlight.</b> So that you can find them from system search, the app gives your device's search index the titles and one line each of your chats, projects, recordings and library documents. Never a private chat. This is on when the app is installed; you can turn it off in Settings, Siri &amp; Search, and it is off whenever the app lock is on. The index is on your device, and the app sends none of it anywhere.</li>
+<li><b>Siri and Shortcuts.</b> You can ask a question, summarize or translate a text, start a recording or open a chat by voice or from the Shortcuts app. The request is handed to the app on your device and answered there. What you say to Siri is handled by Apple under Apple's terms. A shortcut you build yourself can pass what an action returns, such as a transcript, to other apps: that is your choice in Shortcuts.</li>
+<li><b>Widgets, Control Center, Live Activities and the share sheet.</b> Content is passed to the app on your device. A Live Activity shows the state of a recording or a model download on the Lock Screen. None of it is sent to us.</li>
+</ul>
 
 <h2>Permissions</h2>
-<p>The app asks for a permission only when you first use a feature that needs it. Everything it captures is processed on your device.</p>
+<p>The app asks for a permission only when you first use a feature that needs it, and works without the ones you decline. Everything it captures is processed on your device.</p>
 <ul>
-<li><b>Microphone:</b> voice conversations, the meeting recorder and spoken translation</li>
+<li><b>Microphone:</b> voice conversations, the recorder and spoken translation</li>
 <li><b>Speech recognition:</b> turning speech into text, on your device</li>
-<li><b>Camera:</b> Live Camera, Describe Surroundings and document scanning</li>
+<li><b>Camera:</b> taking a photo, Live Camera, Describe Surroundings and document scanning</li>
 <li><b>Photos:</b> attaching a photo you pick to a chat</li>
-<li><b>Face ID:</b> the optional app lock. Face ID is handled by iOS; the app never receives your biometric data.</li>
+<li><b>Face ID or Touch ID:</b> the optional app lock. It is handled by the system; the app never receives your biometric data.</li>
+<li><b>Local Network:</b> only for the optional link between your own devices, to find and reach the other device</li>
 </ul>
 
 <h2>When the app uses the internet</h2>
 <p>Once an AI model is on your device, the app works fully offline. It goes online only in these cases:</p>
 <ul>
 <li><b>Downloading an AI model you choose.</b> Models are downloaded from Hugging Face (huggingface.co). Where Hugging Face can't be reached, as in mainland China, the app downloads the identical files of its built-in models from ModelScope (modelscope.cn) instead, and checks every file against Hugging Face's own fingerprint before using it. As with any download, the server sees your IP address and the files requested. No conversations, documents or other personal data are sent. Hugging Face's <a href="https://huggingface.co/privacy">privacy policy</a> and ModelScope's <a href="https://www.modelscope.cn/protocol/privacy-policy">privacy policy</a> apply to their servers.</li>
-<li><b>Adding your own model.</b> When you add a model by name, the app checks it on huggingface.co before downloading it.</li>
-<li><b>Apple system services.</b> iOS may download speech or language resources from Apple when a feature first needs them. Apple Intelligence is provided by Apple under Apple's terms.</li>
+<li><b>Adding your own model.</b> When you add a model by name, the app fetches that public repository's file list from huggingface.co to check its size and whether your device can run it. Only the model's name is sent.</li>
+<li><b>Online lookup,</b> if you turned it on, as described above.</li>
+<li><b>iCloud sync,</b> if you turned it on, as described above. The transfer itself is done by the system's iCloud service.</li>
+<li><b>Apple system services.</b> The system may download speech or language resources from Apple when a feature first needs them. Apple Intelligence is provided by Apple under Apple's terms.</li>
 </ul>
-<p>The Privacy Center inside the app shows what the app connects to, and when.</p>
+<p>The link between your own devices uses your local network, not the internet.</p>
 
-<h2>Siri, Shortcuts, widgets and sharing</h2>
-<p>When you use AiGoodbye from Siri, Shortcuts, a widget, Control Center or the share sheet, the content is passed to the app on your device. It is not sent to us.</p>
+<h2>The Privacy Center</h2>
+<p>The app keeps a record of every network request it makes: when, where to, what for and about how much. The record stays on your device, is kept for 90 days and is shown in Settings, Privacy Center, together with the sessions between your own devices. What the system does for iCloud sync and for Apple's own downloads is not in that record, because the app does not make those requests itself.</p>
+
+<h2>When you write to us</h2>
+<p>Send Feedback in the app starts an email in your own mail app. It is filled in with details that help us answer: the app version, your device model and system version, how much memory the device has, the model in use, the app's language and how the last model download went. You see all of it and can delete any of it before you send. Nothing from your chats is included, and nothing is sent unless you send the email. We use your email address and what you write only to answer you.</p>
 
 <h2>Children</h2>
 <p>AiGoodbye does not collect information from anyone, including children.</p>
@@ -75,8 +128,13 @@
 <h2>This website</h2>
 <p>aigoodbye.ai is a static site hosted on GitHub Pages. It uses no cookies, no analytics and no third-party scripts or fonts. Like any web host, GitHub may log technical information such as IP addresses to keep the service secure; see the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
 
-<h2>Your rights</h2>
-<p>Because we hold no data about you, there is nothing for us to access, correct, export or delete. You stay in control of everything on your device, and you can delete any conversation, recording, document or model from inside the app.</p>
+<h2>Your rights and your controls</h2>
+<p>Because we hold no data about you, there is nothing for us to access, correct, export or delete. You stay in control of everything on your device:</p>
+<ul>
+<li>Delete any chat, project, note, recording, document or model from inside the app, or everything at once in Settings, Your Data.</li>
+<li>Turn online lookup, iCloud sync and the link between your devices off again at any time, and remove the copy in your iCloud.</li>
+<li>Export a chat or a recording, or make a backup, to take your data with you.</li>
+</ul>
 
 <h2>Changes</h2>
 <p>If this policy changes, we will update this page and the date at the top.</p>
@@ -84,6 +142,6 @@
 <h2>Contact</h2>
 <p>Questions about privacy: <a href="mailto:marketing@dealerofhappiness.com">marketing@dealerofhappiness.com</a></p>
 </main>
-<footer><div class="wrap"><span>© 2026 Dealer Of Happiness</span><nav aria-label="Footer"><a href="/">Home</a><a href="accessibility.html">Accessibility</a><a href="privacy-policy.html" aria-current="page">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="https://apps.apple.com/app/id6757513032">App Store</a></nav></div></footer>
+<footer><div class="wrap"><span>© 2026 Dealer Of Happiness</span><nav aria-label="Footer"><a href="/">Home</a><a href="support.html">Support</a><a href="accessibility.html">Accessibility</a><a href="privacy-policy.html" aria-current="page">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="https://apps.apple.com/app/id6757513032">App Store</a></nav></div></footer>
 </body>
 </html>

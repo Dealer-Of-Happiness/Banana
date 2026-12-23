@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AiGoodbye: private AI that runs on your iPhone</title>
-<meta name="description" content="AiGoodbye is a private AI assistant that runs entirely on your iPhone and iPad. Chat, talk, record meetings, translate and hear what your camera sees, even in airplane mode. No accounts, no subscriptions, no ads.">
+<title>AiGoodbye: private AI that runs on your iPhone, iPad and Mac</title>
+<meta name="description" content="AiGoodbye is a free, private AI assistant that runs on your iPhone, iPad and Mac. Chat with projects and memory, talk, record meetings, translate and hear what your camera sees, even in airplane mode. No accounts, no subscriptions, no ads.">
 <link rel="canonical" href="https://aigoodbye.ai/">
 <meta name="apple-itunes-app" content="app-id=6757513032">
 <meta name="theme-color" content="#0a0a0f">
@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AiGoodbye">
-<meta property="og:title" content="AiGoodbye: private AI that runs on your iPhone">
-<meta property="og:description" content="Chat, talk, record meetings, translate and hear what your camera sees. Everything stays on your device. One purchase, with no accounts, no subscriptions and no ads.">
+<meta property="og:title" content="AiGoodbye: private AI that runs on your iPhone, iPad and Mac">
+<meta property="og:description" content="Chat, talk, record meetings, translate and hear what your camera sees. The AI runs on your device. Free, with no accounts, no subscriptions and no ads.">
 <meta property="og:url" content="https://aigoodbye.ai/">
 <meta property="og:image" content="https://aigoodbye.ai/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -25,9 +25,10 @@
   "@context": "https://schema.org",
   "@type": "MobileApplication",
   "name": "AiGoodbye",
-  "operatingSystem": "iOS 26 or later",
+  "operatingSystem": "iOS 26 or later, macOS 26 or later",
   "applicationCategory": "UtilitiesApplication",
-  "offers": {"@type": "Offer", "price": "9.99", "priceCurrency": "USD"},
+  "softwareVersion": "4.0.0",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
   "downloadUrl": "https://apps.apple.com/app/id6757513032",
   "publisher": {"@type": "Organization", "name": "Dealer Of Happiness"}
 }
@@ -150,7 +151,7 @@ h2{font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.15;letter-spacing:-.02em;f
 .faq summary{cursor:pointer;list-style:none;padding:20px 0;font-weight:600;font-size:1.05rem;display:flex;justify-content:space-between;gap:16px}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";color:var(--blue);font-size:1.4rem;line-height:1}
-.faq details[open] summary::after{content:"–"}
+.faq details[open] summary::after{content:"−"}
 .faq .a{padding:0 0 20px;color:var(--text2)}
 .faq .a p+p{margin-top:10px}
 
@@ -202,15 +203,15 @@ footer a:hover{color:var(--text)}
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap">
     <div>
-      <span class="pill">Made for iPhone Duo</span>
-      <h1 id="hero-title">Private AI that lives on <span class="grad-text">your iPhone.</span></h1>
-      <p class="lede">Chat, talk, record meetings, translate and hear what your camera sees. Everything runs on your device, even in airplane mode. No accounts, no subscriptions, no ads.</p>
+      <span class="pill">New in 4.0: a native Mac app</span>
+      <h1 id="hero-title">Private AI that lives on <span class="grad-text">your own devices.</span></h1>
+      <p class="lede">Chat with projects and memory, talk, record meetings, translate and hear what your camera sees. The AI runs on your iPhone, iPad or Mac, even in airplane mode. No accounts, no subscriptions, no ads.</p>
       <div class="ctas">
         <a class="btn btn-primary" href="https://apps.apple.com/app/id6757513032">Get it on the App Store</a>
         <a class="btn btn-ghost" href="#features">See what it does</a>
       </div>
       <ul class="facts" aria-label="At a glance">
-        <li><b>One purchase</b>, every feature</li>
+        <li><b>Free</b>, every feature</li>
         <li>Works <b>offline</b></li>
         <li>App Privacy: <b>Data Not Collected</b></li>
         <li><b>13</b> languages</li>
@@ -227,17 +228,23 @@ footer a:hover{color:var(--text)}
     <div class="center">
       <span class="eyebrow">What it does</span>
       <h2 id="features-title">One app. All on your device.</h2>
-      <p class="sub">AiGoodbye runs capable AI models right on your iPhone and iPad. Nothing you type, say or show it ever leaves your device.</p>
+      <p class="sub">AiGoodbye runs capable AI models right on your iPhone, iPad and Mac. What you type, say or show it stays on your device, unless you turn on one of three optional features.</p>
     </div>
     <div class="grid">
-      <article class="card"><div class="ico" aria-hidden="true">💬</div><h3>Chat</h3><p>Ask anything, brainstorm, write and rewrite. Answers stream in as they are written, with your conversations kept in folders on your device.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">💬</div><h3>Chat</h3><p>Ask anything, brainstorm, write and rewrite. Edit a message to branch the chat, switch between versions of an answer, and attach several documents and pictures to one message.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">🗂️</div><h3>Projects</h3><p>Keep the chats about one thing together. Give a project its own instructions, notes and files, and every chat in it starts from them.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">🧠</div><h3>Memory you control</h3><p>Say "Remember that..." or let the app suggest what to keep. Every note can be read, edited, pinned or deleted, and an answer shows which notes it used.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">🔎</div><h3>Answers with sources</h3><p>See where an answer comes from: the passage in your document, a note, a web page, or a calculation. Sums, dates and unit conversions are worked out by the app itself.</p></article>
       <article class="card"><div class="ico" aria-hidden="true">🎙️</div><h3>Talk</h3><p>Hands-free voice conversations, fully offline. Interrupt any time and it listens again on its own.</p></article>
-      <article class="card"><div class="ico" aria-hidden="true">📝</div><h3>Record meetings</h3><p>Transcribes on your device as people speak, for hours, even with the screen locked. One tap for a summary with key points and action items.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">📝</div><h3>Record meetings</h3><p>Transcribes on your device as people speak, for hours, even with the screen locked. One tap for a summary. Ask your recordings a question, and export to Word, Markdown, text or subtitles.</p></article>
       <article class="card"><div class="ico" aria-hidden="true">🌍</div><h3>Translate</h3><p>Two-way spoken translation between 13 languages, offline, with a hands-free mode for real conversations across a table.</p></article>
       <article class="card"><div class="ico" aria-hidden="true">📷</div><h3>See</h3><p>Ask about photos, screenshots and handwritten notes. Scan paper documents into text. Point the live camera at something and ask.</p></article>
       <article class="card"><div class="ico" aria-hidden="true">📄</div><h3>Read your documents</h3><p>Ask questions about PDFs and text files, and keep a private Knowledge Library the AI can draw on in every chat.</p></article>
-      <article class="card"><div class="ico" aria-hidden="true">✨</div><h3>Make it yours</h3><p>Personas change how it answers. Say "Remember that..." and it remembers, on this device only. Works with Siri, Shortcuts, widgets, Control Center and the share sheet.</p></article>
-      <article class="card"><div class="ico" aria-hidden="true">📱</div><h3>Made for iPhone Duo</h3><p>Open it like a book: your conversations beside the chat, controls in the bar next to the display. Half open, voice and camera screens split around the fold.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">🕶️</div><h3>Private chat</h3><p>A chat that is not remembered, not searchable and deleted when you leave it.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">💻</div><h3>A native Mac app</h3><p>A real Mac app with a menu bar, keyboard shortcuts and drag and drop, and models far larger than a phone can hold. Share them, and your iPhone or iPad can use them over your own network.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">🔐</div><h3>Your data, your call</h3><p>Back everything up into one encrypted file that only your passphrase opens. Optional iCloud sync keeps your devices the same, encrypted before anything leaves the device.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">✨</div><h3>Make it yours</h3><p>Personas change how it answers. Works with Siri, Shortcuts, Spotlight, widgets, Control Center and the share sheet.</p></article>
+      <article class="card"><div class="ico" aria-hidden="true">📱</div><h3>Made for iPhone Duo</h3><p>Open it like a book: your chats beside the chat, controls in the bar next to the display. Half open, voice and camera screens split around the fold.</p></article>
     </div>
     <div class="gallery" role="list" aria-label="App screenshots">
       <img role="listitem" src="shot-1.jpg" loading="lazy" width="600" height="1298" alt="A chat answered on device by Apple Intelligence">
@@ -284,10 +291,11 @@ footer a:hover{color:var(--text)}
     <div class="panel">
       <ul class="checks">
         <li><span class="ok" aria-hidden="true">✓</span><span><b>No account.</b> Nothing to sign up for, nothing to log in to.</span></li>
-        <li><span class="ok" aria-hidden="true">✓</span><span><b>No cloud AI.</b> Your chats, recordings, photos and documents are processed and stored on your device.</span></li>
+        <li><span class="ok" aria-hidden="true">✓</span><span><b>No cloud AI.</b> The model runs on your device, and your chats, recordings, photos and documents are stored there.</span></li>
         <li><span class="ok" aria-hidden="true">✓</span><span><b>No analytics, no ads, no tracking.</b> The App Store privacy label reads Data Not Collected.</span></li>
-        <li><span class="ok" aria-hidden="true">✓</span><span><b>Privacy Center.</b> See what the app connects to and when. The only downloads are AI models you choose.</span></li>
-        <li><span class="ok" aria-hidden="true">✓</span><span><b>Face ID lock.</b> Keep your conversations behind your face.</span></li>
+        <li><span class="ok" aria-hidden="true">✓</span><span><b>Privacy Center.</b> See what the app connects to and when. As installed, it only goes online for the AI models you choose to download.</span></li>
+        <li><span class="ok" aria-hidden="true">✓</span><span><b>Three optional features, off until you turn them on.</b> Online lookup sends search words to Wikipedia or opens a link you send. iCloud sync keeps an end-to-end encrypted copy in your own iCloud. The link between your devices lets your Mac answer for your iPhone over your local network.</span></li>
+        <li><span class="ok" aria-hidden="true">✓</span><span><b>App lock.</b> Keep your chats behind Face ID, Touch ID or your passcode.</span></li>
       </ul>
     </div>
     <div>
@@ -303,7 +311,7 @@ footer a:hover{color:var(--text)}
   <div class="wrap">
     <span class="eyebrow">Choose your AI</span>
     <h2 id="models-title">From instant to Pro.</h2>
-    <p class="sub">Start right away with Apple Intelligence, or download a model once and use it offline forever. You can switch any time. AiGoodbye checks how much memory your device gives it and only offers the models that fit.</p>
+    <p class="sub">Start right away with Apple Intelligence, or download a model once and use it offline. You can switch any time. AiGoodbye checks how much memory your device gives it and only offers the models that fit. A Mac can run far larger models than a phone, and share them with your iPhone and iPad.</p>
     <div class="table-wrap">
       <table class="models">
         <thead><tr><th scope="col">Model</th><th scope="col">Good for</th><th scope="col">Download</th></tr></thead>
@@ -311,7 +319,7 @@ footer a:hover{color:var(--text)}
           <tr><td>Apple Intelligence</td><td>Instant chat on supported devices with Apple Intelligence turned on</td><td>None</td></tr>
           <tr><td>Qwen3 Vision 2B</td><td>Recommended. Understands images, 30+ languages</td><td>About 1.8 GB</td></tr>
           <tr><td>Qwen3.5 Vision 4B</td><td>The smartest model for iPhone: iPhone 15 Pro and newer, including iPhone 17 Pro, iPhone 18 Pro and iPhone Duo</td><td>About 3.1 GB</td></tr>
-          <tr><td>Qwen3.5 Vision 9B Pro</td><td>Our most capable model, for iPad and Mac. It needs more memory than iOS gives one app on iPhone</td><td>About 6 GB</td></tr>
+          <tr><td>Qwen3.5 Vision 9B Pro</td><td>The most capable model for iPad, also on Mac. It needs more memory than iOS gives one app on iPhone</td><td>About 6 GB</td></tr>
           <tr><td>Gemma 4 E4B</td><td>Richer answers from Google, for iPad and Mac</td><td>About 5.2 GB</td></tr>
           <tr><td>Gemma 4 E2B</td><td>Google's efficient multilingual model, for devices with 8 GB of memory</td><td>About 3.6 GB</td></tr>
           <tr><td>Qwen3.5 Vision 2B</td><td>The newest generation at the size of the Recommended model</td><td>About 1.7 GB</td></tr>
@@ -319,6 +327,14 @@ footer a:hover{color:var(--text)}
           <tr><td>Qwen3.5 Vision 0.8B Lite</td><td>The lightest, for devices with the least memory</td><td>About 0.7 GB</td></tr>
           <tr><td>Qwen3 Vision 8B</td><td>The previous large model, for iPad and Mac</td><td>About 5.8 GB</td></tr>
           <tr><td>Smol Vision 500M</td><td>Compact, for quick photo descriptions</td><td>About 1 GB</td></tr>
+          <tr><td>Gemma 4 12B</td><td>For Macs with Apple silicon, recommended with 16 GB of memory or more</td><td>About 6.8 GB</td></tr>
+          <tr><td>Gemma 4 26B A4B</td><td>For Macs, recommended with 24 GB of memory or more</td><td>About 15.4 GB</td></tr>
+          <tr><td>Gemma 4 31B</td><td>For Macs, recommended with 32 GB of memory or more</td><td>About 18.4 GB</td></tr>
+          <tr><td>Qwen3.8 Vision 27B</td><td>For Macs, recommended with 32 GB of memory or more</td><td>About 16.1 GB</td></tr>
+          <tr><td>Qwen3.6 Vision 27B</td><td>For Macs, recommended with 32 GB of memory or more</td><td>About 16.1 GB</td></tr>
+          <tr><td>Qwen3.6 Vision 35B A3B</td><td>For Macs, recommended with 32 GB of memory or more</td><td>About 20.4 GB</td></tr>
+          <tr><td>Qwen3.5 Vision 122B A10B</td><td>For Macs with Max and Ultra chips, recommended with 128 GB of memory or more</td><td>About 70 GB</td></tr>
+          <tr><td>Qwen3.5 Vision 397B A17B</td><td>For Macs with Ultra chips, recommended with 512 GB of memory</td><td>About 224 GB</td></tr>
           <tr><td>Your own</td><td>Bring a compatible model from Hugging Face</td><td>Varies</td></tr>
         </tbody>
       </table>
@@ -333,12 +349,13 @@ footer a:hover{color:var(--text)}
       <h2 id="faq-title">Questions, answered.</h2>
     </div>
     <div class="faq">
-      <details><summary>How much does it cost?</summary><div class="a"><p>AiGoodbye is a one-time purchase: $9.99 in the US, with the App Store setting the local price in other countries. Every feature is included, with no subscriptions, no in-app purchases and no ads.</p></div></details>
-      <details><summary>How can it work offline?</summary><div class="a"><p>AiGoodbye runs the AI model on your iPhone's own chip, using Apple's MLX framework or Apple Intelligence. Once a model is on your device, chatting, voice, recording, translation and the camera features all work without a connection.</p></div></details>
-      <details><summary>Does anything I say or type leave my device?</summary><div class="a"><p>No. There are no AiGoodbye servers. The app only goes online to download an AI model you pick (from Hugging Face, or from ModelScope where Hugging Face is blocked) or to check a custom model you ask to add. Privacy Center in the app lists those connections.</p></div></details>
-      <details><summary>What do I need?</summary><div class="a"><p>An iPhone or iPad with iOS 26 or later. It also runs on Macs with Apple silicon, from the Mac App Store.</p><p>Downloaded models need 0.7 to 6 GB of free space. Apple Intelligence needs a supported device with Apple Intelligence turned on.</p></div></details>
+      <details><summary>How much does it cost?</summary><div class="a"><p>AiGoodbye is free. Every feature is included, with no subscriptions, no in-app purchases and no ads.</p></div></details>
+      <details><summary>How can it work offline?</summary><div class="a"><p>AiGoodbye runs the AI model on your device's own chip, using Apple's MLX framework or Apple Intelligence. Once a model is on your device, chatting, voice, recording, translation and the camera features all work without a connection.</p></div></details>
+      <details><summary>Does anything I say or type leave my device?</summary><div class="a"><p>Not unless you turn on one of three optional features. There are no AiGoodbye servers. As installed, the app only goes online to download an AI model you pick (from Hugging Face, or from ModelScope where Hugging Face is blocked) or to check a custom model you ask to add.</p><p>Online lookup, iCloud sync and the link between your own devices are off until you turn them on. The <a href="privacy-policy.html">privacy policy</a> says exactly what each one sends and to whom, and Privacy Center in the app lists the connections it makes.</p></div></details>
+      <details><summary>What do I need?</summary><div class="a"><p>An iPhone or iPad with iOS 26 or later, or a Mac with Apple silicon and macOS 26 or later.</p><p>Downloaded models need 0.7 to 6 GB of free space on iPhone and iPad, and up to 224 GB for the largest Mac model. Apple Intelligence needs a supported device with Apple Intelligence turned on.</p></div></details>
+      <details><summary>Can my iPhone use the models on my Mac?</summary><div class="a"><p>Yes. On the Mac, choose Share This Mac's Models in Settings, Devices. On the iPhone or iPad, turn on Use models from my other devices in Settings, Devices, pick the Mac and type the code it shows. The Mac's models then appear in the model picker.</p><p>Both devices need to be on the same network, and the Mac has to be awake with AiGoodbye open. Questions and answers travel encrypted between your two devices and never go to the internet.</p></div></details>
       <details><summary>Which languages does it speak?</summary><div class="a"><p>English, Español, Français, Deutsch, Italiano, Português (Brasil), Русский, Українська, Ελληνικά, 日本語, 한국어, 简体中文 and 繁體中文 (粵語). The whole app is translated, and the AI answers in your language.</p></div></details>
-      <details><summary>Is there a version for Windows?</summary><div class="a"><p>Not right now. AiGoodbye is focused on iPhone, iPad and Apple silicon Macs.</p></div></details>
+      <details><summary>Is there a version for Windows?</summary><div class="a"><p>Not right now. AiGoodbye is for iPhone, iPad and Apple silicon Macs.</p></div></details>
       <details><summary>How do I get help or report a problem?</summary><div class="a"><p>In the app, tap <b>Send Feedback</b> in Settings or the side menu, or email <a href="mailto:marketing@dealerofhappiness.com">marketing@dealerofhappiness.com</a>. AiGoodbye is made by one independent developer, so please include your device and iOS version. The <a href="support.html">Support page</a> answers the most common questions.</p></div></details>
     </div>
   </div>
@@ -348,7 +365,7 @@ footer a:hover{color:var(--text)}
   <div class="wrap">
     <div class="cta">
       <h2 id="cta-title">Say goodbye to cloud AI.</h2>
-      <p class="sub" style="margin:0 auto">On the App Store for iPhone, iPad and Apple silicon Macs. Buy once, no subscription.</p>
+      <p class="sub" style="margin:0 auto">On the App Store for iPhone, iPad and Apple silicon Macs. Free, with no subscription.</p>
       <div class="row">
         <a class="btn btn-primary" href="https://apps.apple.com/app/id6757513032">Get it on the App Store</a>
         <div class="qr-box">

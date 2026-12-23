@@ -125,8 +125,8 @@ final class AIGoodbyeTranscriptScrollTests: XCTestCase {
         let app = launch()
         startAnAnswer(app)
         let jump = app.buttons["Jump to Latest"].firstMatch
-        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
         upper.press(forDuration: 0.1, thenDragTo: lower)
         XCTAssertTrue(jump.waitForExistence(timeout: 5), "Scrolling up lets the reader go")
         // Back down, further than they went up: the end is reached
@@ -134,8 +134,10 @@ final class AIGoodbyeTranscriptScrollTests: XCTestCase {
         // transcript, the other way round and a little further: a swipe
         // across the middle of the screen starts on the composer or the
         // keyboard under it and scrolls nothing.
-        let higher = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.18))
-        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        // (Not lower than a third of the way down: with the keyboard up
+        // the composer, and "Jump to Latest" above it, begin under that.)
+        let higher = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
         for _ in 0..<4 where jump.exists {
             low.press(forDuration: 0.1, thenDragTo: higher)
             usleep(600_000)

@@ -167,11 +167,14 @@ nonisolated enum AnswerPipeline {
     }
 
     /// An answer of the app as it is true with Online lookup or iCloud
-    /// sync switched on: "I have no internet access" and "only to download
-    /// models" are sentences for the app as it ships (see `AppTruth`).
-    /// The one place every fixed answer passes on its way to the chat.
+    /// sync switched on, or with a model on another of the user's devices
+    /// answering: "I have no internet access", "only to download models"
+    /// and "it runs right on your device" are sentences for the app as it
+    /// ships (see `AppTruth`). The one place every fixed answer passes on
+    /// its way to the chat.
     static func truthful(_ text: String, _ context: AnswerContext) -> String {
-        AppTruth.adjusted(text, language: context.replyLanguage, settings: context.assistant.settings)
+        AppTruth.adjusted(text, language: context.replyLanguage, settings: context.assistant.settings,
+                          modelOnAnotherDevice: context.assistant.onAnotherDevice)
     }
 
     /// One responder's answer. `scratch` carries what earlier responders

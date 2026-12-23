@@ -583,13 +583,20 @@ nonisolated enum OnlineLookup {
     enum Explanation {
         static var title: String { L10n.text("Online lookup") }
         static var summary: String { L10n.text("Lets the app look a term up on Wikipedia and read a link you send it.") }
-        static var offByDefault: String { L10n.text("Off until you turn it on. With it off, nothing here ever connects to the internet.") }
+        /// Said with the switch, before it is turned on: with it on, a
+        /// lookup can also happen without the globe being chosen for a
+        /// message, and a link can lead on to a site the user did not name.
+        static var byItself: String { L10n.text("With it on, the app also looks up who or what something is by itself when the model does not know it, and a link may forward to another site, which then gets the request too.") }
+        /// "Nothing here ever connects to the internet" stood here, which
+        /// is not so with it off either: models are downloaded, and iCloud
+        /// sync has a switch of its own.
+        static var offByDefault: String { L10n.text("Off until you turn it on.") + " " + L10n.text("With it off, nothing is looked up online.") }
         static var whatIsSent: String { L10n.text("What is sent: the search words taken from your question, or the link itself. Never the chat, your files or anything else from this device.") }
         static var whoReceivesIt: String { L10n.text("Who receives it: wikipedia.org for a lookup, and the website of the link for a link.") }
         static var direct: String { L10n.text("It goes straight from this device to that site. No server of ours is in between, and no cookies or accounts are used.") }
         static var audit: String { L10n.text("Every request is listed in the Privacy Center with what it carried.") }
 
         /// All of it, in the order a screen shows it.
-        static var paragraphs: [String] { [summary, offByDefault, whatIsSent, whoReceivesIt, direct, audit] }
+        static var paragraphs: [String] { [summary, byItself, offByDefault, whatIsSent, whoReceivesIt, direct, audit] }
     }
 }

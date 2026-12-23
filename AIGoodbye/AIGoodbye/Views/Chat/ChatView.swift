@@ -2156,7 +2156,7 @@ struct ChatView: View {
         QuickActionButton(
             icon: "doc.text",
             title: L10n.text("Read a Document"),
-            subtitle: L10n.text("Upload PDF or text files")
+            subtitle: L10n.text("Add PDF or text files")
         ) {
             showingDocumentPicker = true
         }

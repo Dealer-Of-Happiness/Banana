@@ -27,7 +27,7 @@
 		<string>_aigoodbye-link._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>AiGoodbye uses your local network only when you switch on Devices, so a model on one of your own devices can answer for another. Questions and answers travel encrypted between your paired devices and never go to the internet.</string>
+	<string>AiGoodbye uses your local network only when you switch on Devices: to find your own devices, so a model on one of them can answer for another. Questions and answers travel encrypted between your paired devices and never go to the internet.</string>
 	<!-- Lets the share extension, widgets and Control Center open the app.
 	     Everything else in Info.plist is generated from build settings. -->
 	<key>CFBundleURLTypes</key>

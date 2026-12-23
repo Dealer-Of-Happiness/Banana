@@ -669,6 +669,9 @@ struct CameraPreview: UIViewRepresentable {
 
 struct LiveCameraView: View {
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var camera = CameraController()
@@ -698,7 +701,7 @@ struct LiveCameraView: View {
             stage
                 .background(Color.black.ignoresSafeArea())
             .navigationTitle("Live Camera")
-            .navigationSubtitle("Ask about what you see · 100% on-device")
+            .navigationSubtitle(Text(verbatim: ScreenTruth.liveCameraSubtitle(truth)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)

@@ -51,6 +51,6 @@ struct SpotlightSettingRow: View {
     private var explanation: String {
         lock.isEnabled
             ? L10n.text("Off while the app lock is on: system search would show your titles to anyone holding the unlocked device.")
-            : L10n.text("Find chats, projects, recordings and library documents from system search, Siri and Shortcuts. Only their titles and one line of each are given to the system, never a private chat, and nothing leaves this device.")
+            : ScreenTruth.spotlight()
     }
 }

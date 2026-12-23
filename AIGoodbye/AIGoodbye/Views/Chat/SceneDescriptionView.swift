@@ -23,6 +23,9 @@ import AVFoundation
 
 struct SceneDescriptionView: View {
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
@@ -121,7 +124,7 @@ struct SceneDescriptionView: View {
                 .environment(\.colorScheme, .dark)
                 .background(Color.black.ignoresSafeArea())
             .navigationTitle("Describe Surroundings")
-            .navigationSubtitle("Spoken aloud · 100% on-device")
+            .navigationSubtitle(Text(verbatim: ScreenTruth.surroundingsSubtitle(truth)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)

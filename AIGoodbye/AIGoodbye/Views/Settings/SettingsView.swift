@@ -351,7 +351,7 @@ private struct PrivacyDataSection: View {
             // said while that is so; with iCloud sync, Online lookup or
             // the link to the user's devices on, the switch is named
             // instead (`ScreenTruth`).
-            Text(verbatim: ScreenTruth.settingsFooter(truth, deviceLink: link.isSharing || link.usesOtherDevices))
+            Text(verbatim: ScreenTruth.settingsFooter(ScreenTruth.settings(truth, link: link)))
                 .dsText(.support)
         }
     }

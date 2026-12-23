@@ -98,7 +98,9 @@ final class AppLock: ObservableObject {
 
         let context = LAContext()
         context.localizedCancelTitle = L10n.text("Cancel")
-        let reason = L10n.text("Unlock your private conversations")
+        // "Your chats", not "your private conversations": a Private Chat
+        // is a kind of chat since 4.0, and this unlocks all of them.
+        let reason = L10n.text("Unlock your chats")
 
         do {
             // deviceOwnerAuthentication falls back to the passcode.

@@ -221,7 +221,9 @@ struct GetRecordingTranscriptIntent: AppIntent {
 struct SummarizeRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Summarize Recording"
     static let description = IntentDescription(
-        "Returns the summary of a recording as text. Without a recording, the newest one is used. A short recording that has no summary yet is summarized on the spot, on this device."
+        // Not "on this device": the summary is written by the model the
+        // app is set to, which may be on another of the user's devices.
+        "Returns the summary of a recording as text. Without a recording, the newest one is used. A short recording that has no summary yet is summarized on the spot."
     )
 
     @Parameter(title: "Recording")

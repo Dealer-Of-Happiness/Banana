@@ -15,6 +15,9 @@
 import SwiftUI
 
 struct MemoryView: View {
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @ObservedObject private var store = MemoryStore.shared
     /// The same object as `appState.settings`, observed here so that the
     /// two memory settings redraw when they change.
@@ -144,7 +147,7 @@ struct MemoryView: View {
                 "Remember Things About Me",
                 systemImage: "brain.head.profile",
                 tint: .accent,
-                detail: Text("The AI can read the notes below. They are kept on this device."),
+                detail: Text(verbatim: ScreenTruth.memory(truth)),
                 isOn: $store.isEnabled
             )
             .onChange(of: store.isEnabled) { _, _ in

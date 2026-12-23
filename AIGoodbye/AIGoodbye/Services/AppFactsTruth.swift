@@ -9,10 +9,17 @@
 //  you write stays on the device", "I have no internet access". With
 //  Online lookup switched on, or iCloud sync, those sentences were false.
 //
-//  Two switches decide, both off unless the user turns them on:
+//  Four switches decide, all off unless the user turns them on:
 //
 //  - Online lookup (Settings > Privacy Center, `OnlineLookup.enabledKey`)
 //  - iCloud sync (Settings > Your data, `SyncCoordinator.enabledKey`)
+//  - Use models from my other devices (Settings > Devices,
+//    `DeviceLink.askingKey`): a question, with what the app adds to it for
+//    the model, can leave this device for another of the user's
+//  - Share this device's models (Settings > Devices,
+//    `DeviceLink.sharingKey`): questions of the user's other devices come
+//    here to be answered. Nothing of this device's own goes anywhere, so
+//    it is a different fact from the one above and has its own sentence.
 //
 //  The answers about the assistant (`AppFacts.SelfPhrases`) carry the
 //  placeholders {lookup} and {stored}; the sentences for them are here,
@@ -20,8 +27,10 @@
 //  and where it would be turned on; on, it names the switch. The app's
 //  other fixed answers that mention the internet (`TurnContext`,
 //  `AppFacts.SafetyPhrases`) are true as they stand while the switches are
-//  off and are rewritten here when one is on (`adjusted`). What the model
-//  itself is told is in `AssistantPrompt.opening(_:onlineLookup:)`.
+//  off and are rewritten here when one is on (`adjusted`). So are the
+//  sentences that say the model "runs right on your device" when the
+//  model that answers is on another device (`AppFactsTruthDevices`). What
+//  the model itself is told is in `AssistantPrompt.opening(_:onlineLookup:)`.
 //
 //  Pure: the settings come in as a value, so every language and every
 //  state can be tested.
@@ -31,30 +40,76 @@ import Foundation
 
 nonisolated enum AppTruth {
 
-    /// The two switches.
+    /// The four switches.
     struct Settings: Equatable, Sendable {
         var onlineLookup: Bool
         var iCloudSync: Bool
+        /// "Use models from my other devices": with it on, a question as
+        /// the app prepares it for the model (with the memory notes and
+        /// document passages picked for it) can go to another of the
+        /// user's devices.
+        var usesOtherDevices: Bool
+        /// "Share this device's models with my other devices": this
+        /// device answers questions that arrive from the user's others.
+        var sharesModels: Bool
 
-        init(onlineLookup: Bool = false, iCloudSync: Bool = false) {
+        init(onlineLookup: Bool = false, iCloudSync: Bool = false, usesOtherDevices: Bool = false, sharesModels: Bool = false) {
             self.onlineLookup = onlineLookup
             self.iCloudSync = iCloudSync
+            self.usesOtherDevices = usesOtherDevices
+            self.sharesModels = sharesModels
         }
 
-        /// As the app ships: both off.
+        /// As the app ships: all off.
         static let defaults = Settings()
 
         /// As they are set now.
         static func current(in defaults: UserDefaults = .standard) -> Settings {
             Settings(
                 onlineLookup: OnlineLookup.isEnabled(in: defaults),
-                iCloudSync: defaults.bool(forKey: iCloudSyncKey))
+                iCloudSync: defaults.bool(forKey: iCloudSyncKey),
+                usesOtherDevices: defaults.bool(forKey: usesOtherDevicesKey),
+                sharesModels: defaults.bool(forKey: sharesModelsKey))
+        }
+
+        /// Nothing is switched on: the sentences that say "never leaves
+        /// this device", "everything stays" and "100% on device" are true
+        /// then, and only then are they said.
+        var everythingStaysHere: Bool { self == .defaults }
+
+        /// What is kept here is kept nowhere else and handed to no other
+        /// device: no copy in iCloud, and no model on another device that
+        /// is sent notes or passages for an answer. Decides "stored on
+        /// this device only". A lookup sends search words and a shared
+        /// model receives another device's questions; neither touches
+        /// what is stored here.
+        var keptOnlyHere: Bool { !iCloudSync && !usesOtherDevices }
+
+        /// Every combination of the four, for the tests.
+        static let allCombinations: [Settings] = (0..<16).map {
+            Settings(onlineLookup: $0 & 1 != 0, iCloudSync: $0 & 2 != 0, usesOtherDevices: $0 & 4 != 0, sharesModels: $0 & 8 != 0)
         }
     }
 
     /// `SyncCoordinator.enabledKey`, repeated here so that this file has
     /// nothing of the sync engine in it (a test holds the two together).
     static let iCloudSyncKey = "icloud_sync_enabled"
+    /// `DeviceLink.askingKey` and `DeviceLink.sharingKey`, for the same
+    /// reason and held by the same test.
+    static let usesOtherDevicesKey = "deviceLinkAsking"
+    static let sharesModelsKey = "deviceLinkSharing"
+    /// When iCloud sync was last switched off on this device, written by
+    /// `SyncCoordinator`. The Privacy Center's sentence about the last 30
+    /// days must not say "nothing has left this device" for days on which
+    /// sync was still on.
+    static let iCloudSyncEndedKey = "icloud_sync_ended"
+
+    /// Whether iCloud sync is on, or was on within the last `days` days.
+    static func syncedRecently(in defaults: UserDefaults = .standard, days: Int, now: Date = Date()) -> Bool {
+        if defaults.bool(forKey: iCloudSyncKey) { return true }
+        guard let ended = defaults.object(forKey: iCloudSyncEndedKey) as? Date else { return false }
+        return now.timeIntervalSince(ended) < TimeInterval(days * 24 * 60 * 60)
+    }
 
     // MARK: - Filling and rewriting
 
@@ -63,25 +118,49 @@ nonisolated enum AppTruth {
         let phrases = Phrases.for(language)
         return text
             .replacingOccurrences(of: "{lookup}", with: settings.onlineLookup ? phrases.lookupOn : phrases.lookupOff)
-            .replacingOccurrences(of: "{stored}", with: settings.iCloudSync ? phrases.storedSynced : phrases.storedLocal)
+            .replacingOccurrences(of: "{stored}", with: stored(language: language, settings: settings))
+    }
+
+    /// Where chats are kept, for {stored}. "Only on this device" is said
+    /// while neither iCloud sync nor the use of another device is on; with
+    /// the latter, what travels to that device is said after it.
+    static func stored(language: AppLanguage, settings: Settings) -> String {
+        let phrases = Phrases.for(language)
+        guard settings.usesOtherDevices else {
+            return settings.iCloudSync ? phrases.storedSynced : phrases.storedLocal
+        }
+        let devices = DevicePhrases.for(language)
+        // Japanese and Chinese set one sentence against the next.
+        let space = [AppLanguage.japanese, .mandarin, .cantonese].contains(language) ? "" : " "
+        return (settings.iCloudSync ? phrases.storedSynced : devices.storedHere) + space + devices.travels
     }
 
     /// One of the app's fixed answers as it is true for `settings`:
-    /// unchanged while both switches are off; with one on, the sentences
+    /// unchanged while everything is off; with a switch on, the sentences
     /// that say the app never goes online are replaced.
     ///
-    /// - Parameter language: the language the answer is written in.
-    static func adjusted(_ text: String, language: AppLanguage, settings: Settings) -> String {
-        guard settings.onlineLookup || settings.iCloudSync else { return text }
+    /// - Parameters:
+    ///   - language: the language the answer is written in.
+    ///   - modelOnAnotherDevice: the model that answers this chat runs on
+    ///     another of the user's devices. "It runs right on your device"
+    ///     is then said as it is (`DevicePhrases.claims`).
+    static func adjusted(_ text: String, language: AppLanguage, settings: Settings,
+                         modelOnAnotherDevice: Bool = false) -> String {
+        guard settings.onlineLookup || settings.iCloudSync || modelOnAnotherDevice else { return text }
         let phrases = Phrases.for(language)
         var result = text
+        if modelOnAnotherDevice {
+            for claim in DevicePhrases.for(language).claims {
+                result = result.replacingOccurrences(of: claim.says, with: claim.whenOnAnotherDevice)
+            }
+        }
         if settings.onlineLookup {
             for claim in phrases.offlineClaims {
                 result = result.replacingOccurrences(of: claim.says, with: claim.whenLookupIsOn)
             }
         }
         // "Only the app itself goes online, and only to download models".
-        if result.contains(phrases.onlyForModels) {
+        if settings.onlineLookup || settings.iCloudSync, result.contains(phrases.onlyForModels) {
             var reasons = [phrases.reasonModels]
             if settings.onlineLookup { reasons.append(phrases.reasonLookup) }
             if settings.iCloudSync { reasons.append(phrases.reasonSync) }

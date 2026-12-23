@@ -75,7 +75,9 @@ struct QuickAskWidgetView: View {
             Spacer()
             Text("Ask privately")
                 .font(.headline)
-            Text("100% on device")
+            // Not "100% on device": a widget cannot know whether iCloud
+            // sync or a model on another device is in use.
+            Text("Works offline")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -140,7 +142,7 @@ struct QuickAskWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("AiGoodbye")
-        .description("Start a private conversation, instantly.")
+        .description("Start a chat, instantly.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -155,7 +157,7 @@ struct VoiceControl: ControlWidget {
             }
         }
         .displayName("Talk to AiGoodbye")
-        .description("Start a private voice conversation.")
+        .description("Start a voice conversation.")
     }
 }
 

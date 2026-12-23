@@ -41,7 +41,7 @@ struct SetupView: View {
     private enum Step: Hashable { case recommendation, models }
 
     @State private var path: [Step] = []
-    /// "Chat and write" is ticked from the start: it is what everyone
+    /// "Chat and Write" is ticked from the start: it is what everyone
     /// does, it never changes the suggestion (see `ModelAdvisor`), and it
     /// means the button under the list works at once.
     @State private var goals: Set<ModelAdvisor.Goal> = [.chat]

@@ -185,7 +185,9 @@ final class DeviceLink: ObservableObject {
 
         static var paragraphs: [String] {
             [
-                L10n.text("What travels between the two devices: the question as the app prepares it for the model (its instructions, the chat so far, a picture if you attached one) and the answer."),
+                // With the notes and passages named: "its instructions"
+                // alone did not say that they are part of them.
+                ScreenTruth.whatTravels(),
                 L10n.text("It goes straight from one device to the other over your local network, encrypted with a key only your paired devices hold. No server is in between and nothing goes to the internet."),
                 L10n.text("The device that answers does not keep the question or the answer, and the other device cannot read its chats, memory, documents or files."),
                 offByDefault,

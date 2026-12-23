@@ -618,7 +618,9 @@ private struct RestoreSheet: View {
                 }
             }
             .scrollDismissesKeyboard(.immediately)
-            .navigationTitle("Restore")
+            // The row's own name as the title: the one word "Restore" is
+            // a command on the button and reads as one in a title.
+            .navigationTitle("Restore from a Backup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // As in the backup sheet: the system's close button, not

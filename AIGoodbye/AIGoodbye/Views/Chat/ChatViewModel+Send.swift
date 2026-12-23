@@ -1150,7 +1150,8 @@ extension ChatViewModel {
                 appleIntelligence: model.backend == .appleIntelligence,
                 smallModel: model.prefersCompactPrompt,
                 // Read now: the switches can change between two messages.
-                settings: AppTruth.Settings.current(in: switches)
+                settings: AppTruth.Settings.current(in: switches),
+                onAnotherDevice: model.backend == .deviceLink
             ),
             personaActive: !PersonaStore.shared.activeInstructions.isEmpty,
             knownNames: NameHints.savedVocabulary(),

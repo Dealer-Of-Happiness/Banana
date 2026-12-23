@@ -60,16 +60,11 @@ struct IntegrationTruthTests {
 
     /// A string with a wording of its own for the Mac ("Click to talk",
     /// "Managed by macOS") keeps its own wording everywhere else: in
-    /// English that is the key itself. The catalog of the merged 4.0 has
-    /// the Mac's wording in both places for all fifteen such strings, so
-    /// an iPhone in English says "Click to talk" and "Managed by macOS -
-    /// uses no app storage". (Every other language is right.)
-    ///
-    /// Known and reported: the catalog belongs to the translations branch
-    /// (fix/l10n-final), where each of these needs
-    /// `localizations.en.variations.device.other` set back to its key.
-    /// When that is merged this test says the known issue is gone; take
-    /// `withKnownIssue` away then and it guards the catalog from there.
+    /// English that is the key itself. The catalog of the merged 4.0 had
+    /// the Mac's wording in both places for fifteen such strings, so an
+    /// iPhone in English said "Click to talk" and "Managed by macOS -
+    /// uses no app storage". Put right in the catalog on fix/l10n-final;
+    /// this guards it from there.
     @Test func englishOffTheMacKeepsItsOwnWording() throws {
         let strings = try Self.catalogStrings()
         var wrong: [String] = []
@@ -81,9 +76,7 @@ struct IntegrationTruthTests {
             else { continue }
             if other != key { wrong.append("\(key) -> \(other)") }
         }
-        withKnownIssue("English shows the Mac's wording on iPhone and iPad; to be fixed in the catalog on fix/l10n-final") {
-            #expect(wrong.isEmpty, "\(wrong.count) strings: \(wrong.sorted().joined(separator: " | "))")
-        }
+        #expect(wrong.isEmpty, "\(wrong.count) strings: \(wrong.sorted().joined(separator: " | "))")
     }
 
     @Test func aWordListOnTheSimulatorDoesNotReachTheTests() {

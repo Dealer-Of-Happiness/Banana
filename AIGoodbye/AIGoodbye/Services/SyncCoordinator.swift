@@ -146,6 +146,9 @@ final class SyncCoordinator: ObservableObject {
         stop()
         isEnabled = false
         defaults.set(false, forKey: Self.enabledKey)
+        // The Privacy Center speaks for the last 30 days: sync was on
+        // until this moment (`AppTruth.syncedRecently`).
+        defaults.set(Date(), forKey: AppTruth.iCloudSyncEndedKey)
         status = .off
         return true
     }
@@ -305,6 +308,7 @@ final class SyncCoordinator: ObservableObject {
             stop()
             isEnabled = false
             defaults.set(false, forKey: Self.enabledKey)
+            defaults.set(Date(), forKey: AppTruth.iCloudSyncEndedKey)
             status = .stoppedFromAnotherDevice
         case .localDataUnreadable:
             status = .localDataUnreadable

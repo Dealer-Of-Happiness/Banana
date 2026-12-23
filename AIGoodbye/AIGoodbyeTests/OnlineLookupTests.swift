@@ -374,7 +374,7 @@ final class OnlineLookupTests {
 
     @Test func settingsTextSaysWhatIsSentAndToWhom() {
         let text = OnlineLookup.Explanation.paragraphs.joined(separator: " ")
-        #expect(OnlineLookup.Explanation.paragraphs.count == 6)
+        #expect(OnlineLookup.Explanation.paragraphs.count == 7)
         #expect(!OnlineLookup.Explanation.title.isEmpty)
         #expect(OnlineLookup.Explanation.whoReceivesIt.contains("wikipedia.org"))
         #expect(!text.contains("\u{2014}") && !text.contains("\u{2013}"))

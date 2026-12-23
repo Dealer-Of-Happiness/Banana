@@ -18,7 +18,8 @@ enum LegalText {
     /// reviewer reads before deciding whether to believe the rest.
     static var tagline: String {
         // "Your conversations never leave your device" is said while that
-        // is so: with Online lookup or iCloud sync on, it is left out.
+        // is so: with Online lookup, iCloud sync or the link to the
+        // user's other devices on, it is left out.
         ScreenTruth.tagline(.current())
     }
 
@@ -30,9 +31,11 @@ enum LegalText {
     static var promises: [(title: String, body: String, icon: String)] {
         [
             (
-                title: L10n.text("Runs on this device"),
+                // "On your own devices" when a model on another of
+                // them may answer.
+                title: ScreenTruth.runsHereTitle(.current()),
                 // "...and your conversations never leave it" while that is
-                // so; with Online lookup or iCloud sync on it is left out.
+                // so; with a switch on that sends something, it is left out.
                 body: sentences(of: ScreenTruth.onDevice(.current()))[0],
                 icon: "lock.shield.fill"
             ),
@@ -75,11 +78,15 @@ enum LegalText {
     /// first, contact last.
     static var sections: [(title: String, body: String, icon: String)] {
         var all = onboardingSections
-        // After the downloads, the only other way the app can connect: the
-        // lookup the user may switch on. In the full text, not among the
-        // consent cards, because nobody agrees to it by starting the app:
-        // it is off, and the switch explains itself where it is offered.
-        all.insert(onlineLookup, at: 2)
+        // After the downloads, the other ways anything can leave the
+        // device, each off until the user turns it on (the lookup, iCloud
+        // sync, the link to the user's own devices), then backups and
+        // system search. In the full text, not among the consent cards,
+        // because nobody agrees to them by starting the app: each switch
+        // explains itself where it is offered. Until 4.0's review the
+        // full text had the lookup alone, while the privacy policy on the
+        // website had all of them.
+        all.insert(contentsOf: [onlineLookup, iCloudSync, ownDevices, backups, systemSearch], at: 2)
         return all + [contact]
     }
 
@@ -89,9 +96,52 @@ enum LegalText {
         let explanation = OnlineLookup.Explanation.self
         return (
             title: L10n.text("Online Lookup (Optional)"),
-            body: [explanation.offByDefault, explanation.summary, explanation.whatIsSent,
+            body: [explanation.offByDefault, explanation.summary, explanation.byItself, explanation.whatIsSent,
                    explanation.whoReceivesIt, explanation.direct, explanation.audit].joined(separator: " "),
             icon: "globe"
+        )
+    }
+
+    /// iCloud sync, in the words of the switch under Your Data.
+    private static var iCloudSync: (title: String, body: String, icon: String) {
+        (
+            title: L10n.text("iCloud Sync (Optional)"),
+            body: [L10n.text("Off until you turn it on."),
+                   L10n.text("Your chats, projects, memory, personas and library are encrypted on this device, with a key kept in your iCloud Keychain, and only then stored in your iCloud Drive. Apple cannot read them, and neither can we. Private chats, recordings and settings are not synced.")]
+                .joined(separator: " "),
+            icon: "icloud"
+        )
+    }
+
+    /// The link between the user's own devices, in the words of Devices.
+    private static var ownDevices: (title: String, body: String, icon: String) {
+        let explanation = DeviceLink.Explanation.self
+        return (
+            title: L10n.text("Your Own Devices (Optional)"),
+            body: ([explanation.offByDefault, explanation.summary] + explanation.paragraphs.dropLast()).joined(separator: " "),
+            icon: "laptopcomputer.and.iphone"
+        )
+    }
+
+    /// The backup made in the app, in the words of Your Data, and what
+    /// the device's own backup holds.
+    private static var backups: (title: String, body: String, icon: String) {
+        (
+            title: L10n.text("Backups"),
+            body: [L10n.text("A backup is one file with everything you created: chats with their pictures and documents, projects, memory, personas, your library, recordings and settings. It is encrypted with a passphrase only you know. AI models are not included; they can be downloaded again."),
+                   L10n.text("Keep the file and the passphrase in a safe place. Without the passphrase nobody can open the backup, not even you."),
+                   L10n.text("What the app stores can also be part of the backups your device makes, to iCloud or to a computer. Recordings are left out of those.")]
+                .joined(separator: " "),
+            icon: "externaldrive"
+        )
+    }
+
+    /// Spotlight, Siri and Shortcuts, in the words of the switch.
+    private static var systemSearch: (title: String, body: String, icon: String) {
+        (
+            title: L10n.text("Siri & Search"),
+            body: ScreenTruth.spotlight(),
+            icon: "magnifyingglass"
         )
     }
 
@@ -102,11 +152,13 @@ enum LegalText {
     static var onboardingSections: [(title: String, body: String, icon: String)] {
         [
             (
-                title: L10n.text("Your Conversations: 100% On Device"),
+                // "100% On Device" while that is so; the title stayed
+                // when iCloud sync or the lookup was switched on.
+                title: ScreenTruth.onDeviceTitle(.current()),
                 // "No servers of ours": the model files come from Hugging
                 // Face's, and the optional lookup asks Wikipedia's. What
                 // the sentence promises is that the app has none itself.
-                // With Online lookup or iCloud sync on, the switch is
+                // With a switch on that sends something, the switch is
                 // named here in place of "never leave it".
                 body: ScreenTruth.onDevice(.current()),
                 icon: "lock.shield.fill"

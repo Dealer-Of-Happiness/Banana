@@ -7,7 +7,7 @@
 //  onboarding never drift apart.
 //
 //  Each promise shows its title and first sentence; the rest opens with
-//  "Read more". The cards used to carry up to thirteen lines of grey text
+//  "Read More". The cards used to carry up to thirteen lines of grey text
 //  each, which is a page nobody reads, and the links under them were 30 pt
 //  rows of small type (docs-internal/DESIGN_AUDIT.md, C-18).
 //
@@ -36,7 +36,7 @@ struct AboutView: View {
     @ScaledMetric(relativeTo: .title2) private var logoSize: CGFloat = DS.Size.hero + DS.Space.s
 
     /// - Parameter showsFullText: every card open from the start. The
-    ///   first-run screen's "Read more" leads here to read all of it
+    ///   first-run screen's "Read More" leads here to read all of it
     ///   before agreeing, so that is the default; Settings opens it
     ///   with the cards closed.
     init(showsFullText: Bool = true) {
@@ -127,7 +127,7 @@ struct AboutView: View {
                             }
                         }
                     } label: {
-                        (isOpen ? Text("Show Less") : Text("Read more"))
+                        (isOpen ? Text("Show Less") : Text("Read More"))
                             .font(DS.TextRole.detail.font.weight(.semibold))
                             .foregroundStyle(DS.Palette.accent)
                             .frame(minHeight: DS.Size.touchTarget, alignment: .leading)
@@ -136,9 +136,9 @@ struct AboutView: View {
                     // Only the words are the button: with the list's own
                     // style the whole row would be.
                     .buttonStyle(.plain)
-                    // Which text it opens: "Read more" five times over
+                    // Which text it opens: "Read More" five times over
                     // tells a VoiceOver user nothing.
-                    .accessibilityLabel(Text(verbatim: (isOpen ? L10n.text("Show Less") : L10n.text("Read more")) + ": " + section.title))
+                    .accessibilityLabel(Text(verbatim: (isOpen ? L10n.text("Show Less") : L10n.text("Read More")) + ": " + section.title))
                 }
             }
         }

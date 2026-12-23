@@ -220,14 +220,6 @@ Ukrainian « », Greek « », Japanese 「 」, Korean ‘ ’, Simplified Chine
 These are English keys, so only the code can change them. The translations
 already use the right term.
 
-- "private conversations" in three places means "your chats, which are
-  private", and since 4.0 "Private chat" is the name of another feature
-  (a chat that is not saved): `Services/AppLock.swift` ("Unlock your
-  private conversations"), the widget descriptions in
-  `AiGoodbyeWidgets/AiGoodbyeWidgets.swift` ("Start a private
-  conversation, instantly.", "Start a private voice conversation."). The
-  Face ID permission text said the same and was reworded in the catalog
-  ("to unlock the app when you have switched on the app lock").
 - "Never" is one key for two meanings: the last backup date in
   `Views/Settings/YourDataView.swift` ("never backed up") and the choice
   "never suggest memories" in `Views/Settings/MemoryView.swift`. Japanese,
@@ -237,11 +229,30 @@ already use the right term.
 - "Added" is one key for a count ("Added: 12" after a restore) and for a
   date ("Added: 3 May" on a note and on an intent entity). The Romance
   languages and Greek had to settle for a noun that fits both.
-- The permission texts in the project (`INFOPLIST_KEY_NSCameraUsageDescription`
-  and `INFOPLIST_KEY_NSFaceIDUsageDescription` in the build settings,
-  `NSLocalNetworkUsageDescription` in `AIGoodbye/Info.plist`) should carry
-  the English of `InfoPlist.xcstrings` word for word; the check lists the
-  ones that differ under "permission texts".
+- The permission texts in the project (the `INFOPLIST_KEY_...UsageDescription`
+  build settings and `NSLocalNetworkUsageDescription` in
+  `AIGoodbye/Info.plist`) carry the English of `InfoPlist.xcstrings` word for
+  word; the check lists the ones that differ under "permission texts".
+  Camera, Face ID and local network were copied over on fix/truth. The
+  speech text was shortened in the catalog there ("... on this device
+  only.", without "Nothing is sent anywhere.") and its build setting
+  `INFOPLIST_KEY_NSSpeechRecognitionUsageDescription` still has the old
+  sentence: copy the catalog's English into it.
+
+Done on fix/truth, kept here so nobody brings the old wording back:
+
+- "private conversations" meant "your chats, which are private", and since
+  4.0 "Private chat" is the name of another feature. The app lock now asks
+  to "Unlock your chats"; the widgets say "Start a chat, instantly." and
+  "Start a voice conversation."
+- "Read more" and "Talk out loud" each existed in two capitalisations. One
+  key each now, in title case ("Read More", "Talk Out Loud"); the goals of
+  Setup are title case with it ("Chat and Write", "Ask About Documents").
+  "Talk Out Loud" carries the form that fits a list of goals and a card
+  (Spanish and Italian the infinitive, Greek, Japanese and Korean the noun).
+- "Upload PDF or text files" is "Add PDF or text files": nothing is uploaded.
+- "Restore" stays the button; the screen it opens is titled "Restore from a
+  Backup".
 
 ## The memory command a screen may quote
 

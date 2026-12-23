@@ -1,0 +1,16 @@
+{
+ "%@ sessions ran between your own paired devices on your local network: questions and answers, encrypted, from one of your devices to the other. %@ requests fetched or checked AI models.": "",
+ "Answered on %@. Your question and the answer travel encrypted between your own devices on your local network. Memory, documents and the answers the app gives itself stay on this device.": "",
+ "Audio and transcripts stay on this device and are left out of iCloud backup": "",
+ "Find chats, projects, recordings and library documents from system search, Siri and Shortcuts. Only their titles and one line of each are given to the system, never a private chat, and nothing leaves this device.": "",
+ "Models on a paired device appear in the model picker under that device's name. Memory, documents and the answers the app gives itself stay on this device.": "",
+ "Off until you turn it on. With it off, nothing here ever connects to the internet.": "",
+ "Read more": "",
+ "Recordings stay on this device and are excluded from backups.": "",
+ "Saves a note in AiGoodbye's memory, or in a project's notes, so later chats can use it. Stored on this device only.": "",
+ "Talk out loud": "",
+ "The link between your devices is on: a question as the app prepares it for the model, and its answer, travel encrypted between your paired devices on your local network, never over the internet. You can switch it off under Devices.": "",
+ "This model runs on %@. Your question and its answer travel encrypted between your two devices on your local network. Memory, documents and the answers the app gives itself stay on this device.": "",
+ "Unlock your private conversations": "",
+ "What travels between the two devices: the question as the app prepares it for the model (its instructions, the chat so far, a picture if you attached one) and the answer.": ""
+}

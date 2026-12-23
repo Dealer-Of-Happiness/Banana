@@ -1,0 +1,44 @@
+{
+ "Start a chat, instantly.": {
+  "de": "Starte sofort einen Chat.",
+  "el": "Ξεκίνησε αμέσως μια συνομιλία.",
+  "es": "Empieza un chat al instante.",
+  "fr": "Démarrez une conversation instantanément.",
+  "it": "Inizia subito una chat.",
+  "ja": "チャットをすぐに始められます。",
+  "ko": "채팅을 바로 시작하세요.",
+  "pt-BR": "Comece uma conversa na hora.",
+  "ru": "Мгновенно начните чат.",
+  "uk": "Миттєво почніть чат.",
+  "zh-HK": "立即開始聊天。",
+  "zh-Hans": "立即开始聊天。"
+ },
+ "Start a voice conversation.": {
+  "de": "Starte eine Sprachunterhaltung.",
+  "el": "Ξεκίνησε μια φωνητική συνομιλία.",
+  "es": "Empieza una conversación de voz.",
+  "fr": "Démarrez une conversation vocale.",
+  "it": "Inizia una conversazione vocale.",
+  "ja": "音声会話を始めます。",
+  "ko": "음성 대화를 시작합니다.",
+  "pt-BR": "Comece uma conversa por voz.",
+  "ru": "Начните голосовую беседу.",
+  "uk": "Почніть голосову розмову.",
+  "zh-HK": "開始語音對話。",
+  "zh-Hans": "开始语音对话。"
+ },
+ "Works offline": {
+  "de": "Funktioniert offline",
+  "el": "Λειτουργεί εκτός σύνδεσης",
+  "es": "Funciona sin conexión",
+  "fr": "Fonctionne hors ligne",
+  "it": "Funziona offline",
+  "ja": "オフラインで動作",
+  "ko": "오프라인에서 작동",
+  "pt-BR": "Funciona off-line",
+  "ru": "Работает офлайн",
+  "uk": "Працює офлайн",
+  "zh-HK": "離線都用得",
+  "zh-Hans": "可离线运行"
+ }
+}

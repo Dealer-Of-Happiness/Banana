@@ -1,0 +1,17 @@
+{
+ "NSSpeechRecognitionUsageDescription": {
+  "de": "AiGoodbye wandelt Sprache nur auf diesem Gerät in Text um.",
+  "el": "Το AiGoodbye μετατρέπει την ομιλία σου σε κείμενο μόνο σε αυτήν τη συσκευή.",
+  "en": "AiGoodbye converts your speech to text on this device only.",
+  "es": "AiGoodbye convierte tu voz en texto solo en este dispositivo.",
+  "fr": "AiGoodbye convertit votre voix en texte uniquement sur cet appareil.",
+  "it": "AiGoodbye converte la tua voce in testo solo su questo dispositivo.",
+  "ja": "AiGoodbyeは音声をこのデバイス上でのみテキストに変換します。",
+  "ko": "AiGoodbye는 이 기기에서만 음성을 텍스트로 변환합니다.",
+  "pt-BR": "O AiGoodbye converte sua fala em texto somente neste dispositivo.",
+  "ru": "AiGoodbye преобразует речь в текст только на этом устройстве.",
+  "uk": "AiGoodbye перетворює мовлення на текст лише на цьому пристрої.",
+  "zh-HK": "AiGoodbye 只會喺呢部裝置上將你嘅語音轉成文字。",
+  "zh-Hans": "AiGoodbye 仅在本设备上将你的语音转换为文字。"
+ }
+}

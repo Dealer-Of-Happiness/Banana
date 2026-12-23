@@ -96,7 +96,11 @@ nonisolated extension AppFacts {
         var answer: String
         switch topic {
         case .source:
-            answer = assistant.appleIntelligence ? p.sourceApple
+            // A model on another of the user's devices was downloaded
+            // there, not here: "AiGoodbye downloads it once from the
+            // repository “”" was said of it, with an empty name.
+            answer = assistant.onAnotherDevice ? AppTruth.DevicePhrases.for(language).sourceElsewhere
+                : assistant.appleIntelligence ? p.sourceApple
                 : (pinned || repo.isEmpty ? p.sourcePinned : p.sourceCustom)
         case .verification: answer = p.verification + (tail.map { " " + $0 } ?? "")
         case .mismatch: answer = p.mismatch + (tail.map { " " + $0 } ?? "")

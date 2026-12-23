@@ -1,0 +1,16 @@
+{
+ "Returns the summary of a recording as text. Without a recording, the newest one is used. A short recording that has no summary yet is summarized on the spot.": {
+  "de": "Gibt die Zusammenfassung einer Aufnahme als Text zurück. Ohne Angabe wird die neueste Aufnahme verwendet. Eine kurze Aufnahme ohne Zusammenfassung wird sofort zusammengefasst.",
+  "el": "Επιστρέφει την περίληψη μιας ηχογράφησης ως κείμενο. Αν δεν οριστεί ηχογράφηση, χρησιμοποιείται η πιο πρόσφατη. Μια σύντομη ηχογράφηση που δεν έχει ακόμη περίληψη συνοψίζεται επιτόπου.",
+  "es": "Devuelve el resumen de una grabación como texto. Si no indicas ninguna, se usa la más reciente. Una grabación corta que aún no tiene resumen se resume en el momento.",
+  "fr": "Renvoie le résumé d'un enregistrement sous forme de texte. Sans enregistrement indiqué, le plus récent est utilisé. Un enregistrement court qui n'a pas encore de résumé est résumé sur-le-champ.",
+  "it": "Restituisce il riassunto di una registrazione come testo. Senza indicarne una, viene usata la più recente. Una registrazione breve che non ha ancora un riassunto viene riassunta sul momento.",
+  "ja": "録音の要約をテキストで返します。録音を指定しない場合は最新のものを使います。まだ要約のない短い録音は、その場で要約します。",
+  "ko": "녹음의 요약을 텍스트로 반환합니다. 녹음을 지정하지 않으면 가장 최근 녹음을 사용합니다. 아직 요약이 없는 짧은 녹음은 바로 요약합니다.",
+  "pt-BR": "Retorna o resumo de uma gravação como texto. Sem indicar uma gravação, a mais recente é usada. Uma gravação curta que ainda não tem resumo é resumida na hora.",
+  "ru": "Возвращает резюме записи в виде текста. Если запись не указана, берётся самая новая. Короткая запись, для которой резюме ещё нет, получает его сразу.",
+  "uk": "Повертає підсумок запису у вигляді тексту. Якщо запис не вказано, береться найновіший. Короткий запис, який ще не має підсумку, отримує його одразу.",
+  "zh-HK": "用文字傳回一段錄音嘅摘要。冇指定錄音嘅話就用最新嗰段。仲未有摘要嘅短錄音會即場總結。",
+  "zh-Hans": "以文字返回一段录音的摘要。未指定录音时使用最新的一段。还没有摘要的短录音会当场总结。"
+ }
+}

@@ -17,6 +17,8 @@ struct AppTruthTests {
 
     static let languages = AppLanguage.allCases.filter { $0 != .automatic }
 
+    /// Online lookup and iCloud sync, off and on. What the link to the
+    /// user's other devices adds is in `TruthEverySwitchTests`.
     static let states: [AppTruth.Settings] = [
         .init(), .init(onlineLookup: true), .init(iCloudSync: true), .init(onlineLookup: true, iCloudSync: true),
     ]
@@ -77,6 +79,11 @@ struct AppTruthTests {
         #expect(AppTruth.iCloudSyncKey == SyncCoordinator.enabledKey)
     }
 
+    @MainActor @Test func theDeviceKeysAreTheDeviceLinksOwn() {
+        #expect(AppTruth.usesOtherDevicesKey == DeviceLink.askingKey)
+        #expect(AppTruth.sharesModelsKey == DeviceLink.sharingKey)
+    }
+
     @Test func theSettingsAreReadFromTheTwoSwitchesAndAreOffUnlessTurnedOn() {
         let name = "aig-truth-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
@@ -87,6 +94,12 @@ struct AppTruthTests {
         #expect(AppTruth.Settings.current(in: defaults) == AppTruth.Settings(onlineLookup: true))
         defaults.set(true, forKey: SyncCoordinator.enabledKey)
         #expect(AppTruth.Settings.current(in: defaults) == AppTruth.Settings(onlineLookup: true, iCloudSync: true))
+        defaults.set(true, forKey: AppTruth.usesOtherDevicesKey)
+        #expect(AppTruth.Settings.current(in: defaults).usesOtherDevices)
+        #expect(!AppTruth.Settings.current(in: defaults).sharesModels)
+        defaults.set(true, forKey: AppTruth.sharesModelsKey)
+        #expect(AppTruth.Settings.current(in: defaults)
+            == AppTruth.Settings(onlineLookup: true, iCloudSync: true, usesOtherDevices: true, sharesModels: true))
     }
 
     // MARK: - The assistant about itself
@@ -285,8 +298,8 @@ struct ScreenTruthTests {
                 }
             }
             let named = ScreenTruth.onDevice(state) + ScreenTruth.setup(state)
-            #expect(named.contains(ScreenTruth.lookupIsOn) == state.onlineLookup)
-            #expect(named.contains(ScreenTruth.syncIsOn) == state.iCloudSync)
+            #expect(named.contains(ScreenTruth.lookupIsOn()) == state.onlineLookup)
+            #expect(named.contains(ScreenTruth.syncIsOn()) == state.iCloudSync)
         }
         // A lookup has nothing to do with memory or with where chats are kept.
         let lookupOnly = AppTruth.Settings(onlineLookup: true)

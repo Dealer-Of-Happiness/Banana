@@ -30,6 +30,10 @@ struct ProjectView: View {
     let folderId: UUID
 
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`). Not private: the sections are in an
+    /// extension in another file.
+    @ScreenTruth.Watching var truth
     @ObservedObject var projects = ProjectStore.shared
     @ObservedObject var memory = MemoryStore.shared
     @ObservedObject var personas = PersonaStore.shared

@@ -17,6 +17,9 @@ import UIKit
 
 struct VoiceModeView: View {
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @ObservedObject var viewModel: ChatViewModel
     /// Whether the microphone opens as soon as the screen does. Only when
     /// the conversation was asked for from outside the app (Siri, a
@@ -92,7 +95,7 @@ struct VoiceModeView: View {
                 // gradient that used to be here was on no other screen.
                 .background(DS.Palette.background.ignoresSafeArea())
             .navigationTitle("Voice Conversation")
-            .navigationSubtitle("100% on your device")
+            .navigationSubtitle(Text(verbatim: ScreenTruth.voiceSubtitle(truth)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {

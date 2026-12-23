@@ -687,9 +687,14 @@ struct SetupView: View {
     // MARK: - Network
 
     private func startWatchingNetwork() {
-        // onAppear can fire more than once; a second monitor would leak the
-        // first along with its queue and callback.
-        monitor?.cancel()
+        // onAppear can fire more than once: the monitor that is running
+        // stays. Starting another one each time (the first was cancelled,
+        // so nothing leaked) also seeded `isOnWiFi` again each time, from
+        // a monitor that had not seen the network yet. That is the likely
+        // reason "You're not on Wi-Fi" once stood on the suggestion on a
+        // device that was on Wi-Fi, with the download already running
+        // (a busy Mac's Simulator, where the first report takes seconds).
+        guard self.monitor == nil else { return }
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { path in
             Task { @MainActor in

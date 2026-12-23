@@ -21,7 +21,9 @@ struct DSGallery: View {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 DSGalleryIdentity()
                 DSGalleryButtons()
+                DSGalleryGlyphs()
                 DSGalleryRows()
+                DSGallerySliders()
                 DSGalleryChips()
                 DSGalleryBanners()
                 DSGalleryProgress()
@@ -87,6 +89,52 @@ struct DSGalleryButtons: View {
                     .buttonStyle(.dsPrimary(.compact))
             }
         }
+        .dsScreenMargin()
+    }
+}
+
+/// `DSIconGlyph`: the round icon button's look on controls that take no
+/// button style. Beside the real buttons of `DSGalleryButtons` above, so
+/// a difference between the two shows on one page.
+struct DSGalleryGlyphs: View {
+    var body: some View {
+        DSFlow {
+            Menu {
+                Button { } label: { Text(verbatim: "Photo Library") }
+            } label: {
+                DSIconGlyph("plus")
+            }
+            .accessibilityLabel(Text(verbatim: "Add"))
+            DSIconGlyph("waveform", kind: .soft)
+            DSIconGlyph("arrow.up", kind: .filled)
+            DSIconGlyph("stop.fill", kind: .danger)
+            DSIconGlyph("plus", kind: .soft).disabled(true)
+        }
+        .dsScreenMargin()
+    }
+}
+
+/// `DSSlider`: a word at each end; at the largest text sizes the words
+/// move under the track (the "Largest text" preview and snapshot).
+struct DSGallerySliders: View {
+    @State private var rate = 0.5
+    @State private var creativity = 0.7
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            DSSlider(
+                value: $rate, in: 0...1,
+                label: Text(verbatim: "Speaking Rate"),
+                minimumLabel: Text(verbatim: "Slower"), maximumLabel: Text(verbatim: "Faster")
+            )
+            DSSlider(
+                value: $creativity, in: 0...1.5, step: 0.1,
+                label: Text(verbatim: "Creativity"),
+                valueText: Text(verbatim: "Balanced"),
+                minimumLabel: Text(verbatim: "Präziser"), maximumLabel: Text(verbatim: "Kreativer")
+            )
+        }
+        .dsCard()
         .dsScreenMargin()
     }
 }
@@ -321,7 +369,9 @@ struct DSGalleryMotion: View {
 #Preview("Gallery") { DSGallery() }
 #Preview("Gallery, dark") { DSGallery().preferredColorScheme(.dark) }
 #Preview("Identity and sheet header") { DSGalleryIdentity() }
+#Preview("Icon glyph") { DSGalleryGlyphs() }
 #Preview("Section header, settings row, list row") { DSGalleryRows() }
+#Preview("Slider") { DSGallerySliders() }
 #Preview("Chip, badge, selection mark") { DSGalleryChips() }
 #Preview("Banner") { DSGalleryBanners() }
 #Preview("Loading and progress rows") { DSGalleryProgress() }

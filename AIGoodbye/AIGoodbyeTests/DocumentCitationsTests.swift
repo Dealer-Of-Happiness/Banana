@@ -157,15 +157,14 @@ struct DocumentCitationsTests {
         #expect(!found.contains("word"))
     }
 
-    @Test func anAnswerTheAppLookedUpGetsTheLinesItRestsOn() {
+    @Test func anAnswerTheAppLookedUpGetsTheLinesItRestsOn() throws {
         let cv = PipelineFixtures.cv
         let docs = documents([("Lebenslauf.pdf", cv)])
         // The age answer states the birth date in words; the document
         // writes it as 14.03.1981.
         let answer = DocumentAnswers.answer(for: "Wie alt bin ich?", source: cv, language: .german,
                                             today: PipelineFixtures.now, timeZone: PipelineFixtures.berlin)
-        let text = try? #require(answer)
-        guard let text else { return }
+        let text = try #require(answer)
         let sources = DocumentCitations.sources(retrieved: nil, answer: text, answeredByApp: true, documents: docs)
         #expect(sources.count == 1)
         #expect(sources.first?.quote == "Geburtsdatum: 14.03.1981")

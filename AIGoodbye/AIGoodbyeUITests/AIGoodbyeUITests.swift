@@ -97,11 +97,17 @@ final class AIGoodbyeUITests: XCTestCase {
         field.typeText("Hello")
         app.buttons["Send message"].tap()
 
-        // Consent sheet.
+        // Consent sheet. Asked once per model and install: when another
+        // test of this run has already said yes on this Simulator (the
+        // document test does), the download starts without asking, and
+        // that is right too. This test failed "after a long run" for
+        // exactly that reason and passed on a new install. (Nothing here
+        // can tell which of the two it is on: the terms come up in both,
+        // because the other tests get past them with a launch argument.)
         let downloadButton = app.buttons["Download"]
-        XCTAssertTrue(downloadButton.waitForExistence(timeout: 10),
-                      "Download consent sheet should appear")
-        downloadButton.tap()
+        if downloadButton.waitForExistence(timeout: 10) {
+            downloadButton.tap()
+        }
 
         // Progress chip should appear and its label should change as bytes
         // arrive (this fails if the UI freezes like it did in 3.0.0).
@@ -345,34 +351,9 @@ final class AIGoodbyeUITests: XCTestCase {
 
     @MainActor
     private func acceptTermsIfNeeded(_ app: XCUIApplication) {
-        let agree = app.buttons["Agree and Continue"]
-        if agree.waitForExistence(timeout: 5) {
-            agree.tap()
-        }
-        dismissSetupIfNeeded(app)
-    }
-
-    /// The first-run setup sheet covers the whole screen on a fresh install,
-    /// so every test that touches the chat has to get past it first.
-    ///
-    /// `hasSeenSetup` is `@AppStorage`, so this only fires for whichever test
-    /// happens to run first against a fresh container - which is exactly the
-    /// kind of order dependence that makes a suite flaky, so it is checked
-    /// unconditionally rather than in one place.
-    @MainActor
-    private func dismissSetupIfNeeded(_ app: XCUIApplication) {
-        guard app.navigationBars["Set Up"].waitForExistence(timeout: 5) else { return }
-        for label in ["Not Now", "Close"] {
-            let button = app.buttons[label].firstMatch
-            if button.exists {
-                button.tap()
-                break
-            }
-        }
-        // The sheet dismissal is animated; the next tap must not land on it.
-        XCTAssertTrue(
-            app.navigationBars["Set Up"].waitForNonExistence(timeout: 5),
-            "Setup sheet should close"
-        )
+        // The terms and Setup of a new install, however long they take
+        // (the first launch on a busy Mac came after the five seconds
+        // this used to wait).
+        app.passFirstRunIfShown()
     }
 }

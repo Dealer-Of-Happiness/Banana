@@ -7,13 +7,15 @@
 //  a recording whose transcription failed ("Try Again"), the export menu,
 //  and a question asked across all transcripts.
 //
-//  Not a pass-or-fail test of its own and skipped in a normal run. It needs
-//  a folder for the pictures and recordings to look at:
+//  The recordings are seeded by the app itself (`RecorderTourContent`,
+//  AIG_TEST_RECORDINGS=1; titles below, invented): the Simulator cannot
+//  record speech, and for as long as the tour needed a library filled by
+//  hand it skipped itself everywhere. It runs in a normal test run now.
+//  The pictures are attached to the result, and also written to a folder
+//  when one is given:
 //
 //      TEST_RUNNER_AIG_SHOTS_DIR=/tmp/shots xcodebuild test-without-building ... \
 //          -only-testing:AIGoodbyeUITests/RecorderTourUITests
-//
-//  with a few recordings in the Simulator's library (titles below; invented).
 //
 
 import XCTest
@@ -25,9 +27,7 @@ final class RecorderTourUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = true
-        guard let path = ProcessInfo.processInfo.environment["AIG_SHOTS_DIR"], !path.isEmpty else {
-            throw XCTSkip("Set TEST_RUNNER_AIG_SHOTS_DIR to take the recorder's screenshots.")
-        }
+        guard let path = ProcessInfo.processInfo.environment["AIG_SHOTS_DIR"], !path.isEmpty else { return }
         let url = URL(fileURLWithPath: path, isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         shotsDirectory = url
@@ -74,6 +74,7 @@ final class RecorderTourUITests: XCTestCase {
         // Without Apple Intelligence the Simulator's engine answers with its
         // canned echo, which is enough to see an answer with its sources.
         app.launchEnvironment["AIG_FORCE_NO_AI"] = "1"
+        app.launchEnvironment["AIG_TEST_RECORDINGS"] = "1"
         if let language = ProcessInfo.processInfo.environment["AIG_TOUR_LANGUAGE"], !language.isEmpty {
             app.launchArguments += ["-AppleLanguages", "(\(language))"]
         }
@@ -81,7 +82,8 @@ final class RecorderTourUITests: XCTestCase {
         let agree = app.buttons["Agree and Continue"].firstMatch
         if agree.waitForExistence(timeout: 4) {
             agree.tap()
-            let notNow = app.buttons["Not now"].firstMatch
+            // "Not Now" since the 4.0 wording pass; it was "Not now".
+            let notNow = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Not now")).firstMatch
             if notNow.waitForExistence(timeout: 5) { notNow.tap() }
         }
         let menu = app.buttons["Chats menu"].firstMatch
@@ -100,7 +102,8 @@ final class RecorderTourUITests: XCTestCase {
 
         let move = app.staticTexts["Umzug nach Lindau"].firstMatch
         guard move.waitForExistence(timeout: 8) else {
-            throw XCTSkip("The tour's recordings are not in this Simulator's library.")
+            shot("no-seeded-recordings")
+            return XCTFail("The seeded recordings are listed")
         }
         shot("list")
 

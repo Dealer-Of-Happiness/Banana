@@ -133,7 +133,8 @@ final class DeviceLinkStore: ObservableObject {
     private static let peersKey = "deviceLinkPeers"
     private static let idKey = "deviceLinkDeviceId"
     private static let nameKey = "deviceLinkDeviceName"
-    static let maxNameCharacters = 40
+    /// A constant; `cleanName` reads it from any thread.
+    nonisolated static let maxNameCharacters = 40
 
     init(defaults: UserDefaults = .standard, keys: any DeviceLinkKeyStoring = DeviceLinkKeychain()) {
         self.defaults = defaults

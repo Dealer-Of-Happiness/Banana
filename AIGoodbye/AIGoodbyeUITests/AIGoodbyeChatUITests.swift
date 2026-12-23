@@ -47,15 +47,8 @@ final class AIGoodbyeChatUITests: XCTestCase {
         }
         app.launchArguments += ["-lastConversationId", chat ?? UUID().uuidString] + arguments
         app.launch()
-        let agree = app.buttons["Agree and Continue"]
-        if agree.waitForExistence(timeout: 4) { agree.tap() }
-        if app.navigationBars["Set Up"].waitForExistence(timeout: 3) {
-            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
-                app.buttons[label].firstMatch.tap()
-                break
-            }
-            _ = app.navigationBars["Set Up"].waitForNonExistence(timeout: 5)
-        }
+        // The terms and Setup of a new install, however long they take.
+        app.passFirstRunIfShown()
         XCTAssertTrue(app.buttons["Chats menu"].waitForExistence(timeout: 15))
         return app
     }
@@ -657,7 +650,9 @@ final class AIGoodbyeChatUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 12))
         XCTAssertTrue((name.value as? String)?.hasPrefix("Part 1 of the plan") == true,
                       "The field holds the chat's name: \(String(describing: name.value))")
-        app.buttons["Cancel"].firstMatch.tap()
+        // A sheet that edits is left by the close button since 4.0; it
+        // was the word Cancel.
+        done(app)
     }
 
     @MainActor

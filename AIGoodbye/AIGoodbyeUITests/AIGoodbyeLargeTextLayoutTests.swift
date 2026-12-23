@@ -14,8 +14,14 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
 
     /// The sample conversations' ids (DemoContent.swift, debug builds only).
     private let lisbonChat = "D0000000-0000-4000-8000-000000000004"
-    /// "Chats menu" in German.
-    private let menuButton = "Unterhaltungsmenü"
+    /// The button that opens the chat list. By its identifier: its German
+    /// label was "Unterhaltungsmenü", then "Chatmenü", now "Chat-Menü",
+    /// and each change failed these tests for nothing they test.
+    @MainActor
+    private func menuButton(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label IN %@", "chats-menu", ["Chat-Menü", "Chatmenü", "Unterhaltungsmenü"])).firstMatch
+    }
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -37,7 +43,7 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
         ]
         if let chat { app.launchArguments += ["-lastConversationId", chat] }
         app.launch()
-        XCTAssertTrue(app.buttons[menuButton].waitForExistence(timeout: 10))
+        XCTAssertTrue(menuButton(app).waitForExistence(timeout: 10))
         return app
     }
 
@@ -96,7 +102,7 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
     @MainActor
     func testRecentChatRowsAreComfortableTargets() {
         let app = launch()
-        app.buttons[menuButton].tap()
+        menuButton(app).tap()
         // The sample chat about Lisbon, whose title is in the app's
         // language ("Drei Tage in Lissabon" in this German run).
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lisbon' OR label CONTAINS 'Lissabon'")).firstMatch

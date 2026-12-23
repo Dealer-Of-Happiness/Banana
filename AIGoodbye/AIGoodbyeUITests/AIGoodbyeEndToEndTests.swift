@@ -56,15 +56,8 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
 
     @MainActor
     private func acceptTermsIfNeeded(_ app: XCUIApplication) {
-        let agree = app.buttons["Agree and Continue"]
-        if agree.waitForExistence(timeout: 4) { agree.tap() }
-        if app.navigationBars["Set Up"].waitForExistence(timeout: 4) {
-            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
-                app.buttons[label].firstMatch.tap()
-                break
-            }
-            _ = app.navigationBars["Set Up"].waitForNonExistence(timeout: 5)
-        }
+        // The terms and Setup of a new install, however long they take.
+        app.passFirstRunIfShown()
     }
 
     @MainActor
@@ -252,8 +245,14 @@ final class AIGoodbyeEndToEndTests: XCTestCase {
         XCTAssertTrue(reply.waitForExistence(timeout: 10), "The conversation should be restored")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "Composer stays reachable after restore")
 
-        // Clear chat: the transcript empties.
+        // Clear chat: the transcript empties. Clear and Delete share one
+        // row of the chat's menu since 4.0 ("Delete"), which opens on
+        // the two.
         options.tap()
+        let deleting = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "chat-menu-delete", "Delete")).firstMatch
+        XCTAssertTrue(deleting.waitForExistence(timeout: 5), "The chat's menu ends with Delete")
+        deleting.tap()
         let clear = app.buttons["Clear Chat"].firstMatch
         XCTAssertTrue(clear.waitForExistence(timeout: 5))
         clear.tap()

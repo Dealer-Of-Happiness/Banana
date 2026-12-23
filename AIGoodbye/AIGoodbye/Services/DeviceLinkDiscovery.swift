@@ -89,7 +89,7 @@ final class DeviceLinkListener {
             name: name, type: DeviceLinkProtocol.serviceType,
             domain: DeviceLinkProtocol.serviceDomain, txtRecord: record)
         listener.newConnectionHandler = { [weak self] connection in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.listener != nil else {
                     connection.cancel()
                     return
@@ -109,14 +109,14 @@ final class DeviceLinkListener {
             @unknown default:
                 return
             }
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.listener != nil else { return }
                 self.onAdvertised?(isAdvertised)
             }
         }
         listener.stateUpdateHandler = { [weak self] state in
             DeviceLinkLog.discovery.info("Listener: \(String(describing: state), privacy: .public)")
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 switch state {
                 case .ready: self.onState?(.ready)
@@ -172,14 +172,14 @@ final class DeviceLinkBrowser {
         browser.browseResultsChangedHandler = { [weak self] results, _ in
             let devices = Self.devices(from: results)
             DeviceLinkLog.discovery.info("Browser sees \(devices.count) device(s)")
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.browser != nil else { return }
                 self.onChange?(devices.filter { $0.tag == nil || $0.tag != self.ownTag })
             }
         }
         browser.stateUpdateHandler = { [weak self] state in
             DeviceLinkLog.discovery.info("Browser: \(String(describing: state), privacy: .public)")
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.browser != nil else { return }
                 switch state {
                 case .waiting(let error): self.onDenied?(DeviceLinkPermission.isDenied(error))

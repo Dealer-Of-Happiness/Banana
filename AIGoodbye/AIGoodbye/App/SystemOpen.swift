@@ -197,11 +197,10 @@ private struct SystemSheet<Content: View>: View {
     var body: some View {
         NavigationStack {
             content()
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Done", systemImage: "checkmark") { dismiss() }
-                    }
-                }
+                // Nothing is confirmed on these screens: the system's close
+                // button, as on every sheet that only shows (X-06), not a
+                // checkmark called "Done".
+                .toolbar { DSCloseToolbarItem { dismiss() } }
         }
     }
 }

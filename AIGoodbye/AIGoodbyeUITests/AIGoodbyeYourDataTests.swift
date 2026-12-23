@@ -308,15 +308,8 @@ final class AIGoodbyeYourDataTests: XCTestCase {
 
     @MainActor
     private func acceptTermsIfNeeded(_ app: XCUIApplication) {
-        let agree = app.buttons["Agree and Continue"]
-        if agree.waitForExistence(timeout: 4) { agree.tap() }
-        if app.navigationBars["Set Up"].waitForExistence(timeout: 4) {
-            for label in ["Not Now", "Close"] where app.buttons[label].firstMatch.exists {
-                app.buttons[label].firstMatch.tap()
-                break
-            }
-            _ = app.navigationBars["Set Up"].waitForNonExistence(timeout: 5)
-        }
+        // The terms and Setup of a new install, however long they take.
+        app.passFirstRunIfShown()
     }
 
     /// Attach a screenshot, and save it as a file when a folder was named.

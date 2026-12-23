@@ -257,7 +257,9 @@ private struct ModelsList: View {
                     row(for: model)
                 }
             } header: {
-                Text("Available")
+                // The picker's words for the same group of the same
+                // rows: here it said "Available".
+                Text("Available to Download")
                     .foregroundStyle(DS.Palette.textSecondary)
             } footer: {
                 Text("Models download once and then work fully offline.")

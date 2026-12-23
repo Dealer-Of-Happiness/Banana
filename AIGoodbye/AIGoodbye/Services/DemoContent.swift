@@ -58,6 +58,19 @@ enum DemoContent {
     移動はすべて地下鉄御堂筋線と谷町線で済みます。1日乗車券（エンジョイエコカード）を買っておくと便利です。
     """
 
+    /// Invented, like everything here.
+    private static let manyNotes = [
+        "I live in Lindau and work in Bregenz",
+        "My sister Mara Lindqvist visits every other weekend",
+        "I take the 7:42 train on weekdays",
+        "I am learning Italian for a trip in September",
+        "I prefer metric units and the 24-hour clock",
+        "My bike is a blue gravel bike with a front rack",
+        "I am allergic to hazelnuts",
+        "Our choir rehearses on Thursday evenings in Konstanz",
+        "I keep a small balcony garden with tomatoes and basil",
+    ]
+
     /// Fills an empty store. Safe to call on every launch: once the sample
     /// conversations exist nothing is added again.
     static func seed(into manager: ConversationManager) {
@@ -66,6 +79,12 @@ enum DemoContent {
 
         let memory = MemoryStore.shared
         for fact in text.memory { memory.add(fact) }
+        // Enough notes for the Memory screen's search field, which only
+        // comes above eight (AIG_DEMO_MANY_NOTES=1): for pictures of the
+        // field over a full list.
+        if ProcessInfo.processInfo.environment["AIG_DEMO_MANY_NOTES"] == "1" {
+            for fact in manyNotes { memory.add(fact) }
+        }
 
         let travel = manager.createFolder(name: text.travel)
 

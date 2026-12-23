@@ -134,6 +134,15 @@ struct ChatView: View {
         /// A page of earlier messages is about to be added
         /// (`showEarlierMessages`).
         var earlierPageIsScheduled = false
+        /// Somebody is moving the transcript, or it is still moving from
+        /// their push: the answer being written does not scroll it then.
+        var isBeingMoved = false
+        /// A piece of the answer arrived meanwhile and was not followed:
+        /// the transcript catches up when it comes to rest.
+        var followWasSkipped = false
+        /// The room under the transcript's last line, measured each time
+        /// it has been scrolled to its end (`TranscriptFollow`).
+        var endInset: CGFloat?
     }
 
     /// The context meter, from the chat's menu: what was measured when
@@ -182,17 +191,6 @@ struct ChatView: View {
     private var coveringFeatureIsUp: Bool {
         showingVoiceMode || showingRecorder || showingLiveCamera
             || showingSceneDescription || showingScanner || showingCamera || showingSetup
-    }
-
-    /// The consent copy has four bullets App Review and privacy-minded users
-    /// actually read. At accessibility sizes, and on a landscape phone, the
-    /// medium detent showed two lines and hid the rest with no scroll hint.
-    /// Larger text too: on an iPhone SE at the largest standard size the
-    /// last sentence sat under the Download button.
-    private var consentDetents: Set<PresentationDetent> {
-        dynamicTypeSize > .large || verticalSizeClass == .compact
-            ? [.large]
-            : [.medium, .large]
     }
 
     var body: some View {
@@ -416,7 +414,6 @@ struct ChatView: View {
                         viewModel.declineConsent()
                     }
                 )
-                .presentationDetents(consentDetents)
             }
             let notices = chat5
             .alert("Camera Unavailable", isPresented: $showingCameraUnavailableAlert) {
@@ -717,6 +714,9 @@ struct ChatView: View {
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
             .accessibilityLabel(Text("Chats menu"))
+            // For the UI tests that run in another language: the label is
+            // translated, and its German wording has changed twice.
+            .accessibilityIdentifier("chats-menu")
         }
 
         if #available(iOS 27, *) {
@@ -897,18 +897,27 @@ struct ChatView: View {
         }
 
         Section {
-            Button("Clear Chat", systemImage: "eraser", role: .destructive) {
-                showingClearConfirmation = true
-            }
-            .disabled(viewModel.messages.isEmpty)
+            // The two commands that delete, behind one row. With both in
+            // the list the menu was taller than the system lets a menu be
+            // on an iPhone as soon as a few titles took two lines (in
+            // Russian "Переместить в проект..." and "Новый приватный
+            // чат" do), and its last row, Delete Chat, was cut off at the
+            // menu's edge. Each still asks before it does anything.
+            Menu("Delete", systemImage: "trash") {
+                Button("Clear Chat", systemImage: "eraser", role: .destructive) {
+                    showingClearConfirmation = true
+                }
+                .disabled(viewModel.messages.isEmpty)
 
-            // A chat could be emptied from here but only deleted from the
-            // chat list.
-            Button("Delete Chat", systemImage: "trash", role: .destructive) {
-                showingDeleteConfirmation = true
+                // A chat could be emptied from here but only deleted from
+                // the chat list.
+                Button("Delete Chat", systemImage: "trash", role: .destructive) {
+                    showingDeleteConfirmation = true
+                }
+                // A private chat is deleted by leaving it.
+                .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
             }
-            // A private chat is deleted by leaving it.
-            .disabled(appState.currentConversation == nil || appState.isInPrivateChat)
+            .accessibilityIdentifier("chat-menu-delete")
         }
     }
 
@@ -1085,10 +1094,11 @@ struct ChatView: View {
         // every token yanked the view back down. Follow the answer only
         // while the user is still at the bottom.
         //
-        // Unpin only on a deliberate upward drag. Deriving it from
-        // position alone unlatches on any large layout jump - a code
-        // block or table appearing - and the answer stops following for
-        // no reason the user can see.
+        // Unpin only when the reader moves the transcript: a finger's
+        // drag here, every other way of scrolling below. Deriving it
+        // from position alone unlatches on any large layout jump - a
+        // code block or table appearing - and the answer stops following
+        // for no reason the user can see.
         .simultaneousGesture(
             DragGesture(minimumDistance: 12)
                 .onChanged { value in
@@ -1098,24 +1108,59 @@ struct ChatView: View {
                     if value.translation.height > 0, scrollFacts.isScrollable { isPinnedToBottom = false }
                 }
         )
-        #if targetEnvironment(macCatalyst)
-        // A trackpad or a mouse wheel scrolls without a drag for the
-        // gesture above to see, so on the Mac an answer being written
-        // kept pulling its reader back down. There the scroll view says
-        // when a person is moving it, and where they left it.
-        .onScrollPhaseChange { _, phase, context in
-            switch phase {
-            case .interacting:
-                if scrollFacts.isScrollable { isPinnedToBottom = false }
-            case .idle:
-                let geometry = context.geometry
-                let bottom = geometry.contentOffset.y + geometry.containerSize.height
-                if bottom >= geometry.contentSize.height - 120 { isPinnedToBottom = true }
-            default:
-                break
+        // A trackpad, a mouse wheel, the keyboard and VoiceOver scroll
+        // without a drag for the gesture above to see: on an iPad with a
+        // pointer, and on a Mac, an answer being written kept pulling its
+        // reader back down. What every way of scrolling shares is that
+        // the transcript moved and nothing else about it changed
+        // (`TranscriptFollow`): moved up and away from the end, the
+        // reader is let go; moved down to the end, they are followed
+        // again. After the layout pass that reported it: view state
+        // written inside the pass starts another one.
+        .onScrollGeometryChange(for: TranscriptFollow.Sample.self) { geometry in
+            TranscriptFollow.Sample(geometry)
+        } action: { old, new in
+            // Following, at rest, just moved down (or not at all) with
+            // nothing added: this is the end, and where it is.
+            if isPinnedToBottom, !scrollFacts.isBeingMoved, new.isScrollable,
+               new.offset > old.offset - 0.5, abs(new.contentHeight - old.contentHeight) < 0.5 {
+                scrollFacts.endInset = new.endInsetAtTheEnd
+            }
+            guard let pinned = TranscriptFollow.pinned(
+                isPinned: isPinnedToBottom, from: old, to: new, endInset: scrollFacts.endInset) else { return }
+            DispatchQueue.main.async {
+                guard isPinnedToBottom != pinned else { return }
+                isPinnedToBottom = pinned
+                if pinned { scrollToEnd() }
             }
         }
-        #endif
+        // The rule the app has always had for coming back, kept beside
+        // the one above: a reader who returns to within a few lines of
+        // the end from further up is followed again. (The one above is
+        // meant to take back a reader who never went that far as well;
+        // in a UI test that drags back down to the end it did not, and
+        // why is not known yet. This one is known from every release.)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            let bottom = geometry.contentOffset.y + geometry.containerSize.height
+            return bottom >= geometry.contentSize.height - 120
+        } action: { _, atBottom in
+            guard atBottom, !isPinnedToBottom else { return }
+            DispatchQueue.main.async { isPinnedToBottom = true }
+        }
+        // While somebody is moving the transcript the answer does not
+        // scroll it: a scroll made between two movements of a wheel
+        // undid the first before it had gone far enough to count as
+        // leaving. When it comes to rest and still follows, it catches
+        // up with what was written meanwhile.
+        // (Only when something was held back: a scroll made every time
+        // the transcript comes to rest would be one made for nothing
+        // after each of its own.)
+        .onScrollPhaseChange { _, phase in
+            scrollFacts.isBeingMoved = phase != .idle
+            guard phase == .idle, scrollFacts.followWasSkipped else { return }
+            scrollFacts.followWasSkipped = false
+            if isPinnedToBottom { scrollToEnd() }
+        }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height > geometry.containerSize.height
         } action: { _, scrollable in
@@ -1154,17 +1199,6 @@ struct ChatView: View {
             transcriptWindow = viewModel.messages.count
         }
         #endif
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            let bottom = geometry.contentOffset.y + geometry.containerSize.height
-            return bottom >= geometry.contentSize.height - 120
-        } action: { _, atBottom in
-            // Re-pin as soon as the user comes back to the bottom.
-            // Only when that is a change, and after the layout pass
-            // that reported it: view state written inside the pass
-            // starts another one.
-            guard atBottom, !isPinnedToBottom else { return }
-            DispatchQueue.main.async { isPinnedToBottom = true }
-        }
         // Open at the newest message. The count-based scroll below never
         // fired on a cold launch or when coming back from an empty New
         // Chat: the scroll view was created in the same update the
@@ -1202,7 +1236,10 @@ struct ChatView: View {
             scrollToEnd()
         }
         .onChange(of: viewModel.streamingText) { _, newValue in
-            if newValue != nil, isPinnedToBottom {
+            guard newValue != nil, isPinnedToBottom else { return }
+            if scrollFacts.isBeingMoved {
+                scrollFacts.followWasSkipped = true
+            } else {
                 scrollToEnd()
             }
         }

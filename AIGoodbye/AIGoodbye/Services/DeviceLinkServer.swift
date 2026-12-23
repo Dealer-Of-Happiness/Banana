@@ -581,8 +581,11 @@ private final class DeviceLinkInstant {
 final class DeviceLinkAudit {
     private let record: NetworkAudit
 
-    init(record: NetworkAudit = .shared) {
-        self.record = record
+    /// - Parameter record: nil for the app's own record. Not a default
+    ///   value of `.shared`: a default value is worked out outside the
+    ///   main actor, where the shared record may not be touched.
+    init(record: NetworkAudit? = nil) {
+        self.record = record ?? .shared
     }
 
     func began(peerName: String, serving: Bool) -> UUID {

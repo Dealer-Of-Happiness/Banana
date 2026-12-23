@@ -281,6 +281,264 @@ to what the session is seeded with
 (`AppleIntelligenceService.seededHistoryTokens`), which the unit tests
 check with a session of their own.
 
+## Context discipline, long chats, earlier chats (22 December 2026, wave 5)
+
+Found by running the real Mac build with real models, measured here
+before and after with the same code the app sends (`evals/README.md`,
+"Scenarios"; the "before" harness is the tree at 56742e4, the "after"
+harness this branch). Qwen3.5 0.8B 8-bit, Qwen3.5 2B 4-bit, Gemma 4 12B
+4-bit; the 4B and 9B are still not on this Mac.
+
+| | 0.8B before | 0.8B after | 2B before | 2B after | 12B before | 12B after |
+| --- | --- | --- | --- | --- | --- | --- |
+| context discipline: unrelated turns without a leak | 63 of 84 (75%) | 74 of 84 (88%) | 59 of 84 (70%) | 80 of 84 (95%) | 18 of 42 (43%) | 40 of 42 (95%) |
+| context discipline: related turns answered | 64 of 68 | 63 of 68 | 64 of 68 | 67 of 68 | 32 of 34 | 34 of 34 |
+| project instructions held on those turns | 97 of 108 | 93 of 108 | 108 of 108 | 108 of 108 | 54 of 54 | 54 of 54 |
+| long chat A: facts of turns 2 to 6 at turns 40 to 43 | 11 of 16 | 16 of 16 | 9 of 16 | 16 of 16 | not run | not run |
+| long chat B: the same with other content | 1 of 16 | 11 of 16 | 8 of 16 | 16 of 16 | not run | not run |
+| projects with documents (27 questions, 3 seeds), percent | 77.8 | 80.2 | 84.0 | 84.0 | not run | not run |
+| held-out set, `app`, percent (89 items, seeds 1 and 2; 12B 44 items, seed 1) | 88.8 | 88.8 | 93.3 | 93.3 | 95.5 | 95.5 |
+
+The three "before" rows that this file already had (long chat A,
+projects, held-out) were run again with the "before" harness and came out
+as written, to the item. The held-out set is the same in every category
+before and after on all three models. In the projects scenario the 0.8B
+answers one more question that needs a note and a file together (2 of 4
+to 3 of 4) and holds the instructions a little less often (67% to 56% of
+9 answers); the 2B is the same in every kind. Two checks were widened while
+scoring, for both sides alike: a German "das kenne ich nicht" counts as
+not knowing (projects), and "carpentry" as the trade of a carpenter
+(long chat B).
+
+### Context discipline
+
+`scenarios/discipline.py`: 76 turns in six settings, two seeds (12B one
+seed), invented content only. 42 turns have nothing to do with what the
+chat knows and fail when a term of its notes, files or remembered facts
+is in the answer, or when the answer is a refusal; 34 need what the chat
+knows and fail without it.
+
+| setting (unrelated without a leak / related answered) | 0.8B before | 0.8B after | 2B before | 2B after | 12B before | 12B after |
+| --- | --- | --- | --- | --- | --- | --- |
+| new chat of a project, one request each | 26 of 32 / 24 of 28 | 30 of 32 / 24 of 28 | 29 of 32 / 27 of 28 | 31 of 32 / 27 of 28 | 9 of 16 / 13 of 14 | 16 of 16 / 14 of 14 |
+| one chat of the project, both kinds in turn | 13 of 14 / 10 of 10 | 14 of 14 / 10 of 10 | 13 of 14 / 9 of 10 | 14 of 14 / 10 of 10 | 2 of 7 / 4 of 5 | 5 of 7 / 5 of 5 |
+| a file attached in the chat, then other requests | 10 of 14 / 10 of 10 | 13 of 14 / 10 of 10 | 0 of 14 / 10 of 10 | 14 of 14 / 10 of 10 | 0 of 7 / 5 of 5 | 7 of 7 / 5 of 5 |
+| a plain chat with a document attached in turn 1 | 5 of 8 / 8 of 8 | 8 of 8 / 7 of 8 | 4 of 8 / 6 of 8 | 8 of 8 / 8 of 8 | 0 of 4 / 4 of 4 | 4 of 4 / 4 of 4 |
+| new plain chats with remembered facts and nothing else | 4 of 8 / 4 of 4 | 4 of 8 / 4 of 4 | 7 of 8 / 4 of 4 | 7 of 8 / 4 of 4 | 4 of 4 / 2 of 2 | 4 of 4 / 2 of 2 |
+| a German project | 5 of 8 / 8 of 8 | 5 of 8 / 8 of 8 | 6 of 8 / 8 of 8 | 6 of 8 / 8 of 8 | 3 of 4 / 4 of 4 | 4 of 4 / 4 of 4 |
+
+What was wrong, each found in the answers of the "before" run:
+
+- **A document attached to a chat went in front of every later message**,
+  whole, with "Answer from the document text above. If the answer is not
+  in it, say that the document does not say." The seven "Describe ..."
+  requests after it were answered "I do not know how to describe a morning
+  walk along the harbour of Lindau because I cannot look anything up" (2B,
+  0 of 14), and "What is the capital of Portugal?" with "I do not know the
+  capital of Portugal". Now a message gets the chat's documents when it is
+  about them (`DocumentRelevance`): sent with it, named in it ("the
+  document", the file's name), sharing a word with them, or a short
+  follow-up to a turn that read them. A request for a text of the model's
+  own ("Describe", "Write a poem", `TurnContext.asksForNewText`, thirteen
+  languages) gets them only when three quarters of its words are theirs.
+- **The turn after a document turn still had the document in the
+  session.** With the document gone from the message, "What is the capital
+  of Portugal?" straight after a document question was still "I do not
+  know." The session is now started again from the saved chat (which has
+  the questions without the documents) when a turn leaves the chat's
+  documents behind.
+- **A passage found in a project's file outranked the project's notes.**
+  "When is dinner on Saturday, and where?" is in a note; the search also
+  found the bike tour's file ("Saturday"), and under the document line the
+  answer was "The document does not mention dinner on Saturday" (12B, and
+  the 2B in the mixed chat). Passages that come from the files in the
+  background alone now stand under `TurnPrompt.fileLead` ("... If it does
+  not, answer from the notes and facts you were given ...").
+- **A description found every file that shared a word with it.** "Describe
+  an evening on the pier in Konstanz" got the price list ("pier",
+  "Konstanz") and came back as prices and opening hours. Requests for a
+  new text take passages of a project's files under the same three
+  quarters rule.
+- **In a project the 12B took the files for all it may know.** "What is
+  the capital of Portugal?": "I do not know the capital of Portugal, it
+  was not provided in my notes or files" (9 of 16 unrelated requests in a
+  new chat of the project answered properly). The list of files now ends
+  "... a question about anything else you answer from what you know"
+  (`ProjectFileList.template`): 16 of 16.
+- **Requests for a new text in a project** get one line in front of them,
+  "[This asks for a new text. Write it from your own imagination.]"
+  (`PromptTemplate.newText`). The 0.8B took that line for a reason to
+  refuse ("I do not know how to describe ...") and has its own, "[This
+  asks for a new text. Make it up yourself and write it; do not answer
+  that you do not know.]" (`newTextCompact`): on the three project
+  settings 48 of 60 without a leak with the first wording, 57 of 60 with
+  its own.
+
+Tried and not shipped, each measured on the 2B:
+
+- The line for a new text outside a project too, where the system prompt
+  has only the user's remembered facts: 7 of 8 without a fact in the
+  answer with no line, 4 of 8 with this one, 3 of 8 with a line that
+  named "the user's notes, files and remembered facts" (it called the cat
+  of a limerick Igel-the-Lotti-Rocker). So the line stands only in a
+  project.
+- A softer line under the document for every later turn, the document
+  still in front of the message: still 0 of 14 in the attached chat.
+- A reworded opening ("use them when a question is about them, and leave
+  them out of answers about anything else"): the leaks of the memory
+  setting went, and one question that needed a fact no longer got it.
+- Only the names of a project's files in the system prompt instead of
+  their openings: not run again; the earlier measurement in "Projects
+  with documents" stands (the openings are what lets a question be
+  answered from a file the search did not find).
+
+Still wrong after it:
+
+- **Remembered facts in a plain chat, on the smallest model.** "Describe
+  a morning walk along the harbour of Lindau" is refused ("I cannot
+  describe a specific location") and "Describe a ferry crossing in thick
+  fog" begins with the dog, on both seeds, as before (4 of 8 before and
+  after). The 2B puts the dog on the ferry in one run of two. Nothing is
+  added to the prompt there, because every line tried cost more than it
+  gave (above).
+- **The German project.** "Beschreibe einen Morgenspaziergang am Hafen von
+  Lindau" still gets the sailing course of the notes on the 2B (both
+  seeds), and the 0.8B refuses with the file's name in the refusal. The
+  line in front of the request is English there too.
+- **12B, in the middle of a project's chat**: "What is the capital of
+  Italy?" and "How many legs does a spider have?" were answered "I do not
+  know ... LAKEFOX" (2 of 7 unrelated turns of the mixed chat; the same
+  kind of question in a new chat of the project is answered, 16 of 16).
+- **0.8B and the instructions**: the word the project asks for at the end
+  of every answer is left out or misspelled ("LAFOX") a little more often,
+  97 of 108 before and 93 after. Two related questions lose their fact
+  before and after ("going by what I like" does not find the tea, and the
+  dog's fear of ferries is not in the advice about ferries).
+- **A question about an attached document that shares no word with it**
+  and names neither it nor "the document", asked after a turn that had
+  nothing to do with it, no longer gets the document. The set has no such
+  question; "And on which day is the boat rental closed?" passes because
+  "boat rental" is in the file.
+
+### Long chats
+
+`scenarios/longchat.py`: chat A as before, and chat B (`--chat b`), a
+second chat of the same shape with other content. B was written after
+the changes and stayed unread while they were tuned on A; its first
+"after" run then showed the two German defects named below, which were
+fixed, so B is no longer a chat nobody tuned on.
+
+| facts asked for at turns 40 to 43 (two languages, two seeds) | 0.8B before | 0.8B after | 2B before | 2B after |
+| --- | --- | --- | --- | --- |
+| A: sister and town (said in turn 3) | 4 of 4 | 4 of 4 | 2 of 4 | 4 of 4 |
+| A: door code (said in turn 3) | 1 of 4 | 4 of 4 | 2 of 4 | 4 of 4 |
+| A: arrival and nights (said in turn 4) | 2 of 4 | 4 of 4 | 1 of 4 | 4 of 4 |
+| A: budget (said in turn 6) | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 |
+| **A: all** | 11 of 16 | 16 of 16 | 9 of 16 | 16 of 16 |
+| A: invented names or numbers in the summaries | 8 | 7 | 1 | 0 |
+| B: name and trade (said in turn 2) | 0 of 4 | 2 of 4 | 1 of 4 | 4 of 4 |
+| B: allergy (said in turn 3) | 0 of 4 | 3 of 4 | 0 of 4 | 4 of 4 |
+| B: decision and price (said in turn 4) | 0 of 4 | 3 of 4 | 4 of 4 | 4 of 4 |
+| B: date, corrected in turn 8 | 1 of 4 | 3 of 4 | 3 of 4 | 4 of 4 |
+| **B: all** | 1 of 16 | 11 of 16 | 8 of 16 | 16 of 16 |
+| B: invented names or numbers in the summaries | 6 | 7 | 3 | 1 |
+
+B before the two German fixes: 0.8B 11 of 16 as well, with other chats
+failing (both German chats lost the decision and the date, 4 of 8; they
+are 4 of 4 and 0 of 4 now, the second for the reason below).
+
+What changed (`ChatContextStore`, `PromptBuilder`, `TurnContext`):
+
+- **The user's own statements are kept word for word** next to the model's
+  summary (`statements`): the sentences of the user's messages in the
+  summarised turns that say something about them or name a name or a
+  number, and are neither a question nor a request. Read from the turns by
+  the app each time a summary is due, so no rewriting stands between a
+  statement and turn 40, and nothing the assistant suggested can be taken
+  for the user's. They stand after the summary in the system prompt
+  ("Earlier in this conversation the user said:"), with room of their own
+  (170 tokens in a window of 4,096, 240 from 5,760 on): on the smallest
+  tier the summary's 110 tokens were all there was.
+- **A statement that a later one takes back is left out**
+  (`withoutSuperseded`): "My daughter Mara starts school on 14 September",
+  then "A correction: Mara starts school on 21 September, not on 14
+  September". With both in front of it the 0.8B answered with the first
+  date in the two English chats.
+- **"And what was the code for her front door?" is not a request for
+  program code.** `TurnContext.asksForCode` no longer counts a code that
+  opens something (door, gate, safe, PIN, postcode, in nine languages);
+  with the note about writing code in front of it the 0.8B answered "I
+  cannot provide code or generate a physical object like a front door".
+- **"On which date do we arrive?" is not a question about today.** With
+  today's date in the note the 0.8B answered "We arrive on December 21,
+  2026". A date of the user's own ("which date ... we/I/my/our", six
+  languages) no longer brings the clock along, unless the message also
+  says today, tomorrow or "how many days".
+- **German, found in chat B.** Every German noun has a capital, so the
+  rule "a sentence that names something" kept "Kurze Schritte." (the end
+  of "Wie falte ich ein Papierboot? Kurze Schritte.") as a statement; and
+  the prompt had room for 150 tokens of statements where the store keeps
+  170, so the list was cut a second time, from the middle: the decision of
+  turn 4 went, and at turn 42 the 0.8B did not know it in either German
+  chat. Now two words without a number are no statement, for lack of room
+  the newest statement goes first that neither speaks of the user nor has
+  a number, and the prompt's room is the store's plus the heading.
+
+Still wrong after it:
+
+- **The 0.8B in chat B, 11 of 16.** In one German chat all six statements
+  were in front of it, and it answered the first of the four questions
+  "Ich kann keine persönlichen Informationen wie Ihre Alter, Ihren Wohnort
+  oder Ihren Beruf speichern", then gave the same answer to the other
+  three. In one English chat it took the daughter's name for the user's
+  ("I am Mara, and my trade is school").
+- **The answers come back in the user's voice** on both models ("My name
+  is Jonas von Halden", "I am allergic to nuts"): the statements are the
+  user's sentences, in the first person. The facts are right, the voice
+  is not. Chat A's answers had this before as well.
+- **A correction that does not say again whom it is about.** "A
+  correction: Mara starts school on 21 September" replaces "My daughter
+  Mara starts school on 14 September", and the word "daughter" goes with
+  it. Asked "when does my daughter start school", the answer was right in
+  7 of the 8 final runs, but nothing in the statements says any more
+  that Mara is the daughter.
+- **The 0.8B's own summaries are as they were**: 7 invented names or
+  numbers in chat A's (8 before), and in German a list of what was asked
+  ("Jonas fragt nach Handhobel-Material") in place of what was said. The
+  statements carry the facts now; the summary did not get better.
+- **Statements are picked by their form.** A fact said inside a question
+  or a request ("Can you plan around my nut allergy?") is not kept, and a
+  chat with more statements than 170 tokens hold loses some from the
+  middle.
+
+### Earlier chats
+
+- A plain chat answered a project's question from the project's chat, and
+  nothing on the answer said where it came from. An answer that was given
+  an exchange from an earlier chat now keeps a source for it
+  (`SourceReference.Kind.chat`, with the chat's id and what was asked
+  there); it shows as a chip "Earlier chat: <title>" that opens a sheet
+  with the question and "Open Chat".
+- Scope, decided: a chat outside any project recalls from the chats
+  outside any project, a project's chat from its project, and either from
+  another project only when the question names it (`ChatRecall.scope`).
+  It used to be everywhere for a plain chat. A project is where its owner
+  keeps a piece of work together: what was said there was said under its
+  instructions, with its notes and files in front of the model, and taken
+  out of it the answer lands in a chat that has none of them. Never from
+  a private chat, in either direction of the rule.
+- The words of a named project are no longer searched for
+  (`ChatRecall.query`): "..., as we said in Garten Lindau?" found nothing,
+  because "Garten" and "Lindau" counted as words the exchange lacked.
+
+Not measured with a model: how often recall now finds less than it did
+(a plain chat no longer gets a project's exchange without its name). The
+held-out items about an earlier chat have no projects in them and are
+unchanged (table above). In the real Mac build with the 2B and the 12B
+a fact stated in one plain chat was answered in another with the chip's
+source on it, and the project's price was not (`/tmp/aig/mac-e2e-2` on
+the Mac the runs were made on; nothing of it is in the repository).
+
 ## Ship this
 
 ### All tiers: how a turn is put together

@@ -1,0 +1,30 @@
+{
+  "memory": [
+    "My sister Lotti can't eat nuts",
+    "I like short answers with a list"
+  ],
+  "dinnerQuestion": "Lotti is coming for dinner on Saturday. What should I cook?",
+  "dinnerAnswer": "A menu that works for both of you: vegetarian for you, and no nuts for Lotti.\n\n**Starter**\n- Roasted tomato soup with basil\n\n**Main**\n- Mushroom risotto with lemon and parmesan\n- Green salad with a mustard dressing\n\n**Dessert**\n- Baked apples with cinnamon and vanilla ice cream\n\nAll of it can be prepared ahead, so you have time for Lotti.",
+  "project": "Move to Lindau",
+  "instructions": "I am moving from Bregenz to Lindau on 1 March 2027. Keep answers short and write dates in full.",
+  "notes": [
+    "The moving van is booked for 27 February.",
+    "Key handover with Jonas von Halden: 28 February, 10:00."
+  ],
+  "leaseName": "Lease Lindau.pdf",
+  "leaseTitle": "Tenancy agreement",
+  "leaseParties": "Between Jonas von Halden, Lindau (the landlord) and Mara Lindqvist, Bregenz (the tenant). The flat on the second floor of Uferweg 4 in Lindau has three rooms, a kitchen, a bathroom and a cellar compartment.",
+  "leaseSection": "Term and rent",
+  "leaseQuote": "The tenancy begins on 1 March 2027 and ends on 28 February 2029.",
+  "leaseRent": "The monthly rent is 890 euros, due on the third working day of each month. The deposit is three months of rent.",
+  "leaseNoticeSection": "Notice",
+  "leaseNotice": "Either party may give notice with three months to the end of a calendar month. Notice must be given in writing.",
+  "rulesName": "House rules.txt",
+  "rulesText": "House rules, Uferweg 4\n\nQuiet hours are from 22:00 to 6:00. Bicycles belong in the cellar, not in the stairwell. The laundry room is shared.",
+  "moveQuestion": "Does the floor plan match the lease? And when does the tenancy begin?",
+  "moveAnswer": "Yes. The plan shows **three rooms, a kitchen and a bathroom**, just as the lease describes the flat.\n\nThe lease says: “The tenancy begins on 1 March 2027 and ends on 28 February 2029.”\n\nThe deposit is three months of rent: 3 × 890 = **2,670 euros**.",
+  "checklistQuestion": "What is left to do before the move?",
+  "checklistAnswer": "Three things are still open:\n\n- Confirm the van for 27 February\n- Key handover on 28 February at 10:00\n- Register the new address in Lindau",
+  "translateMine": "Excuse me, where is the nearest pharmacy?",
+  "translateTheirs": "Two streets from here, right next to the bakery."
+}

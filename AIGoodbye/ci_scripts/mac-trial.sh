@@ -21,7 +21,9 @@
 #  with -derivedDataPath <dd>:
 #
 #    mac-trial.sh make <dd>/Build/Products      copy and re-sign the app
-#    mac-trial.sh run [NAME=VALUE ...]          launch it (AIG_DEMO=1 ...)
+#    mac-trial.sh run [NAME=VALUE ...]          launch it (AIG_DEMO=1 ...);
+#                                               TRIAL_ARGS="-AppleLanguages (de)"
+#                                               adds launch arguments
 #    mac-trial.sh do "shot chat" "settings"     see App/MacDebugRemote.swift
 #    mac-trial.sh test <dd>/Build/Products      unit tests hosted in the copy
 #    mac-trial.sh quit
@@ -126,7 +128,7 @@ run() {
     local arguments=(--env AIG_REMOTE_DIR=/private$OUT)
     for pair in "$@"; do arguments+=(--env "$pair"); done
     open -n $APP "${arguments[@]}" --stdout $OUT/stdout.log --stderr $OUT/stderr.log \
-        --args -hasAcceptedTerms YES -hasSeenSetup YES
+        --args -hasAcceptedTerms YES -hasSeenSetup YES ${=TRIAL_ARGS}
 }
 
 # Hands lines to the running copy and waits until it has carried them out.

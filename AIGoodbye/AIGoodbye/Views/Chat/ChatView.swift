@@ -610,6 +610,13 @@ struct ChatView: View {
             case "models": showingModelPicker = true
             case "recording": showingDemoRecording = true
             case "newchat": appState.createNewConversation()
+            case "passage":
+                // The document of the last answer, open at the sentence
+                // the answer quotes, as a tap on its chip opens it.
+                if let answer = viewModel.messages.last(where: { $0.role == .assistant }),
+                   let chip = ChatViewModel.sourceChips(for: answer.sources).first(where: { $0.kind == .document }) {
+                    shownSource = ShownSource(chip: chip, answerText: answer.content)
+                }
             default: break
             }
         }

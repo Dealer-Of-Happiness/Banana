@@ -235,6 +235,9 @@ final class DeviceLinkClient: ObservableObject {
     private func connectToPairedDevices() {
         guard isOn else { return }
         for peer in servingPeers where links[peer.id] == nil && connecting[peer.id] == nil {
+            #if DEBUG
+            if demoPeers.contains(peer.id) { continue }
+            #endif
             let wanted = tag(of: peer)
             guard nearby.contains(where: { $0.tag == wanted }) else {
                 reach[peer.id] = .away
@@ -251,6 +254,18 @@ final class DeviceLinkClient: ObservableObject {
     }
 
     // MARK: Paired devices and their models
+
+    #if DEBUG
+    /// Store screenshots (DemoContent, AIG_DEMO_MAC=1): the sample Mac is
+    /// listed as connected, and no connection to it is tried, so the
+    /// model list can be photographed as it is beside a paired Mac.
+    private var demoPeers: Set<String> = []
+
+    func showAsConnectedForDemo(_ peerId: String) {
+        demoPeers.insert(peerId)
+        reach[peerId] = .connected
+    }
+    #endif
 
     /// The devices that answer for this one.
     var servingPeers: [DeviceLinkPeer] {

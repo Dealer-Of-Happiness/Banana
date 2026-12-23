@@ -26,8 +26,21 @@ WHAT IS CHECKED
 6. The glossary's hard rules (tools/l10n_rules.json): folders are called
    projects, the app is free so no price or purchase wording.
 7. Info.plist permission texts exist in every language.
-Reported without failing: keys no code uses any more (stale), with
---suspects the English literals in view code that never reach the catalog.
+8. Device variations: a string may have a wording of its own for the Mac
+   ("Tap to talk" reads "Click to talk" there). Every variant of every
+   language is checked like a translation (2 to 6 above, a plural inside a
+   variant too), a variation must have an "other" (the iPhone's text), and
+   the English an iPhone shows must be the key the code has.
+9. The Mac shows no touch wording: an English string that says "tap" needs
+   a Mac wording, and a language that has none for a string must not name
+   a touch there (German "tippen", French "touchez", Japanese タップ;
+   Russian "нажмите" and the like are fine for a mouse too). The words per
+   language are touch_wording in tools/l10n_rules.json. Only the app's
+   catalog: the widgets and the share extension are not built for the Mac.
+Reported without failing: keys no code uses any more (stale), glossary
+terms a translation does not use, an Info.plist text whose English in the
+project differs from the catalog's, and with --suspects the English
+literals in view code that never reach the catalog.
 
 WHERE THE LIST OF STRINGS COMES FROM, AND HOW FAR TO TRUST IT
 ============================================================
@@ -258,14 +271,57 @@ def gather_code(derived: Path | None, findings: Findings):
 
 # --------------------------------------------------------- the catalog side
 
+def unnumbered(text: str) -> str:
+    """ "%1$@ of %2$@" as the code writes it: "%@ of %@". Xcode numbers the
+    arguments of the English it stores; the key keeps them plain."""
+    return re.sub(r"%\d+\$", "%", text)
+
+
+def touch_word(text: str, lang: str, rules) -> str | None:
+    """The word of `text` that only fits a finger ("tap", "tippe",
+    "タップ"), or None. The words per language, and which neighbours are
+    fine for a mouse as well, are in l10n_rules.json under touch_wording."""
+    pattern = rules.get("touch_wording", {}).get(lang)
+    if not pattern or not isinstance(text, str):
+        return None
+    hit = re.search(pattern, text)
+    return hit.group(0) if hit else None
+
+
+def check_devices(label: str, value, findings: Findings) -> bool:
+    """A device variation is whole: known devices, an "other" for every
+    device without a wording of its own, a text in each. False when the
+    entry cannot be checked further."""
+    if not isinstance(value, L.ByDevice):
+        return True
+    unknown = [d for d in value if d not in L.DEVICES]
+    if unknown:
+        findings.error("device variations", f"{label}: unknown device {', '.join(unknown)}")
+    if value.get("other") is None:
+        findings.error("device variations", f'{label}: varies by device without an "other", so an iPhone has no text')
+        return False
+    empty = [d for d, inner in value.items() if inner is None]
+    if empty:
+        findings.error("device variations", f"{label}: nothing readable for {', '.join(empty)}")
+    if len(value) == 1:
+        findings.warn("device variations", f'{label}: only "other": a plain string says the same')
+    elif all(inner == value["other"] for inner in value.values()):
+        findings.warn("device variations", f"{label}: every device says the same: {short(value['other'], 60)}")
+    return True
+
+
 def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_english: bool):
     entry = cat.strings[key]
     tag = cat.id
     locs = entry.get("localizations", {})
     english, _ = cat.value(key, L.SOURCE_LANG)
-    reference = english if isinstance(english, str) else key
-    if isinstance(english, dict):
-        reference = english.get("other") or key
+    english_base = L.base(english)
+    reference = english_base if isinstance(english_base, str) else key
+    if isinstance(english_base, dict):
+        reference = english_base.get("other") or key
+    # Only the app has a Mac build: the widgets and the share extension are
+    # embedded for iOS alone (platformFilter = ios in the project).
+    pointer = cat.id == "app" and key not in rules.get("touch_wording_ok", {})
     if L.dash_in(key) and not with_english:
         findings.error("dashes", f'{tag} [en] "{short(key)}": {L.dash_in(key)} in the English key (change it in the code)')
     if with_english:
@@ -273,6 +329,34 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
             findings.error("missing translations", f'{tag} "{short(key)}": no English text')
         elif L.dash_in(json.dumps(english, ensure_ascii=False)):
             findings.error("dashes", f'{tag} [en] "{short(key)}": has a dash')
+    else:
+        # The key is the English text. An English entry exists only to add
+        # something to it: plural forms, numbered arguments, a Mac wording.
+        label = f'{tag} [en] "{short(key, 60)}"'
+        if english is not None and check_devices(label, english, findings):
+            if isinstance(english_base, str) and unnumbered(english_base) != key:
+                findings.error("English differs from the code",
+                               f'{label}: an iPhone would show "{short(english_base, 70)}", the code says the key')
+            for form, text, plural in L.texts(english):
+                if form in ("", "other") and isinstance(english_base, str):
+                    continue  # the key itself, compared above
+                where = f'{tag} [en {form}] "{short(key, 60)}"'
+                if not isinstance(text, str) or not text.strip():
+                    findings.error("empty translations", where)
+                    continue
+                problem = L.specifier_problem(key, text, partial_ok=plural)
+                if problem:
+                    findings.error("format specifiers", f"{where}: {problem}: {short(text, 70)}")
+                if L.dash_in(text):
+                    findings.error("dashes", f"{where}: {L.dash_in(text)}: {short(text, 70)}")
+        if pointer:
+            mac_english = L.on_mac(english) if english is not None else key
+            for _, text, _ in L.texts(mac_english):
+                word = touch_word(text, L.SOURCE_LANG, rules)
+                if word:
+                    findings.error("says tap on a Mac",
+                                   f'{label}: "{word}" and no Mac wording (add one in a *.mac-variants.json file)')
+                    break
     core = strip_fixed(reference, rules)
     has_words = LATIN.search(core) is not None
     words = len(re.findall(r"[A-Za-zÀ-ÿ']{2,}", core))
@@ -284,16 +368,27 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
             continue
         if state != "translated":
             findings.error("not marked translated", f'{tag} [{lang}] "{short(key)}": state {state}')
-        if isinstance(value, dict):
-            lacking = [c for c in L.plural_required(lang) if c not in value]
+        if not check_devices(f'{tag} [{lang}] "{short(key, 60)}"', value, findings):
+            continue
+        for device, plural in L.plurals(value):
+            lacking = [c for c in L.plural_required(lang) if c not in plural]
             if lacking:
-                findings.error("plural forms", f'{tag} [{lang}] "{short(key)}": lacks {", ".join(lacking)}')
-        for category, text in L.forms(value):
-            label = f'{tag} [{lang}{" " + category if category else ""}] "{short(key, 60)}"'
+                findings.error("plural forms", f'{tag} [{lang}{" " + device if device else ""}] "{short(key)}": '
+                                               f'lacks {", ".join(lacking)}')
+        if pointer:
+            for _, text, _ in L.texts(L.on_mac(value)):
+                word = touch_word(text, lang, rules)
+                if word:
+                    findings.error("says tap on a Mac",
+                                   f'{tag} [{lang}] "{short(key, 60)}": "{word}" is wrong for a mouse and there is no '
+                                   f'Mac wording: {short(text, 70)}')
+                    break
+        for form, text, plural in L.texts(value):
+            label = f'{tag} [{lang}{" " + form if form else ""}] "{short(key, 60)}"'
             if not isinstance(text, str) or not text.strip():
                 findings.error("empty translations", label)
                 continue
-            problem = L.specifier_problem(reference, text, partial_ok=isinstance(value, dict))
+            problem = L.specifier_problem(reference, text, partial_ok=plural)
             if problem:
                 findings.error("format specifiers", f"{label}: {problem}: {short(text, 70)}")
             dash = L.dash_in(text)
@@ -301,8 +396,6 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
                 findings.error("dashes", f"{label}: {dash}: {short(text, 70)}")
             if text != text.strip() and reference == reference.strip():
                 findings.error("stray spaces", f"{label}: leading or trailing space: {short(text, 60)!r}")
-            if reference.endswith("...") != text.rstrip().endswith(("...", "…", "⋯")) and reference.endswith("..."):
-                pass  # languages may end an in-progress label differently; not an error
             if not has_words or lang in identical_ok or "*" in identical_ok:
                 continue
             script = SCRIPTS.get(lang)
@@ -334,11 +427,15 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
         if key in term.get("except", []):
             continue
         for lang, pattern in term["expect"].items():
+            if lang in term.get("except_in", {}).get(key, []):
+                continue
             value, _ = cat.value(key, lang)
-            texts = [t for _, t in L.forms(value)]
-            if texts and not any(re.search(pattern, t, re.IGNORECASE) for t in texts):
+            texts = [t for _, t in L.forms(value) if isinstance(t, str)]
+            # Every wording has to use the term: the Mac's as well as the iPhone's.
+            miss = next((t for t in texts if not re.search(pattern, t, re.IGNORECASE)), None)
+            if miss is not None:
                 findings.warn("glossary terms",
-                              f'{tag} [{lang}] {term["term"]}: "{short(key, 50)}": {short(texts[0], 90)}')
+                              f'{tag} [{lang}] {term["term"]}: "{short(key, 50)}": {short(miss, 90)}')
     for rule in rules.get("banned_english", []):
         if re.search(rule["pattern"], reference, re.IGNORECASE):
             known = rules.get("english_wording_known", {}).get(key)
@@ -350,9 +447,13 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
 
 def check_infoplist(findings: Findings, catalogs):
     """Every permission text a target declares must be in its InfoPlist
-    catalog, or the system asks in English."""
+    catalog, or the system asks in English. And the English the project
+    carries (the fallback, and what a reviewer reads in the build
+    settings) should be the catalog's English, word for word."""
     project = (L.APP_DIR / "AIGoodbye.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
-    declared = {"app-infoplist": set(re.findall(r"INFOPLIST_KEY_(NS\w+UsageDescription)", project))}
+    declared: dict[str, dict] = {"app-infoplist": {}}
+    for name, text in re.findall(r'INFOPLIST_KEY_(NS\w+UsageDescription) = "((?:[^"\\]|\\.)*)";', project):
+        declared["app-infoplist"].setdefault(name, text.replace('\\"', '"'))
     for cid, plist in (("app-infoplist", L.APP_DIR / "AIGoodbye" / "Info.plist"),
                        ("share-infoplist", L.APP_DIR / "AiGoodbyeShare" / "Info.plist")):
         if plist.exists():
@@ -361,7 +462,9 @@ def check_infoplist(findings: Findings, catalogs):
                     keys = plistlib.load(handle)
             except Exception:
                 continue
-            declared.setdefault(cid, set()).update(k for k in keys if k.endswith("UsageDescription"))
+            for name, text in keys.items():
+                if name.endswith("UsageDescription") and isinstance(text, str):
+                    declared.setdefault(cid, {})[name] = text
     for cid, keys in declared.items():
         cat = catalogs.get(cid)
         if not cat:
@@ -370,6 +473,11 @@ def check_infoplist(findings: Findings, catalogs):
             if key not in cat.strings:
                 findings.warn("permission texts", f"{cid}: {key} is declared for a target but has no localized entry "
                                                   f"(fine if only the widget or share extension declares it)")
+                continue
+            english, _ = cat.value(key, L.SOURCE_LANG)
+            if isinstance(english, str) and english != keys[key]:
+                findings.warn("permission texts",
+                              f'{cid}: {key}: the English in the project is not the catalog\'s. Catalog: "{short(english, 200)}"')
 
 
 def looks_like_ui(text: str) -> bool:
@@ -399,7 +507,8 @@ def main(argv=None) -> int:
     required, patterns, literals = gather_code(derived, findings)
 
     pending: dict[str, dict] = defaultdict(dict)
-    pending_files = sorted(L.PENDING_DIR.glob("*.json"))
+    renamed: dict[str, dict] = defaultdict(dict)   # catalog id -> {new key: (old key, file)}
+    pending_files = L.pending_files()
     for path in pending_files:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -407,11 +516,18 @@ def main(argv=None) -> int:
             findings.error("pending files", f"{path.name}: not valid JSON ({error})")
             continue
         cid = L.catalog_for_pending(path.name)
+        kind = L.pending_kind(path.name)
+        if kind == "renames" and isinstance(data, dict):
+            for old, new in data.items():
+                renamed[cid][new] = (old, path.name)
+        if kind != "translations" or not isinstance(data, dict):
+            continue
         for key, tr in data.items():
             if isinstance(tr, dict) and all(l in tr for l in L.LANGS):
                 pending[cid][key] = path.name
     if pending_files:
         findings.info.append(f"{len(pending_files)} file(s) wait in l10n-pending: run tools/l10n_merge.py")
+    removed = L.removed_entries()
 
     # 1. every string of the code is in its catalog
     waiting = 0
@@ -429,7 +545,15 @@ def main(argv=None) -> int:
                     findings.error("in the code, only in a pending file",
                                    f'{cid} "{short(key)}" ({place}): in {pending[cid].get(key) or pending["app"][key]}')
                 continue
-            findings.error("in the code, in no catalog", f'{cid} "{short(key)}" ({place})')
+            old, file = renamed.get(cid, {}).get(key, (None, None))
+            if old is not None and cat and old in cat.strings:
+                waiting += 1
+                if args.strict:
+                    findings.error("in the code, only in a pending file",
+                                   f'{cid} "{short(key)}" ({place}): {file} renames "{short(old, 50)}" to it')
+                continue
+            hint = " (removed as unused earlier: tools/l10n_merge.py brings it back with its translations)" if key in removed.get(cid, {}) else ""
+            findings.error("in the code, in no catalog", f'{cid} "{short(key)}" ({place}){hint}')
     for cid, lits in patterns.items():
         cat = catalogs.get(cid)
         for lit, where in lits:
@@ -467,8 +591,8 @@ def main(argv=None) -> int:
         cat = catalogs.get(cid)
         if not cat:
             continue
-        plain = {l.text for l in literals[target] if not l.interpolated}
-        shaped = [l for l in literals[target] if l.interpolated]
+        plain = {l.text for l in literals[target] if not l.interpolated and not L.never_looked_up(l)}
+        shaped = [l for l in literals[target] if l.interpolated and not L.never_looked_up(l)]
         direct = set(required.get(cid, {}))
         by_variable = 0
         for key in cat.strings:

@@ -247,7 +247,25 @@
   }
  ],
  "english_wording_known": {
-  "This permanently deletes all your chats and folders. This cannot be undone.": "SettingsView.swift: the English still says folders; every translation already says projects",
   "AiGoodbye is free. There are no subscriptions, no in-app purchases and no ads.": "LegalText.swift: states that there is nothing to buy; allowed"
+ },
+ "_touch_wording_comment": "The Mac shows the app's strings too. A string may have a Mac wording of its own (a device variation in the catalog, delivered in a *.mac-variants.json file); where it has none, its one wording must not name a touch. Each pattern below matches the words of that language that only fit a finger. What is NOT matched is fine for a mouse as well and needs no Mac wording: Russian 'нажмите', Ukrainian 'натисніть', Greek 'πάτησε', Korean '누르다 / 눌러', Simplified Chinese '点按' and '点击', Cantonese '撳'. German 'tippen' also means typing, so 'Tippe eine Frage' is let through. touch_wording_ok lists the keys that may keep a touch word, with the reason.",
+ "touch_wording": {
+  "en": "\\b[Tt]ap(s|ped|ping)?\\b",
+  "de": "\\b[Tt]ipp(e|en|st|t)\\b(?! (eine|einen|ein|deine|deinen|dein|oben|unten)\\b)|\\b[Aa]n(ge|zu)?tipp(en|t)\\b|[Dd]oppeltipp",
+  "fr": "\\b[Tt]ouche[zr]\\b|\\b[Tt]ouchant\\b|\\b[Tt]ape[zr] (sur|deux)\\b|\\b[Tt]apote[zr]\\b",
+  "es": "(?<![Ss]e )\\b[Tt]oca (para|el|la|los|las|un|una|uno|dos|en|aquí|sobre|[«\\\"“A-ZÁÉÍÓÚ])|(?<![Ss]e )\\b[Tt]oca$|\\b[Tt]ócal[oa]s?\\b|\\bsin tocar\\b|\\b[Uu]n toque\\b|\\b[Dd]oble toque\\b",
+  "it": "\\b[Tt]occ(a|are|hi)\\b|\\b[Tt]occane\\b|\\b[Tt]occal[oa]\\b|\\b[Dd]oppio tocco\\b",
+  "pt-BR": "\\b[Tt]oque (em|no|na|nos|nas|para|duas|aqui|e|ou|uma|um|sobre)\\b|\\b[Tt]oque[.,]|\\b[Tt]oque$|\\bsem tocar\\b|\\b[Tt]ocar (em|no|na)\\b|\\b[Uu]m toque\\b|\\b[Tt]oque duplo\\b",
+  "ru": "[Кк]осн(итесь|уться|ись)|[Кк]асани|[Тт]апн",
+  "uk": "[Тт]оркн(іться|утися|ись)|[Тт]орка(йтеся|тися|ння)|[Дд]отик|[Дд]оторк|[Тт]апн",
+  "el": "[Άά]γγιξε|[Αα]γγίξ|[Αα]γγίζ|[Άά]γγιγμα",
+  "ja": "タップ",
+  "ko": "탭(하|해|할)|번 탭|탭으로",
+  "zh-Hans": "轻点|轻触|轻按",
+  "zh-HK": "輕點|輕觸|輕按|點一下|點兩下|點選"
+ },
+ "touch_wording_ok": {
+  "A light tap when you send a message and when an answer arrives.": "names the haptic itself, not a gesture; the row is not shown on a Mac (VoiceAndSoundView hides it)"
  }
 }

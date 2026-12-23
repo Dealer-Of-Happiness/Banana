@@ -1,0 +1,28 @@
+{
+ "Your chats, projects, memory, personas and library are encrypted on this device, with a key kept in your iCloud Keychain, and only then stored in your iCloud Drive. Apple cannot read them, and neither can we. Private chats, recordings and settings are not synced.": {
+  "zh-HK": "你嘅聊天、項目、記憶、角色同知識庫會先喺呢部裝置加密，條密鑰放喺你嘅 iCloud 鑰匙圈，之後先會儲存喺你嘅 iCloud 雲碟。Apple 睇唔到，我哋都睇唔到。私密聊天、錄音同設定唔會同步。"
+ },
+ "Upload PDF or text files": {
+  "de": "PDF- oder Textdateien hinzufügen",
+  "el": "Πρόσθεσε PDF ή αρχεία κειμένου",
+  "es": "Añade archivos PDF o de texto",
+  "it": "Aggiungi file PDF o di testo",
+  "ja": "PDFやテキストファイルを追加",
+  "ko": "PDF 또는 텍스트 파일 추가",
+  "pt-BR": "Adicione arquivos PDF ou de texto",
+  "ru": "Добавляйте PDF или текстовые файлы",
+  "uk": "Додавайте PDF або текстові файли",
+  "zh-HK": "加入 PDF 或文字檔案",
+  "zh-Hans": "添加 PDF 或文本文件"
+ },
+ "Restore": {
+  "ru": "Восстановить",
+  "uk": "Відновити"
+ },
+ "Assistant": {
+  "zh-HK": "助手"
+ },
+ "Two-way, out loud, with no internet": {
+  "zh-HK": "雙向、讀出嚟、唔使上網"
+ }
+}

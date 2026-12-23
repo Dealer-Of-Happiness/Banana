@@ -1,0 +1,151 @@
+{
+ "Tap to Talk": {
+  "en": "Click to Talk",
+  "de": "Zum Sprechen klicken",
+  "es": "Haz clic para hablar",
+  "fr": "Cliquez pour parler",
+  "it": "Fai clic per parlare",
+  "ja": "クリックして話す",
+  "ko": "클릭하여 말하기",
+  "pt-BR": "Clique para falar"
+ },
+ "The answer was stopped because the app went to the background. Tap Try Again to continue.": {
+  "en": "The answer was stopped because the app went to the background. Click Try Again to continue.",
+  "de": "Die Antwort wurde abgebrochen, weil die App in den Hintergrund ging. Klicke auf „Erneut versuchen“, um fortzufahren.",
+  "es": "La respuesta se detuvo porque la app pasó a segundo plano. Haz clic en Reintentar para continuar.",
+  "fr": "La réponse a été interrompue, car l'app est passée en arrière-plan. Cliquez sur Réessayer pour continuer.",
+  "it": "La risposta è stata interrotta perché l'app è passata in background. Fai clic su Riprova per continuare.",
+  "ja": "アプリがバックグラウンドに移動したため回答を停止しました。続けるには「再試行」をクリックしてください。",
+  "ko": "앱이 백그라운드로 전환되어 답변이 중단되었습니다. 계속하려면 다시 시도를 클릭하세요.",
+  "pt-BR": "A resposta foi interrompida porque o app foi para segundo plano. Clique em Tentar novamente para continuar."
+ },
+ "Your question is ready in AiGoodbye. Tap Send to ask it.": {
+  "en": "Your question is ready in AiGoodbye. Click Send to ask it.",
+  "de": "Deine Frage wartet in AiGoodbye. Klicke auf die Senden-Taste, um sie zu stellen.",
+  "es": "Tu pregunta está lista en AiGoodbye. Haz clic en el botón de enviar para hacerla.",
+  "fr": "Votre question est prête dans AiGoodbye. Cliquez sur le bouton d'envoi pour la poser.",
+  "it": "La tua domanda è pronta in AiGoodbye. Fai clic sul pulsante di invio per farla.",
+  "ja": "質問がAiGoodbyeに入力されています。送信ボタンをクリックして質問してください。",
+  "ko": "질문이 AiGoodbye에 준비되었습니다. 보내기 버튼을 클릭하여 질문하세요.",
+  "pt-BR": "Sua pergunta está pronta no AiGoodbye. Clique no botão de enviar para fazê-la.",
+  "zh-Hans": "你的问题已在 AiGoodbye 中准备好。点按发送按钮即可提问。"
+ },
+ "Your message is ready in AiGoodbye. Tap Send to ask it.": {
+  "en": "Your message is ready in AiGoodbye. Click Send to ask it.",
+  "de": "Deine Nachricht wartet in AiGoodbye. Klicke auf die Senden-Taste, um sie abzuschicken.",
+  "es": "Tu mensaje está listo en AiGoodbye. Haz clic en el botón de enviar para mandarlo.",
+  "fr": "Votre message est prêt dans AiGoodbye. Cliquez sur le bouton d'envoi pour l'envoyer.",
+  "it": "Il tuo messaggio è pronto in AiGoodbye. Fai clic sul pulsante di invio per mandarlo.",
+  "ja": "メッセージがAiGoodbyeに入力されています。送信ボタンをクリックして送ってください。",
+  "ko": "메시지가 AiGoodbye에 준비되었습니다. 보내기 버튼을 클릭하여 보내세요.",
+  "pt-BR": "Sua mensagem está pronta no AiGoodbye. Clique no botão de enviar para mandá-la.",
+  "zh-Hans": "你的消息已在 AiGoodbye 中准备好。点按发送按钮即可发出。"
+ },
+ "This recording has no summary yet, and it is too long to summarize from here. Open it in AiGoodbye and tap Summarize.": {
+  "en": "This recording has no summary yet, and it is too long to summarize from here. Open it in AiGoodbye and click Summarize.",
+  "de": "Diese Aufnahme hat noch keine Zusammenfassung und ist zu lang, um sie von hier aus zusammenzufassen. Öffne sie in AiGoodbye und klicke auf „Zusammenfassen“.",
+  "es": "Esta grabación aún no tiene resumen y es demasiado larga para resumirla desde aquí. Ábrela en AiGoodbye y haz clic en Resumir.",
+  "fr": "Cet enregistrement n'a pas encore de résumé et il est trop long pour être résumé d'ici. Ouvrez-le dans AiGoodbye et cliquez sur Résumer.",
+  "it": "Questa registrazione non ha ancora un riassunto ed è troppo lunga per riassumerla da qui. Aprila in AiGoodbye e fai clic su Riassumi.",
+  "ja": "この録音にはまだ要約がなく、ここから要約するには長すぎます。AiGoodbyeで開いて「要約」をクリックしてください。",
+  "ko": "이 녹음에는 아직 요약이 없고, 여기서 요약하기에는 너무 깁니다. AiGoodbye에서 열어 '요약'을 클릭하세요.",
+  "pt-BR": "Esta gravação ainda não tem resumo e é longa demais para ser resumida daqui. Abra-a no AiGoodbye e clique em Resumir.",
+  "zh-Hans": "这段录音还没有摘要，而且太长，无法在这里总结。请在 AiGoodbye 中打开它并点按“摘要”。"
+ },
+ "Double tap to hear the translation again": {
+  "en": "Plays the translation again",
+  "de": "Spielt die Übersetzung noch einmal ab",
+  "el": "Αναπαράγει ξανά τη μετάφραση",
+  "es": "Vuelve a reproducir la traducción",
+  "fr": "Lit à nouveau la traduction",
+  "it": "Riproduce di nuovo la traduzione",
+  "ja": "翻訳をもう一度再生します",
+  "ko": "번역을 다시 들려줍니다",
+  "pt-BR": "Reproduz a tradução de novo",
+  "ru": "Воспроизводит перевод ещё раз",
+  "uk": "Відтворює переклад ще раз",
+  "zh-HK": "再播一次翻譯",
+  "zh-Hans": "再次播放翻译"
+ },
+ "Double tap to interrupt and speak": {
+  "en": "Interrupts so you can speak",
+  "de": "Unterbricht, damit du sprechen kannst",
+  "el": "Διακόπτει για να μιλήσεις",
+  "es": "Interrumpe para que puedas hablar",
+  "fr": "Interrompt pour vous laisser parler",
+  "it": "Interrompe per farti parlare",
+  "ja": "中断して話せるようにします",
+  "ko": "답변을 끊고 말할 수 있게 합니다",
+  "pt-BR": "Interrompe para você falar",
+  "ru": "Прерывает, чтобы вы могли говорить",
+  "uk": "Перериває, щоб ви могли говорити",
+  "zh-HK": "打斷朗讀，等你講嘢",
+  "zh-Hans": "打断朗读，让你说话"
+ },
+ "Double tap to send now": {
+  "en": "Sends it now",
+  "de": "Sendet es sofort",
+  "el": "Το στέλνει τώρα",
+  "es": "Lo envía ahora",
+  "fr": "Envoie maintenant",
+  "it": "Lo invia subito",
+  "ja": "すぐに送信します",
+  "ko": "바로 보냅니다",
+  "pt-BR": "Envia agora",
+  "ru": "Отправляет сейчас",
+  "uk": "Надсилає зараз",
+  "zh-HK": "即刻傳送",
+  "zh-Hans": "立即发送"
+ },
+ "Double-tap to view full screen": {
+  "en": "Opens it full screen",
+  "de": "Öffnet es im Vollbild",
+  "el": "Το ανοίγει σε πλήρη οθόνη",
+  "es": "Lo muestra a pantalla completa",
+  "fr": "L'affiche en plein écran",
+  "it": "Lo apre a schermo intero",
+  "ja": "フルスクリーンで表示します",
+  "ko": "전체 화면으로 엽니다",
+  "pt-BR": "Abre em tela cheia",
+  "ru": "Открывает на весь экран",
+  "uk": "Відкриває на весь екран",
+  "zh-HK": "全螢幕顯示",
+  "zh-Hans": "全屏显示"
+ },
+ "Double-tap to read it": {
+  "en": "Opens it to read",
+  "de": "Öffnet es zum Lesen",
+  "el": "Το ανοίγει για ανάγνωση",
+  "es": "Lo abre para leerlo",
+  "fr": "L'ouvre pour le lire",
+  "it": "Lo apre per leggerlo",
+  "ja": "開いて読めるようにします",
+  "ko": "열어서 읽을 수 있게 합니다",
+  "pt-BR": "Abre para leitura",
+  "ru": "Открывает для чтения",
+  "uk": "Відкриває для читання",
+  "zh-HK": "打開嚟睇",
+  "zh-Hans": "打开以阅读"
+ },
+ "Double tap to edit": {
+  "en": "Opens it for editing",
+  "de": "Öffnet es zum Bearbeiten",
+  "el": "Το ανοίγει για επεξεργασία",
+  "es": "Lo abre para editarlo",
+  "fr": "L'ouvre pour le modifier",
+  "it": "Lo apre per modificarlo",
+  "ja": "開いて編集できるようにします",
+  "ko": "열어서 편집할 수 있게 합니다",
+  "pt-BR": "Abre para edição",
+  "ru": "Открывает для изменения",
+  "uk": "Відкриває для редагування",
+  "zh-HK": "打開嚟改",
+  "zh-Hans": "打开以编辑"
+ },
+ "Audio was interrupted, so recording paused. Tap resume to continue.": {
+  "pt-BR": "O áudio foi interrompido, então a gravação foi pausada. Clique em “Retomar” para continuar."
+ },
+ "The audio device changed, so recording paused. Tap resume to continue.": {
+  "pt-BR": "O dispositivo de áudio mudou, então a gravação foi pausada. Clique em “Retomar”."
+ }
+}

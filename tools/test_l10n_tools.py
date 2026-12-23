@@ -6,7 +6,10 @@
 The merge is the one step that writes into the catalogs every translation
 lives in, so what it promises is tried here on a copy: nothing is replaced
 silently, a second run changes nothing, plurals and format specifiers are
-stored the way Xcode stores them.
+stored the way Xcode stores them, a Mac wording survives whatever a later
+file does, and one run takes every kind of pending file. The check's rules
+for device variations and for touch wording on a Mac are tried on small
+catalogs made here.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import l10n_lib as L  # noqa: E402
+import l10n_check  # noqa: E402
 import l10n_merge  # noqa: E402
 
 ALL = {lang: None for lang in L.LANGS}
@@ -35,7 +39,8 @@ def entry(text_by_lang: dict | str) -> dict:
     return base
 
 
-class MergeTests(unittest.TestCase):
+class Sandbox(unittest.TestCase):
+    """Copies of the real catalogs and an empty l10n-pending, for one test."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="l10n-test-"))
@@ -54,6 +59,11 @@ class MergeTests(unittest.TestCase):
         L.PENDING_DIR, L.MERGED_DIR = self.saved[1], self.saved[2]
         shutil.rmtree(self.tmp, ignore_errors=True)
 
+    def stored(self, cid, key, lang):
+        """The entry as the catalog file has it."""
+        strings = json.loads(L.CATALOGS[cid].read_text(encoding="utf-8"))["strings"]
+        return strings.get(key, {}).get("localizations", {}).get(lang)
+
     def pending(self, name: str, data: dict):
         (L.PENDING_DIR / name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
@@ -65,6 +75,9 @@ class MergeTests(unittest.TestCase):
 
     def value(self, cid, key, lang):
         return L.Catalog(cid).value(key, lang)
+
+
+class MergeTests(Sandbox):
 
     # -- the plain case
 
@@ -195,6 +208,390 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(self.value("app", "Zebra share", "ja"), (None, None))
 
 
+class OneCommandTests(Sandbox):
+    """Everything a wave leaves in l10n-pending goes in with one run: key
+    renames, translations, better wordings, Mac wordings, removals."""
+
+    # -- Mac wordings (*.mac-variants.json)
+
+    def mac(self, key="Cancel", **wordings):
+        self.pending("feat-a.mac-variants.json", {key: wordings})
+
+    def test_a_mac_wording_is_stored_as_the_device_variation_and_the_rest_stays(self):
+        before_fr = self.stored("app", "Cancel", "fr")
+        german, _ = self.value("app", "Cancel", "de")
+        self.mac(en="Click Cancel", de="Klick auf Abbrechen")
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.stored("app", "Cancel", "de"), {"variations": {"device": {
+            "mac": {"stringUnit": {"state": "translated", "value": "Klick auf Abbrechen"}},
+            "other": {"stringUnit": {"state": "translated", "value": german}}}}})
+        # The English every other device shows is the key itself.
+        self.assertEqual(self.value("app", "Cancel", "en")[0], {"mac": "Click Cancel", "other": "Cancel"})
+        self.assertEqual(self.stored("app", "Cancel", "fr"), before_fr, "a language that is left out keeps its one wording")
+        self.assertTrue((L.MERGED_DIR / "feat-a.mac-variants.json").exists())
+
+    def test_a_mac_wording_twice_changes_nothing(self):
+        self.mac(en="Click Cancel", de="Klick auf Abbrechen")
+        self.merge()
+        before = L.CATALOGS["app"].read_text(encoding="utf-8")
+        self.mac(en="Click Cancel", de="Klick auf Abbrechen")
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(before, L.CATALOGS["app"].read_text(encoding="utf-8"))
+
+    def test_an_english_iphone_wording_an_older_tool_got_wrong_is_put_right(self):
+        # merge-mac-variants.py once left the Mac wording for every device.
+        cat = L.Catalog("app")
+        cat.set("Cancel", "en", L.ByDevice(mac="Click Cancel", other="Click Cancel"))
+        cat.save()
+        self.mac(en="Click Cancel")
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", "Cancel", "en")[0], {"mac": "Click Cancel", "other": "Cancel"})
+
+    def test_a_different_mac_wording_is_a_conflict_until_the_file_may_win(self):
+        self.mac(de="Klick auf Abbrechen")
+        self.merge()
+        self.mac(de="Abbrechen anklicken")
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("CONFLICT app [de mac]", out)
+        self.assertEqual(L.on_mac(self.value("app", "Cancel", "de")[0]), "Klick auf Abbrechen")
+        status, out = self.merge("--take-pending")
+        self.assertEqual(status, 0, out)
+        self.assertEqual(L.on_mac(self.value("app", "Cancel", "de")[0]), "Abbrechen anklicken")
+
+    def test_a_mac_wording_for_a_key_or_language_that_is_not_there_is_a_problem(self):
+        self.mac(key="Zebra never merged", de="Zebra")
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("nothing to give a Mac wording to", out)
+
+    def test_a_mac_wording_is_checked_like_any_translation(self):
+        key = next(k for k in L.Catalog("app").strings if k.count("%@") == 1 and "%lld" not in k)
+        self.mac(key=key, de="Kein Platzhalter")
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("PROBLEM", out)
+        self.assertNotIsInstance(self.value("app", key, "de")[0], L.ByDevice)
+
+    def test_a_mac_wording_may_be_a_plural(self):
+        key = "%lld zebras"
+        data = {lang: "%lld" for lang in L.LANGS}
+        data["de"] = {"one": "%lld Zebra", "other": "%lld Zebras"}
+        self.pending("feat-a.json", {key: data})
+        self.mac(key=key, de={"one": "%lld Zebra am Mac", "other": "%lld Zebras am Mac"})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        value, state = self.value("app", key, "de")
+        self.assertEqual(state, "translated")
+        self.assertEqual(value, {"mac": {"one": "%lld Zebra am Mac", "other": "%lld Zebras am Mac"},
+                                 "other": {"one": "%lld Zebra", "other": "%lld Zebras"}})
+        self.assertEqual(self.stored("app", key, "de")["variations"]["device"]["mac"]["variations"]["plural"]["one"],
+                         {"stringUnit": {"state": "translated", "value": "%lld Zebra am Mac"}})
+
+    def test_a_translation_with_a_mac_wording_keeps_it_through_a_later_merge(self):
+        german, _ = self.value("app", "Cancel", "de")
+        self.mac(de="Klick auf Abbrechen")
+        self.merge()
+        same = {lang: L.base(self.value("app", "Cancel", lang)[0]) for lang in L.LANGS}
+        self.pending("feat-b.json", {"Cancel": same})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertIn("merged 0 translations", out)
+        self.pending("feat-c.json", {"Cancel": same | {"de": "Lieber nicht"}})
+        status, out = self.merge()
+        self.assertEqual(status, 1, "the iPhone wording differs: a conflict as for any string")
+        self.assertEqual(self.value("app", "Cancel", "de")[0], {"mac": "Klick auf Abbrechen", "other": german})
+        status, out = self.merge("--take-pending")
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", "Cancel", "de")[0], {"mac": "Klick auf Abbrechen", "other": "Lieber nicht"})
+        self.assertIn("Mac wording was kept", out)
+
+    def test_keep_catalog_leaves_a_difference_alone_without_a_conflict(self):
+        old, _ = self.value("app", "Cancel", "de")
+        self.pending("feat-a.json", {"Cancel": {lang: self.value("app", "Cancel", lang)[0] for lang in L.LANGS} | {"de": "Lieber nicht"}})
+        status, out = self.merge("--keep-catalog")
+        self.assertEqual(status, 0, out)
+        self.assertIn("kept app [de]", out)
+        self.assertEqual(self.value("app", "Cancel", "de")[0], old)
+
+    # -- better wordings (*.fixes.json)
+
+    def test_a_fix_rewords_the_languages_it_names_and_no_others(self):
+        french = self.stored("app", "Cancel", "fr")
+        self.mac(de="Klick auf Abbrechen")
+        self.pending("feat-a.fixes.json", {"Cancel": {"de": "Lieber nicht"}})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", "Cancel", "de")[0], {"mac": "Klick auf Abbrechen", "other": "Lieber nicht"})
+        self.assertEqual(self.stored("app", "Cancel", "fr"), french)
+        self.assertIn("1 wording(s) corrected", out)
+
+    def test_a_fix_for_a_key_that_is_not_there_is_a_problem(self):
+        self.pending("feat-a.fixes.json", {"Zebra never merged": {"de": "Zebra"}})
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("only rewords what is there", out)
+        self.assertNotIn("Zebra never merged", L.Catalog("app").strings)
+
+    # -- key renames (*.renames.json)
+
+    def test_a_rename_moves_the_entry_where_it_stands_with_every_translation(self):
+        cat = L.Catalog("app")
+        position = list(cat.strings).index("Cancel")
+        before = {lang: cat.value("Cancel", lang) for lang in L.LANGS}
+        self.pending("feat-a.renames.json", {"Cancel": "Cancel It"})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        after = L.Catalog("app")
+        self.assertNotIn("Cancel", after.strings)
+        self.assertEqual(list(after.strings).index("Cancel It"), position)
+        self.assertEqual({lang: after.value("Cancel It", lang) for lang in L.LANGS}, before)
+        # A second delivery of the same rename finds it done.
+        self.pending("feat-a.renames.json", {"Cancel": "Cancel It"})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertIn("1 were done already", out)
+
+    def test_a_rename_keeps_a_mac_wording_and_moves_the_english_with_the_key(self):
+        self.mac(en="Click Cancel", de="Klick auf Abbrechen")
+        self.merge()
+        self.pending("feat-a.renames.json", {"Cancel": "Cancel It"})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", "Cancel It", "en")[0], {"mac": "Click Cancel", "other": "Cancel It"})
+        self.assertEqual(L.on_mac(self.value("app", "Cancel It", "de")[0]), "Klick auf Abbrechen")
+        self.assertIn("check app [en]", out, "the Mac's English still says the old text: somebody has to look")
+
+    def test_a_rename_that_changes_the_arguments_is_refused(self):
+        key = next(k for k in L.Catalog("app").strings if k.count("%@") == 1 and "%lld" not in k)
+        self.pending("feat-a.renames.json", {key: key.replace("%@", "%lld")})
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("no longer fit", out)
+        self.assertIn(key, L.Catalog("app").strings)
+
+    def test_a_rename_of_a_key_nobody_has_is_a_problem(self):
+        self.pending("feat-a.renames.json", {"Zebra never merged": "Zebra still not"})
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("needs its 12 translations", out)
+
+    def test_the_file_name_chooses_the_catalog_for_every_kind(self):
+        self.assertEqual(L.pending_kind("fix-x.widgets.renames.json"), "renames")
+        self.assertEqual(L.catalog_for_pending("fix-x.widgets.renames.json"), "widgets")
+        self.assertEqual(L.catalog_for_pending("fix-x.share-extension.mac-variants.json"), "share")
+        self.assertEqual(L.catalog_for_pending("fix-x.infoplist.fixes.json"), "app-infoplist")
+        self.assertEqual(L.catalog_for_pending("fix-x.remove.json"), "app")
+        self.assertEqual(L.pending_kind("fix-x.json"), "translations")
+
+    # -- removals (*.remove.json) and what brings a key back
+
+    def unused_key(self):
+        """A key in the catalog that no Swift file spells out."""
+        cat = L.Catalog("app")
+        cat.strings["Zebra nobody shows"] = {"localizations": {lang: L.unit(f"Zebra [{lang}]") for lang in L.LANGS}}
+        cat.save()
+        return "Zebra nobody shows"
+
+    def test_an_unused_key_is_removed_and_its_entry_kept_aside(self):
+        key = self.unused_key()
+        self.pending("feat-a.remove.json", {key: ""})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertNotIn(key, L.Catalog("app").strings)
+        self.assertEqual(L.removed_entries()["app"][key]["localizations"]["de"], L.unit("Zebra [de]"))
+        # ... and --restore puts it back as it was.
+        status, out = self.merge("--restore", key)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", key, "de"), ("Zebra [de]", "translated"))
+
+    def test_a_key_the_code_still_spells_out_is_not_removed(self):
+        self.pending("feat-a.remove.json", ["Cancel"])
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("is still in the code", out)
+        self.assertIn("Cancel", L.Catalog("app").strings)
+
+    def test_a_removed_key_the_code_looks_up_comes_back_by_itself(self):
+        # "Cancel" with a reason is removed whatever the sources say, and
+        # the same run sees Button("Cancel") in the code and restores it:
+        # what another branch reused is never lost.
+        before = self.stored("app", "Cancel", "ja")
+        self.pending("feat-a.remove.json", {"Cancel": "pretending that nothing looks it up"})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertIn("back in the catalog", out)
+        self.assertEqual(self.stored("app", "Cancel", "ja"), before)
+
+    def test_a_removed_key_comes_back_for_a_rename(self):
+        key = self.unused_key()
+        self.pending("feat-a.remove.json", [key])
+        self.merge()
+        self.pending("feat-b.renames.json", {key: "Zebra somebody shows"})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", "Zebra somebody shows", "ko"), ("Zebra [ko]", "translated"))
+
+    # -- all of it at once
+
+    def test_one_run_takes_every_kind_of_file_in_the_right_order(self):
+        key = self.unused_key()
+        self.pending("fix-a.renames.json", {"Cancel": "Cancel It"})
+        self.pending("fix-a.json", {"Zebra crossing ahead": entry("Zebra")})
+        self.pending("fix-a.fixes.json", {"Cancel It": {"de": "Lieber nicht"}})          # speaks of the new key
+        self.pending("fix-a.mac-variants.json", {"Zebra crossing ahead": {"en": "Zebra crossing, click", "de": "Zebra, klick"},
+                                                 "Cancel It": {"de": "Klick auf Lieber nicht"}})
+        self.pending("fix-a.remove.json", [key])
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        cat = L.Catalog("app")
+        self.assertEqual(cat.value("Cancel It", "de")[0], {"mac": "Klick auf Lieber nicht", "other": "Lieber nicht"})
+        self.assertEqual(cat.value("Zebra crossing ahead", "de")[0], {"mac": "Zebra, klick", "other": "Zebra [de]"})
+        self.assertEqual(cat.value("Zebra crossing ahead", "en")[0], {"mac": "Zebra crossing, click", "other": "Zebra crossing ahead"})
+        self.assertNotIn(key, cat.strings)
+        self.assertEqual(sorted(p.name for p in L.PENDING_DIR.glob("*.json")), [], "every file moved to merged/")
+        before = L.CATALOGS["app"].read_text(encoding="utf-8")
+        status, out = self.merge()
+        self.assertEqual(before, L.CATALOGS["app"].read_text(encoding="utf-8"))
+
+
+class DeviceVariationTests(unittest.TestCase):
+    """The library reads and writes what Xcode calls "vary by device"."""
+
+    MAC = {"variations": {"device": {
+        "mac": {"stringUnit": {"state": "translated", "value": "Zum Sprechen klicken"}},
+        "other": {"stringUnit": {"state": "translated", "value": "Zum Sprechen tippen"}}}}}
+    MAC_PLURAL = {"variations": {"device": {
+        "mac": {"variations": {"plural": {
+            "one": {"stringUnit": {"state": "translated", "value": "%lld Klick"}},
+            "other": {"stringUnit": {"state": "translated", "value": "%lld Klicks"}}}}},
+        "other": {"stringUnit": {"state": "translated", "value": "%lld Mal tippen"}}}}}
+
+    def test_read_and_written_back_unchanged(self):
+        for shape in (self.MAC, self.MAC_PLURAL):
+            value, state = L.decode(shape)
+            self.assertIsInstance(value, L.ByDevice)
+            self.assertEqual(state, "translated")
+            self.assertEqual(L.encode(value), shape)
+
+    def test_every_wording_is_listed_for_the_checks(self):
+        value, _ = L.decode(self.MAC_PLURAL)
+        self.assertEqual(L.texts(value), [("mac one", "%lld Klick", True), ("mac other", "%lld Klicks", True),
+                                          ("other", "%lld Mal tippen", False)])
+        self.assertEqual(L.base(value), "%lld Mal tippen")
+        self.assertEqual(L.on_mac(value), {"one": "%lld Klick", "other": "%lld Klicks"})
+        self.assertEqual(L.on_mac("Abbrechen"), "Abbrechen", "one wording is the Mac's too")
+
+    def test_one_untranslated_variant_makes_the_whole_translation_untranslated(self):
+        shape = json.loads(json.dumps(self.MAC))
+        shape["variations"]["device"]["mac"]["stringUnit"]["state"] = "new"
+        self.assertEqual(L.decode(shape)[1], "new")
+
+    def test_every_device_variation_of_the_real_catalogs_is_read(self):
+        seen = 0
+        for cid, path in L.CATALOGS.items():
+            for key, item in L.Catalog(cid).strings.items():
+                for lang, loc in item.get("localizations", {}).items():
+                    if "device" in loc.get("variations", {}):
+                        seen += 1
+                        value, _ = L.decode(loc)
+                        self.assertTrue(all(isinstance(t, str) and t for _, t in L.forms(value)), (cid, key, lang))
+                        self.assertEqual(L.encode(value), loc, (cid, key, lang))
+        self.assertGreater(seen, 100, "the catalog has Mac wordings; if none are found the reader is broken")
+
+
+class CheckTests(unittest.TestCase):
+    """What l10n_check.py says about one entry, on a catalog made here."""
+
+    RULES = l10n_check.load_rules()
+
+    def findings(self, key: str, localizations: dict, cid: str = "app") -> dict:
+        tmp = Path(tempfile.mkdtemp(prefix="l10n-check-")) / "Localizable.xcstrings"
+        # A filler in each language's own script, with the key's arguments.
+        words = {"de": "Öffnen", "el": "Άνοιγμα", "es": "Abrir", "fr": "Ouvrir", "it": "Apri", "ja": "開く", "ko": "열기",
+                 "pt-BR": "Abrir", "ru": "Открыть", "uk": "Відкрити", "zh-HK": "開啟", "zh-Hans": "打开"}
+        arguments = "".join(" %" + conv for _, conv in sorted(L.specifiers(key)[0].items()))
+        complete = {lang: L.unit(words[lang] + arguments) for lang in L.LANGS}
+        complete.update({lang: L.encode(value) for lang, value in localizations.items()})
+        tmp.write_text(json.dumps({"sourceLanguage": "en", "strings": {key: {"localizations": complete}}, "version": "1.0"},
+                                  ensure_ascii=False), encoding="utf-8")
+        found = l10n_check.Findings()
+        l10n_check.check_entry(L.Catalog(cid, tmp), key, self.RULES, found, with_english=False)
+        shutil.rmtree(tmp.parent, ignore_errors=True)
+        return {section: lines for section, lines in found.errors.items()}
+
+    def test_a_complete_entry_with_mac_wordings_passes(self):
+        self.assertEqual(self.findings("Tap to open", {
+            "en": L.ByDevice(mac="Click to open", other="Tap to open"),
+            "de": L.ByDevice(mac="Zum Öffnen klicken", other="Zum Öffnen tippen"),
+            "ru": "Нажмите, чтобы открыть"}), {})
+
+    def test_each_variant_has_its_specifiers_checked(self):
+        errors = self.findings("Tap %@ to open", {
+            "en": L.ByDevice(mac="Click %@ to open", other="Tap %@ to open"),
+            "de": L.ByDevice(mac="Zum Öffnen klicken", other="Zum Öffnen auf %@ tippen")})
+        self.assertIn("format specifiers", errors)
+        self.assertIn("[de mac]", errors["format specifiers"][0])
+
+    def test_each_variant_has_its_dashes_checked(self):
+        errors = self.findings("Tap to open", {
+            "en": L.ByDevice(mac="Click to open", other="Tap to open"),
+            "de": L.ByDevice(mac="Klicken " + chr(0x2014) + " öffnen", other="Zum Öffnen tippen")})
+        self.assertIn("dashes", errors)
+
+    def test_a_plural_inside_a_variant_needs_its_categories(self):
+        errors = self.findings("%lld taps", {
+            "en": L.ByDevice(mac={"one": "%lld click", "other": "%lld clicks"}, other={"one": "%lld tap", "other": "%lld taps"}),
+            "ru": L.ByDevice(mac={"one": "%lld щелчок", "other": "%lld щелчков"}, other="%lld нажатий")})
+        self.assertIn("plural forms", errors)
+        self.assertIn("[ru mac]", errors["plural forms"][0])
+        self.assertIn("few, many", errors["plural forms"][0])
+
+    def test_a_variation_without_an_other_leaves_the_iphone_without_text(self):
+        errors = self.findings("Open it", {"de": L.ByDevice(mac="Öffnen")})
+        self.assertIn("device variations", errors)
+
+    def test_the_english_an_iphone_shows_must_be_the_key(self):
+        errors = self.findings("Tap to open", {"en": L.ByDevice(mac="Click to open", other="Click to open")})
+        self.assertIn("English differs from the code", errors)
+
+    def test_tap_in_english_needs_a_mac_wording(self):
+        errors = self.findings("Tap to open", {"de": "Öffnen"})
+        self.assertIn("says tap on a Mac", errors)
+        self.assertIn("[en]", errors["says tap on a Mac"][0])
+
+    def test_a_language_without_a_mac_wording_must_not_name_a_touch(self):
+        english = L.ByDevice(mac="Click to open", other="Tap to open")
+        errors = self.findings("Tap to open", {"en": english, "de": "Zum Öffnen tippen"})
+        self.assertIn("says tap on a Mac", errors)
+        self.assertIn("[de]", errors["says tap on a Mac"][0])
+        # Russian "Нажмите" is right for a finger and for a mouse.
+        self.assertEqual(self.findings("Tap to open", {"en": english, "ru": "Нажмите, чтобы открыть"}), {})
+
+    def test_the_widgets_and_the_share_extension_are_not_on_a_mac(self):
+        self.assertEqual(self.findings("Tap to open", {"de": "Zum Öffnen tippen"}, cid="widgets"), {})
+
+    def test_the_touch_words_of_each_language(self):
+        def touch(lang, text):
+            return l10n_check.touch_word(text, lang, self.RULES) is not None
+        for lang, text in [("en", "Tap Try Again"), ("en", "Double-tap to edit"), ("de", "Tippe auf „Senden“"),
+                           ("de", "Zum Sprechen tippen"), ("de", "Doppeltippen zum Bearbeiten"), ("fr", "Touchez pour parler"),
+                           ("es", "Toca Reintentar"), ("es", "Toca dos veces"), ("it", "Tocca per parlare"),
+                           ("pt-BR", "Toque em Tentar novamente"), ("ru", "Коснитесь дважды"), ("uk", "Торкніться двічі"),
+                           ("el", "Άγγιξε τον κύκλο"), ("ja", "タップして話す"), ("ko", "탭하여 말하기"),
+                           ("zh-Hans", "轻点重试"), ("zh-HK", "點一下配對")]:
+            self.assertTrue(touch(lang, text), f"{lang}: {text}")
+        for lang, text in [("en", "Click Try Again"), ("de", "Tippe eine Frage zum Ausprobieren"), ("de", "Klicke auf „Senden“"),
+                           ("fr", "Appuyez sur la touche Entrée"), ("es", "El archivo original no se toca"),
+                           ("it", "Tocco da laureato"), ("pt-BR", "quando o toque está desligado"), ("ru", "Нажмите «Повторить»"),
+                           ("uk", "Натисніть «Повторити»"), ("el", "Πάτησε για ομιλία"), ("ja", "クリックして話す"),
+                           ("ko", "‘계속’을 눌러 이어가세요"), ("ko", "탭 막대"), ("zh-Hans", "点按重试"), ("zh-HK", "撳一下再試")]:
+            self.assertFalse(touch(lang, text), f"{lang}: {text}")
+
+
 class SpecifierTests(unittest.TestCase):
 
     def test_positions(self):
@@ -230,6 +627,16 @@ class SwiftReaderTests(unittest.TestCase):
         '''
         self.assertEqual(self.keys(source), ["Hello", "Save", "Projects", "Used %@ memories", "Saved", "Saving...",
                                              "Open Chat", "Page %@"])
+
+    def test_a_literal_that_is_never_looked_up_does_not_keep_a_key_alive(self):
+        source = '''
+        static let log = Logger(subsystem: "com.example", category: "Conversations")
+        Button { } label: { Text(verbatim: "Delete everything") }
+        let title = "General"
+        Image(systemName: "Add")
+        '''
+        kept = [lit.text for lit in L.scan_source(source) if not L.never_looked_up(lit)]
+        self.assertEqual(kept, ["General"])
 
     def test_an_interpolation_matches_either_type(self):
         lit = next(l for l in L.scan_source('Text("Used \\(count) memories")'))

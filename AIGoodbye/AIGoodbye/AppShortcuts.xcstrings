@@ -171,13 +171,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zusammenfassen mit ${applicationName}"
+            "value": "Fass mit ${applicationName} zusammen"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Περίληψη με ${applicationName}"
+            "value": "Κάνε περίληψη με το ${applicationName}"
           }
         },
         "en": {
@@ -189,13 +189,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resumir con ${applicationName}"
+            "value": "Resume con ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Résumer avec ${applicationName}"
+            "value": "Résume avec ${applicationName}"
           }
         },
         "it": {
@@ -219,19 +219,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resumir com ${applicationName}"
+            "value": "Resuma com o ${applicationName}"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сделай резюме с ${applicationName}"
+            "value": "Сделай резюме с помощью ${applicationName}"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Зроби підсумок з ${applicationName}"
+            "value": "Зроби підсумок за допомогою ${applicationName}"
           }
         },
         "zh-HK": {
@@ -414,16 +414,22 @@
     },
     "Translate with ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translate with ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Übersetze mit ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μετάφρασε με το ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate with ${applicationName}"
           }
         },
         "es": {
@@ -444,10 +450,22 @@
             "value": "Traduci con ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で翻訳して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}로 번역해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traduzir com ${applicationName}"
+            "value": "Traduza com o ${applicationName}"
           }
         },
         "ru": {
@@ -462,34 +480,16 @@
             "value": "Переклади за допомогою ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μετάφρασε με το ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}로 번역해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}で翻訳して"
+            "value": "用${applicationName}翻譯"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "用${applicationName}翻译"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用${applicationName}翻譯"
           }
         }
       }
@@ -1243,7 +1243,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αναζήτηση στις συνομιλίες του ${applicationName}"
+            "value": "Ψάξε στις συνομιλίες του ${applicationName}"
           }
         },
         "en": {

@@ -1513,7 +1513,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "可離線運行嘅私密 AI"
+            "value": "離線都用得嘅私密 AI"
           }
         },
         "zh-Hans": {
@@ -2349,7 +2349,7 @@
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "與 AiGoodbye 對話"
+            "value": "同 AiGoodbye 對話"
           }
         },
         "zh-Hans": {

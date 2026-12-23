@@ -1,0 +1,17 @@
+{
+ "Summarize with ${applicationName}": {
+  "de": "Fass mit ${applicationName} zusammen",
+  "el": "Κάνε περίληψη με το ${applicationName}",
+  "es": "Resume con ${applicationName}",
+  "fr": "Résume avec ${applicationName}",
+  "pt-BR": "Resuma com o ${applicationName}",
+  "ru": "Сделай резюме с помощью ${applicationName}",
+  "uk": "Зроби підсумок за допомогою ${applicationName}"
+ },
+ "Translate with ${applicationName}": {
+  "pt-BR": "Traduza com o ${applicationName}"
+ },
+ "Search my chats in ${applicationName}": {
+  "el": "Ψάξε στις συνομιλίες του ${applicationName}"
+ }
+}

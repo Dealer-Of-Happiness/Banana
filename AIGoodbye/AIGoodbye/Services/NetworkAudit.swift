@@ -120,6 +120,10 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
         /// The record began less than 30 days ago, so the sentence names
         /// the day it began instead of "the last 30 days".
         var since: Date?
+        /// Sessions with the user's own devices in those days, whatever
+        /// the verdict: next to an online lookup they are not the
+        /// verdict, and the sentence still names them.
+        var linkSessions: Int = 0
     }
 
     /// - Parameter recordStart: when this device began keeping the record.
@@ -148,7 +152,7 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
         } else {
             verdict = .nothingLeft
         }
-        return Summary(verdict: verdict, days: days, since: coversWindow ? nil : recordStart)
+        return Summary(verdict: verdict, days: days, since: coversWindow ? nil : recordStart, linkSessions: linkSessions)
     }
 }
 

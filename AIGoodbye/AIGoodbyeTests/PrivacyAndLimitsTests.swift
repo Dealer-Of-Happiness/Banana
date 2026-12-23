@@ -276,7 +276,10 @@ struct ReliabilitySettingsTests {
 
     @Test func theExplanationSaysItIsOffAndWhatIsSent() {
         let paragraphs = OnlineLookup.Explanation.paragraphs
-        #expect(paragraphs.count == 6)
+        // Seven: that a lookup can happen by itself, and that a link can
+        // forward, is said with the switch.
+        #expect(paragraphs.count == 7)
+        #expect(paragraphs.contains(OnlineLookup.Explanation.byItself))
         #expect(paragraphs.allSatisfy { !$0.isEmpty })
         #expect(paragraphs.contains(OnlineLookup.Explanation.offByDefault))
         #expect(paragraphs.contains(OnlineLookup.Explanation.whatIsSent))

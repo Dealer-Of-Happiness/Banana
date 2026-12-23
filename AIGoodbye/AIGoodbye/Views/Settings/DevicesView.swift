@@ -262,7 +262,7 @@ struct DevicesView: View {
             Text("Another device answers")
                 .foregroundStyle(DS.Palette.textSecondary)
         } footer: {
-            Text("Models on a paired device appear in the model picker under that device's name. Memory, documents and the answers the app gives itself stay on this device.")
+            Text(verbatim: ScreenTruth.pairedModels())
                 .dsText(.support)
         }
     }

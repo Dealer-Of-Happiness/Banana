@@ -17,6 +17,9 @@ import os
 
 struct RecordingsView: View {
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @ObservedObject private var store = RecordingStore.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -135,8 +138,8 @@ struct RecordingsView: View {
         VStack(spacing: 0) {
             DSEmptyState(
                 systemImage: "waveform",
-                title: "No recordings yet",
-                message: "Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded."
+                title: Text("No recordings yet"),
+                message: Text(verbatim: ScreenTruth.recorderEmpty(truth))
             )
             // Red, like the recorder's own button: the same action looks
             // the same in both places.
@@ -217,7 +220,9 @@ struct RecordingsView: View {
                         Text("Recordings that couldn't be read: \(store.unreadableCount). The file they are in has been kept on this device.")
                     }
                     if !store.recordings.isEmpty {
-                        Text("Recordings stay on this device and are excluded from backups.")
+                        // Which backups: "excluded from backups" was
+                        // said while Your Data backs recordings up.
+                        Text(verbatim: ScreenTruth.recordings(truth))
                     }
                 }
             }
@@ -458,7 +463,9 @@ struct RecordingDetailView: View {
                 if isSummarizing {
                     VStack(alignment: .leading, spacing: DS.Space.s) {
                         DSProgressRow(
-                            title: Text(summaryStep.isEmpty ? L10n.text("Summarizing on this device...") : summaryStep),
+                            title: Text(summaryStep.isEmpty
+                                        ? ScreenTruth.summarizing(onAnotherDevice: appState.engine.selectedModel.backend == .deviceLink)
+                                        : summaryStep),
                             progress: summaryProgress
                         )
                         Button {

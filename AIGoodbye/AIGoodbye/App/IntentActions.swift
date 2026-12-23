@@ -353,7 +353,9 @@ enum ChatSearchAnswer {
 struct AddNoteIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Note to Memory"
     static let description = IntentDescription(
-        "Saves a note in AiGoodbye's memory, or in a project's notes, so later chats can use it. Stored on this device only."
+        // No "stored on this device only": a description cannot follow
+        // the switches, and with iCloud sync on the note is in iCloud too.
+        "Saves a note in AiGoodbye's memory, or in a project's notes, so later chats can use it."
     )
 
     @Parameter(title: "Note", requestValueDialog: "What should I remember?")

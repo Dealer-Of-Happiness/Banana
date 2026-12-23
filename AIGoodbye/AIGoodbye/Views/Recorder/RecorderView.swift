@@ -16,6 +16,9 @@ import os
 
 struct RecorderView: View {
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @StateObject private var recorder = RecordingService()
     @ObservedObject private var store = RecordingStore.shared
     @Environment(\.dismiss) private var dismiss
@@ -385,8 +388,8 @@ struct RecorderView: View {
                 } else if stage == .ready {
                     DSEmptyState(
                         systemImage: "waveform",
-                        title: "Ready to Record",
-                        message: "Record a meeting, lecture or appointment. The transcript, summary and action items are all made on this device - nothing is uploaded."
+                        title: Text("Ready to Record"),
+                        message: Text(verbatim: ScreenTruth.recorderEmpty(truth))
                     )
                 } else {
                     Text("Listening...")
@@ -506,7 +509,9 @@ struct RecorderView: View {
                 if stage == .saving {
                     VStack(alignment: .leading, spacing: DS.Space.s) {
                         DSProgressRow(
-                            title: Text(summaryStep.isEmpty ? L10n.text("Summarizing on this device...") : summaryStep),
+                            title: Text(summaryStep.isEmpty
+                                        ? ScreenTruth.summarizing(onAnotherDevice: appState.engine.selectedModel.backend == .deviceLink)
+                                        : summaryStep),
                             progress: summaryProgress
                         )
                         Button {

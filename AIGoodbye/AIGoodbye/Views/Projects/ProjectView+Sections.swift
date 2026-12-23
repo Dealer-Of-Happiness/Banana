@@ -36,7 +36,7 @@ extension ProjectView {
 
                 Text(status.isEmpty
                      ? L10n.text("A project keeps the chats about one thing together. Tell the AI once what it is about, and every chat here starts with that.")
-                     : L10n.text("This is what the AI is given in every chat of this project. All of it stays on this device."))
+                     : ScreenTruth.projectOverview(truth))
                     .dsText(.detail)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("project-explanation")
@@ -366,7 +366,7 @@ extension ProjectView {
             Text("Files")
         } footer: {
             Text(status.canAddDocument
-                 ? L10n.text("PDFs, text files and scans. In every chat of this project the AI is given the passages that fit your question. Up to \(ProjectStore.maxDocuments) files, stored on this device only.")
+                 ? ScreenTruth.projectFiles(truth, limit: ProjectStore.maxDocuments)
                  : L10n.text("This project has its \(ProjectStore.maxDocuments) files. Remove one to add another."))
         }
     }

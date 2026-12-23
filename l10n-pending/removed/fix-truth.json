@@ -1,0 +1,1298 @@
+{
+ "app": {
+  "%@ sessions ran between your own paired devices on your local network: questions and answers, encrypted, from one of your devices to the other. %@ requests fetched or checked AI models.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ Sitzungen liefen zwischen deinen eigenen gekoppelten Geräten in deinem lokalen Netzwerk: Fragen und Antworten, verschlüsselt, von einem deiner Geräte zum anderen. %2$@ Anfragen haben KI-Modelle geladen oder geprüft."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Έγιναν %1$@ συνεδρίες ανάμεσα στις δικές σου συζευγμένες συσκευές στο τοπικό σου δίκτυο: ερωτήσεις και απαντήσεις, κρυπτογραφημένες, από τη μία συσκευή σου στην άλλη. %2$@ αιτήματα κατέβασαν ή έλεγξαν μοντέλα AI."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hubo %1$@ sesiones entre tus propios dispositivos enlazados en tu red local: preguntas y respuestas, cifradas, de uno de tus dispositivos al otro. %2$@ solicitudes descargaron o comprobaron modelos de IA."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ sessions ont eu lieu entre vos propres appareils jumelés sur votre réseau local : des questions et des réponses, chiffrées, d'un de vos appareils à l'autre. %2$@ requêtes ont téléchargé ou vérifié des modèles d'IA."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ci sono state %1$@ sessioni tra i tuoi dispositivi abbinati sulla tua rete locale: domande e risposte, cifrate, da un tuo dispositivo all'altro. %2$@ richieste hanno scaricato o verificato modelli di IA."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ローカルネットワーク上で、ペアリングした自分のデバイス間のセッションが%1$@回ありました。質問と回答が、暗号化されて一方のデバイスからもう一方へ送られました。AIモデルの取得や確認のリクエストは%2$@件でした。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "로컬 네트워크에서 페어링된 내 기기 사이에 세션이 %1$@회 있었습니다. 질문과 답변이 암호화되어 한 기기에서 다른 기기로 전달되었습니다. AI 모델을 가져오거나 확인한 요청은 %2$@건입니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Houve %1$@ sessões entre seus próprios dispositivos emparelhados na sua rede local: perguntas e respostas, criptografadas, de um dos seus dispositivos para o outro. %2$@ solicitações baixaram ou verificaram modelos de IA."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Сеансов между вашими сопряжёнными устройствами в локальной сети: %1$@. Это вопросы и ответы, зашифрованные, с одного вашего устройства на другое. Запросов на загрузку или проверку моделей ИИ: %2$@."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Сеансів між вашими спареними пристроями в локальній мережі: %1$@. Це запитання й відповіді, зашифровані, з одного вашого пристрою на інший. Запитів на завантаження або перевірку моделей ШІ: %2$@."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "你已配對嘅裝置之間喺本機網絡上進行咗 %1$@ 次工作階段：問題同回答經加密後由你嘅一部裝置傳到另一部。另有 %2$@ 次請求用於取得或者檢查 AI 模型。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "你已配对的设备之间在本地网络上进行了 %1$@ 次会话：问题和回答经加密后从你的一台设备传到另一台。另有 %2$@ 次请求用于获取或检查 AI 模型。"
+     }
+    }
+   }
+  },
+  "Answered on %@. Your question and the answer travel encrypted between your own devices on your local network. Memory, documents and the answers the app gives itself stay on this device.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Beantwortet auf %@. Deine Frage und die Antwort sind verschlüsselt zwischen deinen eigenen Geräten in deinem lokalen Netzwerk unterwegs. Gedächtnis, Dokumente und die Antworten, die die App selbst gibt, bleiben auf diesem Gerät."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Η απάντηση δίνεται στο %@. Η ερώτησή σου και η απάντηση ταξιδεύουν κρυπτογραφημένες ανάμεσα στις δικές σου συσκευές στο τοπικό σου δίκτυο. Η μνήμη, τα έγγραφα και οι απαντήσεις που δίνει η ίδια η εφαρμογή μένουν σε αυτή τη συσκευή."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Respondido en %@. Tu pregunta y la respuesta viajan cifradas entre tus propios dispositivos en tu red local. La memoria, los documentos y las respuestas que da la propia app se quedan en este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Réponse produite sur %@. Votre question et la réponse circulent chiffrées entre vos propres appareils sur votre réseau local. La mémoire, les documents et les réponses que l'app donne elle-même restent sur cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Risposta prodotta su %@. La tua domanda e la risposta viaggiano cifrate tra i tuoi dispositivi sulla tua rete locale. Memoria, documenti e le risposte che l'app dà da sola restano su questo dispositivo."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@で回答します。質問と回答は、ローカルネットワーク上の自分のデバイス間を暗号化されて行き来します。記憶、書類、アプリ自身が出す回答はこのデバイスに残ります。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@에서 답합니다. 질문과 답변은 로컬 네트워크의 내 기기 사이를 암호화된 상태로 오갑니다. 기억, 문서, 앱이 직접 내놓는 답변은 이 기기에 남습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Respondido em %@. Sua pergunta e a resposta trafegam criptografadas entre seus próprios dispositivos na sua rede local. A memória, os documentos e as respostas que o próprio app dá ficam neste dispositivo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ответ готовится на %@. Ваш вопрос и ответ передаются зашифрованными между вашими устройствами по локальной сети. Память, документы и ответы, которые приложение даёт само, остаются на этом устройстве."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Відповідь готується на %@. Ваше запитання й відповідь передаються зашифрованими між вашими пристроями локальною мережею. Пам'ять, документи та відповіді, які застосунок дає сам, залишаються на цьому пристрої."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "由 %@ 回答。你嘅問題同回答會喺本機網絡上，經加密喺你自己嘅裝置之間傳輸。記憶、文件同 App 自己畀嘅回答都留喺呢部裝置上。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "由 %@ 回答。你的问题和回答会在本地网络上经加密在你自己的设备之间传输。记忆、文档以及 App 自己给出的回答都留在这台设备上。"
+     }
+    }
+   }
+  },
+  "Audio and transcripts stay on this device and are left out of iCloud backup": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Audio und Transkripte bleiben auf diesem Gerät und sind vom iCloud-Backup ausgeschlossen"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ο ήχος και οι απομαγνητοφωνήσεις μένουν σε αυτή τη συσκευή και εξαιρούνται από το αντίγραφο ασφαλείας iCloud"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El audio y las transcripciones se quedan en este dispositivo y no se incluyen en la copia de seguridad de iCloud"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "L'audio et les transcriptions restent sur cet appareil et sont exclus de la sauvegarde iCloud"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Audio e trascrizioni restano su questo dispositivo e sono esclusi dal backup di iCloud"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "音声と文字起こしはこのデバイスに保存され、iCloudバックアップには含まれません"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "오디오와 텍스트 기록은 이 기기에만 남고 iCloud 백업에서 제외됩니다"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O áudio e as transcrições ficam neste dispositivo e não entram no backup do iCloud"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Аудио и расшифровки остаются на этом устройстве и не попадают в резервную копию iCloud"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Аудіо та розшифровки залишаються на цьому пристрої й не потрапляють до резервної копії iCloud"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "音訊同文字記錄只會留喺呢部裝置，唔會包括喺 iCloud 備份入面"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "音频和文字记录保留在此设备上，且不包含在 iCloud 备份中"
+     }
+    }
+   }
+  },
+  "Find chats, projects, recordings and library documents from system search, Siri and Shortcuts. Only their titles and one line of each are given to the system, never a private chat, and nothing leaves this device.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Finde Chats, Projekte, Aufnahmen und Bibliotheksdokumente über die Systemsuche, Siri und Kurzbefehle. Das System bekommt nur die Titel und je eine Zeile, nie einen privaten Chat, und nichts verlässt dieses Gerät."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Βρες συνομιλίες, έργα, ηχογραφήσεις και έγγραφα της βιβλιοθήκης από την αναζήτηση του συστήματος, το Siri και τις Συντομεύσεις. Στο σύστημα δίνονται μόνο οι τίτλοι και μία γραμμή από το καθένα, ποτέ μια ιδιωτική συνομιλία, και τίποτα δεν φεύγει από αυτή τη συσκευή."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Encuentra chats, proyectos, grabaciones y documentos de la biblioteca desde la búsqueda del sistema, Siri y Atajos. El sistema solo recibe sus títulos y una línea de cada uno, nunca un chat privado, y nada sale de este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retrouvez vos conversations, projets, enregistrements et documents de la bibliothèque depuis la recherche du système, Siri et Raccourcis. Le système ne reçoit que leurs titres et une ligne de chacun, jamais une conversation privée, et rien ne quitte cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trova chat, progetti, registrazioni e documenti della libreria dalla ricerca di sistema, da Siri e da Comandi Rapidi. Al sistema vengono dati solo i titoli e una riga di ciascuno, mai una chat privata, e nulla lascia questo dispositivo."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "システムの検索、Siri、ショートカットからチャット、プロジェクト、録音、ライブラリの書類を見つけられます。システムに渡すのはタイトルと各1行だけで、プライベートチャットは決して渡さず、このデバイスの外には何も出ません。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "시스템 검색, Siri, 단축어에서 채팅, 프로젝트, 녹음, 라이브러리 문서를 찾을 수 있습니다. 시스템에는 제목과 각 한 줄만 전달되고, 비공개 채팅은 절대 전달되지 않으며, 어떤 것도 이 기기를 떠나지 않습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Encontre conversas, projetos, gravações e documentos da biblioteca pela busca do sistema, pela Siri e pelos Atalhos. O sistema recebe apenas os títulos e uma linha de cada um, nunca uma conversa privada, e nada sai deste dispositivo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Находите чаты, проекты, записи и документы базы знаний через системный поиск, Siri и Быстрые команды. Системе передаются только названия и по одной строке, приватные чаты никогда, и ничего не покидает это устройство."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Знаходьте чати, проєкти, записи та документи бази знань через системний пошук, Siri і Швидкі команди. Системі передаються лише назви і по одному рядку, приватні чати ніколи, і ніщо не залишає цей пристрій."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "用系統搜尋、Siri 同捷徑嚟搵聊天、項目、錄音同知識庫文件。只會畀系統標題同每樣一行內容，永遠唔包括私密聊天，亦都冇嘢會離開呢部裝置。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "通过系统搜索、Siri 和快捷指令查找聊天、项目、录音和知识库文稿。只向系统提供标题和各一行内容，绝不包含私密聊天，任何内容都不会离开这台设备。"
+     }
+    }
+   }
+  },
+  "Models on a paired device appear in the model picker under that device's name. Memory, documents and the answers the app gives itself stay on this device.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modelle eines gekoppelten Geräts erscheinen in der Modellauswahl unter dem Namen dieses Geräts. Gedächtnis, Dokumente und die Antworten, die die App selbst gibt, bleiben auf diesem Gerät."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Τα μοντέλα μιας συζευγμένης συσκευής εμφανίζονται στην επιλογή μοντέλου κάτω από το όνομα εκείνης της συσκευής. Η μνήμη, τα έγγραφα και οι απαντήσεις που δίνει η ίδια η εφαρμογή μένουν σε αυτή τη συσκευή."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los modelos de un dispositivo enlazado aparecen en el selector de modelos bajo el nombre de ese dispositivo. La memoria, los documentos y las respuestas que da la propia app se quedan en este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les modèles d'un appareil jumelé apparaissent dans le sélecteur de modèles sous le nom de cet appareil. La mémoire, les documents et les réponses que l'app donne elle-même restent sur cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "I modelli di un dispositivo abbinato compaiono nel selettore dei modelli sotto il nome di quel dispositivo. Memoria, documenti e le risposte che l'app dà da sola restano su questo dispositivo."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ペアリングしたデバイスのモデルは、モデル選択にそのデバイスの名前で表示されます。記憶、書類、アプリ自身が出す回答はこのデバイスに残ります。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "페어링된 기기의 모델은 모델 선택 화면에서 그 기기 이름 아래에 표시됩니다. 기억, 문서, 앱이 직접 내놓는 답변은 이 기기에 남습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Os modelos de um dispositivo emparelhado aparecem no seletor de modelos com o nome desse dispositivo. A memória, os documentos e as respostas que o próprio app dá ficam neste dispositivo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Модели сопряжённого устройства появляются в окне выбора модели под именем этого устройства. Память, документы и ответы, которые приложение даёт само, остаются на этом устройстве."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Моделі спареного пристрою з'являються у вікні вибору моделі під назвою цього пристрою. Пам'ять, документи та відповіді, які застосунок дає сам, залишаються на цьому пристрої."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "已配對裝置上嘅模型會喺模型選擇器入面，列喺嗰部裝置嘅名稱下面。記憶、文件同 App 自己畀嘅回答都留喺呢部裝置上。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "已配对设备上的模型会出现在模型选择器中该设备的名称下。记忆、文档以及 App 自己给出的回答都留在这台设备上。"
+     }
+    }
+   }
+  },
+  "Off until you turn it on. With it off, nothing here ever connects to the internet.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aus, bis du es einschaltest. Solange es aus ist, verbindet sich hier nichts mit dem Internet."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Απενεργοποιημένο μέχρι να το ενεργοποιήσεις. Όσο είναι απενεργοποιημένο, τίποτα εδώ δεν συνδέεται στο διαδίκτυο."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desactivado hasta que lo actives. Mientras esté desactivado, nada de esto se conecta a internet."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Désactivé tant que vous ne l'activez pas. Désactivé, rien ici ne se connecte à Internet."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Disattivato finché non lo attivi. Finché è disattivato, niente qui si collega a internet."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "あなたがオンにするまでオフです。オフの間は、ここからインターネットに接続することはありません。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "사용자가 켜기 전까지는 꺼져 있습니다. 꺼져 있는 동안에는 여기에서 인터넷에 연결하지 않습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desativado até você ativar. Enquanto estiver desativado, nada aqui se conecta à internet."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Выключено, пока вы не включите. Пока выключено, ничто здесь не подключается к интернету."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Вимкнено, доки ви не ввімкнете. Доки вимкнено, ніщо тут не підключається до інтернету."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "喺你開之前一直係關閉。關閉嘅時候，呢度嘅任何功能都唔會連接互聯網。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "在你打开之前一直关闭。关闭时，这里的任何功能都不会连接互联网。"
+     }
+    }
+   }
+  },
+  "Read more": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weiterlesen"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Διάβασε περισσότερα"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Leer más"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En savoir plus"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Leggi di più"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "詳しく読む"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "자세히 보기"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Leia mais"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Подробнее"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Докладніше"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "睇多啲"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "阅读更多"
+     }
+    }
+   }
+  },
+  "Recordings stay on this device and are excluded from backups.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aufnahmen bleiben auf diesem Gerät und werden nicht in Backups aufgenommen."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Οι ηχογραφήσεις παραμένουν σε αυτή τη συσκευή και εξαιρούνται από τα αντίγραφα ασφαλείας."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las grabaciones permanecen en este dispositivo y se excluyen de las copias de seguridad."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les enregistrements restent sur cet appareil et sont exclus des sauvegardes."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le registrazioni restano su questo dispositivo e sono escluse dai backup."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "録音はこのデバイスに留まり、バックアップには含まれません。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "녹음은 이 기기에만 남으며 백업에서 제외됩니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "As gravações permanecem neste dispositivo e ficam fora dos backups."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Записи остаются на этом устройстве и не попадают в резервные копии."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Записи залишаються на цьому пристрої та не потрапляють у резервні копії."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "錄音會留喺呢部裝置，唔會包括喺備份入面。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "录音保留在此设备上，并且不包含在备份中。"
+     }
+    }
+   }
+  },
+  "Saves a note in AiGoodbye's memory, or in a project's notes, so later chats can use it. Stored on this device only.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sichert eine Notiz im Gedächtnis von AiGoodbye oder in den Notizen eines Projekts, damit spätere Chats sie nutzen können. Nur auf diesem Gerät gespeichert."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Αποθηκεύει μια σημείωση στη μνήμη του AiGoodbye ή στις σημειώσεις ενός έργου, ώστε να τη χρησιμοποιούν οι επόμενες συνομιλίες. Αποθηκεύεται μόνο σε αυτή τη συσκευή."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guarda una nota en la memoria de AiGoodbye, o en las notas de un proyecto, para que los chats posteriores puedan usarla. Se almacena solo en este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Enregistre une note dans la mémoire d'AiGoodbye, ou dans les notes d'un projet, pour que les prochaines conversations puissent s'en servir. Stockée uniquement sur cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Salva una nota nella memoria di AiGoodbye, o nelle note di un progetto, così le chat successive possono usarla. Resta solo su questo dispositivo."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AiGoodbyeの記憶、またはプロジェクトのメモにメモを保存し、以降のチャットで使えるようにします。このデバイスにのみ保存されます。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AiGoodbye의 기억 또는 프로젝트의 메모에 메모를 저장하여 이후 채팅에서 사용할 수 있게 합니다. 이 기기에만 저장됩니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Salva uma nota na memória do AiGoodbye, ou nas notas de um projeto, para que as próximas conversas possam usá-la. Armazenada apenas neste dispositivo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Сохраняет заметку в памяти AiGoodbye или в заметках проекта, чтобы следующие чаты могли её использовать. Хранится только на этом устройстве."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Зберігає нотатку в пам'яті AiGoodbye або в нотатках проєкту, щоб наступні чати могли нею користуватися. Зберігається лише на цьому пристрої."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "將一條備註存入 AiGoodbye 嘅記憶或者某個項目嘅備註，等之後嘅聊天可以用。只會儲存喺呢部裝置。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "把一条备注存入 AiGoodbye 的记忆或某个项目的备注，供之后的聊天使用。仅存储在这台设备上。"
+     }
+    }
+   }
+  },
+  "Talk out loud": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Laut sprechen"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Συνομιλία με φωνή"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hablar en voz alta"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parler à voix haute"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parlare ad alta voce"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "声で会話"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "소리 내어 대화하기"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Falar em voz alta"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Говорить вслух"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Говорити вголос"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "開口講嘢"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "开口说话"
+     }
+    }
+   }
+  },
+  "The link between your devices is on: a question as the app prepares it for the model, and its answer, travel encrypted between your paired devices on your local network, never over the internet. You can switch it off under Devices.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Verbindung zwischen deinen Geräten ist eingeschaltet: Eine Frage, so wie die App sie für das Modell vorbereitet, und die Antwort darauf gehen verschlüsselt zwischen deinen gekoppelten Geräten über dein lokales Netzwerk, nie über das Internet. Ausschalten kannst du sie unter „Geräte“."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Η σύνδεση ανάμεσα στις συσκευές σου είναι ενεργή: μια ερώτηση, όπως την ετοιμάζει η εφαρμογή για το μοντέλο, και η απάντησή της ταξιδεύουν κρυπτογραφημένες ανάμεσα στις ζευγοποιημένες συσκευές σου μέσα από το τοπικό σου δίκτυο, ποτέ μέσω διαδικτύου. Μπορείς να την απενεργοποιήσεις στις «Συσκευές»."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El enlace entre tus dispositivos está activado: una pregunta, tal como la app la prepara para el modelo, y su respuesta viajan cifradas entre tus dispositivos enlazados por tu red local, nunca por internet. Puedes desactivarlo en «Dispositivos»."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le lien entre vos appareils est activé : une question, telle que l'app la prépare pour le modèle, et sa réponse circulent chiffrées entre vos appareils jumelés sur votre réseau local, jamais par Internet. Vous pouvez le désactiver dans « Appareils »."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Il collegamento tra i tuoi dispositivi è attivato: una domanda, così come l'app la prepara per il modello, e la sua risposta viaggiano cifrate tra i tuoi dispositivi abbinati sulla rete locale, mai su internet. Puoi disattivarlo in «Dispositivi»."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のデバイス間の連携がオンです。アプリがモデル用に用意した質問とその回答は、ペアリングしたデバイスの間をローカルネットワーク経由で暗号化して送られ、インターネットは経由しません。「デバイス」でオフにできます。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "내 기기 간 연결이 켜져 있습니다. 앱이 모델에 맞게 준비한 질문과 그 답변은 페어링된 내 기기 사이에서 로컬 네트워크로 암호화되어 오가며, 인터넷을 거치지 않습니다. ‘기기’에서 끌 수 있습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A conexão entre seus dispositivos está ativada: uma pergunta, do jeito que o app a prepara para o modelo, e a resposta trafegam criptografadas entre seus dispositivos emparelhados pela sua rede local, nunca pela internet. Você pode desativá-la em “Dispositivos”."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Связь между вашими устройствами включена: вопрос в том виде, в каком приложение готовит его для модели, и ответ на него передаются в зашифрованном виде между вашими сопряжёнными устройствами по локальной сети и никогда через интернет. Выключить её можно в разделе «Устройства»."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Зв'язок між вашими пристроями ввімкнено: запитання в тому вигляді, в якому застосунок готує його для моделі, і відповідь на нього передаються зашифрованими між вашими спареними пристроями локальною мережею і ніколи через інтернет. Вимкнути його можна в розділі «Пристрої»."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "你啲裝置之間嘅連接已開啟：App 為模型準備好嘅問題同埋佢嘅回答，會喺你已配對嘅裝置之間經本機網絡加密傳送，永遠唔會經互聯網。可以喺「裝置」度熄咗佢。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "你的设备之间的连接已打开：App 为模型准备好的问题及其回答，会在你已配对的设备之间通过本地网络加密传送，绝不经过互联网。可以在“设备”里关闭。"
+     }
+    }
+   }
+  },
+  "This model runs on %@. Your question and its answer travel encrypted between your two devices on your local network. Memory, documents and the answers the app gives itself stay on this device.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dieses Modell läuft auf %@. Deine Frage und die Antwort sind verschlüsselt zwischen deinen beiden Geräten in deinem lokalen Netzwerk unterwegs. Gedächtnis, Dokumente und die Antworten, die die App selbst gibt, bleiben auf diesem Gerät."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Αυτό το μοντέλο εκτελείται στο %@. Η ερώτησή σου και η απάντησή της ταξιδεύουν κρυπτογραφημένες ανάμεσα στις δύο συσκευές σου στο τοπικό σου δίκτυο. Η μνήμη, τα έγγραφα και οι απαντήσεις που δίνει η ίδια η εφαρμογή μένουν σε αυτή τη συσκευή."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este modelo se ejecuta en %@. Tu pregunta y su respuesta viajan cifradas entre tus dos dispositivos en tu red local. La memoria, los documentos y las respuestas que da la propia app se quedan en este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ce modèle s'exécute sur %@. Votre question et sa réponse circulent chiffrées entre vos deux appareils sur votre réseau local. La mémoire, les documents et les réponses que l'app donne elle-même restent sur cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Questo modello funziona su %@. La tua domanda e la risposta viaggiano cifrate tra i tuoi due dispositivi sulla tua rete locale. Memoria, documenti e le risposte che l'app dà da sola restano su questo dispositivo."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このモデルは%@で動作します。質問とその回答は、ローカルネットワーク上の2台の自分のデバイス間を暗号化されて行き来します。記憶、書類、アプリ自身が出す回答はこのデバイスに残ります。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "이 모델은 %@에서 실행됩니다. 질문과 답변은 로컬 네트워크의 내 두 기기 사이를 암호화된 상태로 오갑니다. 기억, 문서, 앱이 직접 내놓는 답변은 이 기기에 남습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este modelo roda em %@. Sua pergunta e a resposta trafegam criptografadas entre seus dois dispositivos na sua rede local. A memória, os documentos e as respostas que o próprio app dá ficam neste dispositivo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Эта модель работает на %@. Ваш вопрос и ответ на него передаются зашифрованными между двумя вашими устройствами по локальной сети. Память, документы и ответы, которые приложение даёт само, остаются на этом устройстве."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ця модель працює на %@. Ваше запитання й відповідь на нього передаються зашифрованими між двома вашими пристроями локальною мережею. Пам'ять, документи та відповіді, які застосунок дає сам, залишаються на цьому пристрої."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "呢個模型喺 %@ 上運行。你嘅問題同佢嘅回答會喺本機網絡上，經加密喺你兩部裝置之間傳輸。記憶、文件同 App 自己畀嘅回答都留喺呢部裝置上。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "此模型在 %@ 上运行。你的问题及其回答会在本地网络上经加密在你的两台设备之间传输。记忆、文档以及 App 自己给出的回答都留在这台设备上。"
+     }
+    }
+   }
+  },
+  "Unlock your private conversations": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Entsperre deine privaten Chats"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ξεκλείδωσε τις ιδιωτικές σου συνομιλίες"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desbloquea tus chats privados"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Déverrouillez vos conversations privées"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sblocca le tue chat private"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プライベートなチャットのロックを解除します"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "비공개 채팅의 잠금을 해제하세요"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desbloqueie suas conversas privadas"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Разблокируйте свои приватные чаты"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Розблокуйте свої приватні чати"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "解鎖你嘅私人聊天"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "解锁你的私密聊天"
+     }
+    }
+   }
+  },
+  "What travels between the two devices: the question as the app prepares it for the model (its instructions, the chat so far, a picture if you attached one) and the answer.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Was zwischen den beiden Geräten unterwegs ist: die Frage, wie die App sie für das Modell vorbereitet (ihre Anweisungen, der bisherige Chat, ein Bild, falls du eins angehängt hast), und die Antwort."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Τι ταξιδεύει ανάμεσα στις δύο συσκευές: η ερώτηση όπως την ετοιμάζει η εφαρμογή για το μοντέλο (οι οδηγίες της, η συνομιλία ως τώρα, μια εικόνα αν επισύναψες) και η απάντηση."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lo que viaja entre los dos dispositivos: la pregunta tal como la app la prepara para el modelo (sus instrucciones, el chat hasta ahora, una imagen si adjuntaste una) y la respuesta."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ce qui circule entre les deux appareils : la question telle que l'app la prépare pour le modèle (ses instructions, la conversation jusqu'ici, une image si vous en avez joint une) et la réponse."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cosa viaggia tra i due dispositivi: la domanda come l'app la prepara per il modello (le sue istruzioni, la chat fin qui, un'immagine se ne hai allegata una) e la risposta."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "2台のデバイス間でやり取りされるのは、アプリがモデル用に用意した質問(指示、これまでのチャット、添付した画像があればその画像)と、その回答です。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "두 기기 사이를 오가는 것은 앱이 모델에 맞게 준비한 질문(앱의 지시문, 지금까지의 채팅, 첨부한 사진이 있으면 그 사진)과 답변입니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O que trafega entre os dois dispositivos: a pergunta como o app a prepara para o modelo (as instruções dele, a conversa até aqui, uma imagem se você anexou uma) e a resposta."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Что передаётся между двумя устройствами: вопрос в том виде, в каком приложение готовит его для модели (его инструкции, чат до этого момента, картинка, если вы её прикрепили), и ответ."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Що передається між двома пристроями: запитання в тому вигляді, в якому застосунок готує його для моделі (його інструкції, чат до цього моменту, зображення, якщо ви його додали), і відповідь."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "喺兩部裝置之間傳輸嘅內容：App 為模型準備好嘅問題（佢嘅指示、到而家為止嘅聊天、你附加嘅圖片）同埋回答。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "在两台设备之间传输的内容：App 为模型准备好的问题(它的指令、到目前为止的聊天、你附加的图片)以及回答。"
+     }
+    }
+   }
+  }
+ },
+ "widgets": {
+  "100% on device": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100 % auf dem Gerät"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% στη συσκευή"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100 % en el dispositivo"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100 % sur l'appareil"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% sul dispositivo"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% デバイス内で処理"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% 기기 내 처리"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% no dispositivo"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% на устройстве"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% на пристрої"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% 裝置本機"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "100% 设备本地"
+     }
+    }
+   }
+  },
+  "Start a private conversation, instantly.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Starte sofort einen privaten Chat."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ξεκίνησε αμέσως μια ιδιωτική συνομιλία."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Empieza un chat privado al instante."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Démarrez une conversation privée instantanément."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inizia subito una chat privata."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プライベートなチャットをすぐに始められます。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "비공개 채팅을 바로 시작하세요."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Comece uma conversa privada na hora."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Мгновенно начните приватный чат."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Миттєво почніть приватний чат."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "立即開始一段私密聊天。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "立即开始一段私密聊天。"
+     }
+    }
+   }
+  },
+  "Start a private voice conversation.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Starte eine private Sprachunterhaltung."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ξεκίνησε μια ιδιωτική φωνητική συνομιλία."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Empieza una conversación de voz privada."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Démarrez une conversation vocale privée."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inizia una conversazione vocale privata."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プライベートな音声会話を始めます。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "비공개 음성 대화를 시작합니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Comece uma conversa por voz privada."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Начните приватную голосовую беседу."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Почніть приватну голосову розмову."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "開始一段私密語音對話。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "开始一段私密语音对话。"
+     }
+    }
+   }
+  }
+ }
+}

@@ -285,7 +285,7 @@ final class DeviceLinkClient: ObservableObject {
             // header shows and what is kept with each answer.
             name: "\(String(info.name.prefix(60))) · \(peer.name)",
             shortDescription: L10n.text("Runs on \(peer.name), over your local network"),
-            fullDescription: L10n.text("This model runs on \(peer.name). Your question and its answer travel encrypted between your two devices on your local network. Memory, documents and the answers the app gives itself stay on this device."),
+            fullDescription: ScreenTruth.modelRunsOn(peer.name),
             size: AIModel.formattedBytes(max(0, info.sizeBytes)),
             sizeBytes: max(0, info.sizeBytes),
             capabilities: info.supportsVision ? [.chat, .vision] : [.chat],

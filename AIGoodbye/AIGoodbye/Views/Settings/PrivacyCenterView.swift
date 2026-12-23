@@ -65,7 +65,10 @@ struct PrivacyCenterView: View {
     }
 
     private var headline: some View {
-        let text = PrivacyHeadline.text(for: summary)
+        // iCloud sync is not in the record (the system carries the copy),
+        // so the sentence is told whether it was on in those days.
+        let text = PrivacyHeadline.text(
+            for: summary, synced: AppTruth.syncedRecently(days: PrivacyVerdict.windowDays))
         return Section {
             VStack(alignment: .leading, spacing: DS.Space.m) {
                 SettingsTileHeader {
@@ -86,7 +89,7 @@ struct PrivacyCenterView: View {
                 // is on, and the link to the user's own devices when that
                 // is: with it, "on this device" alone would be untrue
                 // (`ScreenTruth.connections`).
-                Text(verbatim: ScreenTruth.connections(truth, deviceLink: link.isSharing || link.usesOtherDevices))
+                Text(verbatim: ScreenTruth.connections(ScreenTruth.settings(truth, link: link)))
                     .dsText(.support)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -169,13 +172,15 @@ struct PrivacyCenterView: View {
             // user's iCloud, encrypted: "never uploaded" was written
             // before there was sync.
             dataRow("Your messages", ScreenTruth.stored(truth), "bubble.left.and.text.bubble.right")
-            dataRow("Photos and documents you attach", ScreenTruth.attachments(truth), "doc.on.doc")
+            dataRow("Photos and documents you attach", ScreenTruth.attachments(ScreenTruth.settings(truth, link: link)), "doc.on.doc")
             dataRow("Voice", L10n.text("Recognized on this device by Apple's offline engine"), "waveform")
             dataRow("Memory and library", ScreenTruth.stored(truth), "brain.head.profile")
             // The most sensitive data the app holds, and the one place the
             // backup story differs: someone restoring a phone should know
-            // beforehand that recordings do not come back.
-            dataRow("Recordings", L10n.text("Audio and transcripts stay on this device and are left out of iCloud backup"), "waveform.badge.mic")
+            // beforehand that recordings do not come back from the
+            // device's own backup, and that a backup made in the app
+            // holds them.
+            dataRow("Recordings", ScreenTruth.recordings(ScreenTruth.settings(truth, link: link)), "waveform.badge.mic")
             // The system fetches these itself, so they never appear in the
             // network log above; saying so keeps that log honest. ("By
             // iOS" was said on the Mac too.)
@@ -313,7 +318,7 @@ private struct OptionalConnectionsSection: View {
             SettingsSwitchRow(
                 title: Text(verbatim: explanation.title),
                 systemImage: "globe",
-                detail: Text(verbatim: explanation.summary + " " + explanation.offByDefault),
+                detail: Text(verbatim: [explanation.summary, explanation.byItself, explanation.offByDefault].joined(separator: " ")),
                 detailBelow: true,
                 isOn: $settings.onlineLookupEnabled
             )
@@ -364,56 +369,8 @@ enum PrivacyHeadline {
         var isAlert: Bool
     }
 
-    static func text(for summary: PrivacyVerdict.Summary) -> Words {
-        // "in the last 30 days", or "since 3 Dec" while the record is
-        // younger than that: the sentence never covers days nobody recorded.
-        let since = summary.since.map { $0.aigFormatted(date: .abbreviated, time: .omitted) }
-        let days = PrivacyVerdict.windowDays.formatted(.number.locale(L10n.locale))
-        switch summary.verdict {
-        case .nothingLeft:
-            return Words(
-                title: since.map { L10n.text("Nothing has left this device since \($0)") }
-                    ?? L10n.text("Nothing has left this device in the last \(days) days"),
-                detail: since != nil
-                    ? L10n.text("That is the day this record began. The app has made no network request of any kind since then.")
-                    : L10n.text("The app has made no network request of any kind in that time."),
-                symbol: "checkmark.shield.fill", isAlert: false
-            )
-        case .onlyModels(let requests):
-            let count = requests.formatted(.number.locale(L10n.locale))
-            return Words(
-                title: since.map { L10n.text("Only AI model downloads since \($0)") }
-                    ?? L10n.text("Only AI model downloads in the last \(days) days"),
-                detail: L10n.text("\(count) requests fetched or checked AI models. Nothing you typed, said, photographed or recorded has left this device."),
-                symbol: "checkmark.shield.fill", isAlert: false
-            )
-        case .lookups(let lookups, let models):
-            let count = lookups.formatted(.number.locale(L10n.locale))
-            let others = models.formatted(.number.locale(L10n.locale))
-            return Words(
-                title: since.map { L10n.text("\(count) online lookup requests since \($0)") }
-                    ?? L10n.text("\(count) online lookup requests in the last \(days) days"),
-                detail: L10n.text("You switched online lookup on. Each request carried the search words or the link shown in the list below, and nothing else of yours. \(others) other requests fetched or checked AI models."),
-                symbol: "globe", isAlert: false
-            )
-        case .ownDevices(let sessions, let models):
-            let count = sessions.formatted(.number.locale(L10n.locale))
-            let others = models.formatted(.number.locale(L10n.locale))
-            return Words(
-                title: since.map { L10n.text("Nothing has gone to the internet but AI model downloads since \($0)") }
-                    ?? L10n.text("Nothing has gone to the internet but AI model downloads in the last \(days) days"),
-                detail: L10n.text("\(count) sessions ran between your own paired devices on your local network: questions and answers, encrypted, from one of your devices to the other. \(others) requests fetched or checked AI models."),
-                symbol: "checkmark.shield.fill", isAlert: false
-            )
-        case .unexplained(let requests):
-            let count = requests.formatted(.number.locale(L10n.locale))
-            return Words(
-                title: L10n.text("\(count) requests need a look"),
-                detail: L10n.text("The list below has requests AiGoodbye cannot explain. That should never happen. Please use Send Feedback in Settings so it can be looked into."),
-                symbol: "exclamationmark.shield.fill", isAlert: true
-            )
-        }
-    }
+    // `text(for:synced:)`, the sentence itself, is with the app's other
+    // sentences about where data goes: `AppFactsTruthPrivacy.swift`.
 
     static func symbol(for kind: NetworkEvent.Kind) -> String {
         switch kind {

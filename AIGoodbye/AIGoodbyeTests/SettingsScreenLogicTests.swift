@@ -19,69 +19,69 @@ import Testing
 @MainActor
 struct SettingsTruthTests {
 
-    private static let states: [AppTruth.Settings] = [
-        AppTruth.Settings(),
-        AppTruth.Settings(onlineLookup: true),
-        AppTruth.Settings(iCloudSync: true),
-        AppTruth.Settings(onlineLookup: true, iCloudSync: true)
-    ]
+    /// Every combination of the four switches (lookup, sync, using other
+    /// devices, sharing this one's models).
+    private static let states = AppTruth.Settings.allCombinations
 
     /// "Everything stays on this device" is said only while nothing is
     /// switched on that sends something off it, and each switch that is
     /// on is named with where to turn it off.
     @Test func theSettingsFooterNamesEverySwitchThatIsOn() {
+        #expect(Self.states.count == 16)
         for state in Self.states {
-            for devices in [false, true] {
-                let footer = ScreenTruth.settingsFooter(state, deviceLink: devices)
-                let anythingOn = state.onlineLookup || state.iCloudSync || devices
-                #expect(footer.contains("Everything stays on this device") == !anythingOn, "\(state) \(devices): \(footer)")
-                #expect(footer.contains(ScreenTruth.lookupIsOn) == state.onlineLookup)
-                #expect(footer.contains(ScreenTruth.syncIsOn) == state.iCloudSync)
-                #expect(footer.contains(ScreenTruth.devicesAreOn) == devices)
-            }
+            let footer = ScreenTruth.settingsFooter(state)
+            #expect(footer.contains("Everything stays on this device") == (state == .defaults), "\(state): \(footer)")
+            #expect(footer.contains(ScreenTruth.lookupIsOn()) == state.onlineLookup)
+            #expect(footer.contains(ScreenTruth.syncIsOn()) == state.iCloudSync)
+            #expect(footer.contains(ScreenTruth.usingDevicesIsOn()) == state.usesOtherDevices)
+            #expect(footer.contains(ScreenTruth.sharingIsOn()) == state.sharesModels)
         }
-        #expect(ScreenTruth.syncIsOn.contains("Your Data"), "the screen's name as its title has it")
-        #expect(ScreenTruth.devicesAreOn.contains("Devices"))
+        #expect(ScreenTruth.syncIsOn().contains("Your Data"), "the screen's name as its title has it")
+        #expect(ScreenTruth.usingDevicesIsOn().contains("Devices"))
+        #expect(ScreenTruth.sharingIsOn().contains("Devices"))
+        // Two facts, two sentences: sharing sends nothing of this device's.
+        #expect(ScreenTruth.usingDevicesIsOn() != ScreenTruth.sharingIsOn())
+        #expect(ScreenTruth.usingDevicesIsOn().contains("memory notes and document passages"))
+        #expect(!ScreenTruth.sharingIsOn().contains("memory notes"))
     }
 
     /// The Privacy Center's sentence about what the app is built to do.
-    /// With the link to the user's devices on, "a model running on this
-    /// device" and "never sent anywhere" are not said; with iCloud sync
-    /// on as well, the sync is still named (it was dropped).
+    /// With "Use models from my other devices" on, "a model running on
+    /// this device" and "never sent anywhere" are not said; with iCloud
+    /// sync on as well, the sync is still named (it was dropped).
     @Test func thePrivacyCenterStaysTrueWithDevicesAndSyncOn() {
         for state in Self.states {
-            let alone = ScreenTruth.connections(state, deviceLink: false)
-            #expect(alone == ScreenTruth.connections(state), "without the link, the sentence is the one it was")
-
-            let linked = ScreenTruth.connections(state, deviceLink: true)
-            #expect(linked.contains("another device of yours"), "\(state): \(linked)")
-            #expect(!linked.contains("never sent anywhere"))
-            #expect(!linked.contains("Every answer is produced by a model running on this device."))
-            #expect(linked.contains("iCloud sync is on") == state.iCloudSync, "\(state): \(linked)")
+            let text = ScreenTruth.connections(state)
+            #expect(text.contains("another device of yours") == state.usesOtherDevices, "\(state): \(text)")
+            #expect(text.contains("Every answer is produced by a model running on this device.") == !state.usesOtherDevices)
+            #expect(text.contains("iCloud sync is on") == state.iCloudSync, "\(state): \(text)")
+            #expect(text.contains(ScreenTruth.sharingIsOn()) == state.sharesModels, "\(state): \(text)")
+            #expect(text.contains("never sent anywhere") == (!state.usesOtherDevices && !state.iCloudSync), "\(state): \(text)")
             // Nothing is promised about staying put while a copy is in iCloud.
-            if state.iCloudSync {
-                #expect(!linked.contains("never sent"))
-                #expect(!alone.contains("never sent"))
-            }
+            if state.iCloudSync { #expect(!text.contains("never sent")) }
         }
     }
 
-    /// The Knowledge Library says "on this device only" while that is so.
+    /// The Knowledge Library says "on this device only" while that is so:
+    /// not with a copy in iCloud, and not while its passages may go to a
+    /// model on another device.
     @Test func theLibrarySaysWhereItsDocumentsAre() {
         for state in Self.states {
             let text = ScreenTruth.library(state)
-            #expect(text.contains("on this device only") == !state.iCloudSync, "\(state): \(text)")
+            #expect(text.contains("on this device only") == state.keptOnlyHere, "\(state): \(text)")
             #expect(text.contains("iCloud") == state.iCloudSync)
+            #expect(text.contains(ScreenTruth.usingDevicesIsOn()) == state.usesOtherDevices)
             #expect(text.contains("every chat"))
         }
     }
 
     /// One name for the thing: the chat's own word, "private".
     @Test func nothingInTheseSentencesSaysIncognito() {
-        var texts = [ScreenTruth.lookupIsOn, ScreenTruth.syncIsOn, ScreenTruth.devicesAreOn]
+        var texts = [ScreenTruth.lookupIsOn(), ScreenTruth.syncIsOn(), ScreenTruth.usingDevicesIsOn(), ScreenTruth.sharingIsOn(),
+                     ScreenTruth.spotlight()]
         for state in Self.states {
-            texts.append(ScreenTruth.settingsFooter(state, deviceLink: true))
-            texts.append(ScreenTruth.connections(state, deviceLink: true))
+            texts.append(ScreenTruth.settingsFooter(state))
+            texts.append(ScreenTruth.connections(state))
             texts.append(ScreenTruth.library(state))
         }
         for text in texts {

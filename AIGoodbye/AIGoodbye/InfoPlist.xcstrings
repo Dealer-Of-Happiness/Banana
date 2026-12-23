@@ -89,79 +89,79 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye nutzt die Kamera, damit du Fotos aufnehmen, Dokumente scannen und Fragen dazu stellen kannst, was die Kamera sieht, auch mit „Umgebung beschreiben“. Bilder werden auf deinem Gerät ausgewertet. Das Livebild wird nie aufgezeichnet, und ein Foto, das du aufnimmst, bleibt nur bei deinem Chat."
+            "value": "AiGoodbye nutzt die Kamera, damit du Fotos aufnehmen, Dokumente scannen und Fragen dazu stellen kannst, was die Kamera sieht, auch mit „Umgebung beschreiben“. Bilder werden auf deinem Gerät ausgewertet, oder auf einem anderen deiner Geräte, wenn du dort ein Modell ausgewählt hast. Das Livebild wird nie aufgezeichnet, und ein Foto, das du aufnimmst, bleibt nur bei deinem Chat."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye χρησιμοποιεί την κάμερα για να τραβάς φωτογραφίες, να σαρώνεις έγγραφα και να ρωτάς για ό,τι βλέπει η κάμερα, και με την «Περιγραφή περιβάλλοντος». Οι εικόνες αναλύονται στη συσκευή σου. Η ζωντανή εικόνα δεν καταγράφεται ποτέ, και μια φωτογραφία που τραβάς φυλάσσεται μόνο μαζί με τη συνομιλία σου."
+            "value": "Το AiGoodbye χρησιμοποιεί την κάμερα για να τραβάς φωτογραφίες, να σαρώνεις έγγραφα και να ρωτάς για ό,τι βλέπει η κάμερα, και με την «Περιγραφή περιβάλλοντος». Οι εικόνες αναλύονται στη συσκευή σου, ή σε άλλη δική σου συσκευή αν έχεις διαλέξει μοντέλο εκεί. Η ζωντανή εικόνα δεν καταγράφεται ποτέ, και μια φωτογραφία που τραβάς φυλάσσεται μόνο μαζί με τη συνομιλία σου."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device. The live view is never recorded, and a photo you take is kept only with your chat."
+            "value": "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device, or on another device of yours if you chose a model there. The live view is never recorded, and a photo you take is kept only with your chat."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa la cámara para que puedas hacer fotos, escanear documentos y preguntar sobre lo que ve la cámara, también con «Describir el entorno». Las imágenes se analizan en tu dispositivo. La imagen en directo nunca se graba, y una foto que haces se guarda solo con tu chat."
+            "value": "AiGoodbye usa la cámara para que puedas hacer fotos, escanear documentos y preguntar sobre lo que ve la cámara, también con «Describir el entorno». Las imágenes se analizan en tu dispositivo, o en otro de tus dispositivos si has elegido un modelo de allí. La imagen en directo nunca se graba, y una foto que haces se guarda solo con tu chat."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye utilise l'appareil photo pour que vous puissiez prendre des photos, numériser des documents et poser des questions sur ce que voit l'appareil photo, y compris avec « Décrire l'environnement ». Les images sont analysées sur votre appareil. L'image en direct n'est jamais enregistrée, et une photo que vous prenez n'est conservée qu'avec votre conversation."
+            "value": "AiGoodbye utilise l'appareil photo pour que vous puissiez prendre des photos, numériser des documents et poser des questions sur ce que voit l'appareil photo, y compris avec « Décrire l'environnement ». Les images sont analysées sur votre appareil, ou sur un autre de vos appareils si vous y avez choisi un modèle. L'image en direct n'est jamais enregistrée, et une photo que vous prenez n'est conservée qu'avec votre conversation."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye usa la fotocamera per scattare foto, scansionare documenti e fare domande su ciò che inquadra, anche con «Descrivi l'ambiente». Le immagini vengono analizzate sul tuo dispositivo. L'immagine dal vivo non viene mai registrata, e una foto che scatti resta solo con la tua chat."
+            "value": "AiGoodbye usa la fotocamera per scattare foto, scansionare documenti e fare domande su ciò che inquadra, anche con «Descrivi l'ambiente». Le immagini vengono analizzate sul tuo dispositivo, o su un altro dei tuoi dispositivi se hai scelto un modello lì. L'immagine dal vivo non viene mai registrata, e una foto che scatti resta solo con la tua chat."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbyeは、写真の撮影、書類のスキャン、そして「周囲を説明」を含め、カメラに映っているものについて質問するためにカメラを使用します。画像はデバイス上で解析されます。ライブ映像が記録されることはなく、撮影した写真はチャットと一緒にのみ保存されます。"
+            "value": "AiGoodbyeは、写真の撮影、書類のスキャン、そして「周囲を説明」を含め、カメラに映っているものについて質問するためにカメラを使用します。画像はこのデバイス上で、または自分の別のデバイスのモデルを選んでいる場合はそのデバイス上で解析されます。ライブ映像が記録されることはなく、撮影した写真はチャットと一緒にのみ保存されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye는 사진 촬영, 문서 스캔, 그리고 ‘주변 설명’을 포함해 카메라에 보이는 것에 대해 질문할 수 있도록 카메라를 사용합니다. 이미지는 기기에서 분석됩니다. 실시간 화면은 절대 기록되지 않으며, 촬영한 사진은 채팅과 함께만 보관됩니다."
+            "value": "AiGoodbye는 사진 촬영, 문서 스캔, 그리고 ‘주변 설명’을 포함해 카메라에 보이는 것에 대해 질문할 수 있도록 카메라를 사용합니다. 이미지는 이 기기에서 분석되며, 내 다른 기기의 모델을 선택한 경우에는 그 기기에서 분석됩니다. 실시간 화면은 절대 기록되지 않으며, 촬영한 사진은 채팅과 함께만 보관됩니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O AiGoodbye usa a câmera para você tirar fotos, digitalizar documentos e perguntar sobre o que a câmera vê, inclusive com “Descrever o ambiente”. As imagens são analisadas no seu dispositivo. A imagem ao vivo nunca é gravada, e uma foto que você tira fica guardada apenas com a sua conversa."
+            "value": "O AiGoodbye usa a câmera para você tirar fotos, digitalizar documentos e perguntar sobre o que a câmera vê, inclusive com “Descrever o ambiente”. As imagens são analisadas no seu dispositivo, ou em outro dispositivo seu se você escolheu um modelo de lá. A imagem ao vivo nunca é gravada, e uma foto que você tira fica guardada apenas com a sua conversa."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye использует камеру, чтобы вы могли делать фото, сканировать документы и задавать вопросы о том, что видит камера, в том числе в режиме «Описать окружение». Изображения анализируются на вашем устройстве. Живое изображение никогда не записывается, а сделанное фото хранится только вместе с вашим чатом."
+            "value": "AiGoodbye использует камеру, чтобы вы могли делать фото, сканировать документы и задавать вопросы о том, что видит камера, в том числе в режиме «Описать окружение». Изображения анализируются на вашем устройстве или на другом вашем устройстве, если вы выбрали модель на нём. Живое изображение никогда не записывается, а сделанное фото хранится только вместе с вашим чатом."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye використовує камеру, щоб ви могли робити фото, сканувати документи й запитувати про те, що бачить камера, зокрема в режимі «Описати оточення». Зображення аналізуються на вашому пристрої. Живе зображення ніколи не записується, а зроблене фото зберігається лише разом із вашим чатом."
+            "value": "AiGoodbye використовує камеру, щоб ви могли робити фото, сканувати документи й запитувати про те, що бачить камера, зокрема в режимі «Описати оточення». Зображення аналізуються на вашому пристрої або на іншому вашому пристрої, якщо ви вибрали модель на ньому. Живе зображення ніколи не записується, а зроблене фото зберігається лише разом із вашим чатом."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用相機，等你可以影相、掃描文件，同埋查詢相機見到嘅嘢，包括「描述周遭環境」功能。影像會喺你嘅裝置上分析。即時畫面絕對唔會錄低，你影嘅相只會同你嘅聊天一齊儲存。"
+            "value": "AiGoodbye 使用相機，等你可以影相、掃描文件，同埋查詢相機見到嘅嘢，包括「描述周遭環境」功能。影像會喺你嘅裝置上分析；如果你揀咗另一部裝置上嘅模型，就會喺嗰部裝置上分析。即時畫面絕對唔會錄低，你影嘅相只會同你嘅聊天一齊儲存。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 使用相机，让你可以拍照、扫描文稿，并询问相机看到的内容，包括“描述周围环境”功能。图像在你的设备上分析。实时画面绝不会被录制，你拍的照片只随你的聊天一起保存。"
+            "value": "AiGoodbye 使用相机，让你可以拍照、扫描文稿，并询问相机看到的内容，包括“描述周围环境”功能。图像在你的设备上分析；如果你选择了另一台设备上的模型，则在那台设备上分析。实时画面绝不会被录制，你拍的照片只随你的聊天一起保存。"
           }
         }
       }
@@ -253,79 +253,79 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye wandelt Sprache nur auf diesem Gerät in Text um. Es wird nichts gesendet."
+            "value": "AiGoodbye wandelt Sprache nur auf diesem Gerät in Text um."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το AiGoodbye μετατρέπει την ομιλία σου σε κείμενο μόνο σε αυτήν τη συσκευή. Τίποτα δεν αποστέλλεται πουθενά."
+            "value": "Το AiGoodbye μετατρέπει την ομιλία σου σε κείμενο μόνο σε αυτήν τη συσκευή."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye converts your speech to text on this device only. Nothing is sent anywhere."
+            "value": "AiGoodbye converts your speech to text on this device only."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye convierte tu voz en texto solo en este dispositivo. No se envía nada a ninguna parte."
+            "value": "AiGoodbye convierte tu voz en texto solo en este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye convertit votre voix en texte uniquement sur cet appareil. Rien n'est envoyé nulle part."
+            "value": "AiGoodbye convertit votre voix en texte uniquement sur cet appareil."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye converte la tua voce in testo solo su questo dispositivo. Non viene inviato nulla."
+            "value": "AiGoodbye converte la tua voce in testo solo su questo dispositivo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbyeは音声をこのデバイス上でのみテキストに変換します。どこにも送信されません。"
+            "value": "AiGoodbyeは音声をこのデバイス上でのみテキストに変換します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye는 이 기기에서만 음성을 텍스트로 변환합니다. 아무것도 전송되지 않습니다."
+            "value": "AiGoodbye는 이 기기에서만 음성을 텍스트로 변환합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O AiGoodbye converte sua fala em texto somente neste dispositivo. Nada é enviado a lugar nenhum."
+            "value": "O AiGoodbye converte sua fala em texto somente neste dispositivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye преобразует речь в текст только на этом устройстве. Ничего никуда не отправляется."
+            "value": "AiGoodbye преобразует речь в текст только на этом устройстве."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye перетворює мовлення на текст лише на цьому пристрої. Нічого нікуди не надсилається."
+            "value": "AiGoodbye перетворює мовлення на текст лише на цьому пристрої."
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 只會喺呢部裝置上將你嘅語音轉成文字。乜嘢都唔會傳送出去。"
+            "value": "AiGoodbye 只會喺呢部裝置上將你嘅語音轉成文字。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 仅在本设备上将你的语音转换为文字。不会发送任何内容。"
+            "value": "AiGoodbye 仅在本设备上将你的语音转换为文字。"
           }
         }
       }

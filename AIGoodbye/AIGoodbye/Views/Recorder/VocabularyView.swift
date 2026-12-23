@@ -13,6 +13,9 @@
 import SwiftUI
 
 struct VocabularyView: View {
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @ObservedObject private var store = RecordingStore.shared
     @State private var newWord = ""
     @FocusState private var isFocused: Bool
@@ -34,7 +37,7 @@ struct VocabularyView: View {
                     .accessibilityLabel(Text("Add word"))
                 }
             } footer: {
-                Text("Names and unusual words are where transcription goes wrong most. What you add here is given to the recognizer before each recording and never leaves this device.")
+                Text(verbatim: ScreenTruth.vocabulary(truth))
             }
 
             if store.customVocabulary.isEmpty {

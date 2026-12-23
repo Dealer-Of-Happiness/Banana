@@ -39,12 +39,15 @@ nonisolated enum ModelAdvisor {
 
         var title: String {
             switch self {
-            case .chat: return L10n.text("Chat and write")
-            case .documents: return L10n.text("Ask about documents")
-            case .voice: return L10n.text("Talk out loud")
+            // Title case, as every row title (the design guide): "Talk
+            // out loud" here and "Talk Out Loud" on the chat's card were
+            // two keys that differed in their capitals alone.
+            case .chat: return L10n.text("Chat and Write")
+            case .documents: return L10n.text("Ask About Documents")
+            case .voice: return L10n.text("Talk Out Loud")
             case .translate: return L10n.text("Translate")
-            case .meetings: return L10n.text("Record meetings")
-            case .pictures: return L10n.text("Describe pictures")
+            case .meetings: return L10n.text("Record Meetings")
+            case .pictures: return L10n.text("Describe Pictures")
             }
         }
 

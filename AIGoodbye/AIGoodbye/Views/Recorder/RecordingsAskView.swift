@@ -13,6 +13,9 @@ import os
 
 struct RecordingsAskView: View {
     @EnvironmentObject var appState: AppState
+    /// The switches that decide what this screen may say about where
+    /// data is kept (`ScreenTruth`).
+    @ScreenTruth.Watching private var truth
     @ObservedObject private var store = RecordingStore.shared
 
     /// One question and what came back for it.
@@ -37,8 +40,8 @@ struct RecordingsAskView: View {
                     if exchanges.isEmpty {
                         DSEmptyState(
                             systemImage: "sparkle.magnifyingglass",
-                            title: "Ask Your Recordings",
-                            message: "Ask something that was said in a recording. The answer comes from your transcripts only, on this device, and shows the passages it is based on."
+                            title: Text("Ask Your Recordings"),
+                            message: Text(verbatim: ScreenTruth.recordingsAsk(truth))
                         )
                     }
                     ForEach(exchanges) { exchange in

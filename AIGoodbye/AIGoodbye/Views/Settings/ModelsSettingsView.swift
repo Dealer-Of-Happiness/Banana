@@ -241,7 +241,7 @@ private struct ModelsList: View {
                 .textCase(nil)
                 .accessibilityLabel(Text(verbatim: L10n.text("On \(peer.name)")))
             } footer: {
-                Text("Answered on \(peer.name). Your question and the answer travel encrypted between your own devices on your local network. Memory, documents and the answers the app gives itself stay on this device.")
+                Text(verbatim: ScreenTruth.answeredOn(peer.name))
                     .dsText(.support)
             }
         }

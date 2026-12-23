@@ -1,0 +1,3 @@
+{
+ "Returns the summary of a recording as text. Without a recording, the newest one is used. A short recording that has no summary yet is summarized on the spot, on this device.": ""
+}

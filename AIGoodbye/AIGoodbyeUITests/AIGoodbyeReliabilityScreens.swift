@@ -86,19 +86,19 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["What do you want to do?"].exists, "the first question")
         // Every purpose is a control VoiceOver can name.
-        for goal in ["Chat and write", "Ask about documents", "Talk out loud", "Translate", "Record meetings", "Describe pictures"] {
+        for goal in ["Chat and Write", "Ask About Documents", "Talk Out Loud", "Translate", "Record Meetings", "Describe Pictures"] {
             XCTAssertTrue(app.buttons[goal].exists, "goal button: \(goal)")
         }
         XCTAssertTrue(app.buttons["Not Now"].exists)
         // Chatting is what everyone does: it is ticked from the start, so
         // the button under the list works at once.
-        XCTAssertTrue(app.buttons["Chat and write"].firstMatch.isSelected, "chat is picked from the start")
+        XCTAssertTrue(app.buttons["Chat and Write"].firstMatch.isSelected, "chat is picked from the start")
         XCTAssertTrue(app.buttons["Show My Suggestion"].firstMatch.isEnabled)
         snap(app, "01-setup-goals")
 
-        let pictures = app.buttons["Describe pictures"].firstMatch
+        let pictures = app.buttons["Describe Pictures"].firstMatch
         if !pictures.isHittable { app.swipeUp() }
-        app.buttons["Ask about documents"].firstMatch.tap()
+        app.buttons["Ask About Documents"].firstMatch.tap()
         pictures.tap()
         XCTAssertTrue(pictures.isSelected, "a picked goal reads as selected")
         snap(app, "02-setup-goals-picked")
@@ -143,7 +143,7 @@ final class AIGoodbyeReliabilityScreens: XCTestCase {
             throw XCTSkip("the setup sheet is not shown when a model is already installed")
         }
         snap(app, "05-setup-goals-large-text")
-        let last = app.buttons["Describe pictures"].firstMatch
+        let last = app.buttons["Describe Pictures"].firstMatch
         if !(last.exists && last.isHittable) { app.swipeUp() }
         XCTAssertTrue(last.exists)
         let show = app.buttons["Show My Suggestion"].firstMatch

@@ -41,11 +41,15 @@ nonisolated enum AppFacts {
         /// One of the smallest models, which answers a thank-you with an
         /// invented correction of its last answer.
         var smallModel: Bool = false
-        /// Whether Online lookup and iCloud sync are switched on: what the
-        /// answers say about going online and about where chats are kept
-        /// follows them (see `AppTruth`). Both off unless the chat says
-        /// otherwise.
+        /// Whether Online lookup, iCloud sync and the link to the user's
+        /// other devices are switched on: what the answers say about going
+        /// online and about where chats are kept follows them (see
+        /// `AppTruth`). All off unless the chat says otherwise.
         var settings: AppTruth.Settings = .defaults
+        /// The model that answers runs on another of the user's devices
+        /// (Settings > Devices). "It runs right on your device" is then
+        /// not said (`AppTruth.DevicePhrases`).
+        var onAnotherDevice: Bool = false
     }
 
     /// The app's own answer to `question`, if it is one the app answers

@@ -655,8 +655,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = AiGoodbye;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCameraUsageDescription = "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device and never recorded or uploaded.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "AiGoodbye uses Face ID to unlock your private conversations. Nothing about your face ever leaves the device.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device, or on another device of yours if you chose a model there. The live view is never recorded, and a photo you take is kept only with your chat.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "AiGoodbye uses Face ID to unlock the app when you have switched on the app lock. Nothing about your face ever leaves the device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 AiGoodbye · aigoodbye.ai";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AiGoodbye uses the microphone for voice conversations, translation and the meeting recorder. Audio is processed entirely on your device and never uploaded.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AiGoodbye converts your speech to text on this device only. Nothing is sent anywhere.";
@@ -709,8 +709,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = AiGoodbye;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCameraUsageDescription = "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device and never recorded or uploaded.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "AiGoodbye uses Face ID to unlock your private conversations. Nothing about your face ever leaves the device.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "AiGoodbye uses the camera so you can take photos, scan documents and ask about what the camera sees, including Describe Surroundings. Images are analyzed on your device, or on another device of yours if you chose a model there. The live view is never recorded, and a photo you take is kept only with your chat.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "AiGoodbye uses Face ID to unlock the app when you have switched on the app lock. Nothing about your face ever leaves the device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 AiGoodbye · aigoodbye.ai";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AiGoodbye uses the microphone for voice conversations, translation and the meeting recorder. Audio is processed entirely on your device and never uploaded.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AiGoodbye converts your speech to text on this device only. Nothing is sent anywhere.";

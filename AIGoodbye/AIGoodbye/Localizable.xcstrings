@@ -118438,6 +118438,1536 @@
           }
         }
       }
+    },
+    "AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope). They are large files, and each model shows its size before you download it, so Wi-Fi or another fast connection is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list (a few kilobytes) to check the size and whether your device can run it. Only the model name is sent; never your content.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Modelle werden einmalig von Hugging Face heruntergeladen (wo Hugging Face nicht erreichbar ist, als identische Dateien von ModelScope). Es sind große Dateien, und jedes Modell zeigt seine Größe an, bevor du es lädst, daher wird WLAN oder eine andere schnelle Verbindung empfohlen. Nach dem Download funktioniert alles vollständig offline. Du kannst Modelle jederzeit in den Einstellungen löschen. Wenn du ein eigenes Modell über seinen Namen hinzufügst, holt die App zuerst die Dateiliste dieses öffentlichen Repositorys (ein paar Kilobyte), um Größe und Eignung deines Geräts zu prüfen. Gesendet wird nur der Modellname, niemals deine Inhalte."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα μοντέλα AI κατεβαίνουν μία φορά από το Hugging Face (ή, όπου δεν είναι προσβάσιμο, τα ίδια ακριβώς αρχεία από το ModelScope). Είναι μεγάλα αρχεία, και κάθε μοντέλο δείχνει το μέγεθός του πριν το κατεβάσεις, οπότε συνιστάται Wi-Fi ή άλλη γρήγορη σύνδεση. Μετά τη λήψη όλα λειτουργούν εντελώς εκτός σύνδεσης. Μπορείς να διαγράψεις μοντέλα οποιαδήποτε στιγμή στις Ρυθμίσεις. Αν προσθέσεις δικό σου μοντέλο με το όνομά του, η εφαρμογή φέρνει πρώτα τη λίστα αρχείων αυτού του δημόσιου αποθετηρίου (λίγα kilobyte) για να ελέγξει το μέγεθος και αν το τρέχει η συσκευή σου. Στέλνεται μόνο το όνομα του μοντέλου, ποτέ το περιεχόμενό σου."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los modelos de IA se descargan una vez desde Hugging Face (o, donde no está disponible, los mismos archivos desde ModelScope). Son archivos grandes, y cada modelo muestra su tamaño antes de descargarlo, así que se recomienda Wi-Fi u otra conexión rápida. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modèles d'IA sont téléchargés une seule fois depuis Hugging Face (ou, là où il est inaccessible, les mêmes fichiers depuis ModelScope). Ce sont de gros fichiers, et chaque modèle indique sa taille avant le téléchargement : le Wi-Fi ou une autre connexion rapide est donc recommandé. Après le téléchargement, tout fonctionne entièrement hors ligne. Vous pouvez supprimer des modèles à tout moment dans Réglages. Si vous ajoutez votre propre modèle par son nom, l'app récupère d'abord la liste des fichiers de ce dépôt public (quelques kilo-octets) pour vérifier la taille et si votre appareil peut l'exécuter. Seul le nom du modèle est envoyé, jamais votre contenu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I modelli di IA vengono scaricati una sola volta da Hugging Face (oppure, dove non è raggiungibile, gli stessi identici file da ModelScope). Sono file grandi, e ogni modello mostra le sue dimensioni prima del download, quindi è consigliato il Wi-Fi o un'altra connessione veloce. Dopo il download tutto funziona completamente offline. Puoi eliminare i modelli quando vuoi in Impostazioni. Se aggiungi un tuo modello indicandone il nome, l'app recupera prima l'elenco dei file di quel repository pubblico (pochi kilobyte) per verificarne le dimensioni e se il tuo dispositivo può eseguirlo. Viene inviato solo il nome del modello, mai i tuoi contenuti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI モデルは Hugging Face から一度だけダウンロードされます（Hugging Face に接続できない地域では、同一のファイルを ModelScope からダウンロードします）。サイズの大きいファイルで、各モデルのサイズはダウンロード前に表示されます。Wi-Fi などの高速な接続を推奨します。ダウンロード後はすべて完全にオフラインで動作します。モデルは「設定」からいつでも削除できます。自分のモデルを名前で追加する場合、アプリはまずその公開リポジトリのファイル一覧（数キロバイト）を取得し、サイズとデバイスで動作するかを確認します。送信されるのはモデル名だけで、あなたのコンテンツが送られることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 모델은 Hugging Face에서 한 번만 다운로드합니다(Hugging Face에 연결할 수 없는 곳에서는 동일한 파일을 ModelScope에서 받습니다). 용량이 큰 파일이며 각 모델의 크기는 다운로드 전에 표시되므로 Wi-Fi나 다른 빠른 연결을 권장합니다. 다운로드 후에는 모든 기능이 완전히 오프라인으로 작동합니다. 모델은 설정에서 언제든 삭제할 수 있습니다. 직접 모델을 이름으로 추가하면 앱이 먼저 해당 공개 저장소의 파일 목록(수 킬로바이트)을 가져와 크기와 기기에서 실행 가능한지 확인합니다. 전송되는 것은 모델 이름뿐이며, 사용자의 콘텐츠는 절대 전송되지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os modelos de IA são baixados uma vez do Hugging Face (ou, onde ele não está acessível, os mesmos arquivos do ModelScope). São arquivos grandes, e cada modelo mostra seu tamanho antes de você baixá-lo, então recomenda-se Wi-Fi ou outra conexão rápida. Após o download, tudo funciona totalmente off-line. Você pode apagar modelos quando quiser nos Ajustes. Se adicionar seu próprio modelo pelo nome, o app primeiro busca a lista de arquivos desse repositório público (alguns kilobytes) para verificar o tamanho e se o seu dispositivo consegue executá-lo. Só o nome do modelo é enviado; nunca o seu conteúdo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модели ИИ загружаются один раз с Hugging Face (или, если он недоступен, те же самые файлы с ModelScope). Это большие файлы, и у каждой модели перед загрузкой указан её размер, поэтому рекомендуется Wi-Fi или другое быстрое соединение. После загрузки всё работает полностью офлайн. Удалить модели можно в любой момент в настройках. Если вы добавляете свою модель по имени, приложение сначала получает список файлов этого публичного репозитория (несколько килобайт), чтобы проверить размер и потянет ли её ваше устройство. Отправляется только имя модели, никогда ваш контент."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моделі ШІ завантажуються один раз із Hugging Face (або, якщо він недоступний, ті самі файли з ModelScope). Це великі файли, і кожна модель показує свій розмір перед завантаженням, тож рекомендовано Wi-Fi або інше швидке з'єднання. Після завантаження все працює повністю офлайн. Видалити моделі можна будь-коли в налаштуваннях. Якщо ви додаєте власну модель за іменем, застосунок спершу отримує список файлів цього публічного репозиторію (кілька кілобайтів), щоб перевірити розмір і чи потягне її ваш пристрій. Надсилається лише ім'я моделі, ніколи ваш вміст."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 模型只需由 Hugging Face 下載一次（如冇辦法連接 Hugging Face，就由 ModelScope 下載完全相同嘅檔案）。模型檔案比較大，每個模型喺下載前都會顯示大小，建議使用 Wi-Fi 或者其他高速網絡。下載完成後，一切都可完全離線運行。你可以隨時喺「設定」入面刪除模型。如果你按名稱加入自己嘅模型，App 會先取得嗰個公開儲存庫嘅檔案清單（幾 KB），以檢查大小以及你嘅裝置能否運行。只傳送模型名稱，絕唔傳送你嘅內容。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 模型只需从 Hugging Face 下载一次（如无法连接 Hugging Face，则从 ModelScope 下载完全相同的文件）。模型文件较大，每个模型在下载前都会显示大小，建议使用 Wi-Fi 或其他高速网络。下载完成后，一切都可完全离线运行。你可以随时在“设置”中删除模型。如果你按名称添加自己的模型，App 会先获取该公开仓库的文件列表（几 KB），以检查大小以及你的设备能否运行。仅发送模型名称，绝不发送你的内容。"
+          }
+        }
+      }
+    },
+    "Earlier chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Früherer Chat"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προηγούμενη συνομιλία"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation précédente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat precedente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のチャット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 채팅"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversa anterior"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежний чат"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попередній чат"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前嘅聊天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前的聊天"
+          }
+        }
+      }
+    },
+    "Earlier chat: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Früherer Chat: %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προηγούμενη συνομιλία: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat anterior: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation précédente : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat precedente: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のチャット: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 채팅: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversa anterior: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежний чат: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попередній чат: %@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前嘅聊天：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前的聊天：%@"
+          }
+        }
+      }
+    },
+    "Earlier Chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Früherer Chat"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προηγούμενη συνομιλία"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation précédente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat precedente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のチャット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 채팅"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversa anterior"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежний чат"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попередній чат"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前嘅聊天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前的聊天"
+          }
+        }
+      }
+    },
+    "Source, earlier chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelle, früherer Chat"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πηγή, προηγούμενη συνομιλία"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente, chat anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source, conversation précédente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonte, chat precedente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出典、以前のチャット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출처, 이전 채팅"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonte, conversa anterior"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник, прежний чат"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Джерело, попередній чат"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源，之前嘅聊天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源，以前的聊天"
+          }
+        }
+      }
+    },
+    "Shows the earlier chat this answer used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt den früheren Chat, den diese Antwort verwendet hat"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δείχνει την προηγούμενη συνομιλία που χρησιμοποίησε αυτή η απάντηση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el chat anterior que usó esta respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche la conversation précédente utilisée pour cette réponse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la chat precedente usata da questa risposta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この回答が使った以前のチャットを表示します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 답변이 사용한 이전 채팅을 보여줍니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra a conversa anterior que esta resposta usou"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает прежний чат, использованный в этом ответе"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показує попередній чат, використаний у цій відповіді"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示呢個回答用咗邊個之前嘅聊天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示这个回答用到的以前的聊天"
+          }
+        }
+      }
+    },
+    "The app found this in one of your earlier chats and gave it to the model with your question. You can switch this off under Memory in Settings (Use Earlier Chats).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App hat das in einem deiner früheren Chats gefunden und dem Modell zusammen mit deiner Frage gegeben. Du kannst das in den Einstellungen unter „Gedächtnis“ ausschalten (Frühere Chats verwenden)."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η εφαρμογή το βρήκε σε μια προηγούμενη συνομιλία σου και το έδωσε στο μοντέλο μαζί με την ερώτησή σου. Μπορείς να το απενεργοποιήσεις στις Ρυθμίσεις, στη Μνήμη (Χρήση προηγούμενων συνομιλιών)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app encontró esto en uno de tus chats anteriores y se lo dio al modelo junto con tu pregunta. Puedes desactivarlo en Ajustes, en Memoria (Usar chats anteriores)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app a trouvé cela dans l'une de vos conversations précédentes et l'a transmis au modèle avec votre question. Vous pouvez désactiver cette fonction dans Réglages, sous Mémoire (Utiliser les conversations précédentes)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'app ha trovato questo in una delle tue chat precedenti e lo ha dato al modello insieme alla tua domanda. Puoi disattivarlo in Impostazioni, alla voce Memoria (Usa le chat precedenti)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリが以前のチャットからこれを見つけ、質問と一緒にモデルに渡しました。「設定」の「記憶」(以前のチャットを使う)でオフにできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이 이전 채팅에서 이 내용을 찾아 질문과 함께 모델에 전달했습니다. 설정의 기억(이전 채팅 활용)에서 끌 수 있습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app encontrou isto em uma das suas conversas anteriores e passou ao modelo junto com a sua pergunta. Você pode desativar isso em Ajustes, em Memória (Usar conversas anteriores)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение нашло это в одном из ваших прежних чатов и передало модели вместе с вашим вопросом. Это можно отключить в Настройках, в разделе «Память» (Использовать прежние чаты)."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Застосунок знайшов це в одному з ваших попередніх чатів і передав моделі разом із вашим запитанням. Це можна вимкнути в Налаштуваннях, у розділі «Пам'ять» (Використовувати попередні чати)."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 喺你之前嘅一個聊天度搵到呢段內容，連同你嘅問題一齊交咗畀模型。你可以喺「設定」嘅「記憶」度關閉（使用之前嘅聊天）。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 在你以前的一个聊天中找到了这段内容，并连同你的问题一起交给了模型。你可以在“设置”的“记忆”中关闭此功能（使用以前的聊天）。"
+          }
+        }
+      }
+    },
+    "What Was Asked There": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dort gefragt wurde"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τι ρωτήθηκε εκεί"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se preguntó allí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui y a été demandé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che cosa è stato chiesto lì"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そこでの質問"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그곳에서 한 질문"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que foi perguntado lá"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что там спрашивали"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що там запитували"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當時嘅提問"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当时的提问"
+          }
+        }
+      }
+    },
+    "This chat is no longer on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Chat ist nicht mehr auf diesem Gerät."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτή η συνομιλία δεν υπάρχει πια σε αυτή τη συσκευή."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este chat ya no está en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette conversation n'est plus sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa chat non è più su questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このチャットはもうこのデバイスにありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 채팅은 더 이상 이 기기에 없습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta conversa não está mais neste dispositivo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этого чата больше нет на устройстве."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цього чату більше немає на пристрої."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呢個聊天已經唔喺呢部裝置。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个聊天已不在此设备上。"
+          }
+        }
+      }
+    },
+    "Online lookup from a private chat. What was looked up is not kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online-Suche aus einem privaten Chat. Was gesucht wurde, wird nicht aufbewahrt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαδικτυακή αναζήτηση από ιδιωτική συνομιλία. Το τι αναζητήθηκε δεν διατηρείται."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda en línea desde un chat privado. Lo que se buscó no se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche en ligne depuis une conversation privée. Ce qui a été recherché n'est pas conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricerca online da una chat privata. Che cosa è stato cercato non viene conservato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライベートチャットからのオンライン検索です。検索した内容は保存されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비공개 채팅에서 한 온라인 검색입니다. 검색한 내용은 보관되지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca online a partir de uma conversa privada. O que foi buscado não fica guardado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск в интернете из приватного чата. Что именно искали, не сохраняется."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пошук в інтернеті з приватного чату. Що саме шукали, не зберігається."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嚟自私密聊天嘅網上查詢。查詢嘅內容唔會保留。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自私密聊天的在线查询。查询的内容不会保留。"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προσθήκη"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Додати"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
+    "Conversations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Συνομιλίες"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversations"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채팅"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чаты"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чати"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天"
+          }
+        }
+      }
+    },
+    "Delete all recordings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Aufnahmen löschen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαγραφή όλων των ηχογραφήσεων"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar todas las grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer tous les enregistrements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina tutte le registrazioni"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての録音を削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 녹음 삭제"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar todas as gravações"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить все записи"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити всі записи"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所有錄音"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所有录音"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt nicht"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όχι τώρα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ora"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後で"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora não"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сейчас"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не зараз"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時唔好"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
+          }
+        }
+      }
+    },
+    "Speaking rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprechtempo"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ταχύτητα ομιλίας"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad de habla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débit de parole"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocità della voce"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げ速度"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "말하기 속도"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidade da fala"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скорость речи"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Швидкість мовлення"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語速"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语速"
+          }
+        }
+      }
+    },
+    "Start recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme starten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έναρξη ηχογράφησης"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar a grabar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrer l'enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia registrazione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録音を開始"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "녹음 시작"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar gravação"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать запись"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почати запис"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始錄音"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始录音"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αποθηκευτικός χώρος"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almacenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stockage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiviazione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレージ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장 공간"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Armazenamento"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховище"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存空間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "储存空间"
+          }
+        }
+      }
+    },
+    "Managed by iOS": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Von macOS verwaltet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Von iOS verwaltet"
+                }
+              }
+            }
+          }
+        },
+        "el": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Υπό τη διαχείριση του macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Υπό τη διαχείριση του iOS"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Managed by macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Managed by iOS"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gestionado por macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gestionado por iOS"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Géré par macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Géré par iOS"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gestito da macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gestito da iOS"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "macOSが管理"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "iOSが管理"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "macOS에서 관리됨"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "iOS에서 관리됨"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gerenciado pelo macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gerenciado pelo iOS"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Управляется macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Управляется iOS"
+                }
+              }
+            }
+          }
+        },
+        "uk": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Керується macOS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Керується iOS"
+                }
+              }
+            }
+          }
+        },
+        "zh-HK": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "由 macOS 管理"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "由 iOS 管理"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "由 macOS 管理"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "由 iOS 管理"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -25,11 +25,18 @@ nonisolated struct AnswerContext: Sendable {
         /// The text shown in the bubble ("[Test.pdf] Wie alt bin ich?").
         var content: String
         var attachmentType: AttachmentType?
+        /// Which of the app's own answers this is (`AppAnswer.Kind`, as
+        /// kept with the message), nil for an answer the model wrote. The
+        /// answers written since 4.0.1 no longer end with a line saying
+        /// that the app gave them, so sorting an answer's statements by
+        /// source cannot go by that line.
+        var answeredBy: String?
 
-        init(role: MessageRole, content: String, attachmentType: AttachmentType? = nil) {
+        init(role: MessageRole, content: String, attachmentType: AttachmentType? = nil, answeredBy: String? = nil) {
             self.role = role
             self.content = content
             self.attachmentType = attachmentType
+            self.answeredBy = answeredBy
         }
     }
 

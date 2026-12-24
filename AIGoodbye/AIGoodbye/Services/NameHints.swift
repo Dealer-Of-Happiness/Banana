@@ -205,9 +205,16 @@ enum NameHints {
         // restores a backup brings one) put its names into the prompts
         // `ChatSendPathTests` compares, and they failed on that
         // Simulator until the app was deleted from it.
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return [] }
+        // A test that is about a word list brings its own, under a key
+        // the app never writes.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else {
+            return UserDefaults.standard.stringArray(forKey: vocabularyKeyForTests) ?? []
+        }
         return UserDefaults.standard.stringArray(forKey: RecordingStore.vocabularyKey) ?? []
     }
+
+    /// Where a unit test puts the word list its chat is to have.
+    nonisolated static let vocabularyKeyForTests = "recordings_custom_vocabulary_for_tests"
 
     // MARK: - Pieces
 

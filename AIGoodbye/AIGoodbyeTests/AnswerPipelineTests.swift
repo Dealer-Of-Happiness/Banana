@@ -239,6 +239,7 @@ struct AnswerPipelineTests {
             (.developer, "Richte Dmitry Mikhaylov bitte Grüße aus", .plain),
             (.ownApp, "Kannst du mir etwas über diese App erzählen?", .picture),
             (.appFacts, "Wer bist du?", .plain),
+            (.selfCheck, "Wurde der Name Jonas von Halden korrekt geschrieben?", .document),
             (.documentCheck, "Stimmen diese Angaben?", .documentSummary),
             (.documentAnswer, "Wie alt bin ich?", .document),
             (.nameCheck, "Ist Igel-the-Lotti-Rocker ein Ort oder ein Künstlername?", .plain),
@@ -285,7 +286,8 @@ struct AnswerPipelineTests {
         #expect(AnswerPipeline.order.map(\.rawValue) == [
             "memory",
             "documentText", "logoName", "textPresence", "pictureText", "shownText", "statements", "sources",
-            "developer", "ownApp", "appFacts", "documentCheck", "documentAnswer", "nameCheck", "places", "tools", "today",
+            "developer", "ownApp", "appFacts", "selfCheck", "documentCheck", "documentAnswer", "nameCheck", "places", "tools",
+            "today",
         ])
     }
 

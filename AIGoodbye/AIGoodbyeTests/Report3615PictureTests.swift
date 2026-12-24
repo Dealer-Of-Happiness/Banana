@@ -51,7 +51,8 @@ struct Report3615PictureTests {
                                                      language: .german)
         #expect(answer.contains("• „Das Dokument enthält keine Logos.“ → Sprachmodell (nichts davon steht im Screenshot, in deinen Nachrichten oder im Dokument)"))
         #expect(answer.contains("• „Version: 3.6.15“ → Screenshot („3.6.15“ steht im erkannten Text des Screenshots)"))
-        #expect(answer.contains("• „Künstlername: Igel-the-Lotti-Rocker“ → deine Nachrichten („Igel-the-Lotti-Rocker“ steht in deinen Nachrichten)"))
+        // Since 4.0.1 with the user's own sentence as the reason, not the name alone.
+        #expect(answer.contains("• „Künstlername: Igel-the-Lotti-Rocker“ → deine Nachrichten (der Satz gibt wieder, was du geschrieben hast: „Igel-the-Lotti-Rocker ist mein Künstlername.“)"))
         #expect(answer.hasSuffix("Diese Antwort gibt dir die App selbst, nicht das Sprachmodell."))
     }
 

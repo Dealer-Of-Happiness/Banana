@@ -571,13 +571,11 @@ extension ChatViewModel {
                     if routedModel.prefersCompactPrompt {
                         let stateKey = conversationId ?? Self.unsavedChatKey
                         var state = peopleStates[stateKey] ?? PeopleState()
-                        let earlierUserMessages = messages.dropLast(request.persistUserMessage ? 1 : 0)
-                            .filter { $0.role == .user }.map(\.content)
-                        if grounded == nil, PeopleGuard.applies(
-                            to: request.prompt,
+                        if grounded == nil, AnswerPipeline.peopleGuardApplies(
+                            for: answerContext,
                             chatHasDocument: !attachedHere.isEmpty || !projectDocumentIds.isEmpty,
-                            knownTexts: input.facts.map(\.text) + [input.project?.instructions ?? ""],
-                            earlierUserMessages: Array(earlierUserMessages),
+                            rememberedFacts: input.facts.map(\.text),
+                            projectInstructions: input.project?.instructions ?? "",
                             state: state
                         ) {
                             let mlx = appState.engine.mlx
@@ -599,6 +597,34 @@ extension ChatViewModel {
                         }
                         peopleStates[stateKey] = state
                         try Task.checkCancellation()
+                    } else if grounded == nil {
+                        // The larger models are not asked about people,
+                        // but about a name the user listed or spoke of,
+                        // or one of parts joined by hyphens, they are:
+                        // "Erzähl mir was über Igel-the-Lotti-Rocker"
+                        // (see `UnknownSubject`). Only a model on this
+                        // device can be asked on the side.
+                        let engine = appState.engine
+                        if let result = await AnswerPipeline.unknownName(
+                            for: answerContext,
+                            chatHasDocument: !attachedHere.isEmpty || !projectDocumentIds.isEmpty,
+                            rememberedFacts: input.facts.map(\.text),
+                            projectInstructions: input.project?.instructions ?? "",
+                            appLanguage: appLanguage,
+                            fallbackLanguage: AppLanguage(rawValue: L10n.deviceLanguageCode ?? "en") ?? .english,
+                            probe: { prompt, maxTokens in
+                                switch routedModel.backend {
+                                case .mlx: return await engine.mlx.probe(prompt, maxTokens: maxTokens)
+                                case .appleIntelligence:
+                                    return await engine.appleIntelligence.complete(prompt, instructions: "You are a careful assistant.")
+                                default: return nil
+                                }
+                            }
+                        ) {
+                            people = result.outcome
+                            peopleAnswer = result.answer
+                        }
+                        try Task.checkCancellation()
                     }
 
                     // "Who or what is X?" about something the model does
@@ -606,6 +632,10 @@ extension ChatViewModel {
                     // app looks it up instead of saying it does not know.
                     // The smallest models were asked above; the others are
                     // asked here, the same side question.
+                    // An answer that stands only if a lookup finds
+                    // nothing (`PeopleGuard.Outcome.unlessLookedUp`) needs
+                    // the lookup to have been made.
+                    var lookupWasMade = false
                     if lookupIsOn, grounded == nil, lookupNotice == nil, passages == nil {
                         var unknown = people.personKnown == false && peopleAnswer != nil
                         // Apple Intelligence is asked too: it was left
@@ -618,6 +648,7 @@ extension ChatViewModel {
                             try Task.checkCancellation()
                         }
                         if unknown {
+                            lookupWasMade = true
                             do {
                                 let article = try await OnlineLookup.article(
                                     for: request.prompt, language: answerLanguage, defaults: switches, transport: lookupTransport)
@@ -643,7 +674,13 @@ extension ChatViewModel {
                                 // Not found or not reachable: the honest
                                 // "I don't know" stands, with one sentence
                                 // about the lookup.
-                                if failure != .nothingToLookUp {
+                                if people.unlessLookedUp, failure != .notFound {
+                                    // One doubt about a hyphenated name
+                                    // and no lookup to settle it: the
+                                    // model answers, as with lookup off.
+                                    people = PeopleGuard.Outcome()
+                                    peopleAnswer = nil
+                                } else if failure != .nothingToLookUp {
                                     let sentence = OnlineLookup.message(for: failure, language: answerLanguage)
                                     if let fixed = peopleAnswer {
                                         peopleAnswer = AppAnswer(fixed.text + " " + sentence, kind: .people, sessionReset: fixed.sessionReset)
@@ -654,6 +691,10 @@ extension ChatViewModel {
                             }
                             try Task.checkCancellation()
                         }
+                    }
+                    if people.unlessLookedUp, !lookupWasMade {
+                        people = PeopleGuard.Outcome()
+                        peopleAnswer = nil
                     }
                     if let peopleAnswer {
                         finalText = peopleAnswer.text
@@ -1134,7 +1175,8 @@ extension ChatViewModel {
             hasImage: request.image != nil,
             documentId: request.documentId,
             messages: messages.map {
-                AnswerContext.Turn(role: $0.role, content: $0.content, attachmentType: $0.attachmentType)
+                AnswerContext.Turn(role: $0.role, content: $0.content, attachmentType: $0.attachmentType,
+                                   answeredBy: $0.answeredBy)
             },
             questionIsSaved: request.persistUserMessage,
             documentFullText: documentFullText,

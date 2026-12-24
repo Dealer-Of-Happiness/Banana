@@ -142,6 +142,20 @@ Support, and an evaluation's files do not belong in this Mac's.
   of the app's (`EvalChat.swift`, `ChatOptions`), `--variant` names their
   cache, `--compare` puts cached variants side by side.
 
+- `scenarios/coined.py`: names somebody made up against names that only
+  look like it. 99 made-up names (a stage name of four words joined by
+  hyphens, a band nobody founded, one made-up word; thirteen languages)
+  and 143 real ones (Rolls-Royce, Baden-Württemberg, Winnie-the-Pooh,
+  Mund-Nasen-Schutz), each asked about with "tell me about", through the
+  harness's app mode (`PeopleGuard` with `UnknownSubject`). It counts
+  made-up names that were answered with anything but "I do not know it"
+  and real names the app refused. `coined_set.py` has the names in two
+  sets: the one the rule was chosen on, and a second one written before
+  anything was run on it. `--listed` puts every name into the user's word
+  list. `evals/harness/EvalAppMode.swift` is the harness folder's app mode
+  with the word list and the question about such a name on every tier;
+  `setup.sh` builds with it.
+
 `AIG_SCENARIO_RESULTS=<name>` keeps the answers of another build of the
 harness in `evals/results/<name>`, for a before and after; `AIG_RESULTS=<name>`
 does the same for `run.py`.

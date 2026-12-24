@@ -56,6 +56,9 @@ nonisolated struct AppAnswer: Equatable, Sendable {
         case ownApp
         /// The assistant, the model, the app's safety, a UUID.
         case appFacts
+        /// How a name stands in the answer before: written as given, or
+        /// with a word glued to it (see `SelfCheck`).
+        case selfCheck
         /// An earlier answer checked against the document.
         case documentCheck
         /// Ages, dates and places looked up in the document.
@@ -130,6 +133,11 @@ nonisolated enum AnswerPipeline {
         case developer
         case ownApp
         case appFacts
+        /// Before the check against the document: "Prüfe deine vorherige
+        /// Antwort ... Wurde mein Künstlername korrekt erkannt?" is a
+        /// check of one name, and the document check takes no message
+        /// that asks for more than itself.
+        case selfCheck
         case documentCheck
         case documentAnswer
         case nameCheck
@@ -194,6 +202,7 @@ nonisolated enum AnswerPipeline {
         case .developer: return developer(context)
         case .ownApp: return await ownApp(context, &scratch)
         case .appFacts: return appFacts(context)
+        case .selfCheck: return selfCheck(context)
         case .documentCheck: return documentCheck(context)
         case .documentAnswer: return documentAnswer(context)
         case .nameCheck: return nameCheck(context)
@@ -233,11 +242,84 @@ nonisolated enum AnswerPipeline {
             appLanguage: appLanguage,
             fallbackLanguage: fallbackLanguage,
             rememberedFacts: rememberedFacts,
+            earlierUserMessages: earlierUserMessages(of: context),
+            knownNames: context.knownNames,
+            isKnownPlace: { NameCheck.place(named: $0) != nil },
+            lookupIsOn: context.assistant.settings.onlineLookup,
             state: &state,
             probe: probe
         )
         let answer = outcome.fixed.map { AppAnswer(truthful($0, context), kind: .people, sessionReset: .localModelSession) }
         return PeopleResult(answer: answer, outcome: outcome)
+    }
+
+    /// Whether the people guard has any business with this turn (see
+    /// `PeopleGuard.applies`), with what the pipeline knows besides the
+    /// chat: the user's word list and the app's place table.
+    ///
+    /// - Parameters:
+    ///   - chatHasDocument: a document is attached to the chat, or its
+    ///     project has documents.
+    ///   - rememberedFacts: the remembered facts given to the model.
+    ///   - projectInstructions: the instructions of the chat's project.
+    static func peopleGuardApplies(
+        for context: AnswerContext,
+        chatHasDocument: Bool,
+        rememberedFacts: [String],
+        projectInstructions: String,
+        state: PeopleState
+    ) -> Bool {
+        PeopleGuard.applies(
+            to: context.prompt,
+            chatHasDocument: chatHasDocument,
+            knownTexts: rememberedFacts + [projectInstructions],
+            earlierUserMessages: earlierUserMessages(of: context),
+            state: state,
+            rememberedFacts: rememberedFacts,
+            knownNames: context.knownNames,
+            isKnownPlace: { NameCheck.place(named: $0) != nil }
+        )
+    }
+
+    /// "Erzähl mir was über Igel-the-Lotti-Rocker" on a model the people
+    /// guard does not run on: the part of it that is about a name the
+    /// user listed or spoke of, or one of parts joined by hyphens (see
+    /// `PeopleGuard.unknownName`). Nil when the message asks about no
+    /// such name; without an answer when the model said it knows it.
+    ///
+    /// Its answer resets every backend's session: any of them may have
+    /// been the one that was not asked.
+    static func unknownName(
+        for context: AnswerContext,
+        chatHasDocument: Bool,
+        rememberedFacts: [String],
+        projectInstructions: String,
+        appLanguage: AppLanguage,
+        fallbackLanguage: AppLanguage,
+        probe: (String, Int) async -> String?
+    ) async -> PeopleResult? {
+        guard let outcome = await PeopleGuard.unknownName(
+            question: context.prompt,
+            hasImage: context.hasImage,
+            chatHasDocument: chatHasDocument,
+            knownTexts: rememberedFacts + [projectInstructions],
+            rememberedFacts: rememberedFacts,
+            earlierUserMessages: earlierUserMessages(of: context),
+            knownNames: context.knownNames,
+            isKnownPlace: { NameCheck.place(named: $0) != nil },
+            lookupIsOn: context.assistant.settings.onlineLookup,
+            appLanguage: appLanguage,
+            fallbackLanguage: fallbackLanguage,
+            probe: probe
+        ) else { return nil }
+        let answer = outcome.fixed.map { AppAnswer(truthful($0, context), kind: .people) }
+        return PeopleResult(answer: answer, outcome: outcome)
+    }
+
+    /// What the user wrote in the chat before this question, without
+    /// attachment labels.
+    private static func earlierUserMessages(of context: AnswerContext) -> [String] {
+        context.turnsBeforeTrailingQuestion.filter { $0.role == .user }.map { DocumentAnswers.withoutAttachmentLabel($0.content) }
     }
 
     // MARK: - Tools

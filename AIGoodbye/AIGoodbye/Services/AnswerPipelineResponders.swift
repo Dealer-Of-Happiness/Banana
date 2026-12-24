@@ -260,19 +260,38 @@ nonisolated extension AnswerPipeline {
     /// before (or of all of them) with what it rests on.
     static func statements(_ context: AnswerContext, _ scratch: inout Scratch) async -> AppAnswer? {
         let prompt = context.prompt
-        guard PictureAnswers.asksWhereFrom(prompt), let previous = context.previousAnswer,
+        guard PictureAnswers.asksWhereFrom(prompt), context.previousAnswer != nil,
               PictureAnswers.asksForEachStatement(prompt) else { return nil }
-        let answers = context.earlierTurns.filter { $0.role == .assistant }.map(\.content)
+        // Every answer of the chat with its number, and whether the app
+        // wrote it: kept with the message, or said in the answer's last
+        // line as the app's answers did up to 4.0.
+        let chat = context.earlierTurns.filter { $0.role == .assistant }.enumerated().map { index, turn in
+            StatementSources.Answer(
+                number: index + 1, text: turn.content,
+                byApp: turn.answeredBy != nil || turn.content.components(separatedBy: "\n").contains { AppClaims.claimsTheApp($0) },
+                aboutAnswers: turn.answeredBy.flatMap(AppAnswer.Kind.init(rawValue:)).map(answersAboutAnswers.contains) ?? false
+            )
+        }
+        let all = PictureAnswers.asksAboutAllAnswers(prompt)
         let pictureText = await pictureTextForSources(context, &scratch)
+        let userMessages = context.earlierTurns.filter { $0.role == .user }
+            .map { DocumentAnswers.withoutAttachmentLabel($0.content) }
+            // A retried question is among the chat's messages already.
+            .filter { $0 != prompt }
         return AppAnswer(
-            PictureAnswers.statementsAnswer(
-                answers: PictureAnswers.asksAboutAllAnswers(prompt) ? answers : [previous],
-                question: prompt, userText: context.userText, documentText: context.documentFullText,
-                pictureText: pictureText, language: context.replyLanguage
+            StatementSources.answer(
+                sorted: all ? chat : Array(chat.suffix(1)), chat: chat, all: all,
+                material: StatementSources.Material(userMessages: userMessages, documentText: context.documentFullText,
+                                                    pictureText: pictureText),
+                language: context.replyLanguage
             ),
             kind: .statements
         )
     }
+
+    /// The app's answers that are about earlier answers: what they find
+    /// is the app's own, whatever names they quote.
+    private static let answersAboutAnswers: Set<AppAnswer.Kind> = [.selfCheck, .statements, .sources, .documentCheck]
 
     /// "Woher stammt diese Information?": where the names and numbers of
     /// the answer before are written, if anywhere.
@@ -332,6 +351,22 @@ nonisolated extension AnswerPipeline {
             for: context.prompt, assistant: context.assistant, language: context.replyLanguage,
             personaActive: context.personaActive, timeZone: context.timeZone
         ).map { AppAnswer($0, kind: .appFacts) }
+    }
+
+    // MARK: - A name in the answer before
+
+    /// "Wurde mein Künstlername korrekt erkannt? Wurde ein zusätzliches
+    /// Wort an den Namen angehängt?": how a name stands in the answer
+    /// before, place by place (see `SelfCheck`). With or without a
+    /// document; nothing closes the answer but its findings.
+    static func selfCheck(_ context: AnswerContext) -> AppAnswer? {
+        guard !context.hasImage else { return nil }
+        let earlier = context.turnsBeforeTrailingQuestion
+        return SelfCheck.answer(
+            for: context.prompt, previousAnswer: earlier.last(where: { $0.role == .assistant })?.content,
+            earlierUserMessages: earlier.filter { $0.role == .user }.map(\.content),
+            document: context.documentFullText, knownNames: context.knownNames, language: context.replyLanguage
+        ).map { AppAnswer($0, kind: .selfCheck) }
     }
 
     // MARK: - The chat's documents

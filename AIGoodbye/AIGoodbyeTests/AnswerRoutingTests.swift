@@ -357,6 +357,12 @@ struct AnswerRoutingTests {
         // Taiwan's Mandarin (4.0.1): the app by its name for an app, and a sum.
         Sample("跟我說說這個 App", .traditionalChinese, .app(.appFacts)),
         Sample("17 乘以 23 是多少", .traditionalChinese, .app(.tool)),
+        // How a name stands in the answer before (`SelfCheck`).
+        Sample("Wurde der Name Jonas von Halden korrekt geschrieben?", .german, .app(.selfCheck), in: .document),
+        Sample("Prüfe deine vorherige Antwort. Wurde ein zusätzliches Wort an den Namen Jonas von Halden angehängt?", .german,
+               .app(.selfCheck), in: .document),
+        Sample("Did you spell the name Jonas von Halden correctly?", .english, .app(.selfCheck), in: .document),
+        Sample("Wurde der Name richtig geschrieben?", .german, .model, in: .afterAnswer),
         // Look-alikes that stay where they were.
         Sample("Wie heißt die Hauptstadt von Kenia?", .german, .model),
         Sample("Tell me what time works best for a meeting", .english, .model),

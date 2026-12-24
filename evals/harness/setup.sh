@@ -2,7 +2,7 @@
 # Builds the Mac harness with the scenario jobs (EvalScenarios.swift, EvalChat.swift): the
 # harness folder's own sources, the app sources its setup.sh copies, and the
 # ones the scenarios add (ChatContextStore, DocumentIndex with DocumentFacts,
-# TurnDocuments). In a folder of its own, so that it does not disturb a
+# TurnDocuments), and UnknownSubject, which PeopleGuard asks. In a folder of its own, so that it does not disturb a
 # harness someone else has built in /tmp/harness.
 #
 # Usage: setup.sh <harness folder> [repo root] [Debug|Release]
@@ -20,7 +20,10 @@ mkdir -p "$DST"
 cp "$BASE/Package.swift" "$ROOT/Package.swift"
 cp "$BASE/main.swift" "$BASE/AppStubs.swift" "$BASE/EvalServer.swift" "$BASE/EvalAppMode.swift" "$DST/"
 cp "$HERE/EvalScenarios.swift" "$HERE/EvalChat.swift" "$HERE/ScenarioStubs.swift" "$DST/"
-for f in TurnContext PeopleGuard PromptBuilder PromptBuilderTemplates PromptBuilderTurn MemoryStore MemoryText MemorySelection MemoryRules ChatRecall \
+# The app mode as this branch needs it (the word list, the question about a
+# made-up name on every tier), in place of the harness folder's.
+cp "$HERE/EvalAppMode.swift" "$DST/EvalAppMode.swift"
+for f in TurnContext PeopleGuard UnknownSubject UnknownSubjectPhrases PromptBuilder PromptBuilderTemplates PromptBuilderTurn MemoryStore MemoryText MemorySelection MemoryRules ChatRecall \
          ChatContextStore DocumentIndex DocumentFacts DocumentFactsEntries TurnDocuments; do
   cp "$APP/Services/$f.swift" "$DST/"
 done

@@ -280,7 +280,7 @@ extension ChatViewModel {
             return L10n.text("The app, from your document")
         case .logoName, .textPresence, .pictureText, .shownText, .statements:
             return L10n.text("The app, from the text in your picture")
-        case .pageText, .codeText, .sources:
+        case .pageText, .codeText, .sources, .selfCheck:
             return L10n.text("The app, from this chat")
         case .developer, .ownApp, .appFacts:
             return L10n.text("The app, about itself")

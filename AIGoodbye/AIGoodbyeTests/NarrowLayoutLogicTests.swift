@@ -132,24 +132,35 @@ struct NarrowLayoutLogicTests {
 
     // MARK: The tile beside a row's words
 
-    @Test func theTileIsCentredOnAFewLinesAndAtTheFirstLineOfMany() {
+    @Test func theTileIsCentredWhereThereIsRoomAndAtTheFirstLineWhereItIsTight() {
         // One line of body text beside a 30 pt tile: centred, as ever.
         let short = DSTileBeside.tileTop(
-            rowHeight: 30, tile: 30, wordsHeight: 22, wordsTop: 4, firstBaseline: 17, firstLineMiddle: 6)
+            rowHeight: 30, tile: 30, wordsHeight: 22, wordsTop: 4, firstBaseline: 17, firstLineMiddle: 6,
+            sitsAtFirstLine: true)
         #expect(short == 0)
-        // A title and two lines under it (62 pt): still centred.
-        let medium = DSTileBeside.tileTop(
-            rowHeight: 62, tile: 30, wordsHeight: 62, wordsTop: 0, firstBaseline: 17, firstLineMiddle: 6)
-        #expect(medium == 16)
-        // Seven lines of large text (210 pt) beside a 40 pt tile: the
-        // tile's middle is the first line's middle, not the block's.
+        // A title and one line under it (50 pt beside a 40 pt tile):
+        // still centred, even where room is tight.
+        let twoLines = DSTileBeside.tileTop(
+            rowHeight: 50, tile: 40, wordsHeight: 50, wordsTop: 0, firstBaseline: 24, firstLineMiddle: 8,
+            sitsAtFirstLine: true)
+        #expect(twoLines == 5)
+        // Seven lines of large text (210 pt) beside a 40 pt tile, where
+        // room is tight: the tile's middle is the first line's middle,
+        // not the block's.
         let tall = DSTileBeside.tileTop(
-            rowHeight: 210, tile: 40, wordsHeight: 210, wordsTop: 0, firstBaseline: 24, firstLineMiddle: 8)
+            rowHeight: 210, tile: 40, wordsHeight: 210, wordsTop: 0, firstBaseline: 24, firstLineMiddle: 8,
+            sitsAtFirstLine: true)
         #expect(tall == 0)
-        #expect(tall < (210 - 40) / 2)
         let tallSmallTile = DSTileBeside.tileTop(
-            rowHeight: 300, tile: 30, wordsHeight: 300, wordsTop: 0, firstBaseline: 40, firstLineMiddle: 12)
+            rowHeight: 300, tile: 30, wordsHeight: 300, wordsTop: 0, firstBaseline: 40, firstLineMiddle: 12,
+            sitsAtFirstLine: true)
         #expect(tallSmallTile == 13)
+        // The same tall row where there is room: centred, as it was in
+        // 4.0. An ordinary phone's rows do not move.
+        let roomy = DSTileBeside.tileTop(
+            rowHeight: 210, tile: 40, wordsHeight: 210, wordsTop: 0, firstBaseline: 24, firstLineMiddle: 8,
+            sitsAtFirstLine: false)
+        #expect(roomy == 85)
     }
 
     // MARK: The test screen

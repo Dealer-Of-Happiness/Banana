@@ -26,6 +26,20 @@ struct SeenScreen {
     let screenshot: XCUIScreenshot
     let lines: [SeenLine]
     let labels: [String]
+    /// Buttons, switches and text fields, with where they are.
+    let controls: [SeenLine]
+
+    /// Controls that are on the screen and stick out of one of its
+    /// sides: something wider than the screen has pushed them there.
+    func controlsOffTheSides() -> [String] {
+        let screen = CGRect(origin: .zero, size: screenshot.image.size)
+        return controls.compactMap { control -> String? in
+            let frame = control.frame
+            guard frame.width > 1, frame.height > 1, frame.intersects(screen) else { return nil }
+            guard frame.minX < -2 || frame.maxX > screen.width + 2 else { return nil }
+            return "\"\(control.text)\" reaches from \(Int(frame.minX)) to \(Int(frame.maxX)) of \(Int(screen.width)) pt"
+        }
+    }
 
     /// Letters and digits only, lower case: what two readings of the
     /// same text have in common.
@@ -36,7 +50,8 @@ struct SeenScreen {
     /// The text before a line's closing ellipsis, when it ends in one
     /// that stands right against a word ("be...", not "Nachricht ...").
     static func cutStem(of line: String) -> String? {
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        // A row's chevron or a bracket after the value is not part of it.
+        let trimmed = line.trimmingCharacters(in: CharacterSet(charactersIn: " >›)\u{2303}\u{2304}"))
         for ending in ["…", "...", ".."] where trimmed.hasSuffix(ending) {
             let stem = String(trimmed.dropLast(ending.count))
             guard let last = stem.last, last.isLetter || last.isNumber else { return nil }
@@ -93,6 +108,13 @@ struct SeenScreen {
         return found
     }
 
+    /// Whether every word of this text is drawn whole somewhere on the
+    /// screen: for a label that may wrap between other things.
+    func showsWords(_ text: String) -> Bool {
+        let all = Self.plain(lines.map(\.text).joined(separator: " "))
+        return text.split(separator: " ").allSatisfy { all.contains(Self.plain(String($0))) }
+    }
+
     /// Whether the drawn screen shows this text (in one line or over
     /// several).
     func shows(_ text: String) -> Bool {
@@ -100,31 +122,37 @@ struct SeenScreen {
         return all.contains(Self.plain(text))
     }
 
-    /// How much the colour varies inside a part of the screen (0 to 255):
-    /// near 0 for a plain surface, large where text or a picture shows.
-    func colourRange(in rect: CGRect) -> Int {
-        guard let image = screenshot.image.cgImage else { return 0 }
+    /// The pixels of a part of the screen (points), as RGBA bytes.
+    private func pixels(in rect: CGRect) -> (bytes: [UInt8], width: Int, height: Int)? {
+        guard let image = screenshot.image.cgImage else { return nil }
         let scale = CGFloat(image.width) / screenshot.image.size.width
-        let pixels = CGRect(
+        let area = CGRect(
             x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale
         ).integral.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        guard pixels.width >= 2, pixels.height >= 2, let crop = image.cropping(to: pixels) else { return 0 }
+        guard area.width >= 2, area.height >= 2, let crop = image.cropping(to: area) else { return nil }
         let width = crop.width, height = crop.height
         var data = [UInt8](repeating: 0, count: width * height * 4)
         guard let context = CGContext(
             data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return 0 }
+        ) else { return nil }
         context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
-        var low = [255, 255, 255], high = [0, 0, 0]
-        for index in stride(from: 0, to: data.count, by: 4) {
-            for channel in 0..<3 {
-                let value = Int(data[index + channel])
-                low[channel] = min(low[channel], value)
-                high[channel] = max(high[channel], value)
-            }
+        return (data, width, height)
+    }
+
+    /// The share of a part of the screen (0 to 1) that looks different
+    /// in another picture of the same screen. For a bar: the same before
+    /// and after the page under it was scrolled, unless what scrolled
+    /// under it shows through.
+    func share(of rect: CGRect, thatDiffersFrom other: SeenScreen) -> Double {
+        guard let mine = pixels(in: rect), let theirs = other.pixels(in: rect),
+              mine.width == theirs.width, mine.height == theirs.height else { return 0 }
+        var different = 0
+        for index in stride(from: 0, to: mine.bytes.count, by: 4) {
+            let delta = (0..<3).map { abs(Int(mine.bytes[index + $0]) - Int(theirs.bytes[index + $0])) }.max() ?? 0
+            if delta > 14 { different += 1 }
         }
-        return (0..<3).map { high[$0] - low[$0] }.max() ?? 0
+        return Double(different) / Double(mine.width * mine.height)
     }
 }
 
@@ -156,15 +184,20 @@ extension XCUIApplication {
         // One snapshot of the whole tree: asking each element for its
         // label takes a round trip apiece.
         var labels: [String] = []
+        var controls: [SeenLine] = []
+        let controlTypes: Set<XCUIElement.ElementType> = [.button, .switch, .textField, .textView, .slider]
         if let root = try? snapshot() {
             var queue: [XCUIElementSnapshot] = [root]
             while let next = queue.popLast() {
+                if controlTypes.contains(next.elementType) {
+                    controls.append(SeenLine(text: next.label.isEmpty ? next.identifier : next.label, frame: next.frame))
+                }
                 if !next.label.isEmpty { labels.append(next.label) }
                 if let value = next.value as? String, !value.isEmpty { labels.append(value) }
                 if let placeholder = next.placeholderValue, !placeholder.isEmpty { labels.append(placeholder) }
                 queue.append(contentsOf: next.children)
             }
         }
-        return SeenScreen(screenshot: shot, lines: lines, labels: labels)
+        return SeenScreen(screenshot: shot, lines: lines, labels: labels, controls: controls)
     }
 }

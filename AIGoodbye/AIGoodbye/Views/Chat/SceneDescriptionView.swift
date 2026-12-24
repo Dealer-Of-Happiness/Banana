@@ -26,6 +26,8 @@ struct SceneDescriptionView: View {
     /// The switches that decide what this screen may say about where
     /// data is kept (`ScreenTruth`).
     @ScreenTruth.Watching private var truth
+    /// The window's width and the text size together (`DS.Room`).
+    @DSRoom private var room
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
@@ -124,8 +126,13 @@ struct SceneDescriptionView: View {
                 .environment(\.colorScheme, .dark)
                 .background(Color.black.ignoresSafeArea())
             .navigationTitle("Describe Surroundings")
-            .navigationSubtitle(Text(verbatim: ScreenTruth.surroundingsSubtitle(truth)))
-            .dsFittedBarTitle(Text("Describe Surroundings"), subtitle: Text(verbatim: ScreenTruth.surroundingsSubtitle(truth)))
+            // No line under the name where room is tight: between the
+            // bar's two buttons it was cut after "100 % auf...", and a
+            // sentence about where things stay is not one to show half
+            // of.
+            .navigationSubtitle(Text(verbatim: room.isTight ? "" : ScreenTruth.surroundingsSubtitle(truth)))
+            // The line under the name stays the system's own.
+            .dsFittedBarTitle("Describe Surroundings", isOverCamera: true)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)

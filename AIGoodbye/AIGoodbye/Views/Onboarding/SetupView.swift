@@ -723,7 +723,6 @@ private extension View {
     func setupBarTitle() -> some View {
         self
             .navigationTitle(Text("Set Up"))
-            .dsFittedBarTitle(Text("Set Up"))
             // Solid once the text is large: see `dsSolidBar`.
             .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)

@@ -59,6 +59,9 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         demo: Bool = true, chat: String? = nil, firstRun: Bool = false,
         environment extra: [String: String] = [:], arguments: [String] = []
     ) -> XCUIApplication {
+        // Upright, whatever the test before this one left: one that turns
+        // the device on its side and fails leaves it there.
+        XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         if width != "0" { app.launchEnvironment["AIG_TEST_WIDTH"] = width }
         app.launchEnvironment["AIG_FORCE_NO_AI"] = "1"
@@ -98,9 +101,13 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
 
     /// Photographs the screen, saves the picture and checks what it
     /// shows. `allowing` names text that may be cut on this screen.
+    ///
+    /// `scan: false` for a list of the user's own chats: their titles
+    /// and previews are one line each by design, and each would be a
+    /// finding. Such a stop says what it expects to read instead.
     @MainActor
     @discardableResult
-    private func look(_ app: XCUIApplication, _ name: String, allowing: [String] = []) -> SeenScreen {
+    private func look(_ app: XCUIApplication, _ name: String, allowing: [String] = [], scan: Bool = true) -> SeenScreen {
         usleep(900_000)
         let seen = app.seenScreen()
         let fileName = "\(tag)-\(name).png"
@@ -113,14 +120,23 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         attachment.name = fileName
         attachment.lifetime = .keepAlways
         add(attachment)
-        guard checksReading else { return seen }
+        guard checksReading, scan else { return seen }
         for finding in seen.cutOffLines(allowing: allowing) {
             XCTFail("\(name): \(finding)")
         }
-        for finding in seen.wordsInThreePieces() {
+        // `allowing` also names a compound that is right in three lines.
+        for finding in seen.wordsInThreePieces() where !allowing.contains(where: finding.contains) {
             XCTFail("\(name): a word is in three pieces: \(finding)")
         }
         return seen
+    }
+
+    /// Nothing on this screen is wider than the screen.
+    @MainActor
+    private func expectWithinTheSides(_ seen: SeenScreen, _ name: String) {
+        for finding in seen.controlsOffTheSides() {
+            XCTFail("\(name): \(finding)")
+        }
     }
 
     /// The same screen further down, a page at a time.
@@ -134,11 +150,17 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         }
     }
 
-    /// A control that has to be there, on the screen, hittable and at
-    /// least 44 by 44 points of the app.
+    /// A control that has to be there, hittable, within the screen's
+    /// two edges and at least 44 by 44 points of the app. `ofTheBar`
+    /// for the system's own bar buttons: their glass is drawn 38 by 36
+    /// and the bar takes touches around it, which is not the app's to
+    /// size.
     @MainActor
     @discardableResult
-    private func expectControl(_ element: XCUIElement, _ what: String, in app: XCUIApplication, timeout: TimeInterval = 6) -> Bool {
+    private func expectControl(
+        _ element: XCUIElement, _ what: String, in app: XCUIApplication,
+        ofTheBar: Bool = false, timeout: TimeInterval = 6
+    ) -> Bool {
         guard element.waitForExistence(timeout: timeout) else {
             XCTFail("\(what): not on screen")
             return false
@@ -146,11 +168,45 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(what): cannot be hit")
         let scale = zoom(app)
         let frame = element.frame
-        XCTAssertGreaterThanOrEqual(frame.width / scale, 43.5, "\(what): \(frame.width / scale) pt wide")
-        XCTAssertGreaterThanOrEqual(frame.height / scale, 43.5, "\(what): \(frame.height / scale) pt tall")
-        let screen = CGRect(origin: .zero, size: XCUIScreen.main.screenshot().image.size)
-        XCTAssertTrue(screen.insetBy(dx: -1, dy: -1).contains(frame), "\(what): off the screen at \(frame)")
+        if !ofTheBar {
+            XCTAssertGreaterThanOrEqual(frame.width / scale, 43.5, "\(what): \(frame.width / scale) pt wide")
+            XCTAssertGreaterThanOrEqual(frame.height / scale, 43.5, "\(what): \(frame.height / scale) pt tall")
+        }
+        let screen = XCUIScreen.main.screenshot().image.size
+        XCTAssertGreaterThanOrEqual(frame.minX, -1, "\(what): starts off the screen at \(frame)")
+        XCTAssertLessThanOrEqual(frame.maxX, screen.width + 1, "\(what): ends off the screen at \(frame)")
         return true
+    }
+
+    /// The one of several elements of the same name that can be hit: a
+    /// menu's item, not the button of the same name in the closed
+    /// drawer beside the screen.
+    @MainActor
+    private func hittable(_ query: XCUIElementQuery, timeout: TimeInterval = 5) -> XCUIElement? {
+        let screen = CGRect(origin: .zero, size: XCUIScreen.main.screenshot().image.size)
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            // On the screen first, by its frame: asking whether an
+            // element beside the screen can be hit is recorded as a
+            // failure of its own.
+            let found = query.allElementsBoundByIndex.first {
+                $0.exists && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) && $0.isHittable
+            }
+            if let found { return found }
+            usleep(300_000)
+        } while Date() < deadline
+        return nil
+    }
+
+    /// An item of the open menu, which at this text size is longer than
+    /// the screen: looked for a page of the menu at a time.
+    @MainActor
+    private func menuItem(_ app: XCUIApplication, _ predicate: NSPredicate) -> XCUIElement? {
+        for attempt in 0..<4 {
+            if let item = hittable(app.buttons.matching(predicate), timeout: attempt == 0 ? 4 : 1.5) { return item }
+            app.swipeUp()
+        }
+        return nil
     }
 
     @MainActor
@@ -159,20 +215,18 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         return app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", id, label)).firstMatch
     }
 
-    /// Nothing but the bar's own title and buttons is drawn in the bar:
-    /// the strip above the title is one plain colour. Text that had
-    /// scrolled under a glass bar showed there, blurred.
+    /// The bar looks as it did before the page was scrolled: nothing of
+    /// what scrolled under it shows through. Under a glass bar, lines of
+    /// large text stood behind the title and above it, blurred.
     @MainActor
-    private func expectPlainBar(_ app: XCUIApplication, _ name: String, seen: SeenScreen) {
+    private func expectSameBar(_ app: XCUIApplication, _ name: String, seen: SeenScreen, atRest: SeenScreen) {
         let bar = app.navigationBars.firstMatch
-        guard bar.exists else { return }
-        let title = bar.staticTexts.firstMatch
-        guard title.exists else { return }
-        let strip = CGRect(
-            x: title.frame.minX, y: bar.frame.minY + 2,
-            width: title.frame.width, height: max(0, title.frame.minY - bar.frame.minY - 4))
-        guard strip.height >= 3 else { return }
-        XCTAssertLessThan(seen.colourRange(in: strip), 24, "\(name): something shows through the bar above its title")
+        guard bar.exists, checksReading else { return }
+        // Without the bar's lower edge, where a shadow may come and go.
+        let frame = bar.frame
+        let area = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(0, frame.height - 4))
+        let share = seen.share(of: area, thatDiffersFrom: atRest)
+        XCTAssertLessThan(share, 0.01, "\(name): what scrolled under the bar shows through it (\(Int(share * 100)) % of the bar)")
     }
 
     // MARK: - First run
@@ -185,7 +239,10 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         look(app, "first-01-terms")
         // The agreement is the last thing on the page here, not pinned
         // over it: pinned, it left the terms two lines of the screen.
-        for _ in 0..<8 where !agree.isHittable { app.swipeUp() }
+        // By its frame: asking whether a button below the screen can be
+        // hit is itself recorded as a failure.
+        let screenHeight = XCUIScreen.main.screenshot().image.size.height
+        for _ in 0..<8 where agree.frame.maxY > screenHeight - 4 { app.swipeUp() }
         expectControl(agree, "Agree and Continue", in: app)
         look(app, "first-02-terms-end")
         app.terminate()
@@ -207,8 +264,9 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
     func test02EmptyChatBarAndMenu() {
         let app = launch(demo: false, chat: noChat)
         let menu = button(app, id: "chats-menu")
-        expectControl(menu, "Chats menu", in: app, timeout: 30)
+        expectControl(menu, "Chats menu", in: app, ofTheBar: true, timeout: 30)
         let seen = look(app, "chat-01-empty")
+        expectWithinTheSides(seen, "chat-01-empty")
         if checksReading {
             // The bar gives its words room: the title and the model whole.
             XCTAssertTrue(seen.shows("Neuer Chat"), "the title bar does not show \"Neuer Chat\" whole")
@@ -237,12 +295,12 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         // New Chat is the menu's first item where the bar has no room.
         let options = app.buttons.matching(NSPredicate(
             format: "label IN %@", ["More", words("Chat options"), words("Chat Options"), "Chat options"])).firstMatch
-        guard expectControl(options, "the chat's menu button", in: app) else { return }
+        guard expectControl(options, "the chat's menu button", in: app, ofTheBar: true) else { return }
         XCTAssertFalse(app.buttons["chat-new-chat"].exists, "New Chat still has a button in a bar this narrow")
         options.tap()
-        let newChat = app.buttons.matching(NSPredicate(
-            format: "identifier == %@ OR label == %@", "chat-new-chat", words("New Chat"))).firstMatch
-        XCTAssertTrue(newChat.waitForExistence(timeout: 5), "New Chat is neither in the bar nor in the menu")
+        let newChat = hittable(app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "chat-new-chat", words("New Chat"))))
+        XCTAssertNotNil(newChat, "New Chat is neither in the bar nor in the menu")
         look(app, "chat-03-menu")
     }
 
@@ -255,14 +313,24 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
             format: "label IN %@", ["More", words("Chat options"), words("Chat Options"), "Chat options"])).firstMatch
         guard options.waitForExistence(timeout: 30) else { return XCTFail("no chat menu") }
         options.tap()
-        let start = app.buttons[words("New Private Chat")].firstMatch
-        guard start.waitForExistence(timeout: 5) else { return XCTFail("no New Private Chat in the menu") }
+        guard let start = menuItem(app, NSPredicate(format: "label == %@", words("New Private Chat"))) else {
+            return XCTFail("no New Private Chat in the menu")
+        }
         start.tap()
         let header = app.descendants(matching: .any).matching(identifier: "private-chat-header").firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 8), "no private chat header")
-        // The keyboard comes up with a new chat; the picture is of the screen.
-        if app.keyboards.firstMatch.exists { app.swipeDown() }
-        let seen = look(app, "private-01")
+        // The keyboard comes up with a new chat. With it up the strip is
+        // its name alone, and what is under it keeps its room.
+        if app.keyboards.firstMatch.exists {
+            look(app, "private-01-typing")
+            // Opening the chat list puts the keyboard away; the strip
+            // of the chat beside the list closes it again.
+            button(app, id: "chats-menu").tap()
+            usleep(800_000)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.6)).tap()
+            usleep(800_000)
+        }
+        let seen = look(app, "private-02")
         let keep = app.buttons[words("Keep This Chat")].firstMatch
         expectControl(keep, "Keep This Chat", in: app)
         if checksReading {
@@ -277,10 +345,10 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
     func test04ChatWithAnswers() {
         var app = launch(demo: false, chat: sourcesChat, environment: ["AIG_TEST_CHAT_UI": "1"])
         let menu = button(app, id: "chats-menu")
-        guard expectControl(menu, "Chats menu", in: app, timeout: 40) else { return }
+        guard expectControl(menu, "Chats menu", in: app, ofTheBar: true, timeout: 40) else { return }
         // Sample chats' titles are the user's words: one line in the bar.
         let titles = ["When do", "Plan me", "Summari", "Drei Tage", "Three days"]
-        look(app, "answers-01-end", allowing: titles)
+        expectWithinTheSides(look(app, "answers-01-end", allowing: titles), "answers-01-end")
         // Nothing is wider than the screen: three pictures side by side
         // once pushed the transcript and the composer out of both edges.
         let screen = XCUIScreen.main.screenshot().image.size
@@ -295,15 +363,19 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         }
         for page in 2...4 {
             app.swipeDown()
-            look(app, "answers-0\(page)", allowing: titles)
+            expectWithinTheSides(look(app, "answers-0\(page)", allowing: titles), "answers-0\(page)")
         }
         app.terminate()
 
         app = launch(chat: sunday)
         guard button(app, id: "chats-menu").waitForExistence(timeout: 30) else { return XCTFail("no chat") }
-        look(app, "answers-05-text", allowing: titles)
-        let copy = app.buttons.matching(NSPredicate(format: "label == %@", words("Copy"))).firstMatch
-        if copy.exists { expectControl(copy, "Copy under the answer", in: app) }
+        // The bar shows the chat's own title, on one line.
+        look(app, "answers-05-text", allowing: titles + [String(sunday.prefix(8)), "Хочу уют"])
+        // The newest answer's own Copy: earlier answers have one too,
+        // above the screen.
+        if let copy = hittable(app.buttons.matching(NSPredicate(format: "label == %@", words("Copy"))), timeout: 2) {
+            expectControl(copy, "Copy under the answer", in: app)
+        }
     }
 
     // MARK: - The side menu and a project
@@ -314,13 +386,31 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         let settings = app.buttons.matching(NSPredicate(
             format: "identifier == %@ OR label == %@", "menu-settings", words("Settings"))).firstMatch
         _ = settings.waitForExistence(timeout: 30)
-        // A chat's title and preview are one line each in the list: the
-        // user's words, cut where the row ends.
-        let rows = ["When do", "Plan me", "Summari", "Drei Tage", "Three days", "3 ×", "Heres", "Here", "A cozy", "Sure"]
-        look(app, "menu-01", allowing: rows)
-        expectControl(app.buttons[words("New Chat")].firstMatch, "New Chat in the list", in: app)
-        app.swipeUp()
-        look(app, "menu-02-end", allowing: rows)
+        // A chat's title and preview are a line or two each in the list:
+        // the user's words, cut where the row ends. What is the app's
+        // own is read back whole.
+        let rows = ["When do", "Plan me", "Summari", "Drei Tage", "Three days", "Product sync"]
+        let top = look(app, "menu-01", scan: false)
+        if checksReading {
+            for own in ["Chats durchsuchen", "Neuer Chat", "Projekte"] {
+                XCTAssertTrue(top.showsWords(own), "the chat list does not show \"\(own)\" whole")
+            }
+        }
+        if let newChat = hittable(app.buttons.matching(NSPredicate(format: "label == %@", words("New Chat")))) {
+            expectControl(newChat, "New Chat in the list", in: app)
+        } else {
+            XCTFail("no New Chat in the list")
+        }
+        // Where room is tight the whole list scrolls as one, and
+        // Recordings and Settings are its last rows.
+        for _ in 0..<12 { app.swipeUp(velocity: .fast) }
+        let end = look(app, "menu-02-end", scan: false)
+        if checksReading {
+            XCTAssertTrue(end.showsWords("Aufnahmen"), "the chat list's foot does not show \"Aufnahmen\" whole")
+            // Where room is tight Settings is its gear alone.
+            XCTAssertNotNil(hittable(app.buttons.matching(NSPredicate(format: "label == %@", words("Settings")))),
+                            "no Settings at the chat list's foot")
+        }
         app.terminate()
 
         for (target, extra, name, pages) in [
@@ -352,11 +442,10 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         XCTAssertTrue(app.navigationBars[words("Settings")].waitForExistence(timeout: 30), "Settings did not open")
         sleep(1)
         let first = look(app, "settings-00")
-        expectPlainBar(app, "settings-00", seen: first)
         for page in 2...4 {
             app.swipeUp()
             let seen = look(app, "settings-00-\(page)")
-            expectPlainBar(app, "settings-00-\(page)", seen: seen)
+            expectSameBar(app, "settings-00-\(page)", seen: seen, atRest: first)
         }
         app.terminate()
 
@@ -373,12 +462,13 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
                 ])
             _ = app.navigationBars.firstMatch.waitForExistence(timeout: 30)
             sleep(4)
+            var atRest: SeenScreen?
             for page in 1...pages {
                 if page > 1 { app.swipeUp() }
                 let name = page == 1 ? "settings-\(screen)" : "settings-\(screen)-\(page)"
                 // A model's repository and a file's name are one line.
                 let seen = look(app, name, allowing: ["mlx-community", "huggingface"])
-                if page > 1 { expectPlainBar(app, name, seen: seen) }
+                if let atRest { expectSameBar(app, name, seen: seen, atRest: atRest) } else { atRest = seen }
             }
             app.terminate()
         }
@@ -392,11 +482,14 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         // before 4.0, and a list that began with the update.
         let app = launch(
             chat: sunday,
-            environment: ["AIG_OPEN_MENU": "1", "AIG_MENU_OPEN": "settings", "AIG_SETTINGS_SCREEN": "privacy"],
+            environment: [
+                "AIG_OPEN_MENU": "1", "AIG_MENU_OPEN": "settings", "AIG_SETTINGS_SCREEN": "privacy",
+                "AIG_TEST_EMPTY_NETWORK_RECORD": "1",
+            ],
             arguments: ["-network_audit_total", "22", "-network_audit_before_record", "unset"])
         XCTAssertTrue(app.navigationBars[words("Privacy Center")].waitForExistence(timeout: 40), "the Privacy Center did not open")
         sleep(1)
-        look(app, "privacy-01")
+        let atRest = look(app, "privacy-01")
 
         /// Scrolls until the row is on screen, and returns it.
         func row(_ english: String) -> XCUIElement? {
@@ -416,7 +509,7 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
         // the 22 are.
         if let requests = row("Network Requests") {
             let seen = look(app, "privacy-02-requests-closed")
-            expectPlainBar(app, "privacy-02-requests-closed", seen: seen)
+            expectSameBar(app, "privacy-02-requests-closed", seen: seen, atRest: atRest)
             if checksReading {
                 XCTAssertTrue(seen.shows("Netzwerkanfragen"), "the row's title is cut")
                 XCTAssertFalse(seen.lines.contains { $0.text.trimmingCharacters(in: .whitespaces) == "22" },
@@ -425,7 +518,7 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
             requests.tap()
             app.swipeUp(velocity: .slow)
             let open = look(app, "privacy-03-requests-open")
-            expectPlainBar(app, "privacy-03-requests-open", seen: open)
+            expectSameBar(app, "privacy-03-requests-open", seen: open, atRest: atRest)
             app.swipeUp(velocity: .slow)
             let more = look(app, "privacy-04-requests-note")
             if checksReading {
@@ -444,8 +537,8 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
             disclosure.tap()
             for page in 1...pages {
                 app.swipeUp(velocity: .slow)
-                let seen = look(app, "\(name)-\(page)")
-                expectPlainBar(app, "\(name)-\(page)", seen: seen)
+                let seen = look(app, "\(name)-\(page)", allowing: ["Datenschutz-"])
+                expectSameBar(app, "\(name)-\(page)", seen: seen, atRest: atRest)
             }
         }
         // Back to the top: the optional connections and what is sent.
@@ -454,7 +547,7 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
             sent.tap()
             app.swipeUp(velocity: .slow)
             let seen = look(app, "privacy-07-what-is-sent")
-            expectPlainBar(app, "privacy-07-what-is-sent", seen: seen)
+            expectSameBar(app, "privacy-07-what-is-sent", seen: seen, atRest: atRest)
         }
         if let devices = row("Your Own Devices") {
             let seen = look(app, "privacy-08-own-devices")
@@ -462,7 +555,7 @@ final class AIGoodbyeNarrowLargeTextTests: XCTestCase {
             // title, not in the middle of seven lines.
             let scale = zoom(app)
             XCTAssertGreaterThanOrEqual(devices.frame.height / scale, 43.5)
-            expectPlainBar(app, "privacy-08-own-devices", seen: seen)
+            expectSameBar(app, "privacy-08-own-devices", seen: seen, atRest: atRest)
         }
     }
 

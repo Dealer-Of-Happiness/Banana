@@ -108,7 +108,7 @@ struct PrivacyCenterView: View {
         // What the row's number counts: the entries of the list under
         // it, and nothing else (`NetworkAudit.Tally`).
         let tally = audit.tally()
-        return DisclosureGroup(isExpanded: $showsRequests) {
+        return PrivacyDisclosure(isExpanded: $showsRequests) {
             if audit.events.isEmpty {
                 // Green on the icon only: green text on white is ~2:1.
                 // "On record", not "in the last 90 days": a record that
@@ -181,7 +181,7 @@ struct PrivacyCenterView: View {
     // MARK: - Where data lives
 
     private var dataMap: some View {
-        DisclosureGroup(isExpanded: $showsDataMap) {
+        PrivacyDisclosure(isExpanded: $showsDataMap) {
             // With iCloud sync on, these three say that a copy is in the
             // user's iCloud, encrypted: "never uploaded" was written
             // before there was sync.
@@ -230,7 +230,7 @@ struct PrivacyCenterView: View {
     // MARK: - Checking it without trusting the app
 
     private var checkIndependently: some View {
-        DisclosureGroup(isExpanded: $showsCheck) {
+        PrivacyDisclosure(isExpanded: $showsCheck) {
             // Apple's report is a feature of iOS and iPadOS; a Mac has
             // no such list, so there the steps would lead nowhere.
             if !DeviceCapability.isMac {
@@ -307,6 +307,42 @@ struct PrivacyCenterView: View {
         } footer: {
             Text("The app asks for the camera, microphone and speech recognition only when you use those features, and works fully without them.")
                 .dsText(.support)
+        }
+    }
+}
+
+// MARK: - A part that opens
+
+/// The system's disclosure group where there is room. Where room is
+/// tight it cut a long title whatever the title asked for
+/// ("Netz-", "werkanfr..."), so there the part is an ordinary row that
+/// opens it, with its rows under it.
+private struct PrivacyDisclosure<Content: View, Label: View>: View {
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: () -> Content
+    @ViewBuilder var label: () -> Label
+    @DSRoom private var room
+    @Environment(\.dsAnimate) private var animate
+
+    var body: some View {
+        if room.isTight {
+            Button {
+                animate(.standard) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: DS.Space.s) {
+                    label()
+                    Spacer(minLength: 0)
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.forward")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(DS.Palette.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+            if isExpanded { content() }
+        } else {
+            DisclosureGroup(isExpanded: $isExpanded, content: content, label: label)
         }
     }
 }

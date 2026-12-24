@@ -99,7 +99,8 @@ struct VoiceModeView: View {
                 .background(DS.Palette.background.ignoresSafeArea())
             .navigationTitle("Voice Conversation")
             .navigationSubtitle(Text(verbatim: ScreenTruth.voiceSubtitle(truth)))
-            .dsFittedBarTitle(Text("Voice Conversation"), subtitle: Text(verbatim: ScreenTruth.voiceSubtitle(truth)))
+            // The line under the name stays the system's own.
+            .dsFittedBarTitle("Voice Conversation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {

@@ -185,27 +185,21 @@ extension View {
 
 private struct DSFittedBarTitle: ViewModifier {
     let title: Text
-    let subtitle: Text?
+    /// On a bar over the camera's picture the title is white, as the
+    /// system's own is there.
+    var isOverCamera = false
     @DSRoom private var room
 
     func body(content: Content) -> some View {
         content.toolbar {
             if room.isTight {
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        title
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        subtitle?
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
+                    title
+                        .font(.headline)
+                        .foregroundStyle(isOverCamera ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityAddTraits(.isHeader)
                 }
             }
         }
@@ -223,13 +217,14 @@ extension View {
     /// vertical bar of an iPhone Duo), and where there is room nothing
     /// changes. Usage: `.navigationTitle("Voice Conversation")
     /// .dsFittedBarTitle("Voice Conversation")`.
-    func dsFittedBarTitle(_ title: LocalizedStringKey) -> some View {
-        modifier(DSFittedBarTitle(title: Text(title), subtitle: nil))
+    func dsFittedBarTitle(_ title: LocalizedStringKey, isOverCamera: Bool = false) -> some View {
+        modifier(DSFittedBarTitle(title: Text(title), isOverCamera: isOverCamera))
     }
 
-    /// The same for a title that is already a `Text`, and for a screen
-    /// with a line under its name.
-    func dsFittedBarTitle(_ title: Text, subtitle: Text? = nil) -> some View {
-        modifier(DSFittedBarTitle(title: title, subtitle: subtitle))
+    /// The same for a title that is already a `Text`. A line under the
+    /// name (`navigationSubtitle`) stays the system's: it is drawn under
+    /// this title as it is under its own.
+    func dsFittedBarTitle(_ title: Text) -> some View {
+        modifier(DSFittedBarTitle(title: title))
     }
 }

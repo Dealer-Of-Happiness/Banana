@@ -93,7 +93,8 @@ struct TranslateModeView: View {
             .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
             .navigationTitle("Translate")
             .navigationSubtitle("Works with no internet")
-            .dsFittedBarTitle(Text("Translate"), subtitle: Text("Works with no internet"))
+            // The line under the name stays the system's own.
+            .dsFittedBarTitle("Translate")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -1684,7 +1684,7 @@ struct ChatView: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             // A private chat says so for as long as it is one.
             if appState.isInPrivateChat {
-                PrivateChatHeader { viewModel.keepPrivateChat() }
+                PrivateChatHeader(isBrief: room.isTight && isInputFocused) { viewModel.keepPrivateChat() }
             }
         }
     }

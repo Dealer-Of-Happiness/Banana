@@ -58,11 +58,18 @@ struct QuickActionButton: View {
             layout {
                 DSIconTile(icon, size: DS.Size.featureTile)
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
-                    // Word by word: a word that fits on a line of its own
-                    // is not broken to fill the line above it ("Umgebung
-                    // be-", "schreiben").
-                    DSWords(title)
-                        .dsText(.bodyStrong)
+                    if isRow {
+                        // Word by word: a word that fits on a line of
+                        // its own is not broken to fill the line above
+                        // it ("Umgebung be-", "schreiben").
+                        DSWords(title)
+                            .dsText(.bodyStrong)
+                    } else {
+                        Text(title)
+                            .dsText(.bodyStrong)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     // As many lines as the words need: in German two
                     // lines ended in "..." ("In beide Richtungen, laut,
                     // ganz ohn..."). The cards of a row share its height.

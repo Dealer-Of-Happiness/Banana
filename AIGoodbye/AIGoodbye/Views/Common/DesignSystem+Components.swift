@@ -171,7 +171,7 @@ struct DSSettingsRow: View {
     }
 
     var body: some View {
-        DSTileBeside(firstLineMiddle: firstLineMiddle) {
+        DSTileBeside(firstLineMiddle: firstLineMiddle, sitsAtFirstLine: room.isTight) {
             DSIconTile(systemImage, tint: tint)
             if room.isTight {
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
@@ -198,31 +198,39 @@ struct DSSettingsRow: View {
             title
                 .font(DS.TextRole.body.font)
                 .foregroundStyle(tint == .danger ? DS.Palette.danger : DS.Palette.textPrimary)
-                // As many lines as the words need. Without this a row
-                // that was offered less height than that ended its title
-                // in "..." instead of growing.
+                // As many lines as the words need, whatever the
+                // container allows its labels: as the label of a
+                // `DisclosureGroup` in a list a title got two lines and
+                // then "...", and "Netzwerkanfragen" beside its count
+                // was "Netz-", "werkanfr...".
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
             detail?
                 .dsText(.detail)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-/// A tile and the words beside it. The tile is centred on the words
-/// while they are a few lines, as in the system's Settings. Beside a
-/// tall block it sits at the first line instead: centred on seven lines
-/// of large text the tile was far below the title it belongs to, and
-/// the row looked centred in a list where everything else is aligned to
-/// the leading edge (reported from an iPhone SE with Larger Text).
-/// Usage: `DSTileBeside(firstLineMiddle: 6) { DSIconTile("map"); words }`,
-/// with exactly two children.
+/// A tile and the words beside it. The tile is centred on the words, as
+/// in the system's Settings. Where room is tight (`sitsAtFirstLine`) and
+/// the words are a tall block, it sits at their first line instead:
+/// centred on seven lines of large text the tile was far below the title
+/// it belongs to, and the row looked centred in a list where everything
+/// else is aligned to the leading edge (reported from an iPhone SE with
+/// Larger Text). Where there is room nothing moves.
+/// Usage: `DSTileBeside(firstLineMiddle: 6, sitsAtFirstLine: room.isTight)
+///     { DSIconTile("map"); words }`, with exactly two children.
 struct DSTileBeside: Layout {
     var spacing: CGFloat = DS.Space.m
     /// From the first line's baseline up to its middle.
     var firstLineMiddle: CGFloat
-    /// The words are "tall" from this many tile heights on.
-    static let tallFrom: CGFloat = 3
+    /// The tile goes to the first line of a tall block of words.
+    var sitsAtFirstLine = false
+    /// The words are "tall" from this many tile heights on: a title and
+    /// one more line stay centred on the tile.
+    static let tallFrom: CGFloat = 2
 
     /// Where the tile's top goes, measured from the top of the row.
     /// - Parameters:
@@ -230,10 +238,10 @@ struct DSTileBeside: Layout {
     ///   - firstBaseline: their first baseline, from `wordsTop`.
     nonisolated static func tileTop(
         rowHeight: CGFloat, tile: CGFloat, wordsHeight: CGFloat, wordsTop: CGFloat,
-        firstBaseline: CGFloat, firstLineMiddle: CGFloat
+        firstBaseline: CGFloat, firstLineMiddle: CGFloat, sitsAtFirstLine: Bool
     ) -> CGFloat {
         let centred = (rowHeight - tile) / 2
-        guard wordsHeight > tile * tallFrom else { return centred }
+        guard sitsAtFirstLine, wordsHeight > tile * tallFrom else { return centred }
         let lineMiddle = wordsTop + firstBaseline - firstLineMiddle
         return min(centred, max(0, lineMiddle - tile / 2))
     }
@@ -259,7 +267,8 @@ struct DSTileBeside: Layout {
         let wordsTop = (bounds.height - words.height) / 2
         let tileTop = Self.tileTop(
             rowHeight: bounds.height, tile: tile.height, wordsHeight: words.height, wordsTop: wordsTop,
-            firstBaseline: words[VerticalAlignment.firstTextBaseline], firstLineMiddle: firstLineMiddle)
+            firstBaseline: words[VerticalAlignment.firstTextBaseline], firstLineMiddle: firstLineMiddle,
+            sitsAtFirstLine: sitsAtFirstLine)
         subviews[0].place(
             at: CGPoint(x: bounds.minX, y: bounds.minY + tileTop),
             proposal: ProposedViewSize(tile))
@@ -599,9 +608,12 @@ struct DSWords: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: text))
-            .accessibilityAddTraits(.isStaticText)
+            // To VoiceOver and to whatever it is the label of, the one
+            // text it stands for: as an element of its own it dropped
+            // out of the name of the button around it.
+            .accessibilityRepresentation {
+                Text(verbatim: text)
+            }
         }
     }
 }

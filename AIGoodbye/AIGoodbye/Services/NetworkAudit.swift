@@ -160,7 +160,21 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
 
 @MainActor
 final class NetworkAudit: ObservableObject {
-    static let shared = NetworkAudit(file: isHostingUnitTests ? nil : NetworkAudit.defaultFile, defaults: .standard)
+    static let shared = NetworkAudit(
+        file: isHostingUnitTests || startsEmptyForUITests ? nil : NetworkAudit.defaultFile, defaults: .standard)
+
+    /// The UI tests look at the Privacy Center as it is after an update
+    /// from 3.x: a count from before the list, and a list with nothing
+    /// in it. The Simulator's own list has whatever earlier tests
+    /// requested, so with `AIG_TEST_EMPTY_NETWORK_RECORD=1` the record
+    /// is kept in memory and starts empty. Debug builds only.
+    private static var startsEmptyForUITests: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["AIG_TEST_EMPTY_NETWORK_RECORD"] == "1"
+        #else
+        return false
+        #endif
+    }
 
     /// The unit tests run inside the app, and some of them make requests
     /// to a stand-in transport (31 "lookups" at example.org in one run).

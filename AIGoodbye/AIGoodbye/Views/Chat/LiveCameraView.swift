@@ -672,6 +672,8 @@ struct LiveCameraView: View {
     /// The switches that decide what this screen may say about where
     /// data is kept (`ScreenTruth`).
     @ScreenTruth.Watching private var truth
+    /// The window's width and the text size together (`DS.Room`).
+    @DSRoom private var room
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var camera = CameraController()
@@ -701,8 +703,13 @@ struct LiveCameraView: View {
             stage
                 .background(Color.black.ignoresSafeArea())
             .navigationTitle("Live Camera")
-            .navigationSubtitle(Text(verbatim: ScreenTruth.liveCameraSubtitle(truth)))
-            .dsFittedBarTitle(Text("Live Camera"), subtitle: Text(verbatim: ScreenTruth.liveCameraSubtitle(truth)))
+            // No line under the name where room is tight: between the
+            // bar's two buttons it was cut after "100 % auf...", and a
+            // sentence about where things stay is not one to show half
+            // of.
+            .navigationSubtitle(Text(verbatim: room.isTight ? "" : ScreenTruth.liveCameraSubtitle(truth)))
+            // The line under the name stays the system's own.
+            .dsFittedBarTitle("Live Camera", isOverCamera: true)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)

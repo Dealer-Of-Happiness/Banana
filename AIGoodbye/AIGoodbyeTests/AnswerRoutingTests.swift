@@ -345,6 +345,12 @@ struct AnswerRoutingTests {
         Sample("Was ist 17 mal 23?", .german, .app(.tool)),
         Sample("What is 15% of 80?", .english, .app(.tool)),
         Sample("Wie viele Tage sind es bis Weihnachten?", .german, .app(.tool)),
+        // How a name stands in the answer before (`SelfCheck`).
+        Sample("Wurde der Name Jonas von Halden korrekt geschrieben?", .german, .app(.selfCheck), in: .document),
+        Sample("Prüfe deine vorherige Antwort. Wurde ein zusätzliches Wort an den Namen Jonas von Halden angehängt?", .german,
+               .app(.selfCheck), in: .document),
+        Sample("Did you spell the name Jonas von Halden correctly?", .english, .app(.selfCheck), in: .document),
+        Sample("Wurde der Name richtig geschrieben?", .german, .model, in: .afterAnswer),
         // Look-alikes that stay where they were.
         Sample("Wie heißt die Hauptstadt von Kenia?", .german, .model),
         Sample("Tell me what time works best for a meeting", .english, .model),

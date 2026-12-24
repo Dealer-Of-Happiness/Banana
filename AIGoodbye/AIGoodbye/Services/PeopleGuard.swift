@@ -42,6 +42,11 @@ nonisolated enum PeopleGuard {
         var introducedName: String?
         /// The model was asked who the message is about and named nobody.
         var noNamedPerson = false
+        /// `fixed` stands only if an online lookup finds nothing: one of
+        /// three side questions about a hyphenated name said no, which is
+        /// not enough without it (see `UnknownSubject`). When the lookup
+        /// cannot be made, the model answers.
+        var unlessLookedUp = false
     }
 
     // MARK: - Whether to ask at all
@@ -64,16 +69,31 @@ nonisolated enum PeopleGuard {
     ///     Lindqvist is a designer.") is known to the chat; a name they
     ///     only asked about is not, or "Ist er Schauspieler?" after "Wer
     ///     ist Jonas von Halden?" would get the invented career again.
+    ///   - rememberedFacts: the remembered facts alone, without the
+    ///     project's instructions.
+    ///   - knownNames: the user's word list.
+    ///   - isKnownPlace: whether the app's place table has a name.
     static func applies(
         to question: String,
         chatHasDocument: Bool,
         knownTexts: [String] = [],
         earlierUserMessages: [String] = [],
-        state: PeopleState = PeopleState()
+        state: PeopleState = PeopleState(),
+        rememberedFacts: [String] = [],
+        knownNames: [String] = [],
+        isKnownPlace: (String) -> Bool = { _ in false }
     ) -> Bool {
         // A text to work on, not a question about someone.
         if TurnContext.isLongOrPasted(question) { return false }
         if chatHasDocument { return false }
+        // A name the user listed or spoke of, or a hyphenated one: the
+        // guard asks whether the model knows it (see `UnknownSubject`),
+        // also where the chat "knows" the name because the user said it
+        // is their stage name. Not a name the project's instructions
+        // explain: the model has those and answers from them.
+        if doubtedName(in: question, knownTexts: knownTexts, rememberedFacts: rememberedFacts,
+                       earlierUserMessages: earlierUserMessages, knownNames: knownNames,
+                       isKnownPlace: isKnownPlace) != nil { return true }
         // The user about themselves: the app's own answer is the right one.
         if TurnContext.selfIntroductionName(in: question) != nil || TurnContext.asksWhoTheUserIs(question) { return true }
         if let name = state.userName, question.localizedCaseInsensitiveContains(name) { return true }
@@ -88,6 +108,88 @@ nonisolated enum PeopleGuard {
         let known = (knownTexts + statements).joined(separator: "\n")
         guard !known.isEmpty else { return true }
         return !names(in: question).contains { known.contains($0) }
+    }
+
+    /// The name `question` asks about, when the app has reason to doubt
+    /// that the model knows it (`UnknownSubject.candidate`) and the
+    /// project's instructions do not explain it.
+    static func doubtedName(
+        in question: String,
+        knownTexts: [String],
+        rememberedFacts: [String],
+        earlierUserMessages: [String],
+        knownNames: [String],
+        isKnownPlace: (String) -> Bool
+    ) -> UnknownSubject.Candidate? {
+        guard let candidate = UnknownSubject.candidate(
+            in: question, knownNames: knownNames,
+            notes: notes(rememberedFacts: rememberedFacts, earlierUserMessages: earlierUserMessages),
+            isKnownPlace: isKnownPlace
+        ) else { return nil }
+        let subject = " " + UnknownSubject.folded(candidate.subject) + " "
+        let explained = knownTexts.filter { !rememberedFacts.contains($0) }
+            .contains { (" " + UnknownSubject.folded($0) + " ").contains(subject) }
+        return explained ? nil : candidate
+    }
+
+    /// The guard's word about such a name alone, for the models it does
+    /// not ask about people: its answer when nobody knows the name
+    /// (`fixed`), that the model knows it (`personKnown`), or nil when the
+    /// message asks about no such name (or is one the guard stays out of,
+    /// see `applies`) or the model could not be asked.
+    static func unknownName(
+        question: String,
+        hasImage: Bool,
+        chatHasDocument: Bool,
+        knownTexts: [String],
+        rememberedFacts: [String],
+        earlierUserMessages: [String],
+        knownNames: [String],
+        isKnownPlace: (String) -> Bool = { _ in false },
+        lookupIsOn: Bool = false,
+        appLanguage: AppLanguage,
+        fallbackLanguage: AppLanguage = .english,
+        probe: (String, Int) async -> String?
+    ) async -> Outcome? {
+        guard !hasImage, !chatHasDocument, !TurnContext.isLongOrPasted(question), !TurnContext.asksForCode(question),
+              let candidate = doubtedName(in: question, knownTexts: knownTexts, rememberedFacts: rememberedFacts,
+                                          earlierUserMessages: earlierUserMessages, knownNames: knownNames,
+                                          isKnownPlace: isKnownPlace) else { return nil }
+        let verdict = await UnknownSubject.verdict(for: candidate, lookupIsOn: lookupIsOn, probe: probe)
+        var outcome = Outcome()
+        switch verdict {
+        case .undecided:
+            return nil
+        case .known:
+            // The model said it knows the name: it is not told once more
+            // to say so if it does not. With that sentence in front of
+            // "Erzähl mir was über Spider-Man", the 2B model answered
+            // that it cannot give any information about Spider-Man.
+            outcome.personKnown = true
+            return outcome
+        case .unknown, .unknownUnlessLookedUp:
+            break
+        }
+        outcome.personKnown = false
+        outcome.unlessLookedUp = verdict == .unknownUnlessLookedUp
+        let language = TurnContext.replyLanguage(for: question, appLanguage: appLanguage) ?? fallbackLanguage
+        outcome.fixed = UnknownSubject.answer(for: candidate, language: language)
+        return outcome
+    }
+
+    /// What the user said that a name may stand in: the remembered facts
+    /// and this chat's statements, the latest first. Not their questions.
+    static func notes(rememberedFacts: [String], earlierUserMessages: [String]) -> [String] {
+        guard let sentence = try? NSRegularExpression(pattern: #"[^.!?。！？\n]+[.!?。！？]*"#) else { return rememberedFacts }
+        var statements: [String] = []
+        for message in earlierUserMessages.reversed() where !TurnContext.isLongOrPasted(message) {
+            for match in sentence.matches(in: message, range: NSRange(message.startIndex..., in: message)) {
+                guard let range = Range(match.range, in: message) else { continue }
+                let said = message[range].trimmingCharacters(in: .whitespaces)
+                if !said.isEmpty, !TurnContext.isQuestionLike(said), !TurnContext.asksWhoSomeoneIs(said) { statements.append(said) }
+            }
+        }
+        return rememberedFacts + statements
     }
 
     /// Words that may be a name: capitalised, three letters or more, not
@@ -123,15 +225,26 @@ nonisolated enum PeopleGuard {
 
     /// Decide how the model may answer `question`.
     ///
-    /// - Parameter probe: asks the loaded model a short side question
-    ///   (prompt, maximum tokens) on a throwaway session and returns its
-    ///   raw answer; nil if it could not be asked.
+    /// - Parameters:
+    ///   - earlierUserMessages: what the user wrote in this chat before;
+    ///     with `rememberedFacts`, what they said about a name.
+    ///   - knownNames: the user's word list.
+    ///   - isKnownPlace: whether the app's place table has a name.
+    ///   - lookupIsOn: Online lookup is switched on, and the chat looks a
+    ///     name up when this says the model does not know it.
+    ///   - probe: asks the loaded model a short side question (prompt,
+    ///     maximum tokens) on a throwaway session and returns its raw
+    ///     answer; nil if it could not be asked.
     static func resolve(
         question: String,
         hasImage: Bool,
         appLanguage: AppLanguage,
         fallbackLanguage: AppLanguage = .english,
         rememberedFacts: [String] = [],
+        earlierUserMessages: [String] = [],
+        knownNames: [String] = [],
+        isKnownPlace: (String) -> Bool = { _ in false },
+        lookupIsOn: Bool = false,
         state: inout PeopleState,
         probe: (String, Int) async -> String?
     ) async -> Outcome {
@@ -204,6 +317,38 @@ nonisolated enum PeopleGuard {
                 state.lastTurnAboutUnknown = false
                 let language = TurnContext.replyLanguage(for: question, appLanguage: appLanguage) ?? fallbackLanguage
                 outcome.fixed = TurnContext.Phrases.for(language).unknownProject(project)
+                return outcome
+            }
+        }
+
+        // "Erzähl mir was über Igel-the-Lotti-Rocker": a name the user
+        // listed or spoke of, or one of parts joined by hyphens. Asked
+        // whom that message is about, the model named nobody, and then
+        // wrote a pop group with a song from 2014 (see `UnknownSubject`).
+        if !hasImage, !TurnContext.asksForCode(question),
+           let candidate = UnknownSubject.candidate(
+            in: question, knownNames: knownNames,
+            notes: Self.notes(rememberedFacts: rememberedFacts, earlierUserMessages: earlierUserMessages),
+            isKnownPlace: isKnownPlace
+           ) {
+            let verdict = await UnknownSubject.verdict(for: candidate, lookupIsOn: lookupIsOn, probe: probe)
+            if verdict == .unknown || verdict == .unknownUnlessLookedUp {
+                // Remembered as unknown only when that is settled: an
+                // answer the lookup may still replace is not.
+                state.lastTurnAboutUnknown = verdict == .unknown
+                if verdict == .unknown, !state.unknownNames.contains(candidate.subject) {
+                    state.unknownNames.append(candidate.subject)
+                }
+                outcome.personKnown = false
+                outcome.unlessLookedUp = verdict == .unknownUnlessLookedUp
+                let language = TurnContext.replyLanguage(for: question, appLanguage: appLanguage) ?? fallbackLanguage
+                outcome.fixed = UnknownSubject.answer(for: candidate, language: language)
+                return outcome
+            }
+            // The model knows it, and the user spoke of it: a name the
+            // chat knows, which the guard has always left to the model.
+            if !candidate.known.notes.isEmpty {
+                state.lastTurnAboutUnknown = false
                 return outcome
             }
         }

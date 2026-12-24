@@ -78,6 +78,30 @@ nonisolated enum DocumentCheck {
         }
     }
 
+    /// What one sentence of a message is to a check.
+    enum SentenceRole: Equatable {
+        /// It asks for the check ("Prüfe deine vorherige Antwort ...").
+        case check
+        /// It asks for the check's evidence ("Belege deine Prüfung.").
+        case support
+        /// It only thanks.
+        case thanks
+    }
+
+    /// One sentence as `asksToVerify` reads it, for a message that asks
+    /// for a check and for something else the app can also answer (see
+    /// `SelfCheck`); nil for a sentence that is none of the three.
+    static func role(ofSentence sentence: String) -> SentenceRole? {
+        let flat = sentence.lowercased().replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: #"[,:"„“”«»¿¡()、，?!.;\x{037E}？！。；]"#, with: " ", options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !flat.isEmpty, flat.count <= 200 else { return nil }
+        if flat.range(of: verifyPattern, options: .regularExpression) != nil { return .check }
+        if flat.range(of: supportPattern, options: .regularExpression) != nil { return .support }
+        if flat.range(of: thanksPattern, options: .regularExpression) != nil { return .thanks }
+        return nil
+    }
+
     // MARK: - The check
 
     /// The app's own check of `previousAnswer` against `source` (the chat's
@@ -1216,7 +1240,7 @@ nonisolated enum DocumentCheck {
         return result.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
-    private static func endsSentence(_ text: [Character], at index: Int) -> Bool {
+    static func endsSentence(_ text: [Character], at index: Int) -> Bool {
         let character = text[index]
         if "。！？；;".contains(character) { return true }
         let nextIsSpace = index + 1 >= text.count || text[index + 1].isWhitespace
@@ -1575,7 +1599,7 @@ nonisolated enum DocumentCheck {
             #"(?:ta|votre|la) réponse est-elle (?:bien )?(?:correcte|juste|exacte)"#,
             #"(?:tu es|vous êtes|t'es) (?:bien |vraiment )?(?:sûr|sûre|sûrs|certain|certaine)"#,
             #"c'est bien ça|c'est vrai|vraiment|exact"#,
-            #"(?:vérifie|vérifiez|contrôle|contrôlez|revérifie|revérifiez|relis|relisez)(?:\s+(?:encore|bien))*(?:\s+(?:ta|votre|la|cette|ces|tes|vos|les|ça|cela|le|tout))?(?:\s+dernière)?(?:\s+(?:réponse|informations|données|affirmations|résumé|indications|détails|dates))?(?:\s+(?:avec|dans|d'après|selon)\s+(?:le|mon)\s+(?:document|cv|fichier|texte|pdf))?"#,
+            #"(?:vérifie|vérifiez|contrôle|contrôlez|revérifie|revérifiez|relis|relisez)(?:\s+(?:encore|bien))*(?:\s+(?:ta|votre|la|cette|ces|tes|vos|les|ça|cela|le|tout))?(?:\s+dernière)?(?:\s+(?:réponse|informations|données|affirmations|résumé|indications|détails|dates))?(?:\s+(?:précédente|précédentes|d'avant))?(?:\s+(?:avec|dans|d'après|selon)\s+(?:le|mon)\s+(?:document|cv|fichier|texte|pdf))?"#,
             #"(?:peux-tu|pouvez-vous) (?:vérifier|contrôler|revérifier) (?:ça|cela|ta réponse|votre réponse|ces informations|tout)"#,
             // Spanish
             #"(?:es|está|son|están)(?:\s+(?:eso|esto|todo|todo eso|todo esto|estos datos|esos datos|los datos|la respuesta|tu respuesta|estas afirmaciones|estos detalles|la información|esta información))?(?:\s+(?:bien|realmente|del todo))*\s+(?:correcto|correcta|correctos|correctas|cierto|cierta|ciertos|ciertas|bien|verdad|exacto|exacta|exactos|exactas)"#,
@@ -1584,7 +1608,7 @@ nonisolated enum DocumentCheck {
             #"(?:esta|esa|la|tu) (?:información|respuesta) (?:es|está) (?:correcta|bien|cierta|exacta)"#,
             #"(?:estás|está usted|estas) segur[oa]"#,
             #"(?:de verdad|en serio|verdad|correcto|cierto)"#,
-            #"(?:revisa|comprueba|verifica|revise|compruebe|verifique|chequea|repasa)(?:\s+(?:otra vez|de nuevo))*(?:\s+(?:tu|su|la|esta|estos|esos|los|eso|esto|las|todo))?(?:\s+última)?(?:\s+(?:respuesta|datos|detalles|resumen|información|afirmaciones|fechas))?(?:\s+(?:con|según)\s+(?:el|mi)\s+(?:documento|cv|currículum|currículo|archivo|texto|pdf))?"#,
+            #"(?:revisa|comprueba|verifica|revise|compruebe|verifique|chequea|repasa)(?:\s+(?:otra vez|de nuevo))*(?:\s+(?:tu|su|la|esta|estos|esos|los|eso|esto|las|todo))?(?:\s+última)?(?:\s+(?:respuesta|datos|detalles|resumen|información|afirmaciones|fechas))?(?:\s+(?:anterior|anteriores))?(?:\s+(?:con|según)\s+(?:el|mi)\s+(?:documento|cv|currículum|currículo|archivo|texto|pdf))?"#,
             #"(?:puedes|podrías|puede) (?:revisar|comprobar|verificar) (?:eso|esto|tu respuesta|los datos|todo)"#,
             // Italian
             #"(?:è|e)(?:\s+tutto)?\s+(?:giusto|corretto|vero|esatto)"#,
@@ -1593,7 +1617,7 @@ nonisolated enum DocumentCheck {
             #"(?:queste|le) (?:informazioni|affermazioni|date) sono (?:davvero )?(?:corrette|giuste|esatte|vere)"#,
             #"(?:la tua|la) risposta è (?:corretta|giusta|esatta)"#,
             #"sei (?:sicuro|sicura)|davvero|tutto (?:giusto|corretto|vero|esatto)|giusto|corretto"#,
-            #"(?:controlla|verifica|ricontrolla|rivedi)(?:\s+(?:di nuovo|ancora))*(?:\s+(?:la tua|la|questa|i|questi|le|queste|tutto|i tuoi))?(?:\s+ultima)?(?:\s+(?:risposta|dati|informazioni|dettagli|riassunto|affermazioni|date))?(?:\s+(?:con|nel|col)\s+(?:il\s+|mio\s+)?(?:documento|cv|curriculum|file|testo|pdf))?"#,
+            #"(?:controlla|verifica|ricontrolla|rivedi)(?:\s+(?:di nuovo|ancora))*(?:\s+(?:la tua|la|questa|i|questi|le|queste|tutto|i tuoi))?(?:\s+ultima)?(?:\s+(?:risposta|dati|informazioni|dettagli|riassunto|affermazioni|date))?(?:\s+(?:precedente|precedenti))?(?:\s+(?:con|nel|col)\s+(?:il\s+|mio\s+)?(?:documento|cv|curriculum|file|testo|pdf))?"#,
             #"(?:puoi|potresti) (?:controllare|verificare|ricontrollare) (?:questo|la tua risposta|i dati|tutto)"#,
             // Portuguese
             #"(?:isso|isto|tudo|tudo isso) (?:está|é) (?:mesmo\s+)?(?:certo|correto|verdade|exato)"#,
@@ -1602,7 +1626,7 @@ nonisolated enum DocumentCheck {
             #"(?:essas|estas|as) (?:informações|afirmações|datas) (?:estão|são) (?:corretas|certas|exatas)"#,
             #"(?:sua|a) resposta (?:está|é) (?:correta|certa)"#,
             #"(?:você )?tem certeza|(?:é )?sério|verdade|correto|certo"#,
-            #"(?:verifique|confira|cheque|verifica|confere|revise|revisa|checa)(?:\s+(?:de novo|novamente))*(?:\s+(?:sua|a|essa|esta|os|esses|estes|as|isso|tudo))?(?:\s+última)?(?:\s+(?:resposta|dados|informações|resumo|detalhes|afirmações|datas))?(?:\s+(?:com|no)\s+(?:o\s+|meu\s+)?(?:documento|currículo|cv|arquivo|texto|pdf))?"#,
+            #"(?:verifique|confira|cheque|verifica|confere|revise|revisa|checa)(?:\s+(?:de novo|novamente))*(?:\s+(?:sua|a|essa|esta|os|esses|estes|as|isso|tudo))?(?:\s+última)?(?:\s+(?:resposta|dados|informações|resumo|detalhes|afirmações|datas))?(?:\s+(?:anterior|anteriores))?(?:\s+(?:com|no)\s+(?:o\s+|meu\s+)?(?:documento|currículo|cv|arquivo|texto|pdf))?"#,
             #"(?:pode|poderia|você pode) (?:verificar|conferir|checar|revisar) (?:isso|sua resposta|os dados|tudo)"#,
             // Russian
             #"(?:это|всё|все|всё это|все это|эти данные|эти сведения|твой ответ|ваш ответ)(?:\s+(?:действительно|точно|вообще))?\s+(?:правильно|верно|так|правда|точно|правильные|верные|верны|правильны|правильный|верный)"#,

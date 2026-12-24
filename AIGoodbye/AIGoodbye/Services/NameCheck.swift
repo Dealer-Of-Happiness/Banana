@@ -162,6 +162,12 @@ nonisolated enum NameCheck {
         for sentence in sentences(in: text) {
             let bare = sentence.trimmingCharacters(in: CharacterSet(charactersIn: ".!?;\u{037E}。！？；¿¡ "))
             guard !bare.isEmpty else { continue }
+            // "Igel-the-Lotti-Rocker est mon nom d'artiste." says what the
+            // name is; it does not ask. In the languages that put the
+            // name first, a statement reads like the question, and the
+            // real question after it was then one question too many.
+            let isQuestion = sentence.last.map { "?？;\u{037E}".contains($0) } ?? false
+            if !isQuestion, statedName(in: sentence) != nil { continue }
             if result == nil, let subject = subject(in: bare) {
                 switch subject {
                 case .name(let name):
@@ -548,7 +554,7 @@ nonisolated enum NameCheck {
 
     /// A stage name, in what the user says a name is: "Künstlername",
     /// "stage name", "ich trete als ... auf".
-    private static let stageWords =
+    static let stageWords =
         #"künstler|bühnen|pseudonym|trete|stage|artist|pen name|perform|nom d'artiste|nom de scène|artístic|seudónimo|pseudónimo|nome d'arte|pseudônimo|псевдоним|сценическ|псевдонім|сценічн|καλλιτεχνικ|ψευδώνυμ|芸名|ペンネーム|예명|활동명|필명|艺名|藝名|笔名|筆名"#
 
     /// A question word where a name would be: "Wie ist mein Name".

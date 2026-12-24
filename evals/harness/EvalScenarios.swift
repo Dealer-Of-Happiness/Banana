@@ -281,15 +281,25 @@ final class ScenarioRun {
                 if PeopleGuard.applies(
                     to: question, chatHasDocument: !documentIds.isEmpty,
                     knownTexts: facts.map(\.text) + [project.instructions],
-                    earlierUserMessages: earlierUserMessages, state: people
+                    earlierUserMessages: earlierUserMessages, state: people,
+                    rememberedFacts: facts.map(\.text)
                 ) {
                     outcome = await PeopleGuard.resolve(
                         question: question, hasImage: false, appLanguage: .automatic, fallbackLanguage: .english,
-                        rememberedFacts: facts.map(\.text), state: &people, probe: probe)
+                        rememberedFacts: facts.map(\.text), earlierUserMessages: earlierUserMessages,
+                        state: &people, probe: probe)
                 } else {
                     people.lastTurnAboutUnknown = false
                     people.lastTurnAboutUser = false
                 }
+            } else if let found = await PeopleGuard.unknownName(
+                question: question, hasImage: false, chatHasDocument: !documentIds.isEmpty,
+                knownTexts: facts.map(\.text) + [project.instructions], rememberedFacts: facts.map(\.text),
+                earlierUserMessages: earlierUserMessages, knownNames: [],
+                appLanguage: .automatic, fallbackLanguage: .english, probe: probe
+            ) {
+                // As the chat asks on the larger models (4.0.1).
+                outcome = found
             }
             if let text = outcome.fixed {
                 answers.append(text); sent.append(question); hadPassages.append(passages != nil); fixed.append(true)

@@ -61,7 +61,9 @@ struct Report3616Tests {
             userText: "Igel-the-Lotti-Rocker ist mein Künstlername.\n" + ask, documentText: cv,
             pictureText: "App-Updates\nAi\ngoodbye\nVersion 3.6.16", language: .german)
         // Every answer, each statement once, with what it rests on.
-        #expect(answer.contains("• Antwort 1: „In der Ortsliste der App steht „Igel-the-Lotti-Rocker“ nicht.“ → Dokument"))
+        // Since 4.0.1 the app's list of places is named as what it is,
+        // not given to the document because the name stands there too.
+        #expect(answer.contains("• Antwort 1: „In der Ortsliste der App steht „Igel-the-Lotti-Rocker“ nicht.“ → keine der vier Quellen, sondern die Ortsliste der App"))
         #expect(answer.contains("• Antwort 2: „Die Texterkennung liest „Ai“ + „goodbye“"))
         #expect(answer.contains("→ Screenshot („Ai“ steht im erkannten Text des Screenshots)"))
         #expect(answer.contains("• Antwort 3: „Das Logo ist blau und wurde 2019 entworfen.“ → Sprachmodell"))

@@ -106,6 +106,9 @@ final class AIGoodbyeLargeTextLayoutTests: XCTestCase {
         // The sample chat about Lisbon, whose title is in the app's
         // language ("Drei Tage in Lissabon" in this German run).
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lisbon' OR label CONTAINS 'Lissabon'")).firstMatch
+        // With large text the rows are two lines each: the sample chat may
+        // start below the fold.
+        for _ in 0..<6 where !(row.waitForExistence(timeout: 2) && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no Lisbon row in Recent Chats")
         add(snap(app, "recent-chats"))
         XCTAssertGreaterThanOrEqual(row.frame.height, 60, "a Recent Chats row is only \(row.frame.height) pt tall")

@@ -8869,7 +8869,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在檢查你要加入的模型"
+            "value": "檢查你要加入的模型"
           }
         }
       }
@@ -15923,7 +15923,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下載 AI 模型檔案"
+            "value": "下載 AI 模型檔案"
           }
         }
       }
@@ -21163,7 +21163,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在列出模型檔案"
+            "value": "列出模型檔案"
           }
         }
       }
@@ -85635,7 +85635,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自 %@ 以來，除了下載 AI 模型，沒有任何內容傳到網際網路"
+            "value": "自%@以來，除了下載 AI 模型，沒有任何內容傳到網際網路"
           }
         }
       }
@@ -104969,7 +104969,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自 %@ 以來，沒有任何內容離開這部裝置"
+            "value": "自%@以來，沒有任何內容離開這部裝置"
           }
         }
       }
@@ -105133,7 +105133,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這份記錄就是從那天開始的。從那之後，App 沒有發出任何網路要求。"
+            "value": "這份記錄就是從那天開始的。從那之後，App 沒有發出任何網路請求。"
           }
         }
       }
@@ -105215,7 +105215,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這段期間，App 沒有發出任何網路要求。"
+            "value": "這段期間，App 沒有發出任何網路請求。"
           }
         }
       }
@@ -105297,7 +105297,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自 %@ 以來只有 AI 模型下載"
+            "value": "自%@以來只有 AI 模型下載"
           }
         }
       }
@@ -105461,7 +105461,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "有 %@ 個要求用來下載或檢查 AI 模型。你輸入、說出、拍攝或錄下的任何內容都沒有離開這部裝置。"
+            "value": "有 %@ 個請求用來下載或檢查 AI 模型。你輸入、說出、拍攝或錄下的任何內容都沒有離開這部裝置。"
           }
         }
       }
@@ -105543,7 +105543,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "線上查詢要求 %1$@ 個（自 %2$@ 以來）"
+            "value": "線上查詢請求 %1$@ 個（自%2$@以來）"
           }
         }
       }
@@ -105625,7 +105625,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "線上查詢要求 %1$@ 個（過去 %2$@ 天內）"
+            "value": "線上查詢請求 %1$@ 個（過去 %2$@ 天內）"
           }
         }
       }
@@ -105707,7 +105707,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你開啟了線上查詢。每個要求只帶有下方列表所顯示的搜尋字詞或連結，不包含你的其他任何內容。另有 %@ 個要求用來下載或檢查 AI 模型。"
+            "value": "你開啟了線上查詢。每個請求只帶有下方列表所顯示的搜尋字詞或連結，不包含你的其他任何內容。另有 %@ 個請求用來下載或檢查 AI 模型。"
           }
         }
       }
@@ -105789,7 +105789,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "有 %@ 個要求需要留意"
+            "value": "有 %@ 個請求需要留意"
           }
         }
       }
@@ -105871,7 +105871,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下方列表中有 AiGoodbye 無法解釋的要求。這不應該發生。請使用「設定」中的「傳送意見回饋」，讓我們能夠調查。"
+            "value": "下方列表中有 AiGoodbye 無法解釋的請求。這不應該發生。請使用「設定」中的「傳送意見回饋」，讓我們能夠調查。"
           }
         }
       }
@@ -107675,7 +107675,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "更聰明、更仔細。速度較慢，也很吃記憶體。"
+            "value": "更聰明、更仔細。速度較慢，也較佔記憶體。"
           }
         }
       }
@@ -107921,7 +107921,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有記錄到任何網路要求"
+            "value": "沒有記錄到任何網路請求"
           }
         }
       }
@@ -108331,7 +108331,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要求會從這部裝置直接送到該網站。中間沒有我們的伺服器，也不使用 Cookie 或帳號。"
+            "value": "請求會從這部裝置直接送到該網站。中間沒有我們的伺服器，也不使用 Cookie 或帳號。"
           }
         }
       }
@@ -108413,7 +108413,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每一個要求和它所帶的內容，都會列在「隱私權中心」。"
+            "value": "每一個請求和它所帶的內容，都會列在「隱私權中心」。"
           }
         }
       }
@@ -108659,7 +108659,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在讀取你傳來的連結：%@"
+            "value": "讀取你傳來的連結：%@"
           }
         }
       }
@@ -110794,7 +110794,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尋找任何訊息或聊天。不會傳送任何內容到任何地方。"
+            "value": "搜尋任何訊息或聊天。不會把任何內容傳送出去。"
           }
         }
       }
@@ -114894,7 +114894,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "網路要求"
+            "value": "網路請求"
           }
         }
       }
@@ -127482,7 +127482,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "有 %@ 個要求用來下載或檢查 AI 模型。"
+            "value": "有 %@ 個請求用來下載或檢查 AI 模型。"
           }
         }
       }
@@ -128548,7 +128548,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自 %@ 以來，除了 iCloud 同步和下載 AI 模型，沒有任何內容傳到網際網路"
+            "value": "自%@以來，除了 iCloud 同步和下載 AI 模型，沒有任何內容傳到網際網路"
           }
         }
       }
@@ -130270,7 +130270,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟後，如果模型不認識某個人或某樣東西，App 也會自行查詢；另外，連結可能會轉到另一個網站，那個網站也會收到要求。"
+            "value": "開啟後，如果模型不認識某個人或某樣東西，App 也會自行查詢；另外，連結可能會轉到另一個網站，那個網站也會收到請求。"
           }
         }
       }

@@ -524,7 +524,7 @@ struct TranslateModeView: View {
         guard DemoContent.isEnabled, turns.isEmpty else { return }
         let scenes = DemoScenes.current
         let code = DemoStrings.current.languageCode
-        let mine = AppLanguage(rawValue: code) ?? (code == "zh-Hant" ? .cantonese : .english)
+        let mine = AppLanguage(rawValue: code) ?? .english
         let theirs: AppLanguage = mine == .spanish ? .english : .spanish
         guard let other = DemoScenes.all[theirs.rawValue] else { return }
         myLanguage = mine
@@ -706,7 +706,7 @@ struct TranslateModeView: View {
             // respond in <app language>" contradicted the target.
             let instructions = Self.translatorInstructions(from: source, to: target)
             // Chinese and Japanese sentences follow each other without a space.
-            let joiner = ([.japanese, .mandarin, .cantonese] as [AppLanguage]).contains(target) ? "" : " "
+            let joiner = ([.japanese, .mandarin, .cantonese, .traditionalChinese] as [AppLanguage]).contains(target) ? "" : " "
             var done: [String] = []
             // One session for the turn, one message per sentence: the earlier
             // sentences stay in view, so "When does the next one leave?"

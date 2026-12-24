@@ -64,14 +64,14 @@ nonisolated extension PictureAnswers {
 
     /// "Ordne jede deiner Aussagen einer Quelle zu", "each statement".
     static func asksForEachStatement(_ question: String) -> Bool {
-        question.lowercased().range(of: #"\b(jede[rnms]?|alle|sämtliche|einzeln)\b.*\b(aussage\w*|angabe\w*|information\w*|behauptung\w*|satz|sätze)\b|\b(each|every)\b.*\b(statement|claim|sentence|piece of information|detail)s?\b|\bchaque\b.*\b(affirmation|information)|\bcada\b.*\b(afirmación|información|afirmação|informação)|\bogni\b.*\b(affermazione|informazione)|\bкажд\w*\b.*\b(утвержден|сведен)|\bкожн\w*\b.*\b(твердженн|відомост)|\bκάθε\b.*\b(δήλωση|πληροφορία)|それぞれの|각 진술|每一句|每句|每個說法|每个说法"#,
+        question.lowercased().range(of: #"\b(jede[rnms]?|alle|sämtliche|einzeln)\b.*\b(aussage\w*|angabe\w*|information\w*|behauptung\w*|satz|sätze)\b|\b(each|every)\b.*\b(statement|claim|sentence|piece of information|detail)s?\b|\bchaque\b.*\b(affirmation|information)|\bcada\b.*\b(afirmación|información|afirmação|informação)|\bogni\b.*\b(affermazione|informazione)|\bкажд\w*\b.*\b(утвержден|сведен)|\bкожн\w*\b.*\b(твердженн|відомост)|\bκάθε\b.*\b(δήλωση|πληροφορία)|それぞれの|각 진술|每一句|每句|每個說法|每个说法|每一項|每一项|每個敘述"#,
                                     options: .regularExpression) != nil
     }
 
     /// Whether the question asks about all earlier answers ("deiner
     /// bisherigen Antworten"), not just the last.
     static func asksAboutAllAnswers(_ question: String) -> Bool {
-        question.lowercased().range(of: #"\b(bisherigen|bisher|allen?|früheren|vorherigen) antworten\b|\b(all|previous|earlier) (of your )?answers\b|\btoutes tes réponses|\btodas tus respuestas|\btutte le tue risposte|\btodas as suas respostas|\bвсех (твоих )?ответ|\bвсіх (твоїх )?відповід|\bόλες τις απαντήσεις|これまでの回答|이전 답변들|之前的所有回答|之前所有嘅回答"#,
+        question.lowercased().range(of: #"\b(bisherigen|bisher|allen?|früheren|vorherigen) antworten\b|\b(all|previous|earlier) (of your )?answers\b|\btoutes tes réponses|\btodas tus respuestas|\btutte le tue risposte|\btodas as suas respostas|\bвсех (твоих )?ответ|\bвсіх (твоїх )?відповід|\bόλες τις απαντήσεις|これまでの回答|이전 답변들|之前的所有回答|之前所有的回答|先前的所有回答|之前所有嘅回答"#,
                                     options: .regularExpression) != nil
     }
 
@@ -99,7 +99,7 @@ nonisolated extension PictureAnswers {
                     label = s.document + " (" + s.basisDocument.replacingOccurrences(of: "{item}", with: p.quote(item)) + ")"
                 } else if let item = items.first(where: { occurrence(of: $0, in: earlierUser) != nil }) {
                     label = s.messages + " (" + s.basisMessages.replacingOccurrences(of: "{item}", with: p.quote(item)) + ")"
-                } else if ownAnswer, statement.lowercased().range(of: #"ortsliste|ortsverzeichnis|wortliste|place list|word list|liste de lieux|liste de mots|lista de lugares|lista de palabras|elenco di luoghi|elenco di parole|lista de lugares|lista de palavras|список мест|список слов|список місць|список слів|λίστα τόπων|λίστα λέξεων|地名リスト|単語リスト|장소 목록|단어 목록|地点列表|词汇表|地點列表|詞彙表"#, options: .regularExpression) != nil {
+                } else if ownAnswer, statement.lowercased().range(of: #"ortsliste|ortsverzeichnis|wortliste|place list|word list|liste de lieux|liste de mots|lista de lugares|lista de palabras|elenco di luoghi|elenco di parole|lista de lugares|lista de palavras|список мест|список слов|список місць|список слів|λίστα τόπων|λίστα λέξεων|地名リスト|単語リスト|장소 목록|단어 목록|地点列表|词汇表|地點列表|詞彙表|地名列表|字詞列表"#, options: .regularExpression) != nil {
                     label = s.appLists
                 } else if ownAnswer {
                     label = s.app

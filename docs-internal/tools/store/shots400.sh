@@ -44,7 +44,10 @@ for LOCALE in "$@"; do
     ja) LANGUAGE=ja; REGION=ja_JP ;;
     ko) LANGUAGE=ko; REGION=ko_KR ;;
     zh-Hans) LANGUAGE=zh-Hans; REGION=zh_CN ;;
-    zh-Hant) LANGUAGE=zh-HK; REGION=zh_HK ;;
+    # The store's one Traditional Chinese page is shown in Taiwan, Hong Kong
+    # and Macau: its pictures show the interface in standard written
+    # Chinese (zh-Hant, 4.0.1), not the written Cantonese of zh-HK.
+    zh-Hant) LANGUAGE=zh-Hant; REGION=zh_TW ;;
     *) echo "unknown locale $LOCALE"; continue ;;
   esac
   # Apple Intelligence does not speak Russian, Ukrainian or Greek, and

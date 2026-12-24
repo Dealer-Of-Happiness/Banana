@@ -102,7 +102,7 @@ nonisolated enum MemoryExtractor {
 
     /// Ways of asking to remember that are just as often a way of giving
     /// context for what follows.
-    private static let contextTrigger = #"^(?:\p{L}+[,]?\s+)?(?:keep\s+in\s+mind|don['’]?t\s+forget|do\s+not\s+forget|never\s+forget|denk(?:e)?\s+(?:bitte\s+)?(?:immer\s+)?daran|erinner(?:e)?\s+dich|behalt(?:e)?\s|vergiss\s+(?:bitte\s+)?nicht|vergess(?:e)?\s+(?:bitte\s+)?nicht|n['’]oublie\s+pas|ten\s+en\s+cuenta|no\s+olvides|tieni\s+a\s+mente|non\s+dimenticare|não\s+(?:se\s+)?esqueça|tenha\s+em\s+mente|не\s+забудь|не\s+забывай|не\s+забувай|имей\s+в\s+виду|май\s+на\s+увазі|μην\s+ξεχ|别忘了|別忘了|不要忘记|不要忘記)"#
+    private static let contextTrigger = #"^(?:\p{L}+[,]?\s+)?(?:keep\s+in\s+mind|don['’]?t\s+forget|do\s+not\s+forget|never\s+forget|denk(?:e)?\s+(?:bitte\s+)?(?:immer\s+)?daran|erinner(?:e)?\s+dich|behalt(?:e)?\s|vergiss\s+(?:bitte\s+)?nicht|vergess(?:e)?\s+(?:bitte\s+)?nicht|n['’]oublie\s+pas|ten\s+en\s+cuenta|no\s+olvides|tieni\s+a\s+mente|non\s+dimenticare|não\s+(?:se\s+)?esqueça|tenha\s+em\s+mente|не\s+забудь|не\s+забывай|не\s+забувай|имей\s+в\s+виду|май\s+на\s+увазі|μην\s+ξεχ|别忘了|別忘了|不要忘记|不要忘記|记得|記得)"#
 
     private static func firstCapture(of patterns: [NSRegularExpression], in text: String) -> String? {
         let range = NSRange(text.startIndex..., in: text)
@@ -173,8 +173,8 @@ nonisolated enum MemoryExtractor {
         // Chinese
         // (Simplified, Traditional and Cantonese; "in this project" comes
         // before the verb or right after it.)
-        #"^(?:请|請)?(?<p>(?:在|喺|为|為)(?:这个|這個|呢個)(?:项目|項目)(?:里|裡|中|入面|度)?[,，]?\s*)(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記低|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<f>.+)$"#,
-        #"^(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記低|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<p>(?:在|喺|为|為)(?:这个|這個|呢個)(?:项目|項目)(?:里|裡|中|入面|度)?[,，:：]?\s*)?(?<f>.+)$"#,
+        #"^(?:请|請)?(?<p>(?:在|喺|为|為)(?:这个|這個|呢個)(?:项目|項目|專案)(?:里面|裡面|里|裡|中|入面|度)?[,，]?\s*)(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記下來|記下|記低|记得|記得|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<f>.+)$"#,
+        #"^(?:请|請)?(?:帮我|幫我)?(?:记住|記住|記下來|記下|記低|记得|記得|别忘了|別忘了|不要忘记|不要忘記|唔好唔記得)[:：,，]?\s*(?<p>(?:在|喺|为|為)(?:这个|這個|呢個)(?:项目|項目|專案)(?:里面|裡面|里|裡|中|入面|度)?[,，:：]?\s*)?(?<f>.+)$"#,
         // "For this project, remember that ...": the project named first.
         // English and German know it after the verb (above); said first it is
         // the usual order in the other languages too.
@@ -216,7 +216,7 @@ nonisolated enum MemoryExtractor {
         // Japanese, Korean, Chinese
         #"^(?<f>.+?)(?:という)?ことを?忘れて(?:ください|ね|くれ)?$"#,
         #"^(?<f>.+?)(?:(?:이)?라는|다는)\s*(?:걸|것을|거)\s*잊어\s*(?:줘|주세요|버려)?$"#,
-        #"^(?:请|請)?(?:忘记|忘記|忘掉|不要再记住|不要再記住|唔好再記住)[:：,，]?\s*(?<f>我.+)$"#,
+        #"^(?:请|請)?(?:忘记|忘記|忘掉|不要再记住|不要再記住|别再记住|別再記住|唔好再記住)[:：,，]?\s*(?<f>我.+)$"#,
     ]
 
     private static let looseForgetPatterns = compile(looseForgetSources)
@@ -242,7 +242,7 @@ nonisolated enum MemoryExtractor {
         "ça", "ca", "cela", "tout", "ça va", "lo", "eso", "todo", "esto", "questo", "tutto", "isso", "tudo",
         "это", "этом", "этим", "про это", "все", "об этом", "я сказал", "я сказала", "я говорил", "я говорила", "я написал", "я написала",
         "це", "про це", "я сказав", "я сказала", "я казав", "я казала", "το", "αυτό", "τα πάντα", "είπα",
-        "それ", "あれ", "これ", "今の", "全部", "그거", "그건", "이거", "됐어", "它", "这个", "這個", "吧", "了", "佢",
+        "それ", "あれ", "これ", "今の", "全部", "그거", "그건", "이거", "됐어", "它", "这个", "這個", "那个", "那個", "吧", "了", "佢",
     ].map(MemoryText.normalized))
 
     private static let forgetAllPatterns = compile(forgetAllSources)
@@ -262,7 +262,7 @@ nonisolated enum MemoryExtractor {
         #"^ξέχνα\s+τα\s+πάντα\s+για\s+(?:ε)?μένα$"#, #"^(?:σβήσε|διάγραψε)\s+(?:όλη\s+)?τη\s+μνήμη(?:\s+σου)?$"#,
         #"^(?:私について(?:の)?)?(?:すべて|全部|全て)を?忘れて(?:ください)?$"#, #"^(?:メモリ|記憶)を(?:すべて|全部)?(?:消して|消去して|削除して|クリアして)(?:ください)?$"#,
         #"^(?:나|저)에\s*대한\s*(?:모든\s*것|전부|다)(?:을|를)?\s*잊어\s*(?:줘|주세요)?$"#, #"^(?:메모리|기억)(?:을|를)?\s*(?:전부\s*|모두\s*)?(?:지워|삭제해|비워)\s*(?:줘|주세요)?$"#,
-        #"^(?:请|請)?(?:忘记|忘記|忘掉)(?:关于|關於)我的(?:一切|所有(?:事情|内容|內容)?)$"#, #"^(?:请|請)?(?:清空|清除|删除|刪除)(?:你的|所有)?(?:记忆|記憶)$"#,
+        #"^(?:请|請)?(?:忘记|忘記|忘掉)(?:关于|關於)我的(?:一切|所有(?:事情|事|内容|內容|資料)?)$"#, #"^(?:请|請)?(?:清空|清除|删除|刪除)(?:你的|所有)?(?:记忆|記憶)$"#,
     ]
 
     private static let listPatterns = compile(listSources)
@@ -317,7 +317,7 @@ nonisolated enum MemoryExtractor {
         // Chinese
         #"^你(?:还|還)?(?:记得|記得|知道)(?:关于|關於)?我(?:的)?(?:什么|什麼|哪些事|些什么|些什麼|啲咩|乜嘢)$"#,
         #"^你(?:对|對)我(?:有什么|有什麼)?(?:了解|知道|记得|記得)(?:些)?(?:什么|什麼|多少)?$"#,
-        #"^(?:请|請)?(?:显示|顯示|查看|睇下|给我看|給我看)(?:你的|我的)?(?:记忆|記憶)$"#, #"^(?:你的)?(?:记忆|記憶)(?:里|裡|入面)有(?:什么|什麼|咩)$"#,
+        #"^(?:请|請)?(?:显示|顯示|查看|睇下|给我看|給我看|让我看|讓我看|列出)(?:你的|我的)?(?:记忆|記憶)$"#, #"^(?:你的)?(?:记忆|記憶)(?:里|裡|入面)有(?:什么|什麼|咩)$"#,
         #"^你記得我啲咩$"#,
     ]
 
@@ -498,7 +498,7 @@ nonisolated enum MemoryExtractor {
         #"\b(?:translate|translation|proofread|rewrite|rephrase|paraphrase|summari[sz]e|correct\s+(?:this|the|my)|how\s+do\s+(?:you|i)\s+say|what\s+does\s+.+\s+mean)\b"#,
         #"\b(?:übersetz\w*|korrigier\w*|formulier\w*|umschreib\w*|fass\w*\s+.*zusammen|zusammenfass\w*|wie\s+sagt\s+man|was\s+(?:heißt|bedeutet))\b"#,
         #"\b(?:tradui\w*|corrige\w*|reformule\w*|résume\w*|traduc\w*|traduz\w*|tradurre|traduci\w*|correggi\w*|riassum\w*|resum\w*)\b"#,
-        #"(?:перевед\w*|переклад\w*|исправ\w*|виправ\w*|перефразир\w*|μετάφρασ\w*|διόρθωσ\w*|翻訳|訳して|添削|번역|翻译|翻譯|改写|改寫)"#,
+        #"(?:перевед\w*|переклад\w*|исправ\w*|виправ\w*|перефразир\w*|μετάφρασ\w*|διόρθωσ\w*|翻訳|訳して|添削|번역|翻译|翻譯|改写|改寫|润色|潤飾|校对|校對)"#,
         #"\b(?:write|draft|compose)\s+(?:me\s+)?(?:a|an|the|some)\b"#, #"\b(?:schreib\w*|verfass\w*|entwirf)\s+(?:mir\s+)?(?:eine?n?|den|die|das)\b"#,
         #"\b(?:subject|betreff|from|von|to|an)\s*:\s"#, #"\b(?:dear\s+\p{Lu}?\w+|sehr\s+geehrte\w*|liebe[rs]?\s+(?:herr|frau)|kind\s+regards|best\s+regards|mit\s+freundlichen\s+grüßen|viele\s+grüße)\b"#,
         // A story, a character, a game of pretend.
@@ -519,7 +519,7 @@ nonisolated enum MemoryExtractor {
         #"\b(?:wenn|falls|wäre|würde|hätte|könnte|wünschte|als\s+ob|vielleicht|eventuell|früher|überlege|plane|habe\s+vor)\b"#,
         #"\b(?:si\s+j|si\s+je|j['’]aimerais|je\s+voudrais|serais|aurais|peut-être|si\s+yo|sería|tendría|quisiera|me\s+gustaría|quizás?|tal\s+vez)\b"#,
         #"\b(?:se\s+io|sarei|avrei|vorrei|mi\s+piacerebbe|forse|se\s+eu|seria|teria|queria|gostaria|talvez)\b"#,
-        #"(?:\bесли\b|\bбы\b|хотел[а]?\s+бы|может\s+быть|\bякщо\b|\bякби\b|\bби\b|можливо|\bαν\b|θα\s+ήθελα|θα\s+ήμουν|ίσως|だったら|なら|かもしれ|たい(?:です)?$|다면|고\s*싶|일지도|要是|也许|也許|可能|想要?去)"#,
+        #"(?:\bесли\b|\bбы\b|хотел[а]?\s+бы|может\s+быть|\bякщо\b|\bякби\b|\bби\b|можливо|\bαν\b|θα\s+ήθελα|θα\s+ήμουν|ίσως|だったら|なら|かもしれ|たい(?:です)?$|다면|고\s*싶|일지도|要是|也许|也許|或许|或許|說不定|可能|想要?去)"#,
     ])
 
     /// In a clause: true today, not worth keeping ("I work from home
@@ -528,7 +528,7 @@ nonisolated enum MemoryExtractor {
         #"\b(?:today|tonight|tomorrow|yesterday|right\s+now|at\s+the\s+moment|this\s+(?:morning|afternoon|evening|week|weekend|month)|next\s+(?:week|month)|last\s+(?:night|week))\b"#,
         #"\b(?:heute|morgen|gestern|gerade|im\s+moment|momentan|diese\s+woche|dieses\s+wochenende|diesen\s+monat|nächste\s+woche|letzte\s+woche|heute\s+abend)\b"#,
         #"\b(?:aujourd['’]hui|demain|ce\s+soir|cette\s+semaine|hoy|mañana|esta\s+noche|esta\s+semana|oggi|domani|stasera|questa\s+settimana|hoje|amanhã|esta\s+noite)\b"#,
-        #"(?:сегодня|завтра|вчера|сейчас|на\s+этой\s+неделе|сьогодні|вчора|зараз|цього\s+тижня|σήμερα|αύριο|χθες|今日|明日|昨日|今週|오늘|내일|어제|지금|이번\s*주|今天|明天|昨天|聽日|琴日|这周|這週|呢個星期)"#,
+        #"(?:сегодня|завтра|вчера|сейчас|на\s+этой\s+неделе|сьогодні|вчора|зараз|цього\s+тижня|σήμερα|αύριο|χθες|今日|明日|昨日|今週|오늘|내일|어제|지금|이번\s*주|今天|明天|昨天|聽日|琴日|这周|這週|這周|本周|本週|这个星期|這個星期|這個禮拜|這禮拜|呢個星期)"#,
         #"\b(?:first|second|third|last|former|latter|other)\s+(?:one|option|version|answer|idea|suggestion|variant)\b|\boption\s+[a-d1-9]\b"#,
         #"\b(?:erste|zweite|dritte|letzte|andere)[nrs]?\s+(?:option|variante|version|antwort|idee|vorschlag)\b|\bvariante\s+[a-d1-9]\b"#,
     ])
@@ -605,8 +605,8 @@ nonisolated enum MemoryExtractor {
                 """,
             phrases: ["mental health", "blood pressure", "heart attack", "in treatment", "in behandlung", "im krankenhaus",
                       "in hospital", "in the hospital", "糖尿病", "うつ", "鬱", "がん", "癌", "妊娠", "病気", "治療", "障害", "診断",
-                      "당뇨", "우울", "임신", "질병", "치료", "장애", "진단", "抑郁", "抑鬱", "怀孕", "懷孕", "疾病", "生病", "治疗", "治療",
-                      "残疾", "殘疾", "诊断", "診斷", "服药", "服藥", "有病"]),
+                      "당뇨", "우울", "임신", "질병", "치료", "장애", "진단", "抑郁", "抑鬱", "憂鬱", "怀孕", "懷孕", "疾病", "生病", "治疗", "治療",
+                      "残疾", "殘疾", "身心障礙", "诊断", "診斷", "服药", "服藥", "吃藥", "有病"]),
         .religion: SensitiveWords(
             words: """
                 christ christen christin christlich christianity christentum jew jews jude juden jüdin jüdisch jewish \
@@ -620,7 +620,7 @@ nonisolated enum MemoryExtractor {
                 атеис религи релігі християн χριστιαν μουσουλμ ορθόδοξ θρησκ
                 """,
             phrases: ["a christian", "is christian", "am christian", "bin christ", "ist christ", "キリスト教", "イスラム", "仏教", "宗教", "無神論", "기독교", "이슬람", "불교", "종교", "교회", "基督", "伊斯兰", "伊斯蘭",
-                      "穆斯林", "佛教", "宗教", "信仰", "教堂", "教會", "教会"]),
+                      "穆斯林", "佛教", "天主教", "回教", "道教", "宗教", "信仰", "教堂", "教會", "教会"]),
         .politics: SensitiveWords(
             words: """
                 cdu csu spd afd fdp vote voted voting wähle gewählt wahlen election elections democrat democrats \
@@ -632,7 +632,7 @@ nonisolated enum MemoryExtractor {
                 политик партия партии партію политич політи выбор вибор голосу πολιτικ κόμμα εκλογ ψηφίζ
                 """,
             phrases: ["left wing", "right wing", "trade union", "political party", "政治", "選挙", "政党", "投票", "정치", "선거", "정당",
-                      "투표", "选举", "選舉", "政党", "政黨", "党员", "黨員"]),
+                      "투표", "选举", "選舉", "政党", "政黨", "党员", "黨員", "黨籍"]),
         .sexuality: SensitiveWords(
             words: "gay schwul lesbe lesbisch lesbian trans queer sex lgbt lgbtq lgbtqia nonbinary outing гей лесбиянка γκέι",
             prefixes: """
@@ -640,7 +640,7 @@ nonisolated enum MemoryExtractor {
                 intersex гомосекс бисекс трансгенд сексуал ομοφυλόφιλ σεξουαλ
                 """,
             phrases: ["coming out", "same-sex", "same sex", "ゲイ", "レズ", "同性愛", "バイセクシ", "トランスジェンダー", "性的",
-                      "게이", "레즈", "동성애", "양성애", "트랜스젠더", "同性恋", "同性戀", "双性恋", "雙性戀", "跨性别", "跨性別", "性取向"]),
+                      "게이", "레즈", "동성애", "양성애", "트랜스젠더", "同性恋", "同性戀", "双性恋", "雙性戀", "跨性别", "跨性別", "性取向", "性傾向", "出櫃"]),
         .finances: SensitiveWords(
             words: """
                 salary gehalt lohn wage wages income einkommen debt debts schulden loan loans kredit darlehen iban \
@@ -651,7 +651,7 @@ nonisolated enum MemoryExtractor {
             prefixes: "verdien earn kontostand insolven bankrott hypothe gehalts invest aktien зарабатыва заробля",
             phrases: ["bank account", "net worth", "credit card", "kreditkarte", "bankkonto", "auf dem konto", "per month", "im monat",
                       "a year", "im jahr", "給料", "年収", "借金", "ローン", "貯金", "월급", "연봉", "빚", "대출", "저축", "工资", "工資",
-                      "薪水", "收入", "欠债", "欠債", "贷款", "貸款", "存款", "人工"]),
+                      "薪水", "收入", "欠债", "欠債", "负债", "負債", "贷款", "貸款", "房貸", "存款", "月薪", "年薪", "人工"]),
     ]
 
     // MARK: - The model's list

@@ -367,8 +367,8 @@ enum RecordingSummarizer {
 
     /// The app language a recording's `languageCode` names. Codes come from
     /// `VoiceService.voiceLocale` ("ru", "zh-Hans", "pt-BR", or a device
-    /// preference such as "en-GB" / "zh-Hant-HK" when the app follows the
-    /// device). Nil when none of the app's languages matches.
+    /// preference such as "en-GB" / "zh-Hant-HK" / "zh-TW" when the app
+    /// follows the device). Nil when none of the app's languages matches.
     nonisolated static func language(forCode code: String) -> AppLanguage? {
         let normalized = code.replacingOccurrences(of: "_", with: "-")
         if let exact = AppLanguage(rawValue: normalized), exact != .automatic { return exact }
@@ -377,7 +377,13 @@ enum RecordingSummarizer {
         guard let base = parts.first else { return nil }
         if base == "yue" { return .cantonese }
         if base == "zh" {
-            return parts.contains("hk") || parts.contains("mo") ? .cantonese : .mandarin
+            // The same three-way split as the interface (L10n.localization):
+            // Hong Kong is Cantonese, Traditional Chinese anywhere else
+            // (Taiwan, Macau, "zh-Hant-US") is Taiwan's Mandarin, the rest
+            // is Simplified.
+            if parts.contains("hk") { return .cantonese }
+            if parts.contains("hant") || parts.contains("tw") || parts.contains("mo") { return .traditionalChinese }
+            return .mandarin
         }
         return AppLanguage.allCases.first { language in
             language != .automatic

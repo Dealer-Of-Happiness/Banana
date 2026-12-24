@@ -633,6 +633,14 @@ nonisolated enum Places {
                 names[language] = parsed.name
                 if !shownOnly { match.append(parsed.match) }
             }
+            // Taiwan's name where it has one of its own, Hong Kong's
+            // otherwise: the two write most places alike.
+            names[.traditionalChinese] = names[.cantonese]
+            if let taiwan = taiwanNames[fields[0]] {
+                let parsed = parse(taiwan)
+                names[.traditionalChinese] = parsed.name
+                match.append(parsed.match)
+            }
             match += list(spot.also)
             let countryAreasHere = spot.country.flatMap { code in byCode[code].map { places[$0] } }
             let areas = spot.areas ?? countryAreasHere?.areas ?? []
@@ -667,6 +675,13 @@ nonisolated enum Places {
                 let parsed = parse(field.isEmpty ? fields[0] : field)
                 names[language] = parsed.name
                 bare[language] = parsed.match
+            }
+            names[.traditionalChinese] = names[.cantonese]
+            bare[.traditionalChinese] = bare[.cantonese]
+            if let taiwan = taiwanNames[fields[0]] {
+                let parsed = parse(taiwan)
+                names[.traditionalChinese] = parsed.name
+                bare[.traditionalChinese] = parsed.match
             }
             let german = parse(fields[0]).match
             regions[info.code] = places.count
@@ -795,6 +810,12 @@ nonisolated enum Places {
     private static func regionNames(_ info: RegionInfo) -> [String] {
         let fields = info.names.components(separatedBy: "|")
         var result = fields.map { parse($0.isEmpty ? fields[0] : $0).match } + list(info.also)
+        // As Taiwan writes it, with and without its 邦: "巴伐利亞邦", "提洛".
+        if let taiwan = taiwanNames[fields[0]] {
+            let name = parse(taiwan).match
+            result.append(name)
+            if name.hasSuffix("邦") { result.append(String(name.dropLast())) }
+        }
         for name in result where name.contains("-") && name.unicodeScalars.allSatisfy({ $0.value < 0x0400 }) {
             result.append(name.replacingOccurrences(of: "-", with: " "))
         }

@@ -1,0 +1,14 @@
+{
+ "Since %@": {
+  "zh-Hant": "自%@起"
+ },
+ "In the last %@ days": {
+  "zh-Hant": "過去 %@ 天內"
+ },
+ "This list began on %@. Counted before that day and not in the list: %@. Versions before 4.0 kept only the number.": {
+  "zh-Hant": "這份列表從%1$@開始。在那天之前已計入、但不在列表中的請求：%2$@ 個。4.0 之前的版本只保留數量。"
+ },
+ "Counted since then and no longer in the list, which keeps 90 days and at most %@ entries: %@.": {
+  "zh-Hant": "之後已計入、但已不在列表中的請求（列表保留 90 天，最多 %1$@ 筆）：%2$@ 個。"
+ }
+}

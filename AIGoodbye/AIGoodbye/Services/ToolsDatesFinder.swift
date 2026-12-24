@@ -214,7 +214,7 @@ nonisolated extension Tools.Dates {
                 (.christmasEve, ["heiligabend", "heiligen abend", "heiliger abend", "heilig abend", "christmas eve", "xmas eve",
                                  "réveillon de noël", "veille de noël", "nochebuena", "vigilia di natale", "véspera de natal",
                                  "святвечір", "святвечора", "святого вечора", "παραμονή χριστουγέννων",
-                                 "παραμονή των χριστουγέννων", "クリスマスイブ", "クリスマス・イブ", "크리스마스 이브", "크리스마스이브", "平安夜"]),
+                                 "παραμονή των χριστουγέννων", "クリスマスイブ", "クリスマス・イブ", "크리스마스 이브", "크리스마스이브", "平安夜", "聖誕夜", "圣诞夜"]),
                 (.christmasEveJulian, ["сочельник", "сочельника"]),
                 (.christmas, ["weihnachten", "weihnachtstag", "weihnacht", "christmas day", "christmas", "xmas", "noël", "noel",
                               "navidad", "natale", "natal", "різдво", "різдва", "χριστούγεννα", "χριστουγέννων", "クリスマス",
@@ -240,7 +240,7 @@ nonisolated extension Tools.Dates {
                               "χάλοουιν", "ハロウィン", "ハロウィーン", "핼러윈", "할로윈", "万圣节", "萬聖節", "万圣夜", "萬聖夜"]),
                 (.yearEnd, ["jahresende", "ende des jahres", "end of the year", "year end", "year's end", "fin de l'année",
                             "fin de año", "fin del año", "fine dell'anno", "fim do ano", "конца года", "конец года",
-                            "кінця року", "кінець року", "τέλος του χρόνου", "τέλος της χρονιάς", "年末", "연말", "年底", "年尾"]),
+                            "кінця року", "кінець року", "τέλος του χρόνου", "τέλος της χρονιάς", "年末", "연말", "年底", "年終", "年尾"]),
             ]
             var aliases: [String: Tools.NamedDay] = [:]
             for (day, names) in lists {
@@ -297,7 +297,7 @@ nonisolated extension Tools.Dates {
                         "日間", "日", "天", "일"]),
                 (.week, ["woche", "wochen", "week", "weeks", "semaine", "semaines", "semana", "semanas", "settimana", "settimane",
                          "неделя", "недели", "недель", "неделю", "тиждень", "тижні", "тижнів", "тижня", "εβδομάδα",
-                         "εβδομάδες", "εβδομάδων", "週間", "週", "周", "个星期", "個星期", "個禮拜", "星期", "주일", "주"]),
+                         "εβδομάδες", "εβδομάδων", "週間", "週", "周", "个星期", "個星期", "個禮拜", "个礼拜", "禮拜", "星期", "주일", "주"]),
                 (.month, ["monat", "monate", "monaten", "month", "months", "mois", "mes", "meses", "mese", "mesi", "mês",
                           "месяц", "месяца", "месяцев", "місяць", "місяці", "місяців", "місяця", "μήνα", "μήνες", "μήνας",
                           "μηνών", "か月", "ヶ月", "カ月", "ケ月", "个月", "個月", "개월", "달"]),

@@ -4,7 +4,7 @@
 //
 //  Where a message goes: to one of the app's own answers, or to the model.
 //
-//  A table of things people type and say, in all 13 languages, each with
+//  A table of things people type and say, in all 14 languages, each with
 //  the chat it is asked in and where it should end up. German and English
 //  carry the most (they are what the reports came in), every other
 //  language at least six. Among them the ways a question really arrives:
@@ -309,6 +309,15 @@ struct AnswerRoutingTests {
         Sample("你可以做咩？", .cantonese, .app(.appFacts)),
         Sample("顯示全文", .cantonese, .app(.documentText), in: .document),
         Sample("寫一首關於大海嘅詩", .cantonese, .model),
+        // Chinese (Traditional, Taiwan's Mandarin)
+        Sample("現在幾點？", .traditionalChinese, .app(.today)),
+        Sample("今天星期幾", .traditionalChinese, .app(.today)),
+        Sample("肯亞在哪一洲？", .traditionalChinese, .app(.places)),
+        Sample("你是誰？", .traditionalChinese, .app(.appFacts)),
+        Sample("你能做什麼？", .traditionalChinese, .app(.appFacts)),
+        Sample("誰開發了你？", .traditionalChinese, .app(.appFacts)),
+        Sample("顯示全文", .traditionalChinese, .app(.documentText), in: .document),
+        Sample("寫一首關於大海的詩", .traditionalChinese, .model),
     ]
 
     static let samples: [Sample] = german + english + others
@@ -345,6 +354,9 @@ struct AnswerRoutingTests {
         Sample("Was ist 17 mal 23?", .german, .app(.tool)),
         Sample("What is 15% of 80?", .english, .app(.tool)),
         Sample("Wie viele Tage sind es bis Weihnachten?", .german, .app(.tool)),
+        // Taiwan's Mandarin (4.0.1): the app by its name for an app, and a sum.
+        Sample("跟我說說這個 App", .traditionalChinese, .app(.appFacts)),
+        Sample("17 乘以 23 是多少", .traditionalChinese, .app(.tool)),
         // Look-alikes that stay where they were.
         Sample("Wie heißt die Hauptstadt von Kenia?", .german, .model),
         Sample("Tell me what time works best for a meeting", .english, .model),
@@ -409,7 +421,7 @@ struct AnswerRoutingTests {
         let all = Self.table + Self.knownMisroutes.map(\.sample)
         #expect(all.count >= 150)
         let languages = AppLanguage.allCases.filter { $0 != .automatic }
-        #expect(languages.count == 13)
+        #expect(languages.count == 14)
         let counts = Dictionary(grouping: all, by: \.language).mapValues(\.count)
         for language in languages {
             #expect(counts[language, default: 0] >= 6, "\(language.rawValue)")

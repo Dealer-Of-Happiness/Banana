@@ -63,16 +63,22 @@
             "value": "Відкриваю AiGoodbye…"
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在開啟 AiGoodbye…"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在打开 AiGoodbye…"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在開啟 AiGoodbye…"
+            "value": "正在打開 AiGoodbye…"
           }
         }
       }
@@ -150,6 +156,12 @@
             "state": "translated",
             "value": "无法分享到 AiGoodbye"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法分享到 AiGoodbye"
+          }
         }
       }
     },
@@ -225,6 +237,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个文件超过了 25 MB，这是 AiGoodbye 能接收的上限。没有分享任何内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個檔案超過 25 MB，也就是 AiGoodbye 能接收的上限。沒有分享任何內容。"
           }
         }
       }
@@ -302,6 +320,12 @@
             "state": "translated",
             "value": "AiGoodbye 无法保存你分享的内容。请确认设备有可用空间，然后再试。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 無法儲存你分享的內容。請確認裝置有可用空間，然後再試一次。"
+          }
         }
       }
     },
@@ -378,6 +402,12 @@
             "state": "translated",
             "value": "重试"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試一次"
+          }
         }
       }
     },
@@ -450,6 +480,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "取消"

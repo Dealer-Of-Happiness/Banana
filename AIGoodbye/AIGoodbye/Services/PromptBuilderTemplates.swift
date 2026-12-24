@@ -280,6 +280,7 @@ nonisolated struct PromptTemplates: Sendable, Equatable {
         case .korean: return ("사용자", "어시스턴트")
         case .mandarin: return ("用户", "助手")
         case .cantonese: return ("用戶", "助手")
+        case .traditionalChinese: return ("使用者", "助理")
         case .english, .automatic: return ("User", "Assistant")
         }
     }

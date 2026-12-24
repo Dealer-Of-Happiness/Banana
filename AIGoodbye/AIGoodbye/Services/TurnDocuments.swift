@@ -111,7 +111,7 @@ nonisolated enum DocumentRelevance: String, Sendable, Equatable {
         + #"documento\w*|fichier\w*|pièce jointe|contrat|facture|archivo\w*|adjunto|contrato|factura|allegato|contratto|fattura|"#
         + #"arquivo\w*|anexo|fatura|página \d+|pagina \d+|"#
         + #"документ\w*|файл\w*|вложени\w*|договор\w*|страниц\w*|έγγραφο\w*|αρχείο\w*|σελίδα)\b"#
-        + #"|書類|ファイル|文書|添付|ページ|문서|파일|첨부|페이지|文档|文件|附件|合同|文檔|檔案|合約|第.{1,3}[页頁]"#
+        + #"|書類|ファイル|文書|添付|ページ|문서|파일|첨부|페이지|文档|文件|附件|合同|文檔|檔案|合約|契約|履歷|報告|簡報|第.{1,3}[页頁]"#
 
     /// "It", "that", "there": words that point at something said before.
     private static func pointsAtSomething(_ message: String) -> Bool {

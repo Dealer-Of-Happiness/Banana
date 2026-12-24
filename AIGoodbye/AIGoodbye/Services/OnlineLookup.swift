@@ -323,6 +323,7 @@ nonisolated enum OnlineLookup {
         switch language {
         case .mandarin: return Edition(code: "zh", host: "zh.wikipedia.org", variant: "zh-cn")
         case .cantonese: return Edition(code: "zh", host: "zh.wikipedia.org", variant: "zh-hk")
+        case .traditionalChinese: return Edition(code: "zh", host: "zh.wikipedia.org", variant: "zh-tw")
         case .portuguese: return Edition(code: "pt", host: "pt.wikipedia.org", variant: nil)
         case .automatic: return Edition(code: "en", host: "en.wikipedia.org", variant: nil)
         default: return Edition(code: language.rawValue, host: language.rawValue + ".wikipedia.org", variant: nil)
@@ -523,7 +524,7 @@ nonisolated enum OnlineLookup {
         #"^(.+?)에 대해 ?(?:알려|설명해|말해) ?(?:줘|주세요)?[.]?$"#,
         #"^(?:谁是|誰是|什么是|什麼是|邊個係|乜嘢係|咩係)(.+)$"#,
         #"^(.+?)(?:是|係)(?:谁|誰|什么|什麼|哪里|哪裡|在哪里|在哪裡|邊個|乜嘢|咩|邊度)(?:呢|呀|啊)?[?？]?$"#,
-        #"^(?:介绍一下|介紹一下|关于|關於|讲讲|講講)(.+)$"#,
+        #"^(?:跟我说说|跟我說說|介绍一下|介紹一下|关于|關於|讲讲|講講|说说|說說)(.+)$"#,
     ]
 
     /// Articles and the like in front of what is asked about.

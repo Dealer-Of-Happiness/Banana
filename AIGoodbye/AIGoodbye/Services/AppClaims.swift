@@ -40,5 +40,5 @@ nonisolated enum AppClaims {
     }
 
     private static let pattern =
-        #"nicht (vom|das|dem) sprachmodell|not (from |by )?the language model|pas (du|le|par le) modèle de langage|no (del|el|por el) modelo de lenguaje|non (dal|il) modello linguistico|não (do|o|pelo) modelo de linguagem|(а )?не (из )?(языковая модель|языковой модели)|(а )?не (з )?(мовна модель|мовної моделі)|όχι (από )?το γλωσσικό μοντέλο|言語モデルではなく|언어 모델이 아니라|而不是语言模型|不是(来自)?语言模型|而不是語言模型|唔係(嚟自)?語言模型"#
+        #"nicht (vom|das|dem) sprachmodell|not (from |by )?the language model|pas (du|le|par le) modèle de langage|no (del|el|por el) modelo de lenguaje|non (dal|il) modello linguistico|não (do|o|pelo) modelo de linguagem|(а )?не (из )?(языковая модель|языковой модели)|(а )?не (з )?(мовна модель|мовної моделі)|όχι (από )?το γλωσσικό μοντέλο|言語モデルではなく|언어 모델이 아니라|而不是语言模型|不是(来自)?语言模型|而不是語言模型|不是(來自)?語言模型|唔係(嚟自)?語言模型"#
 }

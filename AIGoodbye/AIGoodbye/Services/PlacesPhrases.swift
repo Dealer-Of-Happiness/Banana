@@ -153,6 +153,13 @@ nonisolated extension Places {
             correction: "{place}位于{where}，而不是{wrong}。",
             mark: "{place}位于{where}。",
             singular: "", plural: "", countryNote: "（{name}）", stop: "。"),
+        .traditionalChinese: Phrases(
+            names: ["歐洲", "亞洲", "非洲", "北美洲", "南美洲", "大洋洲", "南極洲", "美洲", "澳洲"],
+            locatives: [], and: "和",
+            statement: "{place}位於{where}{country}。",
+            correction: "{place}位於{where}，而不是{wrong}。",
+            mark: "{place}位於{where}。",
+            singular: "", plural: "", countryNote: "（{name}）", stop: "。"),
         .cantonese: Phrases(
             names: ["歐洲", "亞洲", "非洲", "北美洲", "南美洲", "大洋洲", "南極洲", "美洲", "澳洲"],
             locatives: [], and: "同",
@@ -198,7 +205,7 @@ nonisolated extension Places {
             #"ποια(?:σ)? ηπειρο(?:σ|υ)?(?: (?:ειναι|ανηκει))?"#,
             #"(?:どの|何|なに|どこの)大陸(?:に(?:ある|あります|位置|属|含まれ)\p{Hiragana}*)?"#,
             #"(?:어느|어떤|무슨) ?대륙(?:에)?(?: ?(?:있|위치|속)\p{Hangul}*)?"#,
-            #"(?:位于|位於|在|属于|屬於|係喺|系喺|喺)?(?:哪个|哪個|哪一个|哪一個|什么|什麼|边个|邊個|边|邊|哪)(?:大洲|洲|大陆|大陸)"#,
+            #"(?:位于|位於|在|属于|屬於|係喺|系喺|喺)?(?:哪个|哪個|哪一个|哪一個|哪一|什么|什麼|边个|邊個|边|邊|哪)(?:大洲|洲|大陆|大陸)"#,
         ])
 
         /// "In welchem Land liegt", "In which country is", "どの国".
@@ -218,7 +225,7 @@ nonisolated extension Places {
             #"σε ποια χωρα(?: (?:βρισκεται|βρισκονται|ειναι|ανηκει))?"#,
             #"(?:どの|何|なに|どこの)国(?:に(?:ある|あります|位置|属)\p{Hiragana}*)?"#,
             #"(?:어느|어떤|무슨) ?나라(?:에)?(?: ?(?:있|위치|속)\p{Hangul}*)?"#,
-            #"(?:位于|位於|在|属于|屬於|喺)?(?:哪个|哪個|哪一个|哪一個|什么|什麼|边个|邊個|边|邊|哪)(?:国家|國家|国|國)"#,
+            #"(?:位于|位於|在|属于|屬於|喺)?(?:哪个|哪個|哪一个|哪一個|哪一|什么|什麼|边个|邊個|边|邊|哪)(?:国家|國家|国|國)"#,
         ])
 
         /// "Antworte nur mit dem Kontinent", "just the continent", "一言で".
@@ -234,7 +241,7 @@ nonisolated extension Places {
             #"μονο (?:την |με την |το ονομα τησ )?ηπειρο"#,
             #"大陸(?:名)?(?:だけ|のみ)"#,
             #"대륙(?: ?이름)?만"#,
-            #"只(?:要|需|用|回答|答|说|說|写|寫|讲|講|给出)?(?:大洲|洲名|大陆|大陸|洲)"#,
+            #"只(?:要|需|用|回答|答|说|說|写|寫|讲|講|给出|給出|告訴我)?(?:大洲|洲名|大陆|大陸|洲)"#,
             #"\b(?:in |mit )?(?:einem|1) wort\b|\b(?:in )?(?:one|a single) word\b|\ben un (?:seul )?mot\b|\ben una (?:sola )?palabra\b|\bin una (?:sola )?parola\b|\b(?:em|numa|com uma) (?:so )?palavra\b|одним словом|με μια λεξη|一言で|一語で|한 단어로|一个词|一個詞|一个字|一個字"#,
         ])
 
@@ -250,7 +257,7 @@ nonisolated extension Places {
             #"μονο (?:τη |με τη )?χωρα"#,
             #"国(?:名)?(?:だけ|のみ)"#,
             #"(?:나라|국가)(?: ?이름)?만"#,
-            #"只(?:要|需|用|回答|答|说|說|写|寫|讲|講)?(?:国家|國家|国名|國名)"#,
+            #"只(?:要|需|用|回答|答|说|說|写|寫|讲|講|給出|告訴我)?(?:国家|國家|国名|國名)"#,
         ])
 
         /// Words around the question and in a short instruction after it

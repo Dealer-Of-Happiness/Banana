@@ -73,6 +73,11 @@ enum TourStrings {
             for (language, unit) in localizations {
                 if let value = ((unit as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String {
                     values[language] = value
+                } else if let devices = ((unit as? [String: Any])?["variations"] as? [String: Any])?["device"] as? [String: Any],
+                          let value = ((devices["other"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String {
+                    // A string with a wording of its own for the Mac: the
+                    // iPhone and the iPad show "other".
+                    values[language] = value
                 }
             }
             result[key] = values
@@ -83,7 +88,14 @@ enum TourStrings {
     /// The label as the app shows it in this run's language.
     static func localized(_ english: String, language: String = DesignTourConfig.current.language) -> String {
         guard language != "en" else { return english }
-        return table[english]?[language] ?? english
+        // The run's language may be a device language ("zh-Hant-TW"), the
+        // catalog has the localization it gets ("zh-Hant").
+        var parts = language.split(separator: "-").map(String.init)
+        while !parts.isEmpty {
+            if let value = table[english]?[parts.joined(separator: "-")] { return value }
+            parts.removeLast()
+        }
+        return english
     }
 
     /// What to look for on screen: the translation first, then English.

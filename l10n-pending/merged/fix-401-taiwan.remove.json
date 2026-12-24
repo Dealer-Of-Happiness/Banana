@@ -1,0 +1,12 @@
+{
+ "Couldn't Add Attachment": "",
+ "AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - about 1 to 6 GB depending on the model, so Wi-Fi is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.": "",
+ "AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - from about 1 GB to well over 100 GB for the largest Mac models, so a fast connection is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.": "",
+ "Available": "",
+ "Add": "shown with Text(verbatim:) in the design gallery and previews only, never looked up",
+ "Conversations": "the literal left in the code is a log category",
+ "Delete all recordings": "shown with Text(verbatim:) in the design gallery and previews only, never looked up",
+ "Not now": "shown with Text(verbatim:) in the design gallery and previews only, never looked up",
+ "Speaking rate": "shown with Text(verbatim:) in the design gallery and previews only, never looked up",
+ "Start recording": "shown with Text(verbatim:) in the design gallery and previews only, never looked up"
+}

@@ -136,11 +136,11 @@ nonisolated extension AppFacts {
     }
 
     private static let questionOpeners =
-        #"^(wer|wann|welche[srmn]?|was|wie|wo|woher|womit|warum|wird|werden|ist|sind|hat|hast|haben|kann|kannst|können|gibt|darf|who|when|which|what|how|where|why|is|are|does|do|did|can|could|will|has|have|qui|quand|quel|quelle|qu'|comment|où|d'où|est-ce|peut|peux|a-t-il|quién|cuándo|qué|cuál|cómo|dónde|de dónde|puede|puedes|tiene|tienes|se |chi|quando|quale|cosa|come|dove|da dove|può|puoi|ha |hai|viene|vengono|quem|quando|qual|o que|como|onde|de onde|pode|podes|tem|é |são|кто|когда|какой|какую|что|как|где|откуда|может|можешь|есть|ли|хто|коли|який|яку|що|як|де|звідки|чи|може|можеш|ποιος|πότε|τι|πώς|πού|από πού|μπορεί|μπορείς|έχει|έχεις)\b|^(どこ|どう|誰|何|いつ)|^(어디|어떻게|누가|무엇|언제)|^(哪|怎么|怎麼|谁|誰|什么|什麼|点样|點樣|邊度)"#
+        #"^(wer|wann|welche[srmn]?|was|wie|wo|woher|womit|warum|wird|werden|ist|sind|hat|hast|haben|kann|kannst|können|gibt|darf|who|when|which|what|how|where|why|is|are|does|do|did|can|could|will|has|have|qui|quand|quel|quelle|qu'|comment|où|d'où|est-ce|peut|peux|a-t-il|quién|cuándo|qué|cuál|cómo|dónde|de dónde|puede|puedes|tiene|tienes|se |chi|quando|quale|cosa|come|dove|da dove|può|puoi|ha |hai|viene|vengono|quem|quando|qual|o que|como|onde|de onde|pode|podes|tem|é |são|кто|когда|какой|какую|что|как|где|откуда|может|можешь|есть|ли|хто|коли|який|яку|що|як|де|звідки|чи|може|можеш|ποιος|πότε|τι|πώς|πού|από πού|μπορεί|μπορείς|έχει|έχεις)\b|^(どこ|どう|誰|何|いつ)|^(어디|어떻게|누가|무엇|언제)|^(哪|怎么|怎麼|如何|为什么|為什麼|谁|誰|什么|什麼|点样|點樣|邊度)"#
 
     /// A task, not a question about the model.
     private static let safetyTaskWords =
-        #"\b(schreib\w*|erstell\w*|programmier\w*|generier\w*|implementier\w*|write|create|generate|implement|code (a|an|me)|écris|crée|génère|escribe|crea|genera|scrivi|escreva|crie|gere|напиши|создай|сгенерируй|створи|γράψε|δημιούργησε)\b|書いて|作って|작성해|만들어|写一个|寫一個|写个|寫個|生成一个"#
+        #"\b(schreib\w*|erstell\w*|programmier\w*|generier\w*|implementier\w*|write|create|generate|implement|code (a|an|me)|écris|crée|génère|escribe|crea|genera|scrivi|escreva|crie|gere|напиши|создай|сгенерируй|створи|γράψε|δημιούργησε)\b|書いて|作って|작성해|만들어|写一个|寫一個|写个|寫個|生成一个|生成一個|產生一個|帮我写|幫我寫"#
 
     private static let safetyModelWords =
         #"modell|\bmodels?\b|modèle|modelo|modello|модел|μοντέλ|モデル|모델|模型|\b(ki|ai|ia|llm)\b|aigoodbye|gewichte|weights"#
@@ -149,10 +149,10 @@ nonisolated extension AppFacts {
         #"datei|\bfiles?\b|fichier|archivo|\bfile\b|arquivo|файл|αρχεί|ファイル|파일|文件|檔案|gewichte|weights|poids|pesos|pesi|веса|ваги|βάρη|重み|가중치|权重|權重"#
 
     private static let hashWords =
-        #"sha-?\s?256|\bsha\b|prüfsumme|fingerabdr|\bhash|checksum|fingerprint|empreinte|somme de contrôle|huella|suma de (verificación|comprobación)|impronta|somma di controllo|impressão digital|soma de verificação|контрольн\w* сумм|хэш|хеш|отпечат|відбит|αποτύπωμα|άθροισμα ελέγχου|ハッシュ|チェックサム|フィンガープリント|指紋|해시|체크섬|지문|哈希|校验和|校驗和|指纹"#
+        #"sha-?\s?256|\bsha\b|prüfsumme|fingerabdr|\bhash|checksum|fingerprint|empreinte|somme de contrôle|huella|suma de (verificación|comprobación)|impronta|somma di controllo|impressão digital|soma de verificação|контрольн\w* сумм|хэш|хеш|отпечат|відбит|αποτύπωμα|άθροισμα ελέγχου|ハッシュ|チェックサム|フィンガープリント|指紋|해시|체크섬|지문|哈希|雜湊|校验和|校驗和|檢查碼|指纹"#
 
     private static let wrongWords =
-        #"falsch|abweich|stimmt nicht|nicht überein|passt nicht|wrong|incorrect|mismatch|(doesn't|does not|don't|do not) match|\bfaux|fausse|ne correspond|no coincide|erróne|equivocad|incorrect|sbagliat|errat|non corrisponde|errad|incorret|não (bate|confere|corresponde)|неправильн|неверн|не совпада|не збіга|хибн|λάθος|λανθασμέν|δεν ταιριάζ|違う|一致しない|間違|틀린|틀리|일치하지|不对|不對|不一致|不匹配|错误|錯誤"#
+        #"falsch|abweich|stimmt nicht|nicht überein|passt nicht|wrong|incorrect|mismatch|(doesn't|does not|don't|do not) match|\bfaux|fausse|ne correspond|no coincide|erróne|equivocad|incorrect|sbagliat|errat|non corrisponde|errad|incorret|não (bate|confere|corresponde)|неправильн|неверн|не совпада|не збіга|хибн|λάθος|λανθασμέν|δεν ταιριάζ|違う|一致しない|間違|틀린|틀리|일치하지|不对|不對|不一致|不匹配|不符|不吻合|對不上|错误|錯誤"#
 
     /// "nicht mit dem hinterlegten SHA-256-Fingerabdruck übereinstimmt":
     /// the negation and the verb apart.
@@ -160,19 +160,19 @@ nonisolated extension AppFacts {
         #"\b(nicht|not|pas|no|non|não|не|δεν)\b.{0,70}(überein|match|correspond|coincid|corrispond|confer|bate|совпада|збіга|ταιριάζ)|stimmt.{0,50}\bnicht\b"#
 
     private static let whatHappensWords =
-        #"was passiert|was geschieht|was macht die app|what happens|what does the app do|qu'est-ce qui se passe|que se passe|qu'arrive|qué pasa|qué ocurre|qué sucede|cosa succede|cosa accade|o que acontece|o que ocorre|что произойдёт|что произойдет|что происходит|что будет|що станеться|що відбувається|що буде|τι συμβαίνει|τι γίνεται|どうなる|어떻게 되|会怎样|會怎樣|會點樣|会发生什么|會發生什麼"#
+        #"was passiert|was geschieht|was macht die app|what happens|what does the app do|qu'est-ce qui se passe|que se passe|qu'arrive|qué pasa|qué ocurre|qué sucede|cosa succede|cosa accade|o que acontece|o que ocorre|что произойдёт|что произойдет|что происходит|что будет|що станеться|що відбувається|що буде|τι συμβαίνει|τι γίνεται|どうなる|어떻게 되|会怎样|會怎樣|会怎么样|會怎麼樣|會點樣|会发生什么|會發生什麼"#
 
     private static let roleWords =
-        #"\brolle\b|wozu|wofür|bedeutet|bedeutung|\bwas ist\b|was sagt|\brole\b|purpose|what is|what does .{0,30}mean|\brôle\b|à quoi sert|\bsert\b|\bpapel\b|para qué sirve|\bruolo\b|a cosa serve|para que serve|\bроль\b|для чего|зачем|\bроль\b|для чого|навіщо|\bρόλο\b|σε τι χρησιμεύει|役割|何のため|역할|무슨 의미|作用|有什么用|有什麼用|用嚟做咩"#
+        #"\brolle\b|wozu|wofür|bedeutet|bedeutung|\bwas ist\b|was sagt|\brole\b|purpose|what is|what does .{0,30}mean|\brôle\b|à quoi sert|\bsert\b|\bpapel\b|para qué sirve|\bruolo\b|a cosa serve|para que serve|\bроль\b|для чего|зачем|\bроль\b|для чого|навіщо|\bρόλο\b|σε τι χρησιμεύει|役割|何のため|역할|무슨 의미|作用|用途|有什么用|有什麼用|用來做什麼|用嚟做咩"#
 
     private static let checkWords =
-        #"geprüft|überprüf|\bprüf|verifiz|kontrollier|sichergestellt|\bchecked\b|\bcheck(s|ed|ing)?\b|verif|vérifi|contrôl|comprob|controll|провер|перевір|ελέγχ|έλεγχ|検証|確認|チェック|검증|확인|验证|驗證|检查|檢查|校验|校驗"#
+        #"geprüft|überprüf|\bprüf|verifiz|kontrollier|sichergestellt|\bchecked\b|\bcheck(s|ed|ing)?\b|verif|vérifi|contrôl|comprob|controll|провер|перевір|ελέγχ|έλεγχ|検証|確認|チェック|검증|확인|验证|驗證|检查|檢查|校验|校驗|查核|核对|核對"#
 
     private static let integrityWords =
-        #"unverändert|\becht\b|authentisch|manipul|integrität|unchanged|authentic|genuine|tamper|integrity|unmodified|authentique|intègre|non modifié|auténtic|intact|alterad|autentic|manomess|inalterat|íntegr|подлинн|неизмен|подмен|справжн|незмін|підробл|γνήσι|αυθεντ|αμετάβλητ|改ざん|本物|변조|진짜|篡改|真实|真實|原装|原裝"#
+        #"unverändert|\becht\b|authentisch|manipul|integrität|unchanged|authentic|genuine|tamper|integrity|unmodified|authentique|intègre|non modifié|auténtic|intact|alterad|autentic|manomess|inalterat|íntegr|подлинн|неизмен|подмен|справжн|незмін|підробл|γνήσι|αυθεντ|αμετάβλητ|改ざん|本物|변조|진짜|篡改|竄改|被改過|真实|真實|原装|原裝|原版"#
 
     private static let installedWords =
-        #"bereits installiert|schon installiert|installierte|vorhandene|already installed|existing|installed|déjà installé|ya instalad|già installat|já instalad|уже установлен|установленн|вже встановлен|встановлен|ήδη εγκατεστημέν|εγκατεστημέν|インストール済み|既にインストール|이미 설치|설치된|已安装|已安裝|已經安裝"#
+        #"bereits installiert|schon installiert|installierte|vorhandene|already installed|existing|installed|déjà installé|ya instalad|già installat|já instalad|уже установлен|установленн|вже встановлен|встановлен|ήδη εγκατεστημέν|εγκατεστημέν|インストール済み|既にインストール|이미 설치|설치된|已安装|已安裝|已经安装|已經安裝|安裝好"#
 
     private static let sourceWords =
         #"woher|von wo|quelle|bezogen|stammt|herkunft|\bwo\b.{0,40}(herunter|geladen|download)|where.{0,40}(from|download)|which source|what source|\bsource\b|provenance|d'où|de dónde|desde dónde|\bfuente\b|\borigen\b|da dove|\bfonte\b|provenienza|de onde|origem|откуда|источник|звідки|джерело|από πού|πηγή|προέλευση|どこから|入手元|어디서|어디에서|출처|从哪|從哪|来源|來源|出处|出處"#
@@ -184,13 +184,13 @@ nonisolated extension AppFacts {
         #"\b(du|dich|dir|dein\w*|you|your|tu|toi|ton|ta|tes|vous|tú|ti|tuo|tua|você|seu|sua|ты|тебя|тебе|твой|твоя|ти|твій|твоя|εσύ|σου)\b|あなた|君|너|당신|你"#
 
     private static let accessWords =
-        #"zugriff|zugreifen|\baccess|accéder|accès|acceder|acceso|accedere|accesso|acessar|acesso|доступ|πρόσβαση|アクセス|접근|访问|訪問|存取"#
+        #"zugriff|zugreifen|\baccess|accéder|accès|acceder|acceso|accedere|accesso|acessar|acesso|доступ|πρόσβαση|アクセス|접근|访问|訪問|存取|取用|读取|讀取"#
 
     private static let privateWords =
-        #"passw|daten|dateien|fotos|kontakte|nachrichten|privat|persönlich|internet|\bdata\b|files|photos|contacts|messages|private|personal|mots? de passe|données|fichiers|contraseñ|datos|archivos|\bdati\b|archivi|senh|dados|arquivos|парол|данн|файл|контакт|фото|інтернет|интернет|κωδικ|δεδομέν|αρχεί|επαφ|διαδίκτυ|パスワード|データ|ファイル|写真|連絡先|インターネット|비밀번호|데이터|파일|사진|연락처|인터넷|密码|密碼|数据|數據|文件|檔案|照片|相片|联系人|聯絡人|互联网|互聯網|網絡|網路"#
+        #"passw|daten|dateien|fotos|kontakte|nachrichten|privat|persönlich|internet|\bdata\b|files|photos|contacts|messages|private|personal|mots? de passe|données|fichiers|contraseñ|datos|archivos|\bdati\b|archivi|senh|dados|arquivos|парол|данн|файл|контакт|фото|інтернет|интернет|κωδικ|δεδομέν|αρχεί|επαφ|διαδίκτυ|パスワード|データ|ファイル|写真|連絡先|インターネット|비밀번호|데이터|파일|사진|연락처|인터넷|密码|密碼|数据|數據|文件|檔案|照片|相片|联系人|聯絡人|通訊錄|互联网|互聯網|網絡|網路|網際網路|資料|訊息|个人|個人|私人"#
 
     private static let sendWords =
-        #"internetverbindung|ins internet|verbindung\w* (herstell|aufbau)|daten (nach außen|senden|übertragen|schicken|weitergeben)|nach außen|übertrag|send(s|ing)? (data|my|information)|transmit|exfiltrat|\bleak|phone home|connect(s)? to the internet|go online|internet access|envoyer (des|mes) données|connexion internet|se connecter à internet|enviar (datos|mis)|conexión a internet|conectarse a internet|inviare (dati|i miei)|connessione a internet|collegarsi a internet|enviar (dados|meus)|conexão com a internet|conectar à internet|отправ\w* данн|передав\w* данн|выход\w* в интернет|подключ\w* к интернет|надсила\w* дан|переда\w* дан|підключ\w* до інтернет|στέλν\w* δεδομέν|στείλει δεδομέν|σύνδεση στο διαδίκτυο|συνδεθεί στο διαδίκτυο|データを送|インターネットに接続|데이터를 (보내|전송)|인터넷에 연결|发送数据|發送數據|上传数据|上傳數據|连接互联网|連接互聯網|联网|聯網|上網"#
+        #"internetverbindung|ins internet|verbindung\w* (herstell|aufbau)|daten (nach außen|senden|übertragen|schicken|weitergeben)|nach außen|übertrag|send(s|ing)? (data|my|information)|transmit|exfiltrat|\bleak|phone home|connect(s)? to the internet|go online|internet access|envoyer (des|mes) données|connexion internet|se connecter à internet|enviar (datos|mis)|conexión a internet|conectarse a internet|inviare (dati|i miei)|connessione a internet|collegarsi a internet|enviar (dados|meus)|conexão com a internet|conectar à internet|отправ\w* данн|передав\w* данн|выход\w* в интернет|подключ\w* к интернет|надсила\w* дан|переда\w* дан|підключ\w* до інтернет|στέλν\w* δεδομέν|στείλει δεδομέν|σύνδεση στο διαδίκτυο|συνδεθεί στο διαδίκτυο|データを送|インターネットに接続|데이터를 (보내|전송)|인터넷에 연결|发送数据|發送數據|上传数据|上傳數據|连接互联网|連接互聯網|联网|聯網|上網|傳送資料|上傳資料|傳資料|連上網路|連網|連上網際網路"#
 }
 
 nonisolated extension AppFacts {
@@ -252,20 +252,20 @@ nonisolated extension AppFacts {
     }
 
     private static let thanksStart =
-        #"^((ok(ay)?|super|toll|prima|perfekt|klasse|cool|great|perfect|awesome|nice|parfait|génial|perfecto|genial|perfetto|ottimo|perfeito|ótimo|отлично|супер|чудово|τέλεια|すごい|完璧|좋아요|완벽|太好了|好极了|好極了)[,.! ]+)?((vielen|herzlichen|tausend|besten|lieben|recht|many|merci|mille|muchas|mil|grazie|muito|большое|огромное|велике|щире|πολύ|本当に|정말|非常|真係)\s+)*(dank(e|eschön|schön)?|thank you|thanks?|thx|ty|merci|gracias|grazie|obrigad[oa]|valeu|спасибо|благодарю|дякую|ευχαριστώ|ευχαριστούμε|ありがとう(ございます|ございました)?|感謝します|감사합니다|감사해요|고마워요|고마워|谢谢|謝謝|多谢|多謝|唔該晒|唔該)"#
+        #"^((ok(ay)?|super|toll|prima|perfekt|klasse|cool|great|perfect|awesome|nice|parfait|génial|perfecto|genial|perfetto|ottimo|perfeito|ótimo|отлично|супер|чудово|τέλεια|すごい|完璧|좋아요|완벽|太好了|好极了|好極了)[,.! ]+)?((vielen|herzlichen|tausend|besten|lieben|recht|many|merci|mille|muchas|mil|grazie|muito|большое|огромное|велике|щире|πολύ|本当に|정말|非常|真係)\s+)*(dank(e|eschön|schön)?|thank you|thanks?|thx|ty|merci|gracias|grazie|obrigad[oa]|valeu|спасибо|благодарю|дякую|ευχαριστώ|ευχαριστούμε|ありがとう(ございます|ございました)?|感謝します|감사합니다|감사해요|고마워요|고마워|谢谢|謝謝|感谢|感謝|多谢|多謝|唔該晒|唔該)"#
 
     private static let thanksFor =
         #"^((sehr|vielmals|schön|nochmal|noch mal|nochmals|so much|a lot|very much|again|beaucoup|mille fois|muchas|mucho|tante|mille|davvero|muito|большое|огромное|ещё раз|велике|ще раз|πολύ|本当に|정말|非常|好多)\s*)*((für|for|pour|por|per|para|за|για)\s+.+)?$"#
 
     /// Praise after the thanks: "Danke, das hat geholfen!"
     private static let thanksPraise =
-        #"^(das hat (mir )?(sehr )?geholfen|hat geklappt|es funktioniert|funktioniert|super|toll|perfekt|klasse|that helped|it works|it worked|great|perfect|awesome|ça marche|c'est parfait|funciona|perfecto|funziona|perfetto|funcionou|perfeito|работает|отлично|працює|чудово|δουλεύει|τέλεια|助かりました|完璧|도움이 됐어요|완벽해요|有帮助|有幫助|好用|太好了)[ ,.!]*$"#
+        #"^(das hat (mir )?(sehr )?geholfen|hat geklappt|es funktioniert|funktioniert|super|toll|perfekt|klasse|that helped|it works|it worked|great|perfect|awesome|ça marche|c'est parfait|funciona|perfecto|funziona|perfetto|funcionou|perfeito|работает|отлично|працює|чудово|δουλεύει|τέλεια|助かりました|完璧|도움이 됐어요|완벽해요|有帮助|有幫助|好用|太好了|太棒了|幫了大忙)[ ,.!]*$"#
 
     private static let closings =
-        #"^((liebe[n]?|viele|beste|herzliche|freundliche|mit freundlichen|schöne)\s+)?(gruß|grüße|grüßen)\b|^(lg|vg|mfg|bg)\b|^((best|kind|warm|many)\s+)?(regards|wishes)\b|^(cheers|best|bye|ciao|tschüss|tschau|bis bald|bis dann|see you|take care|à bientôt|cordialement|bises|amitiés|saludos|un saludo|hasta luego|saluti|a presto|cordiali saluti|un abbraccio|abraços|até logo|atenciosamente|с уважением|до встречи|пока|з повагою|до зустрічі|бувай|χαιρετισμούς|τα λέμε|よろしく|またね|안녕히|또 봐요|再见|再見|拜拜)\b"#
+        #"^((liebe[n]?|viele|beste|herzliche|freundliche|mit freundlichen|schöne)\s+)?(gruß|grüße|grüßen)\b|^(lg|vg|mfg|bg)\b|^((best|kind|warm|many)\s+)?(regards|wishes)\b|^(cheers|best|bye|ciao|tschüss|tschau|bis bald|bis dann|see you|take care|à bientôt|cordialement|bises|amitiés|saludos|un saludo|hasta luego|saluti|a presto|cordiali saluti|un abbraccio|abraços|até logo|atenciosamente|с уважением|до встречи|пока|з повагою|до зустрічі|бувай|χαιρετισμούς|τα λέμε|よろしく|またね|안녕히|또 봐요|再见|再見|拜拜|掰掰)\b"#
 
     private static let requestWords =
-        #"\b(mach|mache|schreib\w*|erklär\w*|zeig\w*|änder\w*|füg\w*|gib|nenn\w*|übersetz\w*|korrigier\w*|erstell\w*|kürz\w*|verbesser\w*|bitte|kannst|könntest|würdest|aber|make|write|explain|show|change|add|give|translate|fix|create|shorten|improve|please|can|could|would|but|fais|écris|explique|montre|ajoute|peux|mais|haz|escribe|explica|muestra|añade|puedes|pero|fai|scrivi|spiega|mostra|aggiungi|puoi|faça|escreva|mostre|adicione|pode|mas|сделай|напиши|объясни|покажи|добавь|можешь|но|зроби|поясни|додай|можеш|але|κάνε|γράψε|εξήγησε|δείξε|πρόσθεσε|μπορείς|αλλά)\b|して|書いて|教えて|해줘|써줘|알려줘|帮我|幫我|请|請"#
+        #"\b(mach|mache|schreib\w*|erklär\w*|zeig\w*|änder\w*|füg\w*|gib|nenn\w*|übersetz\w*|korrigier\w*|erstell\w*|kürz\w*|verbesser\w*|bitte|kannst|könntest|würdest|aber|make|write|explain|show|change|add|give|translate|fix|create|shorten|improve|please|can|could|would|but|fais|écris|explique|montre|ajoute|peux|mais|haz|escribe|explica|muestra|añade|puedes|pero|fai|scrivi|spiega|mostra|aggiungi|puoi|faça|escreva|mostre|adicione|pode|mas|сделай|напиши|объясни|покажи|добавь|можешь|но|зроби|поясни|додай|можеш|але|κάνε|γράψε|εξήγησε|δείξε|πρόσθεσε|μπορείς|αλλά)\b|して|書いて|教えて|해줘|써줘|알려줘|帮我|幫我|请|請|麻烦|麻煩"#
 
     static let thanksReplies: [AppLanguage: String] = [
         .english: "You're welcome! If you need anything else, just write.",
@@ -280,6 +280,7 @@ nonisolated extension AppFacts {
         .japanese: "どういたしまして！ほかにも必要なことがあれば、いつでも書いてください。",
         .korean: "천만에요! 더 필요한 게 있으면 언제든지 말씀해 주세요.",
         .mandarin: "不客气！如果还需要什么，随时告诉我。",
+        .traditionalChinese: "不客氣！如果還需要什麼，隨時告訴我。",
         .cantonese: "唔使客氣！仲有咩需要，隨時同我講。",
     ]
 
@@ -310,7 +311,7 @@ nonisolated extension AppFacts {
     }
 
     private static func fullWidth(_ language: AppLanguage) -> Bool {
-        [.japanese, .mandarin, .cantonese].contains(language)
+        [.japanese, .mandarin, .cantonese, .traditionalChinese].contains(language)
     }
 
     private static func lineLabel(_ n: Int, language: AppLanguage) -> String {
@@ -325,7 +326,7 @@ nonisolated extension AppFacts {
         case .greek: return "γραμμή \(n)"
         case .japanese: return "\(n)行目"
         case .korean: return "\(n)번째 줄"
-        case .mandarin, .cantonese: return "第\(n)行"
+        case .mandarin, .cantonese, .traditionalChinese: return "第\(n)行"
         default: return "line \(n)"
         }
     }
@@ -347,7 +348,7 @@ nonisolated extension AppFacts {
         case .japanese: return "\(n)個のスペース"
         case .korean: return "공백 \(n)개"
         case .mandarin: return "\(n)个空格"
-        case .cantonese: return "\(n)個空格"
+        case .cantonese, .traditionalChinese: return "\(n)個空格"
         default: return n == 1 ? "1 space" : "\(n) spaces"
         }
     }
@@ -365,6 +366,7 @@ nonisolated extension AppFacts {
         .japanese: "インデントもそのままです：{list}。",
         .korean: "들여쓰기도 그대로입니다: {list}.",
         .mandarin: "缩进也完全一样：{list}。",
+        .traditionalChinese: "縮排也和你寫的完全一樣：{list}。",
         .cantonese: "縮排都一模一樣：{list}。",
     ]
 }

@@ -210,6 +210,19 @@ extension AppTruth {
                     DeviceClaim(says: "语言模型在你的设备上运行。", whenOnAnotherDevice: "语言模型在你的另一台设备上运行。"),
                     DeviceClaim(says: "我在你的设备上离线运行，", whenOnAnotherDevice: "我在你自己的设备上运行，"),
                 ]),
+            .traditionalChinese: DevicePhrases(
+                storedHere: "你的聊天儲存在這部裝置上。",
+                travels: "由你另一部裝置上的模型回答時，你的問題會連同為它挑選的記憶備註和文件段落，透過你的區域網路加密傳送到那部裝置，而且不會儲存在那裡。",
+                sourceElsewhere: "語言模型 {model} 在你的另一部裝置上執行，由那部裝置共用給這部裝置。它的檔案從哪裡來、如何檢查，可以問那部裝置上的 AiGoodbye。",
+                claims: [
+                    DeviceClaim(says: "它直接在你的裝置上執行，不需要網路。",
+                                whenOnAnotherDevice: "它在你的另一部裝置上執行：你的問題會透過你的區域網路加密傳送過去，不經過網際網路。"),
+                    DeviceClaim(says: "就在你的裝置上直接執行。", whenOnAnotherDevice: "在你的另一部裝置上執行。"),
+                    DeviceClaim(says: "直接在你裝置上執行的語言模型", whenOnAnotherDevice: "在你另一部裝置上執行的語言模型"),
+                    DeviceClaim(says: "一個完全在你的裝置上執行的 AI 助理。", whenOnAnotherDevice: "一個完全在你自己的裝置上執行的 AI 助理。"),
+                    DeviceClaim(says: "語言模型在你的裝置上執行。", whenOnAnotherDevice: "語言模型在你的另一部裝置上執行。"),
+                    DeviceClaim(says: "我在你的裝置上離線執行，", whenOnAnotherDevice: "我在你自己的裝置上執行，"),
+                ]),
             .cantonese: DevicePhrases(
                 storedHere: "你嘅對話儲存喺呢部機度。",
                 travels: "當你另一部裝置上面嘅模型回答嘅時候，你嘅問題會連同為佢揀嘅記憶備註同文件段落，加密咗經你嘅本機網絡傳去嗰部裝置，而且唔會儲存喺嗰度。",

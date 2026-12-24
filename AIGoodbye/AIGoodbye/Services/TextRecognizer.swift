@@ -27,7 +27,7 @@ enum TextRecognizer {
             codes = Array(Locale.preferredLanguages.prefix(2))
         case .mandarin:
             codes = ["zh-Hans"]
-        case .cantonese:
+        case .cantonese, .traditionalChinese:
             codes = ["zh-Hant"]
         default:
             codes = [appLanguage.rawValue]

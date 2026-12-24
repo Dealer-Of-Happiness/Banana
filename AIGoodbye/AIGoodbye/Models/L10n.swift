@@ -96,7 +96,42 @@ enum L10n {
         let global = UserDefaults.standard.volatileDomain(forName: UserDefaults.globalDomain)
         let preferred = (global["AppleLanguages"] as? [String]) ?? Locale.preferredLanguages
         let available = Bundle.main.localizations.filter { $0 != "Base" }
-        return Bundle.preferredLocalizations(from: available, forPreferences: preferred).first
+        return localization(forPreferences: preferred, available: available)
+    }
+
+    /// Which of the app's localizations a list of preferred languages gets.
+    ///
+    /// The system's own matching is right in every case but one. With en,
+    /// zh-Hans, zh-HK and zh-Hant in the bundle it gives zh-Hant to Taiwan
+    /// (zh-Hant-TW, zh-TW) and to Traditional Chinese anywhere else
+    /// (zh-Hant-US), zh-HK to Hong Kong and to Cantonese (zh-HK, yue,
+    /// yue-Hant-HK) and zh-Hans to the mainland and Singapore. Macau
+    /// (zh-Hant-MO, zh-MO) it sends to zh-HK, because the Unicode data
+    /// lists Hong Kong as Macau's parent locale. That is sensible for an
+    /// app whose zh-HK is standard written Chinese with Hong Kong's
+    /// words; this app's zh-HK is written Cantonese, so a reader who chose
+    /// Traditional Chinese (and not Cantonese) for Macau gets zh-Hant
+    /// here. Hong Kong and every `yue` preference keep zh-HK.
+    ///
+    /// This covers what the app itself draws: SwiftUI text follows the
+    /// locale `AppLanguage.automatic` hands it, and `text(_:)` reads the
+    /// language's bundle. What the system draws for the app in Macau (a
+    /// permission question, a widget, the share sheet) still follows the
+    /// system's matching.
+    nonisolated static func localization(forPreferences preferred: [String], available: [String]) -> String? {
+        let matched = Bundle.preferredLocalizations(from: available, forPreferences: preferred).first
+        let hongKong = AppLanguage.cantonese.rawValue
+        let traditional = AppLanguage.traditionalChinese.rawValue
+        guard matched == hongKong, available.contains(traditional) else { return matched }
+        // The preference that produced the match is the first one that
+        // gets zh-HK on its own ("fr-CA" before it would have won already).
+        let source = preferred.first {
+            Bundle.preferredLocalizations(from: available, forPreferences: [$0]).first == hongKong
+        }
+        guard let source else { return matched }
+        let language = Locale.Language(identifier: source)
+        let isWrittenChinese = language.languageCode?.identifier == "zh"
+        return isWrittenChinese && language.region?.identifier == "MO" ? traditional : matched
     }
 
     /// Localized string in the currently selected app language.

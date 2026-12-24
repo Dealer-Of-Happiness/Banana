@@ -509,7 +509,7 @@ nonisolated enum NameCheck {
             // Korean
             #"^(?<x>.+?)(?:은|는|이|가)\s*(?:실제\s*|진짜\s*|가상의\s*)?(?:장소|지명|도시|마을|나라|이름|예명|활동명|사람|인물|레스토랑|실존|실제)"#,
             // Mandarin
-            #"^(?<x>.+?)是(?:不是)?(?:一个|一個|个|個)?(?:真实的|真實的|真的|虚构的|虛構的)?(?:地方|地点|地點|城市|城镇|国家|國家|名字|名称|名稱|艺名|藝名|人名|人|餐厅|餐廳)"#,
+            #"^(?<x>.+?)是(?:不是)?(?:一个|一個|个|個)?(?:真实的|真實的|真的|虚构的|虛構的)?(?:地方|地点|地點|城市|城镇|城鎮|国家|國家|名字|名称|名稱|艺名|藝名|人名|人|餐厅|餐廳)"#,
             #"^(?<x>.+?)(?:真的存在|是真实的|是真實的|是虚构的|是虛構的)"#,
             // Cantonese
             #"^(?<x>.+?)係(?:咪|唔係)?(?:一個|個)?(?:真嘅)?(?:地方|地點|城市|名|名字|藝名|人|餐廳)"#,
@@ -535,7 +535,7 @@ nonisolated enum NameCheck {
 
     /// "ein realer Ort", "a real place": whether the name is a real place.
     private static let realPlaceWords =
-        #"\b(?:reale[rsnm]?|echte[rsnm]?|wirkliche[rsnm]?|tatsächliche[rsnm]?|existierende[rsnm]?)\s+(?:ort|stadt|dorf|gemeinde)\b|\b(?:real|actual|existing|genuine)\s+(?:place|town|city|village|location)\b|\blieu\s+r[ée]el|\b(?:vrai|véritable)\s+lieu\b|\blugar\s+(?:real|verdadero|verdadeiro)\b|\bluogo\s+(?:reale|vero)\b|(?:реальн|настоящ)\w*\s+(?:место|местом|город\w*)|(?:реальн|справжн)\w*\s+(?:місце\w*|міст\w*)|πραγματικ\w*\s+(?:τόπος|μέρος|πόλη|τοποθεσία)|実在する(?:場所|町|都市|地名)|実在の(?:場所|町)|실제\s*(?:장소|도시|지명)|真实的?地方|真實的?地方|真實嘅地方|真嘅地方"#
+        #"\b(?:reale[rsnm]?|echte[rsnm]?|wirkliche[rsnm]?|tatsächliche[rsnm]?|existierende[rsnm]?)\s+(?:ort|stadt|dorf|gemeinde)\b|\b(?:real|actual|existing|genuine)\s+(?:place|town|city|village|location)\b|\blieu\s+r[ée]el|\b(?:vrai|véritable)\s+lieu\b|\blugar\s+(?:real|verdadero|verdadeiro)\b|\bluogo\s+(?:reale|vero)\b|(?:реальн|настоящ)\w*\s+(?:место|местом|город\w*)|(?:реальн|справжн)\w*\s+(?:місце\w*|міст\w*)|πραγματικ\w*\s+(?:τόπος|μέρος|πόλη|τοποθεσία)|実在する(?:場所|町|都市|地名)|実在の(?:場所|町)|실제\s*(?:장소|도시|지명)|真实的?地方|真實的?地方|真實存在的地方|真正的地方|真實嘅地方|真嘅地方"#
 
     /// "oder ein Künstlername", "or a stage name": one of two asked, not
     /// a yes or no. "oder nicht" is still a yes or no.
@@ -610,7 +610,7 @@ nonisolated enum NameCheck {
         #"^(?<x>.+?)(?:은|는|이|가)?\s*(?:제|내|저의|나의)\s*(?<k>예명|활동명|필명|이름|닉네임)(?:입니다|이에요|예요|이야|야)?$"#,
         #"^(?:제|내|저의|나의)\s*(?<k>예명|활동명|필명|이름)(?:은|는)\s*(?<x>.+?)(?:입니다|이에요|예요|이야|야)?$"#,
         // Mandarin, Cantonese
-        #"^(?<x>.+?)(?:是|係)我(?:的|嘅)(?<k>艺名|藝名|笔名|筆名|名字|昵称|暱稱|名)$"#,
+        #"^(?<x>.+?)(?:是|係)我(?:的|嘅)(?<k>艺名|藝名|笔名|筆名|名字|昵称|暱稱|綽號|外號|名)$"#,
         #"^我(?:的|嘅)(?<k>艺名|藝名|笔名|筆名|名字|名)(?:是|係)(?<x>.+)$"#,
         #"^我(?<k>叫)(?<x>.+)$"#,
     ]

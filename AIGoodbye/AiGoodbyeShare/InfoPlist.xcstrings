@@ -4,16 +4,22 @@
   "strings": {
     "CFBundleDisplayName": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask AiGoodbye"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "AiGoodbye fragen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρώτα το AiGoodbye"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask AiGoodbye"
           }
         },
         "es": {
@@ -34,6 +40,18 @@
             "value": "Chiedi a AiGoodbye"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbyeに聞く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye에게 묻기"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -52,22 +70,10 @@
             "value": "Запитати AiGoodbye"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ρώτα το AiGoodbye"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbye에게 묻기"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AiGoodbyeに聞く"
+            "value": "問吓 AiGoodbye"
           }
         },
         "zh-Hans": {
@@ -76,10 +82,10 @@
             "value": "问问 AiGoodbye"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "問吓 AiGoodbye"
+            "value": "問問 AiGoodbye"
           }
         }
       }

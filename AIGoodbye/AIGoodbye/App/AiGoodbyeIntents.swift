@@ -193,6 +193,7 @@ nonisolated enum TranslationLanguage: String, AppEnum {
     case english = "en"
     case mandarin = "zh-Hans"
     case cantonese = "zh-HK"
+    case traditionalChinese = "zh-Hant"
     case russian = "ru"
     case ukrainian = "uk"
     case korean = "ko"
@@ -212,6 +213,7 @@ nonisolated enum TranslationLanguage: String, AppEnum {
         .english: "English",
         .mandarin: "Mandarin Chinese",
         .cantonese: "Cantonese",
+        .traditionalChinese: "Traditional Chinese (Taiwan)",
         .russian: "Russian",
         .ukrainian: "Ukrainian",
         .korean: "Korean",

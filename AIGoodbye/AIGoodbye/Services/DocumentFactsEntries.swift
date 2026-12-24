@@ -34,15 +34,15 @@ nonisolated extension DocumentFacts {
     /// asked for the duties as a chef, the app answered with the title
     /// line alone, because a CV's list of duties had no section to belong to.
     static let sectionWords =
-        #"bildung|schul|studium|hochschul|universit|ausbildung|beruf|arbeit|erfahrung|tätigkeit|praktik|kenntnis|sprach|persönlich|lebenslauf|aufgabe|auszeichnung|education|school|studies|experience|employment|work|career|internship|skills|languages|personal|responsibilities|duties|award|formation|scolarit|études|expérience|emploi|stage|compétence|langue|tâches|récompense|formación|estudios|experiencia|empleo|práctica|habilidad|idioma|tareas|premios|istruzione|formazione|studi|esperienz|lavor|tirocin|competenz|lingu|mansioni|riconosciment|educação|formação|experiência|emprego|estágio|competência|tarefas|prêmios|образован|учёб|учеб|опыт|работ|стаж|навык|язык|обязанност|наград|освіт|навчан|досвід|робот|практик|навичк|мов|обов'язк|нагород|εκπαίδευσ|σπουδ|εμπειρ|εργασ|πρακτικ|δεξιότητ|γλώσσ|καθήκοντ|βραβε|学歴|教育|職歴|経歴|職務|資格|スキル|語学|受賞|학력|교육|경력|자격|기술|어학|업무|수상|学历|學歷|工作经历|工作經歷|经历|經歷|技能|语言|語言|实习|實習|职责|職責|奖项|獎項"#
+        #"bildung|schul|studium|hochschul|universit|ausbildung|beruf|arbeit|erfahrung|tätigkeit|praktik|kenntnis|sprach|persönlich|lebenslauf|aufgabe|auszeichnung|education|school|studies|experience|employment|work|career|internship|skills|languages|personal|responsibilities|duties|award|formation|scolarit|études|expérience|emploi|stage|compétence|langue|tâches|récompense|formación|estudios|experiencia|empleo|práctica|habilidad|idioma|tareas|premios|istruzione|formazione|studi|esperienz|lavor|tirocin|competenz|lingu|mansioni|riconosciment|educação|formação|experiência|emprego|estágio|competência|tarefas|prêmios|образован|учёб|учеб|опыт|работ|стаж|навык|язык|обязанност|наград|освіт|навчан|досвід|робот|практик|навичк|мов|обов'язк|нагород|εκπαίδευσ|σπουδ|εμπειρ|εργασ|πρακτικ|δεξιότητ|γλώσσ|καθήκοντ|βραβε|学歴|教育|職歴|経歴|職務|資格|スキル|語学|受賞|학력|교육|경력|자격|기술|어학|업무|수상|学历|學歷|工作经历|工作經歷|经历|經歷|技能|语言|語言|实习|實習|职责|職責|奖项|獎項|专长|專長|证书|證書|證照|自传|自傳|获奖|獲獎|得獎"#
 
     /// Headings of schooling. Not "Ausbildung": an apprenticeship is work.
     static let educationWords =
-        #"schulbildung|hochschul|schul-|schule|studium|universit|bildungsweg|education|school|studies|academic|scolarit|études|formación académica|estudios|istruzione|studi|educação|formação académica|formação acadêmica|образован|учёб|учеб|освіт|навчан|εκπαίδευσ|σπουδ|学歴|학력|学历|學歷"#
+        #"schulbildung|hochschul|schul-|schule|studium|universit|bildungsweg|education|school|studies|academic|scolarit|études|formación académica|estudios|istruzione|studi|educação|formação académica|formação acadêmica|образован|учёб|учеб|освіт|навчан|εκπαίδευσ|σπουδ|学歴|학력|学历|學歷|教育程度|教育背景|求學"#
 
     /// Headings of personal data.
     static let personalWords =
-        #"persönlich|personal|kontakt|contact|données personnelles|coordonnées|datos personales|dati personali|dados pessoais|личн|особист|προσωπικ|個人|개인|个人"#
+        #"persönlich|personal|kontakt|contact|données personnelles|coordonnées|datos personales|dati personali|dados pessoais|личн|особист|προσωπικ|個人|개인|个人|联系|聯絡"#
 
     /// Whether `text` (a document, or passages of it labelled "[Section:
     /// ...]") has a section of schooling.
@@ -205,7 +205,7 @@ nonisolated extension DocumentFacts {
 
     /// Words that say someone worked somewhere.
     private static let workWords =
-        #"gearbeitet|arbeitete|\barbeitet\b|\barbeitest\b|berufstätig|beschäftigt|angestellt|berufserfahrung|\bjobs?\b|\bworked\b|\bworking (at|as|for|in)\b|\bemployed\b|\bemployment\b|travaill|trabaj|lavorat|lavorav|trabalh|работал|працюва|δούλεψ|εργάστηκ|働い|勤務|일했|근무|工作过|工作過|任职|任職"#
+        #"gearbeitet|arbeitete|\barbeitet\b|\barbeitest\b|berufstätig|beschäftigt|angestellt|berufserfahrung|\bjobs?\b|\bworked\b|\bworking (at|as|for|in)\b|\bemployed\b|\bemployment\b|travaill|trabaj|lavorat|lavorav|trabalh|работал|працюва|δούλεψ|εργάστηκ|働い|勤務|일했|근무|工作过|工作過|任职|任職|上班|就職|担任|擔任|服务于|服務於"#
 
     private static let negationWords =
         #"\b(kein\w*|nicht|nie|niemals|no|not|never|none|ne|pas|jamais|nunca|ningún|ninguna|nessun\w*|não|nenhum\w*|не|ні|δεν|μην)\b|ない|않|没有|沒有|未"#
@@ -258,6 +258,7 @@ nonisolated extension DocumentFacts {
         .japanese: "文書では {period}",
         .korean: "문서에는 {period}",
         .mandarin: "文档中为 {period}",
+        .traditionalChinese: "文件中寫的是 {period}",
         .cantonese: "文件入面係 {period}",
     ]
 
@@ -274,6 +275,7 @@ nonisolated extension DocumentFacts {
         .japanese: "文書では「{heading}」の項目にあります",
         .korean: "문서에서는 ‘{heading}’ 항목에 있음",
         .mandarin: "文档中列在“{heading}”下",
+        .traditionalChinese: "文件中列在「{heading}」下",
         .cantonese: "文件入面列喺「{heading}」下面",
     ]
 

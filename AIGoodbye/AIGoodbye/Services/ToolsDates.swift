@@ -107,16 +107,16 @@ nonisolated extension Tools {
                 #"kalenderwoche|(?<![\p{L}\d])(?<!\d )kw(?![\p{L}])|week number|calendar week|week of the year|iso week|(which|what) week|numéro de (la )?semaine|quelle semaine|número de (la )?semana|(qué|que) semana|numero della settimana|che settimana|número da semana|номер недели|какая (сейчас |сегодня )?неделя|номер тижня|який (зараз |сьогодні )?тиждень|ποια εβδομάδα|αριθμός εβδομάδας|第何週|何週目|週番号|몇 주차|몇째 주|第几周|第幾周|第幾週|第几週"#
 
             static let countPattern =
-                #"wie ?viele (tage|nächte)|wie lange|wie oft (noch )?schlafen|how many (days|nights|sleeps)|how long|number of days|days (are |is )?(there |left )?(until|till|to|before|since|between)|combien de (jours|dodos)|dans combien de jours|cu[aá]ntos d[ií]as|cu[aá]nto falta|quanti giorni|quanto manca|quantos dias|quanto falta|сколько (дней|осталось)|через сколько дней|скільки (днів|залишилось|залишилося)|через скільки днів|πόσες (η)?μέρες|σε πόσες (η)?μέρες|あと何日|何日|あとどれくらい|あとどのくらい|며칠|몇 일|얼마나 남|多少天|几天|幾天|幾多日|幾耐"#
+                #"wie ?viele (tage|nächte)|wie lange|wie oft (noch )?schlafen|how many (days|nights|sleeps)|how long|number of days|days (are |is )?(there |left )?(until|till|to|before|since|between)|combien de (jours|dodos)|dans combien de jours|cu[aá]ntos d[ií]as|cu[aá]nto falta|quanti giorni|quanto manca|quantos dias|quanto falta|сколько (дней|осталось)|через сколько дней|скільки (днів|залишилось|залишилося)|через скільки днів|πόσες (η)?μέρες|σε πόσες (η)?μέρες|あと何日|何日|あとどれくらい|あとどのくらい|며칠|몇 일|얼마나 남|多少天|几天|幾天|还有多久|還有多久|幾多日|幾耐"#
 
             static let sincePattern =
-                #"(?<![\p{L}])(seit|since|ago|depuis|desde|vergangen|verstrichen|passed|прошло|минуло)(?![\p{L}])|以来|以來|过去了|過去了|過咗|지났"#
+                #"(?<![\p{L}])(seit|since|ago|depuis|desde|vergangen|verstrichen|passed|прошло|минуло)(?![\p{L}])|以来|以來|过去了|過去了|已经过了|已經過了|過咗|지났"#
 
             static let weekdayPattern =
-                #"wochentag|welche[rn]? tag (ist|war|fällt|wird)|auf (welchen|was für einen) tag|was für ein tag (ist|war)|day of the week|weekday|(what|which) day (is|was|will|does|did)|quel jour (de la semaine )?(est|était|sera|tombe)|jour de la semaine|qu[eé] d[ií]a (de la semana )?(es|fue|será|cae)|d[ií]a de la semana|che giorno (della settimana )?(è|era|sarà|cade)|giorno della settimana|que dia (da semana )?(é|foi|será|cai)|dia da semana|какой день недели|в какой день|день недели|який день тижня|в який день|день тижня|ποια μέρα|τι μέρα|何曜日|무슨 요일|星期几|星期幾|禮拜幾|周几|週幾"#
+                #"wochentag|welche[rn]? tag (ist|war|fällt|wird)|auf (welchen|was für einen) tag|was für ein tag (ist|war)|day of the week|weekday|(what|which) day (is|was|will|does|did)|quel jour (de la semaine )?(est|était|sera|tombe)|jour de la semaine|qu[eé] d[ií]a (de la semana )?(es|fue|será|cae)|d[ií]a de la semana|che giorno (della settimana )?(è|era|sarà|cade)|giorno della settimana|que dia (da semana )?(é|foi|será|cai)|dia da semana|какой день недели|в какой день|день недели|який день тижня|в який день|день тижня|ποια μέρα|τι μέρα|何曜日|무슨 요일|星期几|星期幾|礼拜几|禮拜幾|周几|週幾"#
 
             static let datePattern =
-                #"welches datum|welcher tag|wann (ist|war|sind)|den wievielten|der wievielte|what(['’]s| is| will be| was) the date|(what|which) date|what day|when (is|was)|quelle (est la |sera la )?date|quel jour|quand (est|tombe)|qu[eé] fecha|qu[eé] d[ií]a|cu[aá]ndo (es|cae|fue)|che data|che giorno|quando (è|cade|era|é|cai|foi)|que data|que dia|какая дата|какое число|какой день|когда|яка дата|яке число|який день|коли|ποια ημερομηνία|τι ημερομηνία|πότε|何月何日|いつ|언제|几号|幾號|几月几号|幾月幾號|哪一天|什么时候|什麼時候|幾時"#
+                #"welches datum|welcher tag|wann (ist|war|sind)|den wievielten|der wievielte|what(['’]s| is| will be| was) the date|(what|which) date|what day|when (is|was)|quelle (est la |sera la )?date|quel jour|quand (est|tombe)|qu[eé] fecha|qu[eé] d[ií]a|cu[aá]ndo (es|cae|fue)|che data|che giorno|quando (è|cade|era|é|cai|foi)|que data|que dia|какая дата|какое число|какой день|когда|яка дата|яке число|який день|коли|ποια ημερομηνία|τι ημερομηνία|πότε|何月何日|いつ|언제|几号|幾號|几月几号|幾月幾號|哪一天|哪天|什么时候|什麼時候|何時|幾時"#
         }
 
         struct Context {
@@ -419,7 +419,7 @@ nonisolated extension Tools {
             #"τι ώρα(?: είναι)?(?: τώρα)*\s+(?:στο|στη|στην|στον|στις|στα|σε)\s+(.+)$"#,
             #"^(.+?)\s*(?:は|の|って|では)?\s*(?:今|いま|現在)?、?\s*(?:何時|なんじ)"#,
             #"^(.+?)\s*(?:은|는|의|에서|에서는|에선)?\s*(?:지금|현재)?\s*몇 ?시"#,
-            #"^(.+?)\s*(?:现在|現在|而家|依家)?\s*(?:是|係)?\s*(?:几点|幾點)"#,
+            #"^(.+?)\s*(?:现在|現在|目前|而家|依家)?\s*(?:是|係)?\s*(?:几点|幾點)"#,
         ].compactMap(Tools.compiled)
 
         // MARK: - Named days

@@ -1,0 +1,824 @@
+{
+ "app": {
+  "Couldn't Add Attachment": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Anhang konnte nicht hinzugefügt werden"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Δεν ήταν δυνατή η προσθήκη συνημμένου"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No se pudo añadir el adjunto"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible d'ajouter la pièce jointe"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossibile aggiungere l'allegato"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "添付ファイルを追加できませんでした"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "첨부 파일을 추가할 수 없음"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Não foi possível adicionar o anexo"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Не удалось добавить вложение"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Не вдалося додати вкладення"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "加唔到附件"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "无法添加附件"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "無法加入附件"
+     }
+    }
+   }
+  },
+  "AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - about 1 to 6 GB depending on the model, so Wi-Fi is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "KI-Modelle werden einmalig von Hugging Face heruntergeladen (wo Hugging Face nicht erreichbar ist, als identische Dateien von ModelScope), je nach Modell etwa 1 bis 6 GB, daher wird WLAN empfohlen. Nach dem Download funktioniert alles vollständig offline. Du kannst Modelle jederzeit in den Einstellungen löschen. Wenn du ein eigenes Modell über seinen Namen hinzufügst, holt die App zuerst die Dateiliste dieses öffentlichen Repositorys: ein paar Kilobyte -, um Größe und Eignung deines Geräts zu prüfen. Gesendet wird nur der Modellname, niemals deine Inhalte."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Τα μοντέλα AI κατεβαίνουν μία φορά από το Hugging Face (ή, όπου δεν είναι προσβάσιμο, τα ίδια ακριβώς αρχεία από το ModelScope), περίπου 1 έως 6 GB ανάλογα με το μοντέλο, οπότε συνιστάται Wi-Fi. Μετά τη λήψη όλα λειτουργούν εντελώς εκτός σύνδεσης. Μπορείς να διαγράψεις μοντέλα οποιαδήποτε στιγμή στις Ρυθμίσεις. Αν προσθέσεις δικό σου μοντέλο με το όνομά του, η εφαρμογή φέρνει πρώτα τη λίστα αρχείων αυτού του δημόσιου αποθετηρίου: λίγα kilobyte: για να ελέγξει το μέγεθος και αν το τρέχει η συσκευή σου. Στέλνεται μόνο το όνομα του μοντέλου, ποτέ το περιεχόμενό σου."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los modelos de IA se descargan una vez desde Hugging Face (o, donde no está disponible, los mismos archivos desde ModelScope), entre 1 y 6 GB según el modelo, así que se recomienda Wi-Fi. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les modèles d'IA sont téléchargés une seule fois depuis Hugging Face (ou, là où il est inaccessible, les mêmes fichiers depuis ModelScope), entre 1 et 6 Go selon le modèle, le Wi-Fi est donc recommandé. Après le téléchargement, tout fonctionne entièrement hors ligne. Vous pouvez supprimer des modèles à tout moment dans Réglages. Si vous ajoutez votre propre modèle par son nom, l'app récupère d'abord la liste des fichiers de ce dépôt public : quelques kilo-octets : pour vérifier la taille et si votre appareil peut l'exécuter. Seul le nom du modèle est envoyé, jamais votre contenu."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "I modelli di IA vengono scaricati una sola volta da Hugging Face (oppure, dove non è raggiungibile, gli stessi identici file da ModelScope), da 1 a 6 GB a seconda del modello, quindi è consigliato il Wi-Fi. Dopo il download tutto funziona completamente offline. Puoi eliminare i modelli quando vuoi in Impostazioni. Se aggiungi un tuo modello indicandone il nome, l'app recupera prima l'elenco dei file di quel repository pubblico: pochi kilobyte: per verificarne le dimensioni e se il tuo dispositivo può eseguirlo. Viene inviato solo il nome del modello, mai i tuoi contenuti."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI モデルは Hugging Face から一度だけダウンロードされます（Hugging Face に接続できない地域では、同一のファイルを ModelScope からダウンロードします）。モデルにより約 1〜6 GB なので Wi-Fi を推奨します。ダウンロード後はすべて完全にオフラインで動作します。モデルは「設定」からいつでも削除できます。自分のモデルを名前で追加する場合、アプリはまずその公開リポジトリのファイル一覧（数キロバイト）を取得し、サイズとデバイスで動作するかを確認します。送信されるのはモデル名だけで、あなたのコンテンツが送られることはありません。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 모델은 Hugging Face에서 한 번만 다운로드합니다(Hugging Face에 연결할 수 없는 곳에서는 동일한 파일을 ModelScope에서 받습니다). 모델에 따라 약 1~6 GB이므로 Wi-Fi를 권장합니다. 다운로드 후에는 모든 기능이 완전히 오프라인으로 작동합니다. 모델은 설정에서 언제든 삭제할 수 있습니다. 직접 모델을 이름으로 추가하면 앱이 먼저 해당 공개 저장소의 파일 목록(수 킬로바이트)을 가져와 크기와 기기에서 실행 가능한지 확인합니다. 전송되는 것은 모델 이름뿐이며, 사용자의 콘텐츠는 절대 전송되지 않습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Os modelos de IA são baixados uma vez do Hugging Face (ou, onde ele não está acessível, os mesmos arquivos do ModelScope), cerca de 1 a 6 GB dependendo do modelo, então recomenda-se Wi-Fi. Após o download, tudo funciona totalmente off-line. Você pode apagar modelos quando quiser nos Ajustes. Se adicionar seu próprio modelo pelo nome, o app primeiro busca a lista de arquivos desse repositório público: alguns kilobytes: para verificar o tamanho e se o seu dispositivo consegue executá-lo. Só o nome do modelo é enviado; nunca o seu conteúdo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Модели ИИ загружаются один раз с Hugging Face (или, если он недоступен, те же самые файлы с ModelScope), от 1 до 6 ГБ в зависимости от модели, поэтому рекомендуется Wi-Fi. После загрузки всё работает полностью офлайн. Удалить модели можно в любой момент в настройках. Если вы добавляете свою модель по имени, приложение сначала получает список файлов этого публичного репозитория: несколько килобайт: чтобы проверить размер и потянет ли её ваше устройство. Отправляется только имя модели, никогда ваш контент."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Моделі ШІ завантажуються один раз із Hugging Face (або, якщо він недоступний, ті самі файли з ModelScope), від 1 до 6 ГБ залежно від моделі, тож рекомендовано Wi-Fi. Після завантаження все працює повністю офлайн. Видалити моделі можна будь-коли в параметрах. Якщо ви додаєте власну модель за іменем, застосунок спершу отримує список файлів цього публічного репозиторію: кілька кілобайтів: щоб перевірити розмір і чи потягне її ваш пристрій. Надсилається лише ім'я моделі, ніколи ваш вміст."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 模型只需由 Hugging Face 下載一次（如果連唔到 Hugging Face，就由 ModelScope 下載完全相同嘅檔案），視乎模型大約 1 到 6 GB，建議用 Wi-Fi。下載完成後，一切都可以完全離線運行。你可以隨時喺「設定」入面刪除模型。如果你按名稱加入自己嘅模型，App 會先攞嗰個公開儲存庫嘅檔案清單（幾 KB），用嚟檢查大小同你部裝置行唔行到。只會傳送模型名稱，絕對唔會傳送你嘅內容。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 模型只需从 Hugging Face 下载一次（如无法连接 Hugging Face，则从 ModelScope 下载完全相同的文件），视模型而定约 1 到 6 GB，建议使用 Wi-Fi。下载完成后，一切都可完全离线运行。你可以随时在“设置”中删除模型。如果你按名称添加自己的模型，App 会先获取该公开仓库的文件列表（几 KB），以检查大小以及你的设备能否运行。仅发送模型名称，绝不发送你的内容。"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 模型只需從 Hugging Face 下載一次（無法連線時，則從 ModelScope 下載完全相同的檔案），大小依模型而定，約 1 到 6 GB，因此建議使用 Wi-Fi。下載完成後，一切都能完全離線運作。你隨時可以在「設定」中刪除模型。如果你依名稱加入自己的模型，App 會先取得該公開儲存庫的檔案列表（只有幾 KB），檢查大小以及你的裝置能否執行。只會傳送模型名稱，絕不會傳送你的內容。"
+     }
+    }
+   }
+  },
+  "AI models are downloaded once from Hugging Face (or, where it can't be reached, the identical files from ModelScope) - from about 1 GB to well over 100 GB for the largest Mac models, so a fast connection is recommended. After the download, everything works fully offline. You can delete models anytime in Settings. If you add your own model by name, the app first fetches that public repository's file list - a few kilobytes - to check the size and whether your device can run it. Only the model name is sent; never your content.": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "KI-Modelle werden einmalig von Hugging Face geladen (oder, wo es nicht erreichbar ist, als identische Dateien von ModelScope) - von etwa 1 GB bis weit über 100 GB bei den größten Mac-Modellen, daher wird eine schnelle Verbindung empfohlen. Nach dem Download funktioniert alles vollständig offline. Du kannst Modelle jederzeit in den Einstellungen löschen. Wenn du ein eigenes Modell per Namen hinzufügst, ruft die App zuerst die Dateiliste dieses öffentlichen Repositorys ab - wenige Kilobyte -, um die Größe zu prüfen und ob dein Gerät es ausführen kann. Gesendet wird nur der Modellname, nie deine Inhalte."
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Τα μοντέλα AI κατεβαίνουν μία φορά από το Hugging Face (ή, όπου δεν είναι προσβάσιμο, τα ίδια αρχεία από το ModelScope) - από περίπου 1 GB έως πολύ πάνω από 100 GB για τα μεγαλύτερα μοντέλα για Mac, γι' αυτό συνιστάται γρήγορη σύνδεση. Μετά τη λήψη, όλα λειτουργούν εντελώς εκτός σύνδεσης. Μπορείς να διαγράψεις μοντέλα οποιαδήποτε στιγμή από τις Ρυθμίσεις. Αν προσθέσεις δικό σου μοντέλο με το όνομά του, η εφαρμογή πρώτα ανακτά τη λίστα αρχείων αυτού του δημόσιου αποθετηρίου - λίγα kilobyte - για να ελέγξει το μέγεθος και αν η συσκευή σου μπορεί να το εκτελέσει. Αποστέλλεται μόνο το όνομα του μοντέλου, ποτέ το περιεχόμενό σου."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los modelos de IA se descargan una sola vez de Hugging Face (o, donde no se puede acceder, los archivos idénticos de ModelScope), desde aproximadamente 1 GB hasta mucho más de 100 GB en los modelos más grandes para Mac, así que se recomienda una conexión rápida. Tras la descarga, todo funciona completamente sin conexión. Puedes eliminar modelos cuando quieras en Ajustes. Si añades tu propio modelo por su nombre, la app primero obtiene la lista de archivos de ese repositorio público (unos pocos kilobytes) para comprobar el tamaño y si tu dispositivo puede ejecutarlo. Solo se envía el nombre del modelo, nunca tu contenido."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les modèles d'IA sont téléchargés une seule fois depuis Hugging Face (ou, là où il est inaccessible, les fichiers identiques depuis ModelScope) - d'environ 1 Go à bien plus de 100 Go pour les plus grands modèles pour Mac, une connexion rapide est donc recommandée. Après le téléchargement, tout fonctionne entièrement hors ligne. Vous pouvez supprimer des modèles à tout moment dans les Réglages. Si vous ajoutez votre propre modèle par son nom, l'app récupère d'abord la liste des fichiers de ce dépôt public - quelques kilo-octets - pour vérifier sa taille et si votre appareil peut l'exécuter. Seul le nom du modèle est envoyé, jamais votre contenu."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "I modelli di IA vengono scaricati una sola volta da Hugging Face (oppure, dove non è raggiungibile, gli stessi file da ModelScope) - da circa 1 GB a ben oltre 100 GB per i modelli più grandi per Mac, quindi è consigliata una connessione veloce. Dopo il download, tutto funziona completamente offline. Puoi eliminare i modelli in qualsiasi momento in Impostazioni. Se aggiungi un tuo modello per nome, l'app recupera prima l'elenco dei file di quel repository pubblico - pochi kilobyte - per verificarne le dimensioni e se il tuo dispositivo può eseguirlo. Viene inviato solo il nome del modello, mai i tuoi contenuti."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AIモデルは Hugging Face から一度だけダウンロードされます（接続できない地域では、ModelScope から同一のファイルを取得します）。サイズは約1 GBから、最大の Mac 向けモデルでは100 GBを大きく超えるため、高速な接続をおすすめします。ダウンロード後は、すべて完全にオフラインで動作します。モデルは設定からいつでも削除できます。名前を指定して独自のモデルを追加する場合、アプリはまずその公開リポジトリのファイル一覧（数キロバイト）を取得し、サイズとデバイスで実行できるかを確認します。送信されるのはモデル名だけで、あなたのコンテンツは決して送信されません。"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 모델은 Hugging Face에서 한 번만 다운로드됩니다(접속할 수 없는 곳에서는 ModelScope의 동일한 파일). 크기는 약 1GB부터 가장 큰 Mac용 모델의 경우 100GB를 훨씬 넘으므로 빠른 연결을 권장합니다. 다운로드 후에는 모든 것이 완전히 오프라인으로 작동합니다. 모델은 설정에서 언제든지 삭제할 수 있습니다. 이름으로 직접 모델을 추가하면 앱은 먼저 해당 공개 저장소의 파일 목록(몇 킬로바이트)을 가져와 크기와 기기에서 실행할 수 있는지 확인합니다. 모델 이름만 전송되며 사용자의 콘텐츠는 절대 전송되지 않습니다."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Os modelos de IA são baixados uma única vez do Hugging Face (ou, onde ele não estiver acessível, os arquivos idênticos do ModelScope) - de cerca de 1 GB a bem mais de 100 GB nos maiores modelos para Mac, por isso recomenda-se uma conexão rápida. Depois do download, tudo funciona totalmente offline. Você pode apagar modelos a qualquer momento em Ajustes. Se você adicionar seu próprio modelo pelo nome, o app primeiro busca a lista de arquivos desse repositório público - alguns kilobytes - para verificar o tamanho e se seu dispositivo consegue executá-lo. Só o nome do modelo é enviado, nunca o seu conteúdo."
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Модели ИИ загружаются один раз с Hugging Face (а там, где он недоступен, - идентичные файлы с ModelScope), от примерно 1 ГБ до гораздо больше 100 ГБ у самых больших моделей для Mac, поэтому рекомендуется быстрое подключение. После загрузки всё работает полностью офлайн. Модели можно удалить в любой момент в Настройках. Если вы добавляете свою модель по названию, приложение сначала получает список файлов этого открытого репозитория - несколько килобайт, - чтобы проверить размер и сможет ли устройство её запустить. Отправляется только название модели, никогда - ваше содержимое."
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Моделі ШІ завантажуються один раз із Hugging Face (а там, де він недоступний, - ідентичні файли з ModelScope), від приблизно 1 ГБ до значно більше ніж 100 ГБ у найбільших моделей для Mac, тому рекомендуємо швидке з'єднання. Після завантаження все працює повністю офлайн. Моделі можна будь-коли видалити в Параметрах. Якщо ви додаєте власну модель за назвою, застосунок спершу отримує список файлів цього відкритого репозиторію - кілька кілобайтів, - щоб перевірити розмір і чи зможе пристрій її запустити. Надсилається лише назва моделі, ніколи - ваш вміст."
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 模型只會由 Hugging Face 下載一次（如果連唔到，就由 ModelScope 下載完全相同嘅檔案）。大小由大約 1 GB 起，最大嘅 Mac 模型遠超 100 GB，所以建議用快速網絡。下載完之後，一切都可以完全離線運作。你可以隨時喺設定入面刪除模型。如果你用名稱加入自己嘅模型，App 會先攞嗰個公開儲存庫嘅檔案清單（幾 KB），檢查大小同你部裝置行唔行到。只會傳送模型名稱，絕對唔會傳送你嘅內容。"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 模型只会从 Hugging Face 下载一次（无法访问时，则从 ModelScope 下载完全相同的文件）。大小从约 1 GB 起，最大的 Mac 模型远超 100 GB，因此建议使用快速网络。下载完成后，一切都可完全离线运行。你可以随时在设置中删除模型。如果你按名称添加自己的模型，App 会先获取该公开仓库的文件列表（几 KB），检查大小以及你的设备能否运行。只会发送模型名称，绝不会发送你的内容。"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "AI 模型只需從 Hugging Face 下載一次（無法連線時，則從 ModelScope 下載完全相同的檔案）。大小從約 1 GB 起，最大的 Mac 模型遠超過 100 GB，因此建議使用快速的網路連線。下載完成後，一切都能完全離線運作。你隨時可以在「設定」中刪除模型。如果你依名稱加入自己的模型，App 會先取得該公開儲存庫的檔案列表（只有幾 KB），檢查大小以及你的裝置能否執行。只會傳送模型名稱，絕不會傳送你的內容。"
+     }
+    }
+   }
+  },
+  "Available": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verfügbar"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Διαθέσιμα"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Disponibles"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Disponibles"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Disponibili"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ダウンロード可能"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "다운로드 가능"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Disponíveis"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Доступные"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Доступні"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "可下載"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "可下载"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "可下載"
+     }
+    }
+   }
+  },
+  "Add": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hinzufügen"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Προσθήκη"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Añadir"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ajouter"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aggiungi"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "追加"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "추가"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Adicionar"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Добавить"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Додати"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "加入"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "添加"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "加入"
+     }
+    }
+   }
+  },
+  "Conversations": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chats"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Συνομιλίες"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chats"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Conversations"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chat"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "チャット"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "채팅"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Conversas"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Чаты"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Чати"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "聊天"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "聊天"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "聊天"
+     }
+    }
+   }
+  },
+  "Delete all recordings": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alle Aufnahmen löschen"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Διαγραφή όλων των ηχογραφήσεων"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Eliminar todas las grabaciones"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Supprimer tous les enregistrements"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elimina tutte le registrazioni"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "すべての録音を削除"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "모든 녹음 삭제"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Apagar todas as gravações"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Удалить все записи"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Видалити всі записи"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "刪除所有錄音"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "删除所有录音"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "刪除所有錄音"
+     }
+    }
+   }
+  },
+  "Not now": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Jetzt nicht"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Όχι τώρα"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ahora no"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plus tard"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Non ora"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "後で"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "나중에"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Agora não"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Не сейчас"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Не зараз"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "暫時唔好"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "以后再说"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "稍後再說"
+     }
+    }
+   }
+  },
+  "Speaking rate": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sprechtempo"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ταχύτητα ομιλίας"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Velocidad de habla"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Débit de parole"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Velocità della voce"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "読み上げ速度"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "말하기 속도"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Velocidade da fala"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Скорость речи"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Швидкість мовлення"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "語速"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "语速"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "語速"
+     }
+    }
+   }
+  },
+  "Start recording": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aufnahme starten"
+     }
+    },
+    "el": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Έναρξη ηχογράφησης"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Empezar a grabar"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Démarrer l'enregistrement"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Avvia registrazione"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "録音を開始"
+     }
+    },
+    "ko": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "녹음 시작"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Iniciar gravação"
+     }
+    },
+    "ru": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Начать запись"
+     }
+    },
+    "uk": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Почати запис"
+     }
+    },
+    "zh-HK": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "開始錄音"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "开始录音"
+     }
+    },
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "開始錄音"
+     }
+    }
+   }
+  }
+ }
+}

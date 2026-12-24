@@ -481,15 +481,15 @@ nonisolated enum DocumentSections {
             case .name:
                 return #"\b(name|vorname|nachname|familienname|full name|first name|last name|surname|nom|prénom|nombre|apellidos?|nome|cognome|sobrenome|имя|фамилия|фио|ім'я|прізвище|όνομα|επώνυμο|ονοματεπώνυμο)\b|氏名|名前|이름|성명|姓名|名字"#
             case .birthDate:
-                return #"geburtsdatum|geburtstag|\bgeboren am\b|\bgeb\b|date of birth|birth ?date|\bdob\b|date de naissance|fecha de nacimiento|data di nascita|data de nascimento|дата рождения|дата народження|ημερομηνία γέννησης|生年月日|생년월일|出生日期|出生年月"#
+                return #"geburtsdatum|geburtstag|\bgeboren am\b|\bgeb\b|date of birth|birth ?date|\bdob\b|date de naissance|fecha de nacimiento|data di nascita|data de nascimento|дата рождения|дата народження|ημερομηνία γέννησης|生年月日|생년월일|出生日期|出生年月|生日"#
             case .birthPlace:
                 return #"geburtsort|\bgeboren in\b|place of birth|birthplace|born in|lieu de naissance|lugar de nacimiento|luogo di nascita|local de nascimento|naturalidade|место рождения|місце народження|τόπος γέννησης|出生地|출생지|出生地點"#
             case .address:
-                return #"\badresse\b|anschrift|wohnort|wohnhaft|\bstraße\b|\bstrasse\b|\baddress\b|domicile|\bdirección\b|domicilio|indirizzo|residenza|endereço|morada|\bадрес\b|\bадреса\b|διεύθυνση|住所|주소|地址"#
+                return #"\badresse\b|anschrift|wohnort|wohnhaft|\bstraße\b|\bstrasse\b|\baddress\b|domicile|\bdirección\b|domicilio|indirizzo|residenza|endereço|morada|\bадрес\b|\bадреса\b|διεύθυνση|住所|주소|地址|住址"#
             case .phone:
-                return #"\b(telefon|telefonnummer|tel|handy|mobil|mobilnummer|phone|mobile|cell|téléphone|portable|teléfono|móvil|celular|telefono|cellulare|telemóvel|телефон|τηλέφωνο|κινητό)\b|電話|携帯|전화|휴대폰|电话|手机|手機"#
+                return #"\b(telefon|telefonnummer|tel|handy|mobil|mobilnummer|phone|mobile|cell|téléphone|portable|teléfono|móvil|celular|telefono|cellulare|telemóvel|телефон|τηλέφωνο|κινητό)\b|電話|携帯|전화|휴대폰|电话|手机|手機|行動電話"#
             case .email:
-                return #"e-?mail|courriel|correo electrónico|posta elettronica|почта|пошта|ηλεκτρονικό ταχυδρομείο|メール|이메일|电子邮件|電子郵件|電郵|邮箱|郵箱"#
+                return #"e-?mail|courriel|correo electrónico|posta elettronica|почта|пошта|ηλεκτρονικό ταχυδρομείο|メール|이메일|电子邮件|電子郵件|電郵|邮箱|郵箱|電子信箱|信箱"#
             case .nationality:
                 return #"staatsangehörigkeit|nationalität|staatsbürgerschaft|nationality|citizenship|nationalité|nacionalidad|nazionalità|cittadinanza|nacionalidade|гражданство|национальность|громадянство|національність|υπηκοότητα|εθνικότητα|国籍|국적|國籍"#
             case .maritalStatus:
@@ -663,7 +663,7 @@ nonisolated enum DocumentSections {
         case .japanese: parts = ({ "\($0)年" }, { "\($0)か月" }, "")
         case .korean: parts = ({ "\($0)년" }, { "\($0)개월" }, " ")
         case .mandarin: parts = ({ "\($0)年" }, { "\($0)个月" }, "")
-        case .cantonese: parts = ({ "\($0)年" }, { "\($0)個月" }, "")
+        case .cantonese, .traditionalChinese: parts = ({ "\($0)年" }, { "\($0)個月" }, "")
         case .english, .automatic: parts = ({ $0 == 1 ? "1 year" : "\($0) years" }, { $0 == 1 ? "1 month" : "\($0) months" }, " and ")
         }
         if years == 0 && rest > 0 { return parts.month(rest) }
@@ -679,25 +679,25 @@ nonisolated enum DocumentSections {
 
     /// Headings that are the document's own title.
     static let documentTitle =
-        #"akte\b|lebenslauf|curriculum|résumé|\bresume\b|\bcv\b|bewerbung|currículum|currículo|curricolo|резюме|βιογραφικό|履歴書|이력서|简历|簡歷"#
+        #"akte\b|lebenslauf|curriculum|résumé|\bresume\b|\bcv\b|bewerbung|currículum|currículo|curricolo|резюме|βιογραφικό|履歴書|이력서|简历|簡歷|履歷"#
 
     static let internshipWords =
         #"praktik|internship|\binterns?\b|\bstages?\b|prácticas|pasantía|tirocin|estágio|стажир|практик|стажуван|πρακτική|インターン|実習|인턴|실습|实习|實習"#
 
     static let schoolingWords =
-        #"schule|schulbildung|schulzeit|\bschools?\b|schooling|\beducation\b|\bécoles?\b|scolarit|escuelas?|colegios?|\bscuol[ae]\b|istruzione|\bescolas?\b|школ|учебн\w* заведени|образовани|навчальн\w* заклад|освіт|σχολεί|εκπαίδευσ|学校|学歴|학교|학력|学历|學歷"#
+        #"schule|schulbildung|schulzeit|\bschools?\b|schooling|\beducation\b|\bécoles?\b|scolarit|escuelas?|colegios?|\bscuol[ae]\b|istruzione|\bescolas?\b|школ|учебн\w* заведени|образовани|навчальн\w* заклад|освіт|σχολεί|εκπαίδευσ|学校|学歴|학교|학력|学历|學歷|學校"#
 
     /// Duties. "Tätigkeit", not "tätig": "Wo war ich tätig?" asks for work.
     static let taskWords =
-        #"aufgabe|tätigkeit|verantwortung|zuständigkeit|\btasks?\b|duties|responsibilit|tâches|\bmissions\b|responsabilit|tareas|funciones|compiti|mansioni|tarefas|funções|обязанност|задач|обов'язк|обовязк|завдан|καθήκοντ|αρμοδιότητ|業務|職務|担当|업무|담당|직무|职责|職責|任务|任務"#
+        #"aufgabe|tätigkeit|verantwortung|zuständigkeit|\btasks?\b|duties|responsibilit|tâches|\bmissions\b|responsabilit|tareas|funciones|compiti|mansioni|tarefas|funções|обязанност|задач|обов'язк|обовязк|завдан|καθήκοντ|αρμοδιότητ|業務|職務|担当|업무|담당|직무|职责|職責|任务|任務|工作内容|工作內容|负责|負責"#
 
     static let awardWords =
-        #"auszeichnung|\bpreise?\b|ehrung|\bsterne?\b|michelin|\bawards?\b|\bprizes?\b|honou?rs|\bstars?\b|distinction|récompense|\bprix\b|étoiles?|premios?|estrellas?|riconosciment|\bpremi\b|prêmios?|estrelas?|наград|преми|звёзд|звезд|нагород|премі|зірк|βραβε|διακρίσ|αστέρ|受賞|表彰|ミシュラン|수상|미쉐린|奖项|獎項|荣誉|榮譽|米其林"#
+        #"auszeichnung|\bpreise?\b|ehrung|\bsterne?\b|michelin|\bawards?\b|\bprizes?\b|honou?rs|\bstars?\b|distinction|récompense|\bprix\b|étoiles?|premios?|estrellas?|riconosciment|\bpremi\b|prêmios?|estrelas?|наград|преми|звёзд|звезд|нагород|премі|зірк|βραβε|διακρίσ|αστέρ|受賞|表彰|ミシュラン|수상|미쉐린|奖项|獎項|荣誉|榮譽|获奖|獲獎|得獎|米其林"#
 
     /// Work, in a question or a sentence: the places ("Restaurants",
     /// "Arbeitgeber") and the verbs ("gearbeitet", "beschäftigt").
     static let workWords =
-        #"restaurant|arbeitsstelle|arbeitsplatz|arbeitsplätze|arbeitgeber|beschäftigung|beschäftigt|berufserfahrung|berufslaufbahn|berufliche station|\bstellen?\b|\bjobs?\b|anstellung|angestellt|gearbeitet|arbeitete|\barbeit\b|\barbeite\b|berufstätig|\btätig\b|\bfirmen\b|\bbetrieb|employer|employment|employed|workplace|work experience|\bworked\b|\bwork(ing)?\b|\bpositions?\b|\bemplois?\b|\bpostes?\b|employeur|travaill|restaurante|\bempleos?\b|trabaj|\bpuestos?\b|empleador|ristorant|lavor|impieg|datori? di lavoro|\bempregos?\b|trabalh|empregador|ресторан|работ|робот|роботодав|εστιατόρι|εργασ|δούλε|εργοδότ|レストラン|職場|勤務|職歴|働い|레스토랑|식당|직장|근무|경력|일했|餐厅|餐廳|工作|雇主|僱主|返工"#
+        #"restaurant|arbeitsstelle|arbeitsplatz|arbeitsplätze|arbeitgeber|beschäftigung|beschäftigt|berufserfahrung|berufslaufbahn|berufliche station|\bstellen?\b|\bjobs?\b|anstellung|angestellt|gearbeitet|arbeitete|\barbeit\b|\barbeite\b|berufstätig|\btätig\b|\bfirmen\b|\bbetrieb|employer|employment|employed|workplace|work experience|\bworked\b|\bwork(ing)?\b|\bpositions?\b|\bemplois?\b|\bpostes?\b|employeur|travaill|restaurante|\bempleos?\b|trabaj|\bpuestos?\b|empleador|ristorant|lavor|impieg|datori? di lavoro|\bempregos?\b|trabalh|empregador|ресторан|работ|робот|роботодав|εστιατόρι|εργασ|δούλε|εργοδότ|レストラン|職場|勤務|職歴|働い|레스토랑|식당|직장|근무|경력|일했|餐厅|餐廳|工作|雇主|僱主|任职|任職|上班|返工"#
 
     static let workHeadingWords =
         #"beruf|arbeit|erfahrung|werdegang|beschäftigung|anstellung|stationen|praxis|ausbildung|experience|employment|\bwork|career|expérience|emploi|parcours|experiencia|empleo|trayectoria|esperienz|lavor|experiência|emprego|carreira|опыт|работ|карьер|досвід|робот|кар'єр|εμπειρ|εργασ|職歴|経歴|경력|工作|经历|經歷"#
@@ -726,7 +726,7 @@ nonisolated enum DocumentSections {
     /// Chinese, Japanese and Korean, which leave out what is beside the
     /// word: "学校以外", "학교 말고", "除了学校以外".
     static let leaveOutAround =
-        #"[^、。，,\s]{1,15}(?:以外|を除いて|を除く|を除き|は除外|は除いて|は含めない|は含めず|は不要|は抜き|抜きで)|(?:[^,.\s]{1,15}\s+){0,2}[^,.\s]{1,15}\s*(?:말고|빼고|제외하고|제외|없이)|(?:除了|除咗)[^，。,、？?！!]{1,12}?(?:以外|之外|外)|(?:不包括|不包含|排除|去掉|唔包括|唔計)[^，。,、？?！!的]{1,10}|[^，。,、？?！!]{1,10}除外"#
+        #"[^、。，,\s]{1,15}(?:以外|を除いて|を除く|を除き|は除外|は除いて|は含めない|は含めず|は不要|は抜き|抜きで)|(?:[^,.\s]{1,15}\s+){0,2}[^,.\s]{1,15}\s*(?:말고|빼고|제외하고|제외|없이)|(?:除了|除咗)[^，。,、？?！!]{1,12}?(?:以外|之外|外)|(?:不包括|不包含|不含|不算|排除|去掉|扣掉|唔包括|唔計)[^，。,、？?！!的]{1,10}|[^，。,、？?！!]{1,10}除外"#
 
     /// "nicht nur": more, not less.
     static let notOnlyWords =
@@ -744,22 +744,22 @@ nonisolated enum DocumentSections {
 
     /// "insgesamt", "zusammen", "in total".
     static let totalPattern =
-        #"\b(insgesamt|zusammen|zusammengerechnet|gesamt\w*|summe|addier\w*|in total|total|altogether|combined|in sum|add up|au total|en tout|en total|in totale|complessivamente|no total|ao todo|всего|в сумме|итого|загалом|усього|разом|συνολικά|συνολική)\b|合計|全部で|합계|총|总共|總共|一共|合共|加埋"#
+        #"\b(insgesamt|zusammen|zusammengerechnet|gesamt\w*|summe|addier\w*|in total|total|altogether|combined|in sum|add up|au total|en tout|en total|in totale|complessivamente|no total|ao todo|всего|в сумме|итого|загалом|усього|разом|συνολικά|συνολική)\b|合計|全部で|합계|총|总共|總共|一共|合共|总计|總計|加起來|加埋"#
 
     private static let durationPattern =
-        #"\b(wie lange|wie viele jahre|wieviele jahre|wie viel zeit|wie viele monate|\w*dauer|how long|how many years|how much time|how many months|combien de temps|combien d'années|cuánto tiempo|cuántos años|quanto tempo|quanti anni|quantos anos|сколько лет|сколько времени|скільки років|скільки часу|πόσα χρόνια|πόσο καιρό|πόσο διάστημα)\b|何年|どのくらい|どれくらい|몇 년|얼마나|多少年|多久|幾多年|幾耐|幾年"#
+        #"\b(wie lange|wie viele jahre|wieviele jahre|wie viel zeit|wie viele monate|\w*dauer|how long|how many years|how much time|how many months|combien de temps|combien d'années|cuánto tiempo|cuántos años|quanto tempo|quanti anni|quantos anos|сколько лет|сколько времени|скільки років|скільки часу|πόσα χρόνια|πόσο καιρό|πόσο διάστημα)\b|何年|どのくらい|どれくらい|몇 년|얼마나|多少年|多久|多长时间|多長時間|幾多年|幾耐|幾年"#
 
     /// "Addiere nur die Beschäftigungszeiträume": a sum asked for directly.
     private static let addPattern =
-        #"\b(addier\w*|zusammenrechnen|rechne\w* zusammen|add up|add together|additionne\w*|suma\w*|somma\w*|soma\w*|сложи\w*|додай\w*|πρόσθεσε)\b|足し|더해|相加|加起来|加埋"#
+        #"\b(addier\w*|zusammenrechnen|rechne\w* zusammen|add up|add together|additionne\w*|suma\w*|somma\w*|soma\w*|сложи\w*|додай\w*|πρόσθεσε)\b|足し|더해|相加|加起来|加起來|加總|加埋"#
 
     /// Details about the person: "Informationen über mich", "persönliche
     /// Angaben", "personal details".
     private static let personalQuestion =
-        #"(angaben|informationen|infos?|daten|details|fakten)\b.{0,40}\b(über mich|zu mir|von mir|zur person|über die person)|persönliche\w* (angaben|daten|informationen|infos|details)|(information|details|data|facts|info)\b.{0,30}\b(about me|on me|about the person)|personal (details|information|data|info)|(informations?|données|détails)\b.{0,30}(sur moi|me concernant|personnelles)|(información|datos|detalles)\b.{0,30}(sobre mí|personales)|(informazioni|dati|dettagli)\b.{0,30}(su di me|personali)|(informações|dados|detalhes)\b.{0,30}(sobre mim|pessoais)|(информаци\w*|сведени\w*|данн\w*)\b.{0,30}(обо мне|личн\w*|персональн\w*)|(личн\w*|персональн\w*) (данн|сведени|информаци)|(інформаці\w*|відомост\w*|дан\w*)\b.{0,30}(про мене|особист\w*|персональн\w*)|(особист\w*|персональн\w*) (дан|відомост|інформаці)|(πληροφορίες|στοιχεία)\b.{0,30}(για μένα|προσωπικ)|προσωπικά στοιχεία|個人情報|私(について|に関する)|개인 ?정보|나에 대한|내 정보|个人信息|個人資料|個人信息|关于我|關於我"#
+        #"(angaben|informationen|infos?|daten|details|fakten)\b.{0,40}\b(über mich|zu mir|von mir|zur person|über die person)|persönliche\w* (angaben|daten|informationen|infos|details)|(information|details|data|facts|info)\b.{0,30}\b(about me|on me|about the person)|personal (details|information|data|info)|(informations?|données|détails)\b.{0,30}(sur moi|me concernant|personnelles)|(información|datos|detalles)\b.{0,30}(sobre mí|personales)|(informazioni|dati|dettagli)\b.{0,30}(su di me|personali)|(informações|dados|detalhes)\b.{0,30}(sobre mim|pessoais)|(информаци\w*|сведени\w*|данн\w*)\b.{0,30}(обо мне|личн\w*|персональн\w*)|(личн\w*|персональн\w*) (данн|сведени|информаци)|(інформаці\w*|відомост\w*|дан\w*)\b.{0,30}(про мене|особист\w*|персональн\w*)|(особист\w*|персональн\w*) (дан|відомост|інформаці)|(πληροφορίες|στοιχεία)\b.{0,30}(για μένα|προσωπικ)|προσωπικά στοιχεία|個人情報|私(について|に関する)|개인 ?정보|나에 대한|내 정보|个人信息|個人資料|個人資訊|個人信息|关于我|關於我"#
 
     private static let documentWords =
-        #"dokument|lebenslauf|akte\b|\bcv\b|\bpdf\b|datei|document|resume|résumé|\bfile\b|documento|currículum|curriculum|curricolo|currículo|документ|резюме|έγγραφο|βιογραφικό|文書|書類|履歴書|문서|이력서|文档|文件|文檔|简历|簡歷"#
+        #"dokument|lebenslauf|akte\b|\bcv\b|\bpdf\b|datei|document|resume|résumé|\bfile\b|documento|currículum|curriculum|curricolo|currículo|документ|резюме|έγγραφο|βιογραφικό|文書|書類|履歴書|문서|이력서|文档|文件|文檔|檔案|简历|簡歷|履歷"#
 
     private static let questionWords =
         #"\b(welche\w*|was|wo|which|what|quel\w*|qu'|qué|cuál\w*|quali|quale|quais|qual|какие|что|які|що|ποια|τι)\b|何|どの|어떤|무엇|哪些|什么|什麼|咩|邊啲"#

@@ -56,8 +56,8 @@ def font(locale, size, weight="Bold"):
 
 class Face:
     """A headline's type. One font, except in Traditional Chinese: its
-    full stop and commas sit in the middle of their square, as Hong Kong
-    sets them, and the heavy font here has only the mainland's corner
+    full stop and commas sit in the middle of their square, as Taiwan and
+    Hong Kong set them, and the heavy font here has only the mainland's corner
     ones, so those marks come from Heiti TC."""
     CENTRED = "。，、：；！？"
 

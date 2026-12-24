@@ -131,7 +131,7 @@ nonisolated enum MemoryText {
     /// would otherwise match every other question.
     private static let cjkStopWords: [String] = [
         "为什么", "為什麼", "什么", "什麼", "怎么", "怎麼", "哪里", "哪裡", "哪儿", "可以", "请问", "請問",
-        "一下", "一个", "一個", "乜嘢", "點解", "邊度", "可唔可以",
+        "一下", "一个", "一個", "如何", "怎樣", "怎样", "是否", "乜嘢", "點解", "邊度", "可唔可以",
         "何", "誰", "何処", "下さい",
     ]
 

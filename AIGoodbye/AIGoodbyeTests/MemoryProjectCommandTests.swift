@@ -102,6 +102,7 @@ struct MemoryProjectCommandTests {
         .russian: "срок сдачи в пятницу", .ukrainian: "термін здачі в п'ятницю",
         .greek: "η παράδοση είναι την Παρασκευή", .japanese: "納期は金曜日です",
         .korean: "마감은 금요일이야", .mandarin: "交付日期是周五", .cantonese: "星期五交貨",
+        .traditionalChinese: "交件日期是星期五",
     ]
 
     @Test(arguments: AppLanguage.allCases.filter { $0 != .automatic })

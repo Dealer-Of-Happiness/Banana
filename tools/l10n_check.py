@@ -14,7 +14,7 @@ WHAT IS CHECKED
    Toggle, Picker, navigation titles, alerts, accessibility labels,
    L10n.text(...), intent titles and dialogs, the widget's and the share
    extension's strings) has an entry in the catalog of its target.
-2. Every entry has all 12 translations, none empty, none left in a state
+2. Every entry has all 13 translations, none empty, none left in a state
    other than "translated".
 3. Format specifiers match the English ("%@", "%lld", "%1$@", "%.1f", the
    "${applicationName}" of App Shortcuts), plural forms included. A mismatch
@@ -22,9 +22,14 @@ WHAT IS CHECKED
 4. No em dash or en dash in any language, the English key included.
 5. No translation that is still the English text where a real translation
    is expected, none in the wrong script (Latin letters only in Russian,
-   Simplified characters in zh-HK, Russian letters in Ukrainian).
+   Simplified characters in zh-HK or zh-Hant, Russian letters in Ukrainian).
 6. The glossary's hard rules (tools/l10n_rules.json): folders are called
-   projects, the app is free so no price or purchase wording.
+   projects, the app is free so no price or purchase wording, and for
+   Traditional Chinese for Taiwan (zh-Hant) no Cantonese wording (喺, 嘅,
+   唔, 咗 ...: that is zh-HK), no mainland or Hong Kong term where Taiwan
+   has its own (軟件, 網絡, 默認, 設置, 用戶, 屏幕, 質量, 信息, 數據 ...),
+   full-width punctuation and 「 」, and 檔案 where the English says file,
+   資料 where it says data ("required" in the rules file).
 7. Info.plist permission texts exist in every language.
 8. Device variations: a string may have a wording of its own for the Mac
    ("Tap to talk" reads "Click to talk" there). Every variant of every
@@ -116,6 +121,7 @@ SCRIPTS = {
     "ja": re.compile(r"[\u3040-\u30FF\u4E00-\u9FFF]"),
     "ko": re.compile(r"[\uAC00-\uD7AF]"),
     "zh-Hans": re.compile(r"[\u4E00-\u9FFF]"), "zh-HK": re.compile(r"[\u4E00-\u9FFF]"),
+    "zh-Hant": re.compile(r"[\u4E00-\u9FFF]"),
 }
 # Letters that give a wrong language away.
 WRONG_LETTERS = {
@@ -123,6 +129,7 @@ WRONG_LETTERS = {
     "ru": (re.compile(r"[іїєґІЇЄҐ]"), "a Ukrainian letter"),
     "zh-HK": (re.compile(r"[这们说设请时间为没关开会话记录机电网页图过还进选择删应无长门问题语译个载对转换创显听读终输档态启动运验证备仅储当后来么让给从发现实际认识别处连结种类围]"),
                  "a Simplified Chinese character"),
+    "zh-Hant": (L.SIMPLIFIED, "a Simplified Chinese character"),
     "zh-Hans": (re.compile(r"[這們說設請時間為沒關開會話記錄機電網頁圖過還進選擇刪應無長門問題語譯個載對轉換創顯聽讀寫終輸檔態啟動運驗證備僅儲當後來裡麼讓給從發現實際認識別處連結種類範圍嘅喺唔咗嘢冇]"),
                     "a Traditional or Cantonese character"),
 }
@@ -410,15 +417,10 @@ def check_entry(cat: L.Catalog, key: str, rules, findings: Findings, with_englis
                 hit = next(iter(wrong[0].findall(text)), None)
                 if hit:
                     findings.error("wrong script", f'{label}: {wrong[1]} "{hit}": {short(text, 60)}')
-            for rule in rules.get("banned", []):
-                if lang not in rule.get("langs", [lang]):
-                    continue
-                if not re.search(rule["pattern"], text, re.IGNORECASE):
-                    continue
-                unless = rule.get("unless_english")
-                if unless and re.search(unless, reference, re.IGNORECASE):
-                    continue
-                findings.error("glossary rules", f'{label}: {rule["why"]}: {short(text, 70)}')
+            for why, found in L.banned_hits(text, lang, rules, reference):
+                findings.error("glossary rules", f'{label}: {why} ("{found}"): {short(text, 70)}')
+            for why in L.required_misses(text, lang, rules, reference, key):
+                findings.error("glossary rules", f'{label}: {why}: {short(text, 70)}')
     for term in rules.get("glossary", []):
         if not re.search(term["english"], reference, re.IGNORECASE):
             continue
@@ -508,6 +510,8 @@ def main(argv=None) -> int:
 
     pending: dict[str, dict] = defaultdict(dict)
     renamed: dict[str, dict] = defaultdict(dict)   # catalog id -> {new key: (old key, file)}
+    offered: dict[str, dict] = defaultdict(dict)   # catalog id -> {key: (file, languages in it)}
+    added = defaultdict(lambda: defaultdict(set))  # catalog id -> {key: languages of additions files}
     pending_files = L.pending_files()
     for path in pending_files:
         try:
@@ -520,11 +524,21 @@ def main(argv=None) -> int:
         if kind == "renames" and isinstance(data, dict):
             for old, new in data.items():
                 renamed[cid][new] = (old, path.name)
+        if kind == "additions" and isinstance(data, dict):
+            for key, tr in data.items():
+                if isinstance(tr, dict):
+                    added[cid][key].update(tr)
         if kind != "translations" or not isinstance(data, dict):
             continue
         for key, tr in data.items():
-            if isinstance(tr, dict) and all(l in tr for l in L.LANGS):
-                pending[cid][key] = path.name
+            if isinstance(tr, dict):
+                offered[cid][key] = (path.name, set(tr))
+    # A translations file may leave a language to an additions file (zh-Hant
+    # in 4.0.1): together they have to be every language.
+    for cid, keys in offered.items():
+        for key, (name, langs) in keys.items():
+            if all(l in langs or l in added[cid].get(key, ()) for l in L.LANGS):
+                pending[cid][key] = name
     if pending_files:
         findings.info.append(f"{len(pending_files)} file(s) wait in l10n-pending: run tools/l10n_merge.py")
     removed = L.removed_entries()

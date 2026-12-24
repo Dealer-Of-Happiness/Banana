@@ -1414,11 +1414,11 @@ nonisolated enum DocumentCheck {
 
     /// Words that call something wrong.
     private static let deniedPattern =
-        #"falsch|fehlerhaft|nicht (?:korrekt|richtig|stimmig|zutreffend)|stimmt nicht|unrichtig|inkorrekt|\bwrong\b|incorrect|not (?:correct|right|accurate)|inaccurate|mistaken|erroneous|\bfaux\b|\bfausse|inexact|equivocad|erróne|sbagliat|errat[oaie]\b|non (?:è )?corrett|errad[oa]|incorret|неправильн|неверн|ошибочн|ошибк|невірн|помилк|λάθος|λανθασμέν|εσφαλμέν|間違|誤り|正しくない|틀리|틀렸|틀린|잘못|错误|錯誤|不对|不對|不正确|不正確|唔啱|錯咗"#
+        #"falsch|fehlerhaft|nicht (?:korrekt|richtig|stimmig|zutreffend)|stimmt nicht|unrichtig|inkorrekt|\bwrong\b|incorrect|not (?:correct|right|accurate)|inaccurate|mistaken|erroneous|\bfaux\b|\bfausse|inexact|equivocad|erróne|sbagliat|errat[oaie]\b|non (?:è )?corrett|errad[oa]|incorret|неправильн|неверн|ошибочн|ошибк|невірн|помилк|λάθος|λανθασμέν|εσφαλμέν|間違|誤り|正しくない|틀리|틀렸|틀린|잘못|错误|錯誤|不对|不對|不正确|不正確|有误|有誤|错了|錯了|唔啱|錯咗"#
 
     /// Words that say someone studied.
     private static let studyPattern =
-        #"\bstudier\w*|\bstudium\w*|\bstudien\w*|\bstudent\w*|\bstud(?:ied|ying|ies|y)\b|\bdegree\b|\bmajored\b|\bétudi\w*|\bétudes?\b|\bestud(?:i\w*|ou|ava|ar|ando|ante\w*)|\bstudi(?:ato|ava|avo|are|ò|ente\w*|ando|o)?\b|учил(?:ся|ась|ись)|учёб|учеб|обучени|навчав|навчал|навчанн|σπούδασ|σπουδ|φοιτ|留学|留學|学ん|在学|専攻|공부|유학|전공|재학|读书|讀書|就读|就讀|攻读|攻讀|念书|念書"#
+        #"\bstudier\w*|\bstudium\w*|\bstudien\w*|\bstudent\w*|\bstud(?:ied|ying|ies|y)\b|\bdegree\b|\bmajored\b|\bétudi\w*|\bétudes?\b|\bestud(?:i\w*|ou|ava|ar|ando|ante\w*)|\bstudi(?:ato|ava|avo|are|ò|ente\w*|ando|o)?\b|учил(?:ся|ась|ись)|учёб|учеб|обучени|навчав|навчал|навчанн|σπούδασ|σπουδ|φοιτ|留学|留學|学ん|在学|専攻|공부|유학|전공|재학|读书|讀書|就读|就讀|攻读|攻讀|念书|念書|唸書|主修|修读|修讀|求学|求學"#
 
     private static let negationPattern =
         #"\b(?:kein\w*|nicht|nie|niemals|not|never|no|none|pas|jamais|nunca|ningún|ninguna|nessun\w*|non|não|nenhum\w*|не|ні|δεν|μην)\b|ない|않|没有|沒有|未|冇"#
@@ -1433,7 +1433,7 @@ nonisolated enum DocumentCheck {
     /// Words that call something missing from the document: "keine
     /// Angabe zu 2006 bis 2010", "nicht angegeben", "not mentioned".
     private static let missingPattern =
-        #"\bkeine\w* (angabe|information|info|eintr[aä]g|daten|hinweis|erwähnung|details)|\bnicht (angegeben|erwähnt|genannt|aufgeführt|dokumentiert|enthalten|vermerkt|ersichtlich|vorhanden|belegt|beschrieben)|\bfehl(t|en|ende\w*)\b|\bunbekannt\b|\bnichts (über|zu|dazu|davon)\b|\bno (information|details|data|entry|entries|mention|record)|\bnot (mentioned|stated|given|listed|specified|documented|included|provided|recorded)|\bmissing\b|\bunknown\b|\baucune (information|mention|donnée|indication)|\bpas (mentionné|indiqué|précisé)|\bninguna (información|mención|indicación)|\bno (se )?(menciona|indica)|\bnessuna (informazione|indicazione|menzione)|\bnon (è )?(indicat|menzionat|riportat)|\bnenhuma (informação|menção|indicação)|\bnão (é )?(mencionad|informad|indicad)|нет (информации|данных|сведений|упоминани)|не (указан|упомянут)|немає (інформації|даних|відомостей|згадк)|не (вказан|зазначен|згадан)|δεν (αναφέρ|υπάρχ)|記載がな|書かれていな|不明|기재되어 있지 않|언급되지 않|没有(提到|记载|说明|信息)|沒有(提到|記載|說明|資料)|未(提及|注明|註明)|冇(提|寫)"#
+        #"\bkeine\w* (angabe|information|info|eintr[aä]g|daten|hinweis|erwähnung|details)|\bnicht (angegeben|erwähnt|genannt|aufgeführt|dokumentiert|enthalten|vermerkt|ersichtlich|vorhanden|belegt|beschrieben)|\bfehl(t|en|ende\w*)\b|\bunbekannt\b|\bnichts (über|zu|dazu|davon)\b|\bno (information|details|data|entry|entries|mention|record)|\bnot (mentioned|stated|given|listed|specified|documented|included|provided|recorded)|\bmissing\b|\bunknown\b|\baucune (information|mention|donnée|indication)|\bpas (mentionné|indiqué|précisé)|\bninguna (información|mención|indicación)|\bno (se )?(menciona|indica)|\bnessuna (informazione|indicazione|menzione)|\bnon (è )?(indicat|menzionat|riportat)|\bnenhuma (informação|menção|indicação)|\bnão (é )?(mencionad|informad|indicad)|нет (информации|данных|сведений|упоминани)|не (указан|упомянут)|немає (інформації|даних|відомостей|згадк)|не (вказан|зазначен|згадан)|δεν (αναφέρ|υπάρχ)|記載がな|書かれていな|不明|기재되어 있지 않|언급되지 않|没有(提到|记载|说明|信息)|沒有(提到|記載|說明|資料|資訊|寫)|未(提及|注明|註明)|冇(提|寫)"#
 
     /// How exact a period is ("Genaue Monate sind nicht angegeben"), not
     /// whether it is there.
@@ -1468,14 +1468,14 @@ nonisolated enum DocumentCheck {
 
     /// A check asked for in so many words (see `asksExplicitly`).
     static let explicitPattern =
-        #"prüf|kontroll|check|verif|vérifi|contrôl|revis|comprueb|controll|confer|провер|перевір|έλεγξ|ελέγξ|επαλήθευ|確認|チェック|検証|확인|검토|검증|检查|核对|核實|核实|檢查|核對|dokument|lebenslauf|\bcv\b|\bpdf\b|document|resume|résumé|currículum|curriculum|currículo|документ|резюме|έγγραφο|βιογραφικό|文書|書類|履歴書|문서|이력서|文档|文件|文檔|简历|簡歷|fehler|\berrors?\b|mistakes?|erreurs?|errores|errori|erros|ошибк|помилк|λάθ|間違|誤り|틀린|오류|错误|錯誤|vollständig|\bcomplete\b|\bcomplet[aoe]?\b"#
+        #"prüf|kontroll|check|verif|vérifi|contrôl|revis|comprueb|controll|confer|провер|перевір|έλεγξ|ελέγξ|επαλήθευ|確認|チェック|検証|확인|검토|검증|检查|核对|核實|核实|檢查|核對|dokument|lebenslauf|\bcv\b|\bpdf\b|document|resume|résumé|currículum|curriculum|currículo|документ|резюме|έγγραφο|βιογραφικό|文書|書類|履歴書|문서|이력서|文档|文件|文檔|简历|簡歷|履歷|fehler|\berrors?\b|mistakes?|erreurs?|errores|errori|erros|ошибк|помилк|λάθ|間違|誤り|틀린|오류|错误|錯誤|vollständig|\bcomplete\b|\bcomplet[aoe]?\b"#
 
     /// An earlier answer, not only the last: "bisherigen Antworten",
     /// "your previous answers". Not "deine vorherige Antwort", one answer:
     /// "Prüfe deine vorherige Antwort ausschließlich anhand des
     /// Originaldokuments." asks about the last one alone.
     private static let allAnswersPattern =
-        #"(?:bisherig|vorherig|früher)\w*+(?!\s+antwort\b)|irgendwo|irgendwelche fehler|any mistakes|anything wrong|alle (deine |ihre )?antworten|deine(r|n)? antworten|ihre(r|n)? antworten|previous answers|earlier answers|your answers|all (of )?your answers|tes réponses|vos réponses|réponses précédentes|tus respuestas|sus respuestas|respuestas anteriores|tue risposte|risposte precedenti|suas respostas|tuas respostas|respostas anteriores|твоих|ваших|твои ответы|ваши ответы|предыдущ\w*+(?!\s+ответ\b)|твоїх|твої відповіді|ваші відповіді|попередн\w*+(?!\s+відповідь\b)|απαντήσεις σου|προηγούμεν\w*+(?!\s+απάντησ[ηή]\b)|これまでの|今までの|前の回答|지금까지|이전 답변|앞선 답변|之前的|以前的|前面的|頭先|之前嘅"#
+        #"(?:bisherig|vorherig|früher)\w*+(?!\s+antwort\b)|irgendwo|irgendwelche fehler|any mistakes|anything wrong|alle (deine |ihre )?antworten|deine(r|n)? antworten|ihre(r|n)? antworten|previous answers|earlier answers|your answers|all (of )?your answers|tes réponses|vos réponses|réponses précédentes|tus respuestas|sus respuestas|respuestas anteriores|tue risposte|risposte precedenti|suas respostas|tuas respostas|respostas anteriores|твоих|ваших|твои ответы|ваши ответы|предыдущ\w*+(?!\s+ответ\b)|твоїх|твої відповіді|ваші відповіді|попередн\w*+(?!\s+відповідь\b)|απαντήσεις σου|προηγούμεν\w*+(?!\s+απάντησ[ηή]\b)|これまでの|今までの|前の回答|지금까지|이전 답변|앞선 답변|之前的|以前的|前面的|先前的|刚才的|剛才的|頭先|之前嘅"#
 
     /// The years (and months) a sentence gives as a length: "10 Jahre",
     /// "3 Jahre und 4 Monate", "12 years"; in months.
@@ -1509,7 +1509,7 @@ nonisolated enum DocumentCheck {
     // MARK: - Asking for a check
 
     private static let thanksPattern =
-        #"^(?:danke(?: dir| schön| sehr)?|vielen dank|thanks|thank you|merci(?: beaucoup)?|gracias|grazie|obrigad[oa]|спасибо|дякую|ευχαριστώ|ありがとう(?:ございます)?|감사합니다|고마워|谢谢|謝謝|多謝|ok|okay|gut|hm+|bitte|please)$"#
+        #"^(?:danke(?: dir| schön| sehr)?|vielen dank|thanks|thank you|merci(?: beaucoup)?|gracias|grazie|obrigad[oa]|спасибо|дякую|ευχαριστώ|ありがとう(?:ございます)?|감사합니다|고마워|谢谢|謝謝|感谢|感謝|多謝|ok|okay|gut|hm+|bitte|please)$"#
 
     /// "Und", "also", "and" before what a sentence asks.
     private static let leadPattern =
@@ -1534,7 +1534,7 @@ nonisolated enum DocumentCheck {
             #"(?:τεκμηρίωσε|τεκμηριώστε|αιτιολόγησε|αιτιολογήστε|παράθεσε|παραθέστε|στήριξε|στηρίξτε)(?: \S+){0,4}? (?:αποσπάσματα|παραθέματα|στοιχεία|αναφορές|έλεγχο|απάντηση)\w*\b.*"#,
             #".*(?:根拠|引用|該当箇所|本文|原文).*(?:示し|示す|挙げ|添え|引用し|付け).*"#,
             #".*(?:근거|인용|해당 부분|원문).*(?:제시|들어|달아|붙여|인용).*"#,
-            #".*(?:引用|给出|給出|附上|列出|提供|俾).*(?:原文|依据|依據|证据|證據|出处|出處|根據).*"#,
+            #".*(?:引用|给出|給出|附上|列出|提供|指出|標出|俾).*(?:原文|依据|依據|证据|證據|出处|出處|根据|根據|来源|來源).*"#,
         ]
         return "^" + leadPattern + "(?:" + supports.joined(separator: "|") + ")$"
     }()
@@ -1628,9 +1628,9 @@ nonisolated enum DocumentCheck {
             #"(?:(?:답변|대답|내용|정보)(?:을|를)?\s*)?(?:다시\s*)?(?:확인|검토|검증)\s*(?:해\s*(?:줘|주세요|줄래요?)|하세요|해봐|해)"#,
             #"확실해|확실해요|확실한가요|정말|진짜|진짜야|정말이야|정말요"#,
             // Mandarin
-            #"(?:这|这个|這|這個|这些|這些|这些信息|這些資訊|这些内容|這些內容|你的回答|你的答案|全部)?(?:都)?(?:是)?(?:真的)?(?:对|對|正确|正確|准确|準確|真的)(?:的)?(?:吗|嗎|么|麼)?"#,
+            #"(?:这|这个|這|這個|这些|這些|这些信息|這些資訊|這些資料|这些内容|這些內容|你的回答|你的答案|全部)?(?:都)?(?:是)?(?:真的)?(?:对|對|正确|正確|准确|準確|真的)(?:的)?(?:吗|嗎|么|麼)?"#,
             #"对不对|對不對|是真的吗|是真的嗎|确定吗|確定嗎|你确定吗|你確定嗎|你确定|你確定"#,
-            #"(?:请)?(?:再)?(?:检查|核对|核实|檢查|核對|核實|验证|驗證)(?:一下)?(?:你的)?(?:回答|答案|信息|資料|内容|內容)?"#,
+            #"(?:请|請)?(?:再)?(?:检查|核对|核实|檢查|核對|核實|查核|验证|驗證|确认|確認)(?:一下)?(?:你的)?(?:回答|答案|信息|資料|資訊|内容|內容)?"#,
             // Cantonese
             #"(?:呢啲|呢個|你啲|啲)?(?:資料|答案|內容)?(?:係咪)?(?:真係)?(?:啱|正確|準確)(?:唔啱|嘅)?(?:呀|嗎|㗎|架|啊)?"#,
             #"係咪真㗎|真係㗎|你肯定|你肯定嗎|係咪真"#,
@@ -1648,6 +1648,8 @@ nonisolated enum DocumentCheck {
             #"(?:구체적으로\s*)?(?:틀린 (?:점|부분|내용)|오류|잘못된 (?:점|부분|내용))(?:을|를)?\s*(?:구체적으로\s*)?(?:알려|말해|지적해|나열해)\s*(?:줘|주세요|줄래요?)?"#,
             #"(?:请)?(?:具体)?(?:指出|列出|说出)(?:具体的)?(?:错误|错处|不正确的地方)"#,
             #"(?:請|幫我)?(?:具體)?(?:指出|列出|講出)(?:具體嘅)?(?:錯誤|錯處|唔啱嘅地方)"#,
+            // Taiwan's Mandarin in Traditional characters.
+            #"(?:請|幫我)?(?:具體)?(?:指出|列出|說出)(?:具體的)?(?:錯誤|錯處|不正確的地方|錯的地方|哪裡錯了)"#,
             // "Welche Aussagen stimmen und welche widersprechen dem
             // Dokument?" after "Prüfe deine vorherige Antwort ..." was not
             // taken for a check, and the model answered it.
@@ -1662,7 +1664,7 @@ nonisolated enum DocumentCheck {
             #"ποιες (?:από τις )?(?:δηλώσεις|πληροφορίες|προτάσεις|αναφορές)(?: \S+){0,3}? (?:είναι (?:σωστές|λάθος|ακριβείς|λανθασμένες)|έρχονται σε αντίθεση|αντιφάσκουν|συμφωνούν)\b.*"#,
             #"(?:どの(?:記述|内容|部分|説明|主張)|どれ)(?:が|は).*(?:正し|間違|誤り|矛盾|合って).*"#,
             #"(?:어떤|어느)\s*(?:내용|진술|부분|주장|설명|정보).*(?:맞|틀|모순|어긋|일치).*"#,
-            #"哪些(?:说法|說法|内容|內容|陈述|陳述|信息|資訊|部分).*(?:正确|正確|对|對|错误|錯誤|矛盾|不符|一致).*"#,
+            #"哪些(?:说法|說法|内容|內容|陈述|陳述|敘述|信息|資訊|資料|部分).*(?:正确|正確|对|對|错误|錯誤|矛盾|不符|一致).*"#,
             #"邊啲(?:講法|內容|資料|部分).*(?:啱|錯|矛盾|唔符|一致).*"#,
             // Every earlier answer: "Welche deiner bisherigen Antworten
             // waren möglicherweise falsch oder nicht vollständig durch das
@@ -1695,6 +1697,8 @@ nonisolated enum DocumentCheck {
             #"(?:지금까지의|이전|앞선|네|당신의)\s*(?:답변|대답).*(?:틀|잘못|확인|검토|근거|검증).*"#,
             #"(?:你)?(?:之前|以前|前面|此前|先前)(?:的|给出的)?(?:回答|答案).*(?:错|不对|核对|检查|依据|根据|有误).*"#,
             #"(?:你)?(?:之前|頭先|前面)(?:嘅|俾嘅)?(?:回答|答案).*(?:錯|唔啱|檢查|核對|根據).*"#,
+            // Taiwan's Mandarin in Traditional characters.
+            #"(?:你)?(?:之前|以前|前面|先前|剛才|剛剛)(?:的|給的|給出的)?(?:回答|答案).*(?:錯|不對|核對|檢查|查核|依據|根據|有誤).*"#,
         ]
         return "^" + lead + "(?:" + asks.joined(separator: "|") + ")" + trail + "$"
     }()

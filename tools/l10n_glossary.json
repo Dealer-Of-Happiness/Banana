@@ -16,7 +16,8 @@
     "ru": "проект",
     "uk": "проєкт",
     "zh-HK": "項目",
-    "zh-Hans": "项目"
+    "zh-Hans": "项目",
+    "zh-Hant": "專案"
    }
   },
   {
@@ -34,7 +35,8 @@
     "ru": "чат",
     "uk": "чат",
     "zh-HK": "聊天",
-    "zh-Hans": "聊天"
+    "zh-Hans": "聊天",
+    "zh-Hant": "聊天"
    },
    "unless_english": "chat now|come back and chat|chat privately|Chat and write|Just Chat|multilingual chat|start chatting|voice conversation|hands-free|Translate a conversation|track of a conversation|follows a conversation|multilingual",
    "except": [
@@ -57,7 +59,8 @@
     "ru": "бесед",
     "uk": "розмов",
     "zh-HK": "對話",
-    "zh-Hans": "对话"
+    "zh-Hans": "对话",
+    "zh-Hant": "對話"
    }
   },
   {
@@ -76,7 +79,8 @@
     "ru": "памят",
     "uk": "пам['’ʼ]ят",
     "zh-HK": "記憶",
-    "zh-Hans": "记忆"
+    "zh-Hans": "记忆",
+    "zh-Hant": "記憶"
    }
   },
   {
@@ -94,7 +98,8 @@
     "ru": "заметк|заметок",
     "uk": "нотатк|нотаток",
     "zh-HK": "備註",
-    "zh-Hans": "备注"
+    "zh-Hans": "备注",
+    "zh-Hant": "備註"
    },
    "except": [
     "No model with that name was found on Hugging Face. Check the spelling, and note that private and gated models can't be used.",
@@ -118,7 +123,8 @@
     "ru": "приватн",
     "uk": "приватн",
     "zh-HK": "私密",
-    "zh-Hans": "私密"
+    "zh-Hans": "私密",
+    "zh-Hant": "私密"
    }
   },
   {
@@ -136,7 +142,8 @@
     "ru": "модел",
     "uk": "модел",
     "zh-HK": "模型",
-    "zh-Hans": "模型"
+    "zh-Hans": "模型",
+    "zh-Hant": "模型"
    },
    "except_in": {
     "Add and Use This Model": [
@@ -160,7 +167,8 @@
     "ru": "запис",
     "uk": "запис",
     "zh-HK": "錄音|錄製",
-    "zh-Hans": "录音|录制"
+    "zh-Hans": "录音|录制",
+    "zh-Hant": "錄音|錄製|錄下"
    },
    "except": [
     "Naming the recording",
@@ -186,7 +194,8 @@
     "ru": "поиск.{0,25}в интернете",
     "uk": "пошук.{0,25}в інтернеті",
     "zh-HK": "網上查詢",
-    "zh-Hans": "在线查询"
+    "zh-Hans": "在线查询",
+    "zh-Hant": "線上查詢"
    }
   },
   {
@@ -204,7 +213,8 @@
     "ru": "сопряж|пар",
     "uk": "пар|спар",
     "zh-HK": "配對",
-    "zh-Hans": "配对"
+    "zh-Hans": "配对",
+    "zh-Hant": "配對"
    },
    "except": [
     "Close Pairing",
@@ -228,7 +238,8 @@
     "ru": "резервн",
     "uk": "резервн",
     "zh-HK": "備份",
-    "zh-Hans": "备份"
+    "zh-Hans": "备份",
+    "zh-Hant": "備份"
    }
   },
   {
@@ -246,7 +257,8 @@
     "ru": "синхрониз",
     "uk": "синхроніз",
     "zh-HK": "同步",
-    "zh-Hans": "同步"
+    "zh-Hans": "同步",
+    "zh-Hant": "同步"
    }
   },
   {
@@ -264,7 +276,8 @@
     "ru": "Центр[а-я]* конфиденциальности",
     "uk": "Центр[а-яі]* конфіденційності",
     "zh-HK": "私隱中心",
-    "zh-Hans": "隐私中心"
+    "zh-Hans": "隐私中心",
+    "zh-Hant": "隱私權中心"
    }
   },
   {
@@ -282,7 +295,8 @@
     "ru": "рол",
     "uk": "рол",
     "zh-HK": "角色",
-    "zh-Hans": "角色"
+    "zh-Hans": "角色",
+    "zh-Hant": "角色"
    }
   },
   {
@@ -301,7 +315,8 @@
     "ru": "баз[аыуе]? знаний",
     "uk": "баз[аиуі]? знань",
     "zh-HK": "知識庫",
-    "zh-Hans": "知识库"
+    "zh-Hans": "知识库",
+    "zh-Hant": "知識庫"
    }
   },
   {
@@ -319,7 +334,8 @@
     "ru": "расшифров",
     "uk": "розшифров",
     "zh-HK": "文字記錄|轉寫",
-    "zh-Hans": "文字记录|转写"
+    "zh-Hans": "文字记录|转写",
+    "zh-Hant": "逐字稿|轉寫"
    },
    "except": [
     "The audio device changed, so only the transcript continues from here."
@@ -340,7 +356,8 @@
     "ru": "резюм|кратк",
     "uk": "підсум|стисл",
     "zh-HK": "摘要|總結",
-    "zh-Hans": "摘要|总结"
+    "zh-Hans": "摘要|总结",
+    "zh-Hant": "摘要"
    },
    "except": [
     "The exact text the AI is given in a chat of this project. Nothing here is a summary.",
@@ -362,7 +379,8 @@
     "ru": "Настройк|настройк",
     "uk": "Налаштуван|налаштуван|Параметр|параметр",
     "zh-HK": "設定",
-    "zh-Hans": "设置"
+    "zh-Hans": "设置",
+    "zh-Hant": "設定"
    }
   },
   {
@@ -380,7 +398,8 @@
     "ru": "документ",
     "uk": "документ",
     "zh-HK": "文件",
-    "zh-Hans": "文稿|文档|文件"
+    "zh-Hans": "文稿|文档|文件",
+    "zh-Hant": "文件"
    },
    "except": [
     "Get the text of ${document}"
@@ -401,7 +420,8 @@
     "ru": "загруз|загруж|скач",
     "uk": "завантаж",
     "zh-HK": "下載",
-    "zh-Hans": "下载"
+    "zh-Hans": "下载",
+    "zh-Hant": "下載"
    }
   },
   {
@@ -419,7 +439,8 @@
     "ru": "устройств",
     "uk": "пристр",
     "zh-HK": "裝置|部機",
-    "zh-Hans": "设备"
+    "zh-Hans": "设备",
+    "zh-Hant": "裝置"
    }
   },
   {
@@ -438,7 +459,8 @@
     "ru": "ИИ",
     "uk": "ШІ",
     "zh-HK": "AI",
-    "zh-Hans": "AI"
+    "zh-Hans": "AI",
+    "zh-Hant": "AI"
    }
   }
  ]

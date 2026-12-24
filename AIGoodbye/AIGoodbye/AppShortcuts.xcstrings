@@ -4,16 +4,22 @@
   "strings": {
     "Ask ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Frag ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρώτα το ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask ${applicationName}"
           }
         },
         "es": {
@@ -34,6 +40,18 @@
             "value": "Chiedi a ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}に聞いて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에게 물어봐"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -52,22 +70,10 @@
             "value": "Запитай ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ρώτα το ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}에게 물어봐"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}に聞いて"
+            "value": "問吓${applicationName}"
           }
         },
         "zh-Hans": {
@@ -76,26 +82,32 @@
             "value": "问问${applicationName}"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "問吓${applicationName}"
+            "value": "問問 ${applicationName}"
           }
         }
       }
     },
     "Ask ${applicationName} a question": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask ${applicationName} a question"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Stell ${applicationName} eine Frage"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κάνε μια ερώτηση στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask ${applicationName} a question"
           }
         },
         "es": {
@@ -116,6 +128,18 @@
             "value": "Fai una domanda a ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}に質問して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에게 질문해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -134,22 +158,10 @@
             "value": "Постав запитання ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κάνε μια ερώτηση στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}에게 질문해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}に質問して"
+            "value": "向${applicationName}提問"
           }
         },
         "zh-Hans": {
@@ -158,10 +170,10 @@
             "value": "向${applicationName}提问"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向${applicationName}提問"
+            "value": "向 ${applicationName} 提問"
           }
         }
       }
@@ -245,6 +257,12 @@
             "state": "translated",
             "value": "用${applicationName}总结"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 產生摘要"
+          }
         }
       }
     },
@@ -327,21 +345,33 @@
             "state": "translated",
             "value": "用${applicationName}开始录音"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 開始錄音"
+          }
         }
       }
     },
     "Describe my surroundings with ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Describe my surroundings with ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Beschreib meine Umgebung mit ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περίγραψε τι υπάρχει γύρω μου με το ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe my surroundings with ${applicationName}"
           }
         },
         "es": {
@@ -362,6 +392,18 @@
             "value": "Descrivi ciò che ho intorno con ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で周りの様子を説明して"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}로 내 주변을 설명해 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -380,22 +422,10 @@
             "value": "Опиши, що навколо мене, за допомогою ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Περίγραψε τι υπάρχει γύρω μου με το ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}로 내 주변을 설명해 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}で周りの様子を説明して"
+            "value": "用${applicationName}描述我周圍嘅環境"
           }
         },
         "zh-Hans": {
@@ -404,10 +434,10 @@
             "value": "用${applicationName}描述我周围的环境"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用${applicationName}描述我周圍嘅環境"
+            "value": "用 ${applicationName} 描述我周圍的環境"
           }
         }
       }
@@ -491,21 +521,33 @@
             "state": "translated",
             "value": "用${applicationName}翻译"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 翻譯"
+          }
         }
       }
     },
     "Ask ${applicationName} in ${project}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask ${applicationName} in ${project}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Frag ${applicationName} im Projekt ${project}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρώτα το ${applicationName} στο έργο ${project}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask ${applicationName} in ${project}"
           }
         },
         "es": {
@@ -526,6 +568,18 @@
             "value": "Chiedi a ${applicationName} nel progetto ${project}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}のプロジェクト${project}で聞いて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}의 ${project} 프로젝트에서 물어봐"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -544,22 +598,10 @@
             "value": "Запитай ${applicationName} у проєкті ${project}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ρώτα το ${applicationName} στο έργο ${project}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}의 ${project} 프로젝트에서 물어봐"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}のプロジェクト${project}で聞いて"
+            "value": "喺${applicationName}嘅項目${project}度問"
           }
         },
         "zh-Hans": {
@@ -568,10 +610,10 @@
             "value": "在${applicationName}的项目${project}里提问"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "喺${applicationName}嘅項目${project}度問"
+            "value": "在 ${applicationName} 的專案${project}裡提問"
           }
         }
       }
@@ -655,6 +697,12 @@
             "state": "translated",
             "value": "停止${applicationName}的录音"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止 ${applicationName} 的錄音"
+          }
         }
       }
     },
@@ -736,6 +784,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "用${applicationName}总结我最近的录音"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 為我最近的錄音產生摘要"
           }
         }
       }
@@ -819,6 +873,12 @@
             "state": "translated",
             "value": "总结我在${applicationName}的录音${recording}"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為我在 ${applicationName} 的錄音${recording}產生摘要"
+          }
         }
       }
     },
@@ -900,6 +960,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开我在${applicationName}的聊天${target}"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開我在 ${applicationName} 的聊天${target}"
           }
         }
       }
@@ -983,21 +1049,33 @@
             "state": "translated",
             "value": "在${applicationName}里打开聊天${target}"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 裡打開聊天${target}"
+          }
         }
       }
     },
     "Open my ${applicationName} project ${target}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open my ${applicationName} project ${target}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Öffne mein ${applicationName}-Projekt ${target}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άνοιξε το έργο μου ${target} στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open my ${applicationName} project ${target}"
           }
         },
         "es": {
@@ -1018,6 +1096,18 @@
             "value": "Apri il mio progetto di ${applicationName} ${target}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}のプロジェクト${target}を開いて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}의 프로젝트 ${target} 열어 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -1036,22 +1126,10 @@
             "value": "Відкрий мій проєкт ${target} в ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Άνοιξε το έργο μου ${target} στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}의 프로젝트 ${target} 열어 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}のプロジェクト${target}を開いて"
+            "value": "開我喺${applicationName}嘅項目${target}"
           }
         },
         "zh-Hans": {
@@ -1060,26 +1138,32 @@
             "value": "打开我在${applicationName}的项目${target}"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開我喺${applicationName}嘅項目${target}"
+            "value": "打開我在 ${applicationName} 的專案${target}"
           }
         }
       }
     },
     "Open my project ${target} in ${applicationName}": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open my project ${target} in ${applicationName}"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Öffne mein Projekt ${target} in ${applicationName}"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άνοιξε το έργο ${target} στο ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open my project ${target} in ${applicationName}"
           }
         },
         "es": {
@@ -1100,6 +1184,18 @@
             "value": "Apri il mio progetto ${target} in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でプロジェクト${target}を開いて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 프로젝트 ${target} 열어 줘"
+          }
+        },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
@@ -1118,22 +1214,10 @@
             "value": "Відкрий проєкт ${target} в ${applicationName}"
           }
         },
-        "el": {
+        "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Άνοιξε το έργο ${target} στο ${applicationName}"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}에서 프로젝트 ${target} 열어 줘"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "${applicationName}でプロジェクト${target}を開いて"
+            "value": "喺${applicationName}度開項目${target}"
           }
         },
         "zh-Hans": {
@@ -1142,10 +1226,10 @@
             "value": "在${applicationName}里打开项目${target}"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "喺${applicationName}度開項目${target}"
+            "value": "在 ${applicationName} 裡打開專案${target}"
           }
         }
       }
@@ -1229,6 +1313,12 @@
             "state": "translated",
             "value": "搜索我的${applicationName}聊天"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋我的 ${applicationName} 聊天"
+          }
         }
       }
     },
@@ -1310,6 +1400,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "在${applicationName}里搜索聊天"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 裡搜尋聊天"
           }
         }
       }

@@ -175,6 +175,18 @@ extension AppFacts {
                 access: "不会。语言模型只负责计算：它接收文字（需要时还有图片），然后返回文字。它只能看到应用在每次回答时交给它的内容：你的消息、这个聊天的记录、你自己附加的照片或文档，以及“记忆”中的条目。它没有任何工具：不能打开文件，不能运行任何东西，也不能连接互联网。只有应用本身会联网，而且只用于下载模型；每一次连接都可以在 设置 > 隐私中心 里查看。此外，iOS 本来就会保护密码和其他应用的数据，不让任何应用访问。",
                 accessOpenLead: "它自己无法访问任何一项。",
                 byApp: "这个回答来自应用本身，而不是语言模型。"),
+            .traditionalChinese: .init(
+                sourcePinned: "語言模型 {model} 是開放模型。AiGoodbye 只會從 Hugging Face 的儲存庫「{repo}」下載一次，而且下載的正是 App 發佈前測試過的那個版本。只有在連不上 Hugging Face 時（例如在中國），才會從 ModelScope 取得相同的檔案。之後，模型就在你的裝置上離線執行。",
+                sourceCustom: "語言模型 {model} 是你自己加入的。AiGoodbye 會從 Hugging Face 的儲存庫「{repo}」下載它當時的版本。之後它就在你的裝置上離線執行。",
+                sourceApple: "Apple Intelligence 是 iOS 的一部分，由 Apple 隨系統提供。AiGoodbye 不會為它下載任何東西。",
+                verification: "這項檢查是由 App 進行的，不是語言模型。對於 AiGoodbye 提供的每個模型的每個檔案，App 裡都存有測試版本的 SHA-256 指紋。下載完成後，App 會計算每個檔案的指紋並與這個值比對，不論檔案來自 Hugging Face 還是 ModelScope。只有指紋完全相符的檔案才會使用。",
+                verificationCustom: "目前選取的模型是你自己加入的。它沒有預存的指紋，App 只會檢查每個檔案是否完整下載。",
+                verificationApple: "目前選取的是 Apple Intelligence。它是 iOS 的一部分，那些檔案由 Apple 下載和檢查，不是 AiGoodbye。",
+                mismatch: "SHA-256 指紋是根據檔案的每一個位元組計算出來的檢查值。即使是最細微的改動，也會得到完全不同的值。如果模型檔案算出的指紋與 App 裡存的值不同，就表示這個檔案和測試過的不完全一樣，例如損毀、不完整或遭到更改。App 會立刻刪除它，不會使用。接著 App 會改試另一個來源（Hugging Face 或 ModelScope）；如果那裡的檔案也不相符，就會停止下載，並告訴你有檔案與原始檔案不符。",
+                installed: "會。從 3.6.8 版開始，App 會在背景用同樣的指紋，把先前已安裝的模型檢查一次。如果有檔案不相符，就會刪除。這個模型之後會視為尚未安裝，下次下載時會重新取得那個檔案並加以檢查。在那之後下載的所有內容，App 都會在下載時檢查。",
+                access: "不會。語言模型只負責運算：它接收文字（需要時還有圖片），然後傳回文字。它只看得到 App 每次回答時交給它的內容：你的訊息、這個聊天的紀錄、你自己附加的照片或文件，以及「記憶」中的項目。它沒有任何工具：不能打開檔案、不能執行任何東西，也不能連上網際網路。只有 App 本身會連上網路，而且只用來下載模型；每一次連線都可以在「設定」>「隱私權中心」查看。另外，密碼和其他 App 的資料本來就受 iOS 保護，任何 App 都碰不到。",
+                accessOpenLead: "它自己一樣都存取不了。",
+                byApp: "這個回答來自 App 本身，而不是語言模型。"),
             .cantonese: .init(
                 sourcePinned: "語言模型 {model} 係一個開放模型。AiGoodbye 只會由 Hugging Face 嘅存放庫「{repo}」下載一次，而且下載嘅正正係 App 推出之前測試過嗰個版本。只有喺連唔到 Hugging Face 嘅時候（例如喺中國），先會由 ModelScope 攞同一批檔案。之後模型就喺你部機度離線運行。",
                 sourceCustom: "語言模型 {model} 係你自己加入嘅。AiGoodbye 會由 Hugging Face 嘅存放庫「{repo}」照當時嘅樣下載。之後佢就喺你部機度離線運行。",

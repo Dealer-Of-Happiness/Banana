@@ -858,6 +858,7 @@ private enum DemoNames {
         switch DesignTourConfig.current.language {
         case "de": return "Reisen"
         case "ja": return "旅行"
+        case "zh-Hant", "zh-Hant-TW": return "旅行"
         default: return "Travel"
         }
     }
@@ -866,6 +867,7 @@ private enum DemoNames {
         switch DesignTourConfig.current.language {
         case "de": return "Produkt-Sync - Donnerstag"
         case "ja": return "プロダクト定例（木曜）"
+        case "zh-Hant", "zh-Hant-TW": return "產品同步會（週四）"
         default: return "Product sync - Thursday"
         }
     }
@@ -874,6 +876,7 @@ private enum DemoNames {
         switch DesignTourConfig.current.language {
         case "de": return "Lissabon"
         case "ja": return "リスボン"
+        case "zh-Hant", "zh-Hant-TW": return "里斯本"
         default: return "Lisbon"
         }
     }
@@ -883,6 +886,7 @@ private enum DemoNames {
         switch DesignTourConfig.current.language {
         case "de": return "Sonntag"
         case "ja": return "日曜"
+        case "zh-Hant", "zh-Hant-TW": return "週日"
         default: return "Sunday"
         }
     }

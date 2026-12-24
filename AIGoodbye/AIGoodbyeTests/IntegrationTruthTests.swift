@@ -45,7 +45,7 @@ struct IntegrationTruthTests {
                 #expect(!phrases.greetings.contains(menu), "\(language): \(phrases.greetings)")
             }
         }
-        #expect(DeveloperAnswers.phrases.count == 13)
+        #expect(DeveloperAnswers.phrases.count == 14)
     }
 
     /// The string catalog as it is in the repository (the tests run in a

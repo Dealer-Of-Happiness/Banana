@@ -43,7 +43,7 @@ nonisolated extension Tools {
 
         /// Words of a conversion question that ask for nothing more.
         private static let connectives = Tools.compiled(
-            #"(?<![\p{L}])(umrechnen|umgerechnet|umwandeln|convert|converted|conversion|convertir|convertis|convierte|converti|converta|переведи|перевести|μετάτρεψε|wie ?viele?|how many|how much|combien|cu[aá]nt[oa]s?|quant[ieoa]s?|сколько|скільки|πόσ[α-ω]+|rechne|wandle|um|bitte|please)(?![\p{L}])|換算|换算|変換|변환|多少|幾多"#)
+            #"(?<![\p{L}])(umrechnen|umgerechnet|umwandeln|convert|converted|conversion|convertir|convertis|convierte|converti|converta|переведи|перевести|μετάτρεψε|wie ?viele?|how many|how much|combien|cu[aá]nt[oa]s?|quant[ieoa]s?|сколько|скільки|πόσ[α-ω]+|rechne|wandle|um|bitte|please)(?![\p{L}])|換算|换算|轉換|转换|変換|변환|多少|幾多"#)
 
         // MARK: - The catalogue
 

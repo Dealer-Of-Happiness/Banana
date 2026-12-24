@@ -1776,7 +1776,7 @@ struct RepetitionGuardTests {
         let stopped = RepetitionGuard.stopped("Hier ist der Code:\n```html\n<div>", language: .german)
         #expect(stopped.contains("<div>\n```"))
         #expect(stopped.hasSuffix("*(Hier angehalten: Die Antwort hatte begonnen, sich zu wiederholen.)*"))
-        #expect(RepetitionGuard.notes.count == 13)
+        #expect(RepetitionGuard.notes.count == 14)
     }
 
     @Test func codeRequestsGetANote() {
@@ -1786,7 +1786,7 @@ struct RepetitionGuardTests {
         #expect(TurnContext.asksForCode("Write a Python script"))
         #expect(TurnContext.asksForCode("Mach mir eine Webseite"))
         #expect(!TurnContext.asksForCode("Wie wird das Wetter morgen?"))
-        #expect(TurnContext.Phrases.codeNotes.count == 13)
+        #expect(TurnContext.Phrases.codeNotes.count == 14)
     }
 }
 
@@ -2133,7 +2133,7 @@ struct LimitsDocumentsAndHyphenatedNamesTests {
         let cut = RepetitionGuard.cutAtLimit("Hier ist der Code:\n```html\n<input type=\"email\" placeholder=\"", language: .german)
         #expect(cut.contains("placeholder=\"\n```"))
         #expect(cut.hasSuffix("Bitte um eine kürzere Fassung.)*"))
-        #expect(RepetitionGuard.limitNotes.count == 13)
+        #expect(RepetitionGuard.limitNotes.count == 14)
     }
 
     @Test func aListRepeatingWithItsNumbersCountingUpIsStopped() throws {
@@ -2188,7 +2188,7 @@ struct LimitsDocumentsAndHyphenatedNamesTests {
         #expect(answer.contains("\\<h1\\>Jonas von Halden\\</h1\\>"))
         #expect(MarkdownText.plainText(answer).contains("<h1>Jonas von Halden</h1>"))
         #expect(MarkdownText.plainText(answer).contains("*Sternchen* und _Unterstriche_"))
-        #expect(TurnContext.DocumentTextPhrases.all.count == 13)
+        #expect(TurnContext.DocumentTextPhrases.all.count == 14)
 
         let long = (1...400).map { "Zeile \($0) mit etwas Text darin." }.joined(separator: "\n")
         let shortened = TurnContext.documentTextAnswer(name: "lang.txt", text: long, language: .german, limit: 2000)
@@ -2374,7 +2374,7 @@ struct MadeUpFactsPagesAndNamesTests {
         #expect(!text.contains("margin"))
         let reply = TurnContext.pageTextAnswer(text: text, language: .german)
         #expect(reply.hasPrefix("Das ist der Text der Seite aus meiner Antwort oben"))
-        #expect(TurnContext.pageIntros.count == 13)
+        #expect(TurnContext.pageIntros.count == 14)
         #expect(TurnContext.pageCode(in: "Kein Code hier.") == nil)
         #expect(TurnContext.pageCode(in: "```python\nprint('hallo')\n```") == nil)
     }
@@ -2394,7 +2394,7 @@ struct MadeUpFactsPagesAndNamesTests {
         // Without a picture, no such note.
         let plain = TurnContext.wrap("Was ist das?", question: "Was ist das?", appLanguage: .automatic)
         #expect(!plain.contains("Bild zu sehen"))
-        #expect(TurnContext.Phrases.pictureNotes.count == 13)
+        #expect(TurnContext.Phrases.pictureNotes.count == 14)
     }
 
     @Test func longNamesHeardInAnotherLanguageAreMended() {
@@ -2464,7 +2464,7 @@ struct AppFactsTests {
         #expect(model.contains("Apple Intelligence.") && !model.contains("von Apple"))
         #expect(!AppFacts.selfAnswer(.about, assistant: apple, language: .german).contains("Bilder"))
         // Every language has every answer, with the placeholders in it.
-        #expect(AppFacts.SelfPhrases.all.count == 13 && AppFacts.UUIDPhrases.all.count == 13)
+        #expect(AppFacts.SelfPhrases.all.count == 14 && AppFacts.UUIDPhrases.all.count == 14)
         for (_, p) in AppFacts.SelfPhrases.all {
             #expect(p.origin.contains("{model}") && p.origin.contains("{version}") && p.model.contains("{model}"))
         }
@@ -2562,7 +2562,7 @@ struct AppFactsTests {
         #expect(text.hasPrefix("Das ist der Code aus meiner Antwort oben"))
         #expect(text.contains("```python\nimport random\n\ndef igel():\n    igel_zahl = random.randint(1, 5)\n    for i in range(igel_zahl):\n        print(\"Igel!\")\n```"))
         #expect(TurnContext.codeBlocks(in: "Keine Code-Blöcke hier.").isEmpty)
-        #expect(TurnContext.codeIntros.count == 13)
+        #expect(TurnContext.codeIntros.count == 14)
     }
 }
 
@@ -2616,7 +2616,7 @@ struct AppByNameEchoAndCodeTests {
         #expect(AppFacts.echoAnswer(for: "Schreibe den Text noch einmal, aber exakt ohne Fehler:\nDas ist ein Tset.", language: .german) == nil)
         #expect(AppFacts.echoAnswer(for: "Gib mir den Code exakt zurück.", language: .german) == nil)
         #expect(AppFacts.echoAnswer(for: "Schreibe mir genau drei Ideen für ein Spiel.\nMit Fröschen.", language: .german) == nil)
-        #expect(AppFacts.echoIntros.count == 13)
+        #expect(AppFacts.echoIntros.count == 14)
     }
 
     @Test func pythonWithAMissingImportGetsIt() {
@@ -2679,7 +2679,7 @@ struct AppByNameEchoAndCodeTests {
         #expect(CodeRepair.repaired(helpers, language: .german) == helpers)
         let branches = "```python\nif x:\n    def f():\n        return 1\nelse:\n    def f():\n        return 2\n```"
         #expect(CodeRepair.repaired(branches, language: .german) == branches)
-        #expect(CodeRepair.notes.count == 13)
+        #expect(CodeRepair.notes.count == 14)
     }
 
     @Test func newCodeAfterCodeIsWrittenWithoutTheChat() {
@@ -2842,7 +2842,7 @@ struct SafetyThanksAndCodeTests {
         #expect(page.contains("bild.jpg") && page.contains("Copyright"))
         #expect(TurnContext.asksForWebPage("Make me a landing page in HTML"))
         #expect(!TurnContext.asksForWebPage("Write a Python calculator"))
-        #expect(TurnContext.Phrases.codeWebNotes.count == 13)
+        #expect(TurnContext.Phrases.codeWebNotes.count == 14)
     }
 
     @Test func longerProgramsGetANoteShortOnesDoNot() {

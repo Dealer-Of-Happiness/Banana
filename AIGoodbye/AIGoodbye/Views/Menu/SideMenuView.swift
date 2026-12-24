@@ -103,6 +103,17 @@ struct SideMenuView: View {
         isSidebar ? DS.Palette.surface : DS.Palette.background
     }
 
+    /// One of the drawer's full-height sheets is up, so nothing of the
+    /// chat beside the drawer should show behind it. Never for a
+    /// sidebar: there the chat is the screen's other half.
+    private var coversChatStrip: Bool {
+        !isSidebar && (appState.showSettings || showSearch || showRecordings || projectToView != nil)
+    }
+
+    /// More than the strip a drawer leaves of the chat (15% of a window
+    /// narrower than 700 pt).
+    private static let chatStripCover: CGFloat = 200
+
     /// Behind the search field, which is set into the list.
     private var fieldFill: Color {
         isSidebar ? DS.Palette.background : DS.Palette.surface
@@ -118,7 +129,20 @@ struct SideMenuView: View {
         }
         // Under the status bar and the leading safe area too, so a landscape
         // phone doesn't show a bare strip beside the Dynamic Island.
-        .background(menuBackground.ignoresSafeArea())
+        .background {
+            menuBackground
+                // While one of the drawer's full-height sheets is up
+                // (Settings, Search, Recordings, a project), the
+                // drawer's colour also covers the strip of the chat
+                // beside it. A sheet leaves the top of the screen
+                // behind it showing, and on an iPhone with a Home
+                // button that was the drawer and, in the corner beside
+                // the status bar, a darker piece of the dimmed chat
+                // with half of its menu button: it read as a fault
+                // (reported from an iPhone SE).
+                .padding(.trailing, coversChatStrip ? -Self.chatStripCover : 0)
+                .ignoresSafeArea()
+        }
         // VoiceOver's two-finger scrub closes the drawer like the X does.
         .accessibilityAction(.escape) {
             if !isSidebar { appState.toggleSideMenu() }
@@ -1093,6 +1117,7 @@ struct MoveToFolderSheet: View {
                 }
             }
             .navigationTitle("Move to Project")
+            .dsFittedBarTitle("Move to Project")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 DSCloseToolbarItem(action: onCancel)
@@ -1101,7 +1126,7 @@ struct MoveToFolderSheet: View {
         // On a Mac: buttons, menus and switches drawn as on iOS. A sheet does
         // not inherit these from the window presenting it (no effect on iOS).
         .macControlStyles()
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
     }
 
     private func row(

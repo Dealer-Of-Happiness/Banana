@@ -26,6 +26,9 @@ struct RecorderView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     @Environment(\.dsAnimate) private var animate
     /// The timer: large, and growing with the text size up to a point
     /// (`timerSize`), so it never pushes the controls off the screen.
@@ -66,6 +69,7 @@ struct RecorderView: View {
                 }
             }
             .navigationTitle(Text("Record"))
+            .dsFittedBarTitle(Text("Record"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Icon and title both: on iPhone Duo the system shows only
@@ -276,7 +280,7 @@ struct RecorderView: View {
     }
 
     private var showsStatus: Bool {
-        stage != .ready || isPreparing || recorder.notice != nil || !dynamicTypeSize.isAccessibilitySize
+        stage != .ready || isPreparing || recorder.notice != nil || !room.isTight
     }
 
     /// Half as large again at most.
@@ -436,11 +440,11 @@ struct RecorderView: View {
             } else {
                 // Side by side with Stop the wider one; one above the
                 // other at the largest text sizes, Stop first.
-                let pair = dynamicTypeSize.isAccessibilitySize
+                let pair = room.isTight
                     ? AnyLayout(VStackLayout(spacing: DS.Space.s))
                     : AnyLayout(RecorderButtonPair())
                 pair {
-                    if dynamicTypeSize.isAccessibilitySize {
+                    if room.isTight {
                         stopButton
                         pauseButton
                     } else {
@@ -489,7 +493,7 @@ struct RecorderView: View {
                     .dsText(.body)
                 // No room for it on a landscape phone or at the largest
                 // text sizes; VoiceOver has it as the hint.
-                if verticalSizeClass != .compact, !dynamicTypeSize.isAccessibilitySize {
+                if verticalSizeClass != .compact, !room.isTight {
                     Text("Off by default. The transcript is kept either way.")
                         .dsText(.support)
                         .fixedSize(horizontal: false, vertical: true)

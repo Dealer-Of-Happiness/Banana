@@ -27,6 +27,7 @@ struct SelectableTextSheet: View {
             SelectableTextView(text: text)
                 .ignoresSafeArea(edges: .bottom)
                 .navigationTitle(Text("Select Text"))
+                .dsFittedBarTitle(Text("Select Text"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { DSCloseToolbarItem { dismiss() } }
         }

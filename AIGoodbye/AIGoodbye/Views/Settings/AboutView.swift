@@ -62,6 +62,9 @@ struct AboutView: View {
             }
         }
         .navigationTitle("About & Legal")
+        .dsFittedBarTitle("About & Legal")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 

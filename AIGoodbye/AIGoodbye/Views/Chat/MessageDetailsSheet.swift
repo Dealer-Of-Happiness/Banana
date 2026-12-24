@@ -85,7 +85,7 @@ struct MessageDetailsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
         .chatSheetBackground()
         .macControlStyles()
     }
@@ -139,23 +139,38 @@ struct MessageDetailsSheet: View {
 /// At the top of a private chat, for as long as it is one: what "private"
 /// means here, and the one way to keep the chat.
 struct PrivateChatHeader: View {
+    /// Only the name, on one line: while a message is being written
+    /// where room is tight. With the keyboard up on a short screen at a
+    /// large text size the strip, its explanation and its button left
+    /// the chat and the composer under it 50 points, and what the app
+    /// had to say there was drawn over its own background. The
+    /// explanation and the button are back when the keyboard is down,
+    /// and Keep This Chat is in the chat's menu all the time.
+    var isBrief = false
     let onKeep: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Space.m) {
+        HStack(alignment: isBrief ? .center : .top, spacing: DS.Space.m) {
             DSIconTile("eye.slash.fill")
-            // The name and the way out on one line; at the largest text
-            // sizes and in the longer languages, where they no longer
-            // fit side by side, one above the other.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: DS.Space.s) {
-                    words
-                    Spacer(minLength: DS.Space.s)
-                    keepButton
-                }
-                VStack(alignment: .leading, spacing: DS.Space.xs) {
-                    words
-                    keepButton
+            if isBrief {
+                Text("Private Chat")
+                    .dsText(.bodyStrong)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // The name and the way out on one line; at the largest
+                // text sizes and in the longer languages, where they no
+                // longer fit side by side, one above the other.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: DS.Space.s) {
+                        words
+                        Spacer(minLength: DS.Space.s)
+                        keepButton
+                    }
+                    VStack(alignment: .leading, spacing: DS.Space.xs) {
+                        words
+                        keepButton
+                    }
                 }
             }
         }

@@ -58,6 +58,9 @@ private struct ModelsList: View {
             tooLargeSection
         }
         .navigationTitle("Models")
+        .dsFittedBarTitle("Models")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         // Sizes come from cached values; refresh them once on appear rather
         // than walking gigabytes of directories on every render.

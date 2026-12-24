@@ -183,10 +183,11 @@ struct MemoriesUsedSheet: View {
                 }
             }
             .navigationTitle("Memories Used")
+            .dsFittedBarTitle("Memories Used")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
         .chatSheetBackground()
         .macControlStyles()
     }
@@ -244,10 +245,11 @@ struct EarlierChatSheet: View {
                 }
             }
             .navigationTitle("Earlier Chat")
+            .dsFittedBarTitle("Earlier Chat")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
         .chatSheetBackground()
         .macControlStyles()
     }
@@ -313,7 +315,7 @@ struct SourceNoteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
         .chatSheetBackground()
         .macControlStyles()
     }
@@ -403,6 +405,7 @@ struct DocumentPassageSheet: View {
                 }
             }
             .navigationTitle(Text(verbatim: documentTitle))
+            .dsFittedBarTitle(Text(verbatim: documentTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }

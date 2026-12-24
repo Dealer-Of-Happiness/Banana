@@ -33,6 +33,9 @@ struct SetupView: View {
     @ObservedObject private var modelManager = ModelManager.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// The pages after the first. The questions are the root; the
@@ -139,7 +142,7 @@ struct SetupView: View {
     /// buttons would cover half of what is left of the sheet, so they are
     /// the last things on the page instead.
     private var pinsActions: Bool {
-        !dynamicTypeSize.isAccessibilitySize && verticalSizeClass != .compact
+        !room.isTight && verticalSizeClass != .compact
     }
 
     /// One page of the sheet: a readable column on the grouped
@@ -720,6 +723,8 @@ private extension View {
     func setupBarTitle() -> some View {
         self
             .navigationTitle(Text("Set Up"))
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {

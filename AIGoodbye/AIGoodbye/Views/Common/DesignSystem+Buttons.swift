@@ -36,6 +36,11 @@ private struct DSCapsuleButton: View {
         configuration.label
             .font(DS.TextRole.sectionTitle.font)
             .multilineTextAlignment(.center)
+            // A button's label is never cut: it takes the lines it
+            // needs. Offered less height than that (half a short
+            // screen, in a stack above a scroll view) "Diesen Chat
+            // behalten" became "Diesen Chat be...".
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(isEnabled ? label : DS.Palette.textSecondary)
             .padding(.horizontal, size == .regular ? DS.Space.xl : DS.Space.l)
             .padding(.vertical, DS.Space.s)
@@ -102,6 +107,9 @@ struct DSQuietButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(DS.TextRole.body.font)
+                .multilineTextAlignment(.center)
+                // Never cut, like the capsule buttons' labels.
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(isEnabled ? DS.Palette.accent : DS.Palette.textSecondary)
                 .padding(.horizontal, DS.Space.m)
                 .dsTouchTarget()

@@ -38,6 +38,9 @@ struct SettingsView: View {
         // not inherit these from the window presenting it (no effect on iOS).
         .macControlStyles()
         .navigationTitle("Settings")
+        .dsFittedBarTitle("Settings")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         // Every other sheet in the app has a way out in its bar; this is
         // the deepest screen and the only one that could be left by swipe
@@ -286,6 +289,9 @@ private struct LanguageSettingsView: View {
             }
         }
         .navigationTitle("Language")
+        .dsFittedBarTitle("Language")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

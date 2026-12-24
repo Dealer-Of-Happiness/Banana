@@ -214,7 +214,7 @@ extension ProjectView {
                 } else {
                     Text(settings.instructions)
                         .dsText(.body)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 8 : 4)
+                        .lineLimit(room.isTight ? 8 : 4)
                         .accessibilityIdentifier("project-instructions-summary")
                 }
             }
@@ -386,7 +386,7 @@ extension ProjectView {
                 // was then cut to "Same a...er chats". (At accessibility
                 // sizes the row stacks and has no spacer.)
                 DSSettingsRow("Persona", systemImage: "theatermasks")
-                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+                    .fixedSize(horizontal: !room.isTight, vertical: false)
             }
             .id(ProjectAnchor.persona)
         } footer: {

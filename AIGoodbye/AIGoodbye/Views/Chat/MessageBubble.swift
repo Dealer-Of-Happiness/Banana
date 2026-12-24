@@ -43,6 +43,9 @@ struct MessageBubble: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     /// The documents of a message: the stored list, which for a message
     /// saved before 4.0 is the one file its text names.
     nonisolated static func documents(of message: Message) -> [MessageAttachment] {
@@ -87,7 +90,7 @@ struct MessageBubble: View {
             // it is. Not at the accessibility text sizes: there it left
             // a message two words wide, and the colour and the trailing
             // edge say it as well.
-            if isUser { Spacer(minLength: dynamicTypeSize.isAccessibilitySize ? 0 : DS.Space.xxxl) }
+            if isUser { Spacer(minLength: room.isTight ? 0 : DS.Space.xxxl) }
 
             VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Space.s) {
                 if !pictures.isEmpty || !documents.isEmpty {

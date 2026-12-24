@@ -160,7 +160,21 @@ nonisolated enum PrivacyVerdict: Equatable, Sendable {
 
 @MainActor
 final class NetworkAudit: ObservableObject {
-    static let shared = NetworkAudit(file: isHostingUnitTests ? nil : NetworkAudit.defaultFile, defaults: .standard)
+    static let shared = NetworkAudit(
+        file: isHostingUnitTests || startsEmptyForUITests ? nil : NetworkAudit.defaultFile, defaults: .standard)
+
+    /// The UI tests look at the Privacy Center as it is after an update
+    /// from 3.x: a count from before the list, and a list with nothing
+    /// in it. The Simulator's own list has whatever earlier tests
+    /// requested, so with `AIG_TEST_EMPTY_NETWORK_RECORD=1` the record
+    /// is kept in memory and starts empty. Debug builds only.
+    private static var startsEmptyForUITests: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["AIG_TEST_EMPTY_NETWORK_RECORD"] == "1"
+        #else
+        return false
+        #endif
+    }
 
     /// The unit tests run inside the app, and some of them make requests
     /// to a stand-in transport (31 "lookups" at example.org in one run).
@@ -173,17 +187,22 @@ final class NetworkAudit: ObservableObject {
 
     /// Newest first.
     @Published private(set) var events: [NetworkEvent] = []
-    /// Count since install, so the number survives log trimming.
+    /// Count since install, so the number survives log trimming. Not
+    /// the number of entries in the list: see `tally`.
     @Published private(set) var totalCount: Int
     /// When this device began keeping the record on disk. Before that
     /// (an update from 3.6 or earlier) only `totalCount` is known.
     let recordStart: Date
+    /// How many requests had been counted when the record began: by the
+    /// versions before 4.0, which kept the number and no list.
+    let countBeforeRecord: Int
     /// The repository a model load is fetching, set by `MLXService` for the
     /// length of the load, so its requests are labelled as a download.
     var downloadingRepo: String?
 
     private static let countKey = "network_audit_total"
     private static let startKey = "network_audit_record_start"
+    private static let beforeKey = "network_audit_before_record"
     /// A model download alone is a listing and a handful of files, twice
     /// with their CDN redirects; 500 holds months of ordinary use.
     nonisolated static let maxEvents = 500
@@ -200,14 +219,129 @@ final class NetworkAudit: ObservableObject {
     init(file: URL?, defaults: UserDefaults, now: Date = Date()) {
         self.file = file
         self.defaults = defaults
-        totalCount = defaults.integer(forKey: Self.countKey)
-        if let stored = defaults.object(forKey: Self.startKey) as? Date {
-            recordStart = stored
-        } else {
-            recordStart = now
-            defaults.set(now, forKey: Self.startKey)
+        let counted = defaults.integer(forKey: Self.countKey)
+        totalCount = counted
+        let loaded = Self.load(from: file)
+        let opening = Self.opening(
+            storedStart: defaults.object(forKey: Self.startKey) as? Date,
+            storedBefore: defaults.object(forKey: Self.beforeKey) as? Int,
+            counted: counted,
+            listed: loaded?.count,
+            keepsFile: file != nil,
+            now: now
+        )
+        recordStart = opening.recordStart
+        countBeforeRecord = opening.countBeforeRecord
+        defaults.set(opening.recordStart, forKey: Self.startKey)
+        defaults.set(opening.countBeforeRecord, forKey: Self.beforeKey)
+        events = Self.trimmed(loaded ?? [], now: now)
+        // The file is there from the record's first day, with nothing in
+        // it if need be: later, a missing file means a lost one
+        // (`opening`).
+        if file != nil, loaded == nil { saveNow() }
+    }
+
+    // MARK: What the numbers mean
+
+    /// How the record stands when the app starts.
+    nonisolated struct Opening: Equatable, Sendable {
+        var recordStart: Date
+        var countBeforeRecord: Int
+    }
+
+    /// Decides when the record began and how much had been counted
+    /// before it, from what the last launch left behind.
+    ///
+    /// The count since install is older than the list: every version
+    /// since 3.2 kept the number, and only 4.0 began to keep the
+    /// requests themselves. 4.0.0 showed the number on the list's row,
+    /// so a tester who had updated read "22", opened the row and found
+    /// "No network requests on record", under a headline that said no
+    /// request had been made since that day. All three were true and
+    /// they read as a contradiction. What was counted before the list
+    /// began is kept apart from here on.
+    ///
+    /// - Parameters:
+    ///   - storedStart: the day the record began, if one has begun.
+    ///   - storedBefore: the count when it began, if that was noted
+    ///     (4.0.0 did not note it).
+    ///   - counted: the count since install.
+    ///   - listed: how many entries the file holds; nil when there is no
+    ///     file, or none that can be read.
+    ///   - keepsFile: false for a record kept in memory only (tests).
+    nonisolated static func opening(
+        storedStart: Date?, storedBefore: Int?, counted: Int, listed: Int?, keepsFile: Bool, now: Date
+    ) -> Opening {
+        let counted = max(0, counted)
+        // No record yet (a new install, or an update from before 4.0):
+        // it begins now, and all that was counted was counted without a
+        // list. (A list found without a start day is kept, and is not
+        // "before".)
+        guard let storedStart else {
+            return Opening(recordStart: now, countBeforeRecord: max(0, counted - (listed ?? 0)))
         }
-        events = Self.trimmed(Self.load(from: file), now: now)
+        if let storedBefore {
+            // The file is written on the record's first day, so here it
+            // has gone missing or cannot be read. It is left out of
+            // backups: this is a phone set up from another one's backup,
+            // with that phone's count and start day in its settings and
+            // none of its list. The record begins again today rather
+            // than vouch for days it has no entries of.
+            if keepsFile, listed == nil {
+                return Opening(recordStart: now, countBeforeRecord: counted)
+            }
+            return Opening(recordStart: storedStart, countBeforeRecord: min(max(0, storedBefore), counted))
+        }
+        // An update from 4.0.0, which began the record without noting
+        // what had been counted until then. As long as nothing can have
+        // left the list (it is younger than what it keeps and under its
+        // limit), whatever was counted and is not listed was counted
+        // before it began.
+        let inList = listed ?? 0
+        let nothingDropped = now.timeIntervalSince(storedStart) < keepSeconds && inList < maxEvents
+        return Opening(
+            recordStart: storedStart,
+            countBeforeRecord: nothingDropped ? max(0, counted - inList) : 0
+        )
+    }
+
+    /// The numbers the Privacy Center shows about the record, each with
+    /// what it counts, so that the row, the list under it and the
+    /// headline tell one story.
+    nonisolated struct Tally: Equatable, Sendable {
+        /// Entries in the list: the number on the row, and exactly what
+        /// opening the row shows.
+        var listed: Int
+        /// Counted before the list began, by versions that kept only the
+        /// number. Never in the list.
+        var beforeRecord: Int
+        /// Counted since the list began and no longer in it: older than
+        /// it keeps, or beyond its limit.
+        var noLongerListed: Int
+        var recordStart: Date
+        /// The day the list reaches back to while the record is younger
+        /// than what it keeps; nil once it holds "the last 90 days".
+        var listedSince: Date?
+    }
+
+    nonisolated static func tally(
+        listed: Int, counted: Int, countBeforeRecord: Int, recordStart: Date, now: Date
+    ) -> Tally {
+        let listed = max(0, listed)
+        let before = min(max(0, countBeforeRecord), max(0, counted))
+        return Tally(
+            listed: listed,
+            beforeRecord: before,
+            noLongerListed: max(0, counted - before - listed),
+            recordStart: recordStart,
+            listedSince: now.timeIntervalSince(recordStart) < keepSeconds ? recordStart : nil
+        )
+    }
+
+    func tally(now: Date = Date()) -> Tally {
+        Self.tally(
+            listed: events.count, counted: totalCount, countBeforeRecord: countBeforeRecord,
+            recordStart: recordStart, now: now)
     }
 
     /// In Application Support, and left out of backups: a restored phone
@@ -407,15 +541,18 @@ final class NetworkAudit: ObservableObject {
         return kept
     }
 
-    private static func load(from file: URL?) -> [NetworkEvent] {
-        guard let file, let data = FileManager.default.contents(atPath: file.path) else { return [] }
+    /// The list as the last launch left it; nil when there is no file or
+    /// it cannot be read.
+    private static func load(from file: URL?) -> [NetworkEvent]? {
+        guard let file, let data = FileManager.default.contents(atPath: file.path) else { return nil }
         do {
             return try JSONDecoder().decode([NetworkEvent].self, from: data)
         } catch {
-            // The record starts again rather than showing nothing forever;
-            // the count since install is kept apart and still stands.
+            // The record starts again rather than showing nothing forever
+            // (`opening`); the count since install is kept apart and
+            // still stands.
             log.error("Network record unreadable, starting a new one: \(error.localizedDescription, privacy: .public)")
-            return []
+            return nil
         }
     }
 

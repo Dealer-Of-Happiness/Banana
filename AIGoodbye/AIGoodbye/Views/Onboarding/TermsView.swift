@@ -22,6 +22,9 @@ import SwiftUI
 struct TermsView: View {
     @Binding var hasAcceptedTerms: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .largeTitle) private var scaledIconSize: CGFloat = 88
@@ -44,7 +47,7 @@ struct TermsView: View {
     /// the screen is too low to give a third of it away. In all three
     /// cases it is the last thing on the page instead.
     private var pinsAgreement: Bool {
-        !dynamicTypeSize.isAccessibilitySize
+        !room.isTight
             && horizontalSizeClass == .compact
             && verticalSizeClass != .compact
     }

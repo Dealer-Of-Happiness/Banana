@@ -8,6 +8,31 @@
 
 import SwiftUI
 
+// MARK: - How the cards are laid out
+
+/// One to a row, or side by side: decided by the room the chat has
+/// (`DS.Room`), in one place, so the grid and its cards cannot disagree.
+nonisolated enum QuickActionLayout {
+    /// A card beside another must be this wide, in points of
+    /// default-size text: under it a German title is broken into
+    /// syllables ("Umge-bung beschrei-ben" in a 138 pt card at a large
+    /// text size, on an iPhone SE with Display Zoom).
+    static let minimumCardWidth: CGFloat = 130
+
+    /// Cards are rows (the tile beside the words, one card to a row)
+    /// where room is tight; cards in columns otherwise.
+    static func usesRows(_ room: DS.Room) -> Bool {
+        room.isTight || !room.fits(
+            columns: 2, minimum: minimumCardWidth, spacing: DS.Space.m, margins: DS.Space.l * 2)
+    }
+}
+
+extension EnvironmentValues {
+    /// The empty chat's cards are one to a row, set by the grid for its
+    /// cards (`ChatView.emptyStateView`).
+    @Entry var quickActionRows = false
+}
+
 // MARK: - Quick Action Button
 
 /// A compact card: the symbol on a tile, the action's name under it and
@@ -20,23 +45,31 @@ struct QuickActionButton: View {
     let title: String
     let subtitle: String
     let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.quickActionRows) private var isRow
 
     var body: some View {
         Button(action: action) {
-            // At the accessibility text sizes the cards are one to a row
-            // (`ChatView.quickActionColumns`), and the tile sits beside
-            // the words instead of above them.
-            let layout = dynamicTypeSize.isAccessibilitySize
+            // Where room is tight the cards are one to a row
+            // (`QuickActionLayout`), and the tile sits beside the words
+            // instead of above them.
+            let layout = isRow
                 ? AnyLayout(HStackLayout(alignment: .center, spacing: DS.Space.m))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.m))
             layout {
                 DSIconTile(icon, size: DS.Size.featureTile)
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
-                    Text(title)
-                        .dsText(.bodyStrong)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if isRow {
+                        // Word by word: a word that fits on a line of
+                        // its own is not broken to fill the line above
+                        // it ("Umgebung be-", "schreiben").
+                        DSWords(title)
+                            .dsText(.bodyStrong)
+                    } else {
+                        Text(title)
+                            .dsText(.bodyStrong)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     // As many lines as the words need: in German two
                     // lines ended in "..." ("In beide Richtungen, laut,
                     // ganz ohn..."). The cards of a row share its height.

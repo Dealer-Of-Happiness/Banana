@@ -33,6 +33,10 @@ struct DSSlider: View {
     var onEditingChanged: (Bool) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
+
     init(
         value: Binding<Double>,
         in range: ClosedRange<Double>,
@@ -54,7 +58,7 @@ struct DSSlider: View {
     }
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if room.isTight {
             VStack(spacing: DS.Space.xs) {
                 slider
                 HStack(alignment: .firstTextBaseline) {

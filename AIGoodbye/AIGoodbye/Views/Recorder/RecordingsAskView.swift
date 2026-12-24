@@ -76,6 +76,9 @@ struct RecordingsAskView: View {
         }
         .background(DS.Palette.backgroundGrouped.ignoresSafeArea())
         .navigationTitle(Text("Ask Your Recordings"))
+        .dsFittedBarTitle(Text("Ask Your Recordings"))
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { task?.cancel() }
     }

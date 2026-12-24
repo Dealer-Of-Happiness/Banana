@@ -55,6 +55,9 @@ struct PrivacyCenterView: View {
             permissions
         }
         .navigationTitle("Privacy Center")
+        .dsFittedBarTitle("Privacy Center")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -101,12 +104,11 @@ struct PrivacyCenterView: View {
 
     // MARK: - Network record
 
-    private var requestCount: String {
-        audit.totalCount.formatted(.number.locale(L10n.locale))
-    }
-
     private var networkLog: some View {
-        DisclosureGroup(isExpanded: $showsRequests) {
+        // What the row's number counts: the entries of the list under
+        // it, and nothing else (`NetworkAudit.Tally`).
+        let tally = audit.tally()
+        return PrivacyDisclosure(isExpanded: $showsRequests) {
             if audit.events.isEmpty {
                 // Green on the icon only: green text on white is ~2:1.
                 // "On record", not "in the last 90 days": a record that
@@ -128,14 +130,26 @@ struct PrivacyCenterView: View {
                  + " " + L10n.text("Sessions between your own devices on your local network are listed here too, under the other device's name."))
                 .dsText(.support)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // What was counted and is not in the list, said in words:
+            // the requests versions before 4.0 counted without keeping
+            // them, and entries the list no longer holds.
+            ForEach(PrivacyHeadline.unlistedNotes(for: tally), id: \.self) { note in
+                Text(verbatim: note)
+                    .dsText(.support)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } label: {
-            // Every request since the app was installed; the list under
-            // it holds the last 90 days of them.
+            // The number of entries in the list under it, with the days
+            // the list covers. Until 4.0.1 this was the count since the
+            // app was installed: after an update from 3.x it said "22"
+            // over a list that had begun that day and was empty.
             DSSettingsRow(
                 "Network Requests",
                 systemImage: "arrow.up.arrow.down",
                 tint: .neutral,
-                value: Text(verbatim: requestCount).monospacedDigit()
+                detail: Text(verbatim: PrivacyHeadline.listScope(for: tally)),
+                value: Text(verbatim: tally.listed.formatted(.number.locale(L10n.locale))).monospacedDigit()
             )
         }
     }
@@ -167,7 +181,7 @@ struct PrivacyCenterView: View {
     // MARK: - Where data lives
 
     private var dataMap: some View {
-        DisclosureGroup(isExpanded: $showsDataMap) {
+        PrivacyDisclosure(isExpanded: $showsDataMap) {
             // With iCloud sync on, these three say that a copy is in the
             // user's iCloud, encrypted: "never uploaded" was written
             // before there was sync.
@@ -216,7 +230,7 @@ struct PrivacyCenterView: View {
     // MARK: - Checking it without trusting the app
 
     private var checkIndependently: some View {
-        DisclosureGroup(isExpanded: $showsCheck) {
+        PrivacyDisclosure(isExpanded: $showsCheck) {
             // Apple's report is a feature of iOS and iPadOS; a Mac has
             // no such list, so there the steps would lead nowhere.
             if !DeviceCapability.isMac {
@@ -293,6 +307,42 @@ struct PrivacyCenterView: View {
         } footer: {
             Text("The app asks for the camera, microphone and speech recognition only when you use those features, and works fully without them.")
                 .dsText(.support)
+        }
+    }
+}
+
+// MARK: - A part that opens
+
+/// The system's disclosure group where there is room. Where room is
+/// tight it cut a long title whatever the title asked for
+/// ("Netz-", "werkanfr..."), so there the part is an ordinary row that
+/// opens it, with its rows under it.
+private struct PrivacyDisclosure<Content: View, Label: View>: View {
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: () -> Content
+    @ViewBuilder var label: () -> Label
+    @DSRoom private var room
+    @Environment(\.dsAnimate) private var animate
+
+    var body: some View {
+        if room.isTight {
+            Button {
+                animate(.standard) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: DS.Space.s) {
+                    label()
+                    Spacer(minLength: 0)
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.forward")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(DS.Palette.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+            if isExpanded { content() }
+        } else {
+            DisclosureGroup(isExpanded: $isExpanded, content: content, label: label)
         }
     }
 }
@@ -400,6 +450,38 @@ enum PrivacyHeadline {
         case (nil, nil):
             return nil
         }
+    }
+
+    /// The days the list of requests covers, for the line under its
+    /// row's title: since the day the record began, or the last 90 days
+    /// once it is older than what it keeps.
+    static func listScope(for tally: NetworkAudit.Tally) -> String {
+        guard let since = tally.listedSince else {
+            let days = Int(NetworkAudit.keepSeconds / (24 * 60 * 60)).formatted(.number.locale(L10n.locale))
+            return L10n.text("In the last \(days) days")
+        }
+        return L10n.text("Since \(since.aigFormatted(date: .abbreviated, time: .omitted))")
+    }
+
+    /// What was counted and is not in the list, each as a sentence; none
+    /// when the list holds everything ever counted. The figure stands
+    /// after a colon, so the sentence needs no plural.
+    static func unlistedNotes(for tally: NetworkAudit.Tally) -> [String] {
+        var notes: [String] = []
+        let start = tally.recordStart.aigFormatted(date: .abbreviated, time: .omitted)
+        if tally.beforeRecord > 0 {
+            let count = tally.beforeRecord.formatted(.number.locale(L10n.locale))
+            // True after an update from 3.x (counted, never listed) and on
+            // a phone set up from a backup (listed on the old phone,
+            // whose list is not in the backup).
+            notes.append(L10n.text("This list began on \(start). Counted before that day and not in the list: \(count). Versions before 4.0 kept only the number."))
+        }
+        if tally.noLongerListed > 0 {
+            let count = tally.noLongerListed.formatted(.number.locale(L10n.locale))
+            let limit = NetworkAudit.maxEvents.formatted(.number.locale(L10n.locale))
+            notes.append(L10n.text("Counted since then and no longer in the list, which keeps 90 days and at most \(limit) entries: \(count)."))
+        }
+        return notes
     }
 
     /// How to see the same list in iOS itself.

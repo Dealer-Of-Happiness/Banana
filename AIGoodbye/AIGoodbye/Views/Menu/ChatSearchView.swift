@@ -79,6 +79,9 @@ struct ChatSearchView: View {
                 }
             }
             .navigationTitle("Search")
+            .dsFittedBarTitle("Search")
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar(DS.Palette.background)
             .navigationBarTitleDisplayMode(.inline)
             // `.automatic`, not pinned to the navigation bar drawer: on
             // iPhone Duo the bar can be vertical, and the system places the

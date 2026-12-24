@@ -170,6 +170,31 @@ Tick these for each screen you touch, in this order. The tour makes most of them
 10. **Identity and hierarchy.** One primary action; the first thing the eye lands on is the most important thing; the screen looks like the reference screen's sibling.
 11. **Build and tests.** Zero warnings in project code; the unit tests green (apart from the three known `ProjectScreenLogicTests`); the UI tests that passed on `release/3.0` on your simulator still pass. Labels the UI tests look for are listed by `grep -rhoE '(buttons|staticTexts|navigationBars|switches)\["[^"]+"\]' AIGoodbyeUITests | sort -u`: when you rename one of them (X-12), update the test in the same commit.
 
+### 4a. The narrow screen with large text (added in 4.0.1)
+
+Point 4 of the checklist looked at the accessibility sizes, and every layout asked `dynamicTypeSize.isAccessibilitySize` before it put two things side by side. That left out the people the question was for: an iPhone SE with Settings, Display & Brightness, Display Zoom set to Larger Text is 320 points wide, and with the largest ordinary text size (not an "accessibility" one) every side-by-side layout stayed as it was. A tester's first pictures of 4.0: cards two to a row with "Umge-bung beschrei-ben", a title bar reading "Neuer C...", a button "Diesen Chat be...", a row title "Netzwerkanfr...".
+
+Ask how much room there is, not which size the text is:
+
+```swift
+@DSRoom private var room              // the window's width and the text size (DesignSystem+Room.swift)
+if room.isTight { under } else { beside }   // tight: under 300 pt of default-size text, and every accessibility size
+```
+
+`DSSettingsRow`, `.toggleStyle(.dsAdaptive)`, `DSListRow`, `DSChip`, `DSSlider` and the Settings rows already do. With it come:
+
+| You need | Use |
+|---|---|
+| A title whose words are never broken to fill a line | `DSWords(title).dsText(.bodyStrong)` |
+| A tile beside words that may run to many lines | `DSTileBeside(firstLineMiddle:) { tile; words }` (in `DSSettingsRow` already) |
+| A half-height sheet | `.dsHalfSheet()` in place of `.presentationDetents([.medium, .large])` |
+| A screen that scrolls under its bar | `.dsSolidBar()` (grouped) or `.dsSolidBar(DS.Palette.background)` after `.navigationTitle` |
+| A screen's name between two bar buttons | `.dsFittedBarTitle("Name")` beside `.navigationTitle("Name")` |
+
+A button's label is never cut: the capsule styles give it the lines it needs. Do not put `.lineLimit(1)` on a button's label or a row's title.
+
+To look: the Simulator has no Display Zoom and no 320 point device, so launch with `AIG_TEST_WIDTH=320` in the environment (debug builds; `Views/Common/TestScreenSize.swift`) and `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXXL -AppleLanguages "(de)"`. To keep it fixed: `AIGoodbyeUITests/AIGoodbyeNarrowLargeTextTests` walks every screen that way, reads each picture back and fails on a line that ends in an ellipsis the app's own text does not have. Add a stop for every new screen.
+
 ## 5. Strings
 
 - New text: `Text("English text")` or `L10n.text("English text")` as the code around it does, and the twelve translations in `l10n-pending/<your-branch>.json`, shaped `{"English text": {"de": "...", "fr": "...", ...}}`, informal "du" in German.

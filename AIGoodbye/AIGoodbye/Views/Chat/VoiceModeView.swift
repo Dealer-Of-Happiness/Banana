@@ -79,6 +79,9 @@ struct VoiceModeView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     var body: some View {
         NavigationStack {
             layout
@@ -96,6 +99,8 @@ struct VoiceModeView: View {
                 .background(DS.Palette.background.ignoresSafeArea())
             .navigationTitle("Voice Conversation")
             .navigationSubtitle(Text(verbatim: ScreenTruth.voiceSubtitle(truth)))
+            // The line under the name stays the system's own.
+            .dsFittedBarTitle("Voice Conversation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
@@ -558,7 +563,7 @@ struct VoiceModeView: View {
             if turn == .listening, voice.listeningState != .preparing {
                 // Side by side; one above the other at the largest text
                 // sizes, where two buttons leave each a word per line.
-                let pair = dynamicTypeSize.isAccessibilitySize
+                let pair = room.isTight
                     ? AnyLayout(VStackLayout(spacing: DS.Space.s))
                     : AnyLayout(HStackLayout(spacing: DS.Space.s))
                 pair {

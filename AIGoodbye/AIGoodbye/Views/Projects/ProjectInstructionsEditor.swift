@@ -96,6 +96,9 @@ struct ProjectInstructionsEditor: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Instructions")
+        .dsFittedBarTitle("Instructions")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // The shared confirm button of a page that edits. The system's

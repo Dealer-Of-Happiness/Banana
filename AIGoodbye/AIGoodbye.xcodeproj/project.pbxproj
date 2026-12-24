@@ -382,6 +382,7 @@
 				"pt-BR",
 				"zh-Hans",
 				"zh-HK",
+				"zh-Hant",
 				ja,
 				ko,
 				uk,

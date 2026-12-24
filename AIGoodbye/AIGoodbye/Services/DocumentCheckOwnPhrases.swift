@@ -142,6 +142,15 @@ nonisolated extension DocumentCheck {
             nameWithExtra: "不对：“{quote}”不是文档中的名字。名字是“{name}”；后面的词来自提问。",
             titleNotUnder: "“{name}”在标题行中，不在“{heading}”下。",
             nameInTitle: "名字在标题行中：“{name}”。"),
+        .traditionalChinese: OwnPhrases(
+            ownAnswerChecked: "上一個回答是 App 自己給的，不是語言模型。我把其中的內容和文件比對過了：",
+            quotedFound: "「{quote}」在文件中原文如此：「{line}」",
+            quotedFoundWhole: "「{quote}」在文件中原文如此。",
+            quotedMissing: "文件中沒有「{quote}」。",
+            notAName: "「{name}」不是名字，文件中也沒有；回答把問題裡的字詞當成了名字。",
+            nameWithExtra: "不對：「{quote}」不是文件中的名字。名字是「{name}」；後面的字詞來自問題。",
+            titleNotUnder: "「{name}」在標題列，不在「{heading}」下。",
+            nameInTitle: "名字在標題列：「{name}」。"),
         .cantonese: OwnPhrases(
             ownAnswerChecked: "上一個答案係個app自己俾嘅，唔係語言模型。我將入面嘅內容同文件核對咗一次：",
             quotedFound: "「{quote}」喺文件入面原樣出現：「{line}」",

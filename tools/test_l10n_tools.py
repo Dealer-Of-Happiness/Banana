@@ -377,7 +377,7 @@ class OneCommandTests(Sandbox):
         self.pending("feat-a.renames.json", {"Zebra never merged": "Zebra still not"})
         status, out = self.merge()
         self.assertEqual(status, 1)
-        self.assertIn("needs its 12 translations", out)
+        self.assertIn("needs its 13 translations", out)
 
     def test_the_file_name_chooses_the_catalog_for_every_kind(self):
         self.assertEqual(L.pending_kind("fix-x.widgets.renames.json"), "renames")
@@ -512,7 +512,7 @@ class CheckTests(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp(prefix="l10n-check-")) / "Localizable.xcstrings"
         # A filler in each language's own script, with the key's arguments.
         words = {"de": "Öffnen", "el": "Άνοιγμα", "es": "Abrir", "fr": "Ouvrir", "it": "Apri", "ja": "開く", "ko": "열기",
-                 "pt-BR": "Abrir", "ru": "Открыть", "uk": "Відкрити", "zh-HK": "開啟", "zh-Hans": "打开"}
+                 "pt-BR": "Abrir", "ru": "Открыть", "uk": "Відкрити", "zh-HK": "開啟", "zh-Hans": "打开", "zh-Hant": "打開"}
         arguments = "".join(" %" + conv for _, conv in sorted(L.specifiers(key)[0].items()))
         complete = {lang: L.unit(words[lang] + arguments) for lang in L.LANGS}
         complete.update({lang: L.encode(value) for lang, value in localizations.items()})
@@ -582,14 +582,121 @@ class CheckTests(unittest.TestCase):
                            ("es", "Toca Reintentar"), ("es", "Toca dos veces"), ("it", "Tocca per parlare"),
                            ("pt-BR", "Toque em Tentar novamente"), ("ru", "Коснитесь дважды"), ("uk", "Торкніться двічі"),
                            ("el", "Άγγιξε τον κύκλο"), ("ja", "タップして話す"), ("ko", "탭하여 말하기"),
-                           ("zh-Hans", "轻点重试"), ("zh-HK", "點一下配對")]:
+                           ("zh-Hans", "轻点重试"), ("zh-HK", "點一下配對"), ("zh-Hant", "點一下再試一次"),
+                           ("zh-Hant", "點兩下即可編輯")]:
             self.assertTrue(touch(lang, text), f"{lang}: {text}")
         for lang, text in [("en", "Click Try Again"), ("de", "Tippe eine Frage zum Ausprobieren"), ("de", "Klicke auf „Senden“"),
                            ("fr", "Appuyez sur la touche Entrée"), ("es", "El archivo original no se toca"),
                            ("it", "Tocco da laureato"), ("pt-BR", "quando o toque está desligado"), ("ru", "Нажмите «Повторить»"),
                            ("uk", "Натисніть «Повторити»"), ("el", "Πάτησε για ομιλία"), ("ja", "クリックして話す"),
-                           ("ko", "‘계속’을 눌러 이어가세요"), ("ko", "탭 막대"), ("zh-Hans", "点按重试"), ("zh-HK", "撳一下再試")]:
+                           ("ko", "‘계속’을 눌러 이어가세요"), ("ko", "탭 막대"), ("zh-Hans", "点按重试"), ("zh-HK", "撳一下再試"), ("zh-Hant", "按一下再試一次"),
+                           ("zh-Hant", "選擇「再試一次」")]:
             self.assertFalse(touch(lang, text), f"{lang}: {text}")
+
+
+class TraditionalChineseTests(CheckTests):
+    """zh-Hant is written Mandarin with Taiwan's words: what is right in
+    zh-HK (written Cantonese) or in zh-Hans (the mainland's terms) is a
+    mistake there, and the check has to say so."""
+
+    def hits(self, text: str, english: str = "") -> list[str]:
+        return [found for _, found in L.banned_hits(text, "zh-Hant", self.RULES, english)]
+
+    def test_cantonese_words_are_refused(self):
+        for text in ["喺呢部裝置上", "儲存唔到", "你嘅資料", "刪除咗", "而家開始", "佢開發咗 App", "呢個係你寫嘅內容"]:
+            self.assertTrue(self.hits(text), text)
+        # 係 inside a Mandarin word is not the Cantonese "is".
+        for text in ["這和設定沒有關係", "係數是多少", "聯絡我們"]:
+            self.assertEqual(self.hits(text), [], text)
+
+    def test_mainland_and_hong_kong_terms_are_refused_with_taiwans_word(self):
+        for text, word in [("軟件更新", "軟件"), ("檢查網絡連線", "網絡"), ("默認模型", "默認"), ("打開設置", "設置"),
+                           ("用戶名稱", "用戶"), ("關閉屏幕", "屏幕"), ("圖片質量", "質量"), ("傳送信息", "信息"),
+                           ("播放視頻", "視頻"), ("不收集數據", "數據"), ("語音識別", "語音識別"), ("在線查詢", "在線"),
+                           ("相片質素", "質素"), ("互聯網", "互聯網"), ("添加模型", "添加"), ("免提模式", "免提")]:
+            self.assertIn(word, self.hits(text), text)
+            why = next(why for why, found in L.banned_hits(text, "zh-Hant", self.RULES) if found == word)
+            self.assertIn("Taiwan says", why)
+        # Taiwan's own words, and the two look-alikes that are right.
+        for text in ["軟體更新", "檢查網路連線", "預設模型", "打開設定", "使用者名稱", "圖片品質", "傳送訊息", "語音辨識",
+                     "會使用行動數據", "在線上查詢", "識別碼", "不收集資料", "支援 30 多種語言"]:
+            self.assertEqual(self.hits(text), [], text)
+
+    def test_the_same_words_are_fine_where_they_belong(self):
+        self.assertEqual([f for _, f in L.banned_hits("喺呢部裝置上", "zh-HK", self.RULES)], [])
+        self.assertEqual([f for _, f in L.banned_hits("软件更新", "zh-Hans", self.RULES)], [])
+
+    def test_punctuation_is_full_width_and_quotes_are_corner_brackets(self):
+        for text in ["好的,謝謝", "問題:答案", "版本 1.0 (測試版)", '他說"好"', "正在載入...", "請稍候(約 1 分鐘)"]:
+            self.assertTrue(self.hits(text), text)
+        for text in ["版本 %1$@（%2$@）", "%@ token/秒", "Wi-Fi 快的話約需 %1$@，連線慢的話最多 %2$@。", "打開「設定」App",
+                     "正在載入…", "100% 在裝置上", "Qwen3.5 2B（4-bit）。"]:
+            self.assertEqual(self.hits(text), [], text)
+        self.assertIn("您", self.hits("請您稍候"))
+
+    def test_simplified_characters_are_found_in_both_traditional_languages(self):
+        for lang in ("zh-Hant", "zh-HK"):
+            errors = self.findings("Open the settings", {lang: "打开设置"})
+            self.assertIn("wrong script", errors, lang)
+        self.assertIsNone(L.SIMPLIFIED.search("打開設定，檢查系統的網路連線與螢幕顯示。台北、公里、面板、划算"))
+
+    def test_a_file_is_not_a_document_and_data_is_not_shuju(self):
+        errors = self.findings("Add PDF or text files", {"zh-Hant": "加入 PDF 或文字文件"})
+        self.assertIn("glossary rules", errors)
+        self.assertIn("檔案", errors["glossary rules"][0])
+        self.assertEqual(self.findings("Add PDF or text files", {"zh-Hant": "加入 PDF 或文字檔"}), {})
+        self.assertEqual(self.findings("No data is arriving", {"zh-Hant": "沒有資料傳入"}), {})
+        self.assertIn("glossary rules", self.findings("No data is arriving", {"zh-Hant": "沒有東西傳入"}))
+        self.assertEqual(self.findings("This large download will use mobile data", {"zh-Hant": "這次下載會使用行動數據"}), {})
+
+    def test_the_whole_entry_is_checked_like_any_language(self):
+        errors = self.findings("Open the settings", {"zh-Hant": "喺設定入面打開"})
+        self.assertIn("glossary rules", errors)
+        self.assertIn("[zh-Hant]", errors["glossary rules"][0])
+        self.assertEqual(self.findings("Open the settings", {"zh-Hant": "打開設定"}), {})
+
+
+class AdditionsTests(Sandbox):
+    """One engineer owns a language, the others deliver the rest (4.0.1:
+    zh-Hant came in an additions file)."""
+
+    def twelve(self, text: str) -> dict:
+        return {lang: f"{text} [{lang}]" for lang in L.LANGS if lang != "zh-Hant"}
+
+    def merge(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            status = l10n_merge.main(list(args))
+        return status, out.getvalue()
+
+    def test_a_file_without_the_new_language_says_which_one_is_missing(self):
+        self.pending("feat-a.json", {"Zebra crossing ahead": self.twelve("Zebra")})
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("no translation for zh-Hant", out)
+
+    def test_an_additions_file_completes_it(self):
+        self.pending("feat-a.json", {"Zebra crossing ahead": self.twelve("Zebra")})
+        self.pending("fix-taiwan.additions.json", {"Zebra crossing ahead": {"zh-Hant": "前方有斑馬線"}})
+        status, out = self.merge()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.value("app", "Zebra crossing ahead", "zh-Hant"), ("前方有斑馬線", "translated"))
+        self.assertEqual(self.value("app", "Zebra crossing ahead", "de"), ("Zebra [de]", "translated"))
+        self.assertFalse((L.PENDING_DIR / "fix-taiwan.additions.json").exists())
+
+    def test_an_addition_to_a_key_nobody_has_is_a_mistake_in_the_file(self):
+        self.pending("fix-taiwan.additions.json", {"Zebra nobody translated": {"zh-Hant": "斑馬"}})
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("is in no translations file", out)
+
+    def test_an_addition_never_replaces_what_the_catalog_has(self):
+        old, _ = self.value("app", "Cancel", "zh-Hant")
+        self.pending("fix-taiwan.additions.json", {"Cancel": {"zh-Hant": "不要"}})
+        status, out = self.merge()
+        self.assertEqual(status, 1)
+        self.assertIn("CONFLICT app [zh-Hant]", out)
+        self.assertEqual(self.value("app", "Cancel", "zh-Hant")[0], old)
 
 
 class SpecifierTests(unittest.TestCase):

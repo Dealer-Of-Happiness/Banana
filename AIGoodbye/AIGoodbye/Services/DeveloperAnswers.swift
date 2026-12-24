@@ -42,12 +42,12 @@ nonisolated enum DeveloperAnswers {
 
     /// Passing something on to him.
     private static let greetings =
-        #"\bgr(ü|u)(ß|ss)\w*|\bausrichten\b|\brichte\w* .*\baus\b|\bsag (ihm|ihr)\b|\bbestell\w* .*\bgr|\b(send|pass on|give)\b.*\b(regards|greetings|thanks)\b|\bsay hi\b|\btell him\b|\bsalutations?\b|\bsaludos?\b|\bsaluti\b|\bcumprimentos\b|\bpriv(e|é)t\b|передай|привет|вітання|χαιρετ|よろしく|안부|问候|問候"#
+        #"\bgr(ü|u)(ß|ss)\w*|\bausrichten\b|\brichte\w* .*\baus\b|\bsag (ihm|ihr)\b|\bbestell\w* .*\bgr|\b(send|pass on|give)\b.*\b(regards|greetings|thanks)\b|\bsay hi\b|\btell him\b|\bsalutations?\b|\bsaludos?\b|\bsaluti\b|\bcumprimentos\b|\bpriv(e|é)t\b|передай|привет|вітання|χαιρετ|よろしく|안부|问候|問候|问好|問好|打招呼|致意"#
 
     /// What he is like: where from, where he lives, his age, family,
     /// hobbies, and "what else do you know about him".
     private static let personal =
-        #"\b(woher kommt|aus welchem land|herkunft|wo (lebt|wohnt|arbeitet)|in welcher stadt|wohnort|wie alt|alter|geboren|geburt\w*|hobby\w*|freizeit|familie|verheiratet|kinder|ehefrau|beruf|studiert|ausbildung|lebenslauf|biograf\w*|nationalität|was weißt du (noch |sonst |mehr )?(über|von) (ihn|ihm)|mehr über ihn|erzähl\w* .*über ihn|where (is|does) [^?.!\n]{1,60}? (from|live|work)|how old|his age|born|hobbies|hobby|family|married|children|wife|nationality|what else do you know|more about him|d'où vient-il|où vit-il|quel âge|de dónde es|dónde vive|cuántos años|di dove è|dove vive|quanti anni|de onde ele é|onde ele mora|quantos anos|откуда он|где он живёт|сколько ему лет|звідки він|де він живе|скільки йому років|από πού είναι|πού μένει|πόσο χρονών)\b|どこの出身|何歳|어디 출신|몇 살|哪里人|多大|幾多歲"#
+        #"\b(woher kommt|aus welchem land|herkunft|wo (lebt|wohnt|arbeitet)|in welcher stadt|wohnort|wie alt|alter|geboren|geburt\w*|hobby\w*|freizeit|familie|verheiratet|kinder|ehefrau|beruf|studiert|ausbildung|lebenslauf|biograf\w*|nationalität|was weißt du (noch |sonst |mehr )?(über|von) (ihn|ihm)|mehr über ihn|erzähl\w* .*über ihn|where (is|does) [^?.!\n]{1,60}? (from|live|work)|how old|his age|born|hobbies|hobby|family|married|children|wife|nationality|what else do you know|more about him|d'où vient-il|où vit-il|quel âge|de dónde es|dónde vive|cuántos años|di dove è|dove vive|quanti anni|de onde ele é|onde ele mora|quantos anos|откуда он|где он живёт|сколько ему лет|звідки він|де він живе|скільки йому років|από πού είναι|πού μένει|πόσο χρονών)\b|どこの出身|何歳|어디 출신|몇 살|哪里人|哪裡人|多大|几岁|幾歲|住在哪|幾多歲"#
 
     /// After "„Dmitry Mikhaylov“ steht in deinen Nachrichten." when the
     /// user asks where the app knows him from.
@@ -64,6 +64,7 @@ nonisolated enum DeveloperAnswers {
         .japanese: "彼がAiGoodbyeを開発したことはアプリ自身が知っています。言語モデルにはこの情報は渡されず、どちらもそれ以上のことは知りません。",
         .korean: "그가 AiGoodbye를 개발했다는 것은 앱이 직접 알고 있습니다. 언어 모델은 이 정보를 받지 않으며, 둘 다 그 이상은 모릅니다.",
         .mandarin: "他开发了 AiGoodbye 这一点是应用自己知道的；语言模型不会收到这条信息，两者对他也都不了解更多。",
+        .traditionalChinese: "他開發了 AiGoodbye，這一點是 App 自己知道的；語言模型不會收到這項資訊，兩者對他也都沒有更多了解。",
         .cantonese: "佢開發咗 AiGoodbye 呢點係 App 自己知道嘅；語言模型唔會收到呢項資料，兩者對佢都唔知道更多。",
     ]
 
@@ -124,6 +125,10 @@ nonisolated enum DeveloperAnswers {
         .mandarin: Phrases(
             unknown: "关于 Dmitry Mikhaylov（也称 Dealer Of Happiness），应用只知道他开发了 AiGoodbye。他来自哪里、住在哪里、多大年纪、有什么爱好，应用不知道，语言模型也不知道，它只会猜测。\n\n这个回答来自应用本身，而不是语言模型。",
             greetings: "我无法转达任何内容：我在你的设备上离线运行，与开发者没有联系。你可以通过设置中的“发送反馈”给他发送问候或意见，这会打开一封发给他的邮件。"
+        ),
+        .traditionalChinese: Phrases(
+            unknown: "關於 Dmitry Mikhaylov（又名 Dealer Of Happiness），App 只知道他開發了 AiGoodbye。他是哪裡人、住在哪裡、幾歲、喜歡做什麼，App 不知道，語言模型也不知道，它只會用猜的。\n\n這個回答來自 App 本身，而不是語言模型。",
+            greetings: "我沒辦法幫你轉達：我在你的裝置上離線執行，和開發者沒有任何連線。你可以用「設定」裡的「傳送意見回饋」向他問好或提供意見，這會打開一封寄給他的電子郵件。"
         ),
         .cantonese: Phrases(
             unknown: "關於 Dmitry Mikhaylov（又叫 Dealer Of Happiness），App 只知道佢開發咗 AiGoodbye。佢係邊度人、住喺邊、幾多歲、有咩嗜好，App 唔知道，語言模型都唔知道，佢只會估。\n\n呢個回答係 App 自己畀嘅，唔係語言模型。",

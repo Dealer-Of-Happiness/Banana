@@ -250,6 +250,7 @@ nonisolated enum CodeRepair {
         .japanese: "アプリからの注意：小さな言語モデルは、長めのプログラムで論理的な誤りをよく含みます。頼る前に、実行して確認してください。",
         .korean: "앱 안내: 작은 언어 모델은 긴 프로그램에서 논리 오류를 자주 냅니다. 믿고 쓰기 전에 코드를 실행해 확인해 보세요.",
         .mandarin: "应用提示：小型语言模型在较长的程序中经常出现逻辑错误。请先运行并检查代码，再依赖它。",
+        .traditionalChinese: "App 的提醒：小型語言模型在比較長的程式裡常常出現邏輯錯誤。請先執行並檢查程式碼，再放心使用。",
         .cantonese: "App 提示：細型語言模型喺較長嘅程式入面成日有邏輯錯誤。用之前請先運行同檢查一下段代碼。",
     ]
 
@@ -304,6 +305,9 @@ nonisolated enum CodeRepair {
         .mandarin: ("应用补上了缺少的导入：{imports}。",
                     "应用删除了重复编写的函数：{names}。",
                     "应用补上了缺少的导入（{imports}），并删除了重复编写的函数（{names}）。"),
+        .traditionalChinese: ("App 補上了缺少的匯入：{imports}。",
+                    "App 刪除了重複寫了兩次的函式：{names}。",
+                    "App 補上了缺少的匯入（{imports}），並刪除了重複寫了兩次的函式（{names}）。"),
         .cantonese: ("App 補返咗漏咗嘅匯入：{imports}。",
                      "App 刪除咗寫咗兩次嘅函數：{names}。",
                      "App 補返咗漏咗嘅匯入（{imports}），亦刪除咗寫咗兩次嘅函數（{names}）。"),

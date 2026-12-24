@@ -481,6 +481,12 @@ nonisolated struct ThermalPhrases: Sendable {
             waiting: "设备现在温度过高。我会等它降温后再回答。",
             smallerModel: "（这个模型已经多次让设备发热。较小的 {model} 发热更少：可以在“选择 AI 模型”中切换。）"
         ),
+        .traditionalChinese: ThermalPhrases(
+            shortened: "（這部裝置溫度偏高，所以先簡短回答。等它降溫後再問一次，我可以說得更詳細。）",
+            stopped: "（這部裝置溫度太高，所以先停在這裡。等它降溫後請再問一次。）",
+            waiting: "這部裝置現在溫度太高。我會等它降溫後再回答。",
+            smallerModel: "（這個模型已經好幾次讓裝置發燙。較小的 {model} 比較不會發熱：可以在「選擇 AI 模型」中切換。）"
+        ),
         .cantonese: ThermalPhrases(
             shortened: "（部機而家好熱，所以答得短啲。等佢涼返之後再問一次，我可以講得詳細啲。）",
             stopped: "（部機太熱，所以喺呢度停住先。等佢涼返之後請再問一次。）",

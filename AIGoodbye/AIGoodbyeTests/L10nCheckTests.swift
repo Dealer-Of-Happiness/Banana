@@ -2,11 +2,11 @@
 //  L10nCheckTests.swift
 //  AIGoodbyeTests
 //
-//  The app in 13 languages, checked two ways.
+//  The app in 14 languages, checked two ways.
 //
 //  1. The repository's own tools, `tools/l10n_check.py` and
 //     `tools/l10n_phrases.py`, are run from here, so a string added to the
-//     code without its 12 translations fails the test suite and not only a
+//     code without its 13 translations fails the test suite and not only a
 //     script somebody has to remember. The Simulator shares the Mac's file
 //     system and may start the Mac's python3; on a device, or on a test
 //     machine that has no sources, there is nothing to run and the test
@@ -21,7 +21,7 @@ import Testing
 
 struct L10nCheckTests {
 
-    static let languages = ["de", "el", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "uk", "zh-HK", "zh-Hans"]
+    static let languages = ["de", "el", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "uk", "zh-HK", "zh-Hans", "zh-Hant"]
 
     /// `<repo>/AIGoodbye/AIGoodbyeTests/L10nCheckTests.swift`, three up.
     static let repository = URL(fileURLWithPath: #filePath)

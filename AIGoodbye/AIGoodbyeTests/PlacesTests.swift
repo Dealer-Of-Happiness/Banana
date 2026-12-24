@@ -312,7 +312,11 @@ struct PlacesTests {
         for spot in Places.spots + Places.townSpots {
             #expect(spot.names.components(separatedBy: "|").count == Places.fieldOrder.count, "\(spot.names)")
         }
-        #expect(Set(Places.fieldOrder).count == Places.appLanguages.count)
+        // Thirteen names in a row; the fourteenth language, Traditional
+        // Chinese for Taiwan, takes the Hong Kong name unless
+        // `Places.taiwanNames` has Taiwan's own (TraditionalChineseTests).
+        #expect(Set(Places.fieldOrder).count == 13)
+        #expect(Set(Places.fieldOrder).union([.traditionalChinese]) == Set(Places.appLanguages))
     }
 
     @Test func everyCountryHasAContinentAndANameInEveryLanguage() {

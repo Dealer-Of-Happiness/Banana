@@ -50,7 +50,7 @@ nonisolated enum DocumentAnswers {
                 formatter.locale = Locale(identifier: language == .automatic ? "en" : language.rawValue)
                 formatter.timeZone = timeZone
                 formatter.dateFormat = "LLLL"
-                lead = formatter.string(from: birth.date) + ([.japanese, .mandarin, .cantonese].contains(language) ? "。" : ".") + "\n\n"
+                lead = formatter.string(from: birth.date) + ([.japanese, .mandarin, .cantonese, .traditionalChinese].contains(language) ? "。" : ".") + "\n\n"
             }
             return lead + phrases.birth.replacingOccurrences(of: "{birth}", with: longDate(birth.date, language: language, timeZone: timeZone))
                 + "\n\n" + phrases.fromDocument
@@ -83,7 +83,7 @@ nonisolated enum DocumentAnswers {
 
     /// A question for the month alone.
     private static let monthPattern =
-        #"\b(monat\w*|month|mois|mes|mese|mês|месяц\w*|місяц\w*|μήνα)\b|何月|몇 월|哪个月|哪個月|邊個月"#
+        #"\b(monat\w*|month|mois|mes|mese|mês|месяц\w*|місяц\w*|μήνα)\b|何月|몇 월|哪个月|哪個月|几月|幾月|邊個月"#
 
     // MARK: - Age
 
@@ -221,7 +221,7 @@ nonisolated enum DocumentAnswers {
     }
 
     private static let birthPattern =
-        #"geburtsdatum|geburtstag|geburtsjahr|geburtsmonat|wann (bin ich|ist (er|sie)|wurde (ich|er|sie)) geboren|in welchem (jahr|monat) (bin ich|ist (er|sie)|wurde (ich|er|sie)) geboren|date of birth|birth ?date|birthday|when (was|were) (i|he|she) born|what (year|month) (was|were) (i|he|she) born|date de naissance|anniversaire|quand (suis-je|est-il|est-elle) née?|fecha de nacimiento|cumpleaños|cuándo nací|data di nascita|compleanno|quando sono nat|data de nascimento|aniversário|quando nasci|дата рождения|день рождения|когда (я|он|она) родил|дата народження|день народження|коли (я|він|вона) народи|ημερομηνία γέννησης|γενέθλια|πότε γεννήθηκ|生年月日|誕生日|いつ生まれ|생년월일|생일|언제 태어|出生日期|生日|什么时候出生|什麼時候出生|幾時出世"#
+        #"geburtsdatum|geburtstag|geburtsjahr|geburtsmonat|wann (bin ich|ist (er|sie)|wurde (ich|er|sie)) geboren|in welchem (jahr|monat) (bin ich|ist (er|sie)|wurde (ich|er|sie)) geboren|date of birth|birth ?date|birthday|when (was|were) (i|he|she) born|what (year|month) (was|were) (i|he|she) born|date de naissance|anniversaire|quand (suis-je|est-il|est-elle) née?|fecha de nacimiento|cumpleaños|cuándo nací|data di nascita|compleanno|quando sono nat|data de nascimento|aniversário|quando nasci|дата рождения|день рождения|когда (я|он|она) родил|дата народження|день народження|коли (я|він|вона) народи|ημερομηνία γέννησης|γενέθλια|πότε γεννήθηκ|生年月日|誕生日|いつ生まれ|생년월일|생일|언제 태어|出生日期|生日|什么时候出生|什麼時候出生|何時出生|哪一年出生|哪年出生|幾時出世"#
 
     /// Asks for writing, not a date ("Schreib eine Geburtstagsnachricht"),
     /// or about someone else in the family.
@@ -247,7 +247,7 @@ nonisolated enum DocumentAnswers {
     }
 
     private static let backPattern =
-        #"\b(ich|er|sie) da\b|\bda\s*[?.!]*$|\bdamals\b|\bdort\b|zu diesem zeitpunkt|zu dieser zeit|zu der zeit|in dieser zeit|in der zeit\b|\bthen\b|\bthere\b|at that time|at the time|back then|à ce moment|à l'époque|\balors\b|\blà\b|\bentonces\b|en ese momento|en esa época|\bahí\b|\ballí\b|\ballora\b|in quel momento|a quel tempo|\blì\b|\bentão\b|naquele momento|naquela época|\blá\b|\bтогда\b|в то время|\bтам\b|\bтоді\b|в той час|\bτότε\b|\bεκεί\b|その時|当時|そこで|그때|당시|거기|当时|那时|那時|那里|嗰陣"#
+        #"\b(ich|er|sie) da\b|\bda\s*[?.!]*$|\bdamals\b|\bdort\b|zu diesem zeitpunkt|zu dieser zeit|zu der zeit|in dieser zeit|in der zeit\b|\bthen\b|\bthere\b|at that time|at the time|back then|à ce moment|à l'époque|\balors\b|\blà\b|\bentonces\b|en ese momento|en esa época|\bahí\b|\ballí\b|\ballora\b|in quel momento|a quel tempo|\blì\b|\bentão\b|naquele momento|naquela época|\blá\b|\bтогда\b|в то время|\bтам\b|\bтоді\b|в той час|\bτότε\b|\bεκεί\b|その時|当時|そこで|그때|당시|거기|当时|當時|那时|那時|那时候|那時候|那里|那裡|嗰陣"#
 
     /// The years `text` names, from the first to the last.
     static func years(in text: String) -> ClosedRange<Int>? {
@@ -307,7 +307,7 @@ nonisolated enum DocumentAnswers {
     ]
 
     private static let todayPattern =
-        #"^((und|and|also|so|okay|ok)\s+)?(welches jahr (haben wir|ist|ist es|ist heute)|welchen (wochen)?tag haben wir|welcher tag ist (heute|es)|welches datum (ist heute|ist es|haben wir)|der wievielte ist heute|was für ein tag ist heute|welcher wochentag ist heute|wie spät ist es|wie viel uhr ist es|what year is it|which year is it|what('s| is) (the )?(date|year|time|day)|what day is (it|today)|what time is it|quelle heure est-il|quel jour (sommes-nous|est-on|on est)|quelle est la date|en quelle année (sommes-nous|on est)|qué hora es|qué día es hoy|qué fecha es hoy|en qué año estamos|che ore sono|che giorno è oggi|che anno è|in che anno siamo|que horas são|que dia é hoje|em que ano estamos|que ano é|который час|какой сегодня день|какое сегодня число|какой сейчас год|котра година|який сьогодні день|яке сьогодні число|який зараз рік|τι ώρα είναι|τι μέρα είναι σήμερα|τι ημερομηνία έχουμε|τι χρονιά έχουμε|今何時|今日は何日|今日は何曜日|今年は何年|今は何年|지금 몇 시|오늘 며칠|오늘 무슨 요일|올해 몇 년|现在几点|現在幾點|今天几号|今天幾號|今天星期几|今天星期幾|今年是哪一年|现在是哪一年|現在是哪一年|而家幾點|今日幾號|今日星期幾)([,\s]+(denn|eigentlich|jetzt|gerade|bitte|heute|now|today|right now|please|s'il te plaît|s'il vous plaît|por favor|per favore|пожалуйста|будь ласка|παρακαλώ))*(\s*(ですか|か|예요|에요|입니까|야|요|呀|啊|呢|嗎|吗))?$"#
+        #"^((und|and|also|so|okay|ok)\s+)?(welches jahr (haben wir|ist|ist es|ist heute)|welchen (wochen)?tag haben wir|welcher tag ist (heute|es)|welches datum (ist heute|ist es|haben wir)|der wievielte ist heute|was für ein tag ist heute|welcher wochentag ist heute|wie spät ist es|wie viel uhr ist es|what year is it|which year is it|what('s| is) (the )?(date|year|time|day)|what day is (it|today)|what time is it|quelle heure est-il|quel jour (sommes-nous|est-on|on est)|quelle est la date|en quelle année (sommes-nous|on est)|qué hora es|qué día es hoy|qué fecha es hoy|en qué año estamos|che ore sono|che giorno è oggi|che anno è|in che anno siamo|que horas são|que dia é hoje|em que ano estamos|que ano é|который час|какой сегодня день|какое сегодня число|какой сейчас год|котра година|який сьогодні день|яке сьогодні число|який зараз рік|τι ώρα είναι|τι μέρα είναι σήμερα|τι ημερομηνία έχουμε|τι χρονιά έχουμε|今何時|今日は何日|今日は何曜日|今年は何年|今は何年|지금 몇 시|오늘 며칠|오늘 무슨 요일|올해 몇 년|现在几点|現在幾點|今天几号|今天幾號|今天星期几|今天星期幾|今年是哪一年|现在是哪一年|現在是哪一年|今天禮拜幾|今天週幾|今天周几|今天幾月幾號|今天几月几号|今天是幾號|今天是几号|今天是星期幾|今天是星期几|現在是幾點|现在是几点|而家幾點|今日幾號|今日星期幾)([,\s]+(denn|eigentlich|jetzt|gerade|bitte|heute|now|today|right now|please|s'il te plaît|s'il vous plaît|por favor|per favore|пожалуйста|будь ласка|παρακαλώ))*(\s*(ですか|か|예요|에요|입니까|야|요|呀|啊|呢|嗎|吗))?$"#
 
     /// "Es ist jetzt Mittwoch, 9. Dezember 2026 um 11:18."
     static func todayAnswer(language: AppLanguage, now: Date = Date(), timeZone: TimeZone = .current) -> String {

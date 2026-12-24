@@ -110,7 +110,7 @@ nonisolated enum AppFacts {
         #"\b(exactamente|tal cual|sin cambios|sin modificar(lo|la)?|palabra por palabra|idéntico)\b"#,
         #"\b(esattamente|identico|così com'è|senza modific\w*|parola per parola)\b"#,
         #"\b(exatamente|sem alteraç\w*|sem modificar|tal como está|palavra por palavra|idêntico)\b"#,
-        #"(точно|без изменений|дословно|как есть|без змін|дослівно|як є|ακριβώς|χωρίς αλλαγ|αυτολεξεί|そのまま|一字一句|変更せず|그대로|수정 없이|原样|原樣|一字不改|不要修改|唔好改)"#,
+        #"(точно|без изменений|дословно|как есть|без змін|дослівно|як є|ακριβώς|χωρίς αλλαγ|αυτολεξεί|そのまま|一字一句|変更せず|그대로|수정 없이|原样|原樣|一字不改|不要修改|不要更改|不要改|原封不動|唔好改)"#,
     ]
 
     private static let giveBackWords: [String] = [
@@ -120,7 +120,7 @@ nonisolated enum AppFacts {
         #"\b(devuélve\w*|repite\w*|cópia\w*|copia\w*|otra vez|de nuevo)\b"#,
         #"\b(restituisci\w*|ripeti\w*|ricopia\w*|di nuovo)\b"#,
         #"\b(devolva|devolve|repita|repete|copie|novamente|de novo)\b"#,
-        #"(верни|повтори|скопируй|перепиши|поверни|скопіюй|επίστρεψε|επανάλαβε|αντίγραψε|返して|繰り返|書き直|돌려|반복|다시|返回|还给|還給|重复|重複|俾返|再寫)"#,
+        #"(верни|повтори|скопируй|перепиши|поверни|скопіюй|επίστρεψε|επανάλαβε|αντίγραψε|返して|繰り返|書き直|돌려|반복|다시|返回|还给|還給|重复|重複|傳回|回傳|貼回|俾返|再寫)"#,
     ]
 
     /// Something to do with the text ("noch einmal, aber exakt ohne
@@ -129,7 +129,7 @@ nonisolated enum AppFacts {
         #"korrigier|verbesser|ohne fehler|fehlerfrei|übersetz|zusammenfass|kürz|erklär|formatier|umschreib"#,
         #"\b(correct|fix|improve|translate|summari|shorten|explain|format|rewrite|refactor)"#,
         #"corrig|amélior|tradui|traduc|résum|explique|mejor|resum|corregg|miglior|riassum|spieg|corrija|melhor|traduz"#,
-        #"исправ|улучш|перевед|переве|поясн|виправ|покращ|перекла|διόρθ|μετάφρ|直して|翻訳|要約|고쳐|번역|요약|翻译|翻譯|总结|總結"#,
+        #"исправ|улучш|перевед|переве|поясн|виправ|покращ|перекла|διόρθ|μετάφρ|直して|翻訳|要約|고쳐|번역|요약|翻译|翻譯|总结|總結|摘要|修正|改进|改進|解释|解釋"#,
     ]
 
     static let echoIntros: [AppLanguage: String] = [
@@ -145,6 +145,7 @@ nonisolated enum AppFacts {
         .japanese: "書かれたとおり、一文字も変えずにお返しします：",
         .korean: "쓰신 그대로, 한 글자도 바꾸지 않았습니다:",
         .mandarin: "这是你写的内容，一字不改：",
+        .traditionalChinese: "這是你寫的內容，一字不改：",
         .cantonese: "呢個係你寫嘅內容，一隻字都冇改：",
     ]
 
@@ -203,7 +204,7 @@ nonisolated enum AppFacts {
     /// publications and interviews.
     private static func appTopic(of text: String) -> SelfTopic? {
         guard text.count <= 120,
-              text.range(of: #"\bai[ -]?goodbye\b|\b(die|diese|deine) app\b|\bthis app\b"#, options: .regularExpression) != nil,
+              text.range(of: #"\bai[ -]?goodbye\b|\b(die|diese|deine) app\b|\bthis app\b|(?:这个|這個|呢個)\s?(?:app|应用|應用|软件|軟體)"#, options: .regularExpression) != nil,
               text.contains("?") || text.contains("？") || matches(text, appQuestionOpeners) else { return nil }
         if matches(text, languageWords), matches(text, programWords) { return .programmingLanguage }
         if matches(text, modelWords) { return .model }
@@ -216,6 +217,9 @@ nonisolated enum AppFacts {
     private static let appQuestionOpeners: [String] = [
         #"^(wer|wann|welche[srmn]?|was|wie|womit|who|when|which|what|how|qui|quand|quel|quelle|qu'|quién|cuándo|qué|cuál|chi|quando|quale|cosa|quem|qual|o que|кто|когда|какой|какую|что|хто|коли|який|яку|що|ποιος|πότε|τι)\b"#,
         #"^(info|infos|informationen|erzähl|tell me|parle-moi|háblame|parlami|fale|расскажи|розкажи)"#,
+        // Chinese asks with no question word and often no question mark:
+        // "跟我說說這個 App", "介绍一下这个应用".
+        #"^(?:请|請)?(?:跟我(?:说说|說說|讲讲|講講|介绍|介紹)|(?:介绍|介紹|说说|說說|讲讲|講講|告诉我|告訴我)(?:一下)?)"#,
     ]
     private static let languageWords: [String] = [
         #"sprache|language|langage|lenguaje|linguaggio|linguagem|языке|мовою|γλώσσα|言語|언어|语言|語言"#,
@@ -227,19 +231,20 @@ nonisolated enum AppFacts {
         #"modell|\bmodels?\b|modèle|modelo|modello|модел|μοντέλο|モデル|모델|模型|\bllm\b|\bgpt|chatgpt|\bqwen|\bgemma|\bllama"#,
     ]
     private static let whenWords: [String] = [
-        #"\bwann\b|seit wann|wie alt|\bwhen\b|how old|\bquand\b|cuándo|\bquando\b|когда|коли|πότε|いつ|언제|什么时候|什麼時候|幾時"#,
+        #"\bwann\b|seit wann|wie alt|\bwhen\b|how old|\bquand\b|cuándo|\bquando\b|когда|коли|πότε|いつ|언제|什么时候|什麼時候|何時|幾時"#,
     ]
     private static let whoWords: [String] = [
         #"\bwer\b|von wem|\bwho\b|by whom|\bqui\b|quién|\bchi\b|\bquem\b|\bкто\b|\bхто\b|ποιος|誰|누가|谁|邊個"#,
     ]
     private static let madeWords: [String] = [
-        #"entwickelt|gemacht|programmiert|erstellt|gebaut|erfunden|erschaffen|geschaffen|hinter|developed|made|created|built|behind|invented|créé|développé|conçu|creó|desarroll|creato|svilupp|criou|desenvolv|создал|разработ|створ|розроб|δημιούργ|ανέπτυξ|作っ|開発|만들|개발|开发|開發|创建|創建|整"#,
+        #"entwickelt|gemacht|programmiert|erstellt|gebaut|erfunden|erschaffen|geschaffen|hinter|developed|made|created|built|behind|invented|créé|développé|conçu|creó|desarroll|creato|svilupp|criou|desenvolv|создал|разработ|створ|розроб|δημιούργ|ανέπτυξ|作っ|開発|만들|개발|开发|開發|创建|創建|建立|制作|製作|設計|打造|整"#,
     ]
     private static let canWords: [String] = [
-        #"\b(kann|kannst|können|aufgaben|fähigkeiten|funktionen|can|capabilit|abilities|features|peut|puede|può|pode|умеет|может|вміє|може|μπορεί)\b|できる|할 수|能做|可以做|會做|識做"#,
+        #"\b(kann|kannst|können|aufgaben|fähigkeiten|funktionen|can|capabilit|abilities|features|peut|puede|può|pode|умеет|может|вміє|може|μπορεί)\b|できる|할 수|能做|可以做|會做|功能|識做"#,
     ]
     private static let whatIsOpeners: [String] = [
         #"^(was ist|what is|what's|qu'est-ce que|c'est quoi|qué es|cos'è|o que é|что такое|що таке|τι είναι|info|infos|informationen|erzähl|tell me about)\b"#,
+        #"^(?:请|請)?(?:跟我(?:说说|說說|讲讲|講講|介绍|介紹)|介绍一下|介紹一下|说说|說說|讲讲|講講)|(?:是什么|是什麼|係咩)[?？]?$"#,
     ]
 
     private static let abilitiesPatterns: [String] = [
@@ -253,6 +258,7 @@ nonisolated enum AppFacts {
         #"^cosa (sai|puoi) fare"# + end, #"^o que (você )?(pode|sabe|consegue) fazer"# + end,
         #"^что ты (умеешь|можешь)( делать)?"# + end, #"^що ти (вмієш|можеш)( робити)?"# + end,
         #"^τι μπορείς να κάνεις"# + end, #"何ができ"#, #"^(뭘|무엇을) 할 수 있"#, #"^你(能|会|會|可以)做(什么|什麼)"#, #"^你(識|可以)做咩"#,
+        #"^你(有|会|會)(什么|什麼|哪些)(功能|能力)"#, #"^你(能|可以)(帮|幫)我(做)?(什么|什麼)"#,
     ]
 
     /// The app's answer about itself.
@@ -310,7 +316,7 @@ nonisolated enum AppFacts {
         #"σε ποια γλώσσα (προγραμματισμού )?(είσαι |έχεις )?(γραμμέν|προγραμματισμέν)"#,
         #"(何の|どの)(プログラミング)?言語で(作|書か|プログラム|開発)"#,
         #"(어떤|무슨) (프로그래밍 )?언어로 (만들|작성|프로그래밍|개발)"#,
-        #"用(什么|什麼|咩)(编程|程式|編程)?(语言|語言)(编写|寫|写|开发|開發|编程|編程)"#,
+        #"用(什么|什麼|哪种|哪種|咩)(编程|程式設計|程式|編程)?(语言|語言)(编写|撰寫|寫|写|开发|開發|编程|編程|做)"#,
     ]
 
     private static let codingPatterns: [String] = [
@@ -331,7 +337,7 @@ nonisolated enum AppFacts {
         #"^μπορείς να (προγραμματίσεις|γράψεις (μου )?(μια |ένα )?(εφαρμογή|πρόγραμμα|παιχνίδι))"# + end,
         #"^(プログラミングでき|アプリを?(作れ|作って|開発でき))"#,
         #"^(프로그래밍 ?할 수 있|앱을? (만들 수|만들어 줄 수))"#,
-        #"^你?(会|會|能|可以)(编程|編程|写程序|寫程式)"#,
+        #"^你?(会|會|能|可以)(编程|編程|写程序|寫程式|写代码|寫代碼)"#,
     ]
 
     private static let modelPatterns: [String] = [
@@ -343,7 +349,7 @@ nonisolated enum AppFacts {
         #"\bwhat llm\b"#, #"^are you (chatgpt|gpt|qwen|gemma|llama|claude|gemini|siri|alexa|copilot)"#,
         #"\bquel (modèle|modele)( d'ia| de langage)? (es-tu|utilises-tu)"#, #"\bqué modelo (eres|usas)"#,
         #"\bche modello (sei|usi)"#, #"\bqual modelo (você é|usa|és)"#, #"какая (ты )?модель"#, #"яка (ти )?модель"#,
-        #"ποιο μοντέλο"#, #"(どの|何の)モデル"#, #"(어떤|무슨) 모델"#, #"(什么|什麼|邊個|哪个|哪個)模型"#,
+        #"ποιο μοντέλο"#, #"(どの|何の)モデル"#, #"(어떤|무슨) 모델"#, #"(什么|什麼|邊個|哪个|哪個|哪一个|哪一個|哪种|哪種)模型"#,
     ]
 
     private static let originPatterns: [String] = [
@@ -363,7 +369,7 @@ nonisolated enum AppFacts {
         #"πότε (δημιουργήθηκες|φτιάχτηκες|σε έφτιαξαν)"#, #"ποιος σε (δημιούργησε|έφτιαξε|ανέπτυξε)"#, #"πόσων χρονών είσαι"#,
         #"いつ(作られ|開発され|生まれ)"#, #"誰が(あなた|君|きみ)を(作|開発)"#, #"(あなた|君)は何歳"#,
         #"언제 (만들어|개발되|태어)"#, #"누가 (너를|당신을|널) (만들|개발)"#, #"(너|당신)(는|은) 몇 살"#,
-        #"你?(是)?(什么时候|什麼時候|幾時)(被)?(创建|创造|开发|制作|創建|創造|開發|製作|整)"#, #"(谁|誰|邊個)(创造|开发|制作|創造|開發|製作|整)(了)?你"#, #"你(几|幾)(岁|歲)"#,
+        #"你?(是)?(什么时候|什麼時候|幾時)(被)?(创建|创造|开发|制作|創建|創造|開發|製作|建立|推出|做出來|整)"#, #"(谁|誰|邊個)(创造|开发|制作|創造|開發|製作|設計|打造|整)(了|出)?你"#, #"你(几|幾)(岁|歲)"#,
     ]
 
     private static let aboutPatterns: [String] = [
@@ -377,7 +383,7 @@ nonisolated enum AppFacts {
         #"^comment (tu )?t'appelles(-tu)?"# + end, #"^(¿)?c[oó]mo te llamas"# + end, #"^come ti chiami"# + end,
         #"^(como (você|tu) se chama|qual é o (seu|teu) nome)"# + end, #"^как тебя зовут"# + end, #"^як тебе звати"# + end,
         #"^πώς σε λένε"# + end, #"^(あなた|君|きみ)の(名前|なまえ)は"#, #"^이름이 (뭐|무엇)"#, #"^(네|당신) 이름"#,
-        #"^你叫(什么|什麼|咩)"#, #"^你(的|嘅)名字"#,
+        #"^你叫(什么|什麼|咩)"#, #"^你(的|嘅)名字"#, #"^(怎么|怎麼)(称呼|稱呼)你"#, #"^你有名字"#,
         #"^(tell me|talk) about yourself"# + end, #"^(who|what) are you"# + end, #"^introduce yourself"# + end,
         #"^(info|information) about you(rself)?"# + end,
         #"^qui es-tu"# + end, #"^parle-moi de toi"# + end, #"^présente-toi"# + end,
@@ -388,6 +394,7 @@ nonisolated enum AppFacts {
         #"^ποιος είσαι"# + end, #"^πες μου για (σένα|εσένα)"# + end,
         #"^(あなた|君|きみ)は(誰|だれ|何)"#, #"^自己紹介"#, #"^(너는|넌|당신은) (누구|뭐)"#, #"^자기소개"#,
         #"^你是(谁|誰|什么|什麼)"#, #"^介绍一下你自己"#, #"^介紹一下你自己"#, #"^你係(邊個|咩)"#,
+        #"^(?:请|請)?(?:自我介绍|自我介紹)"#, #"^(?:跟我)?(?:说说|說說|讲讲|講講)你自己"#,
     ]
 
     // MARK: - UUIDs
@@ -432,7 +439,7 @@ nonisolated enum AppFacts {
     }
 
     private static let uuidAskPattern =
-        #"(uuid|guid|dekodier|decodier|interpretier|entschlüssel|prüf|gültig|valid|erklär|bedeut|version|analysier|rekonstru|zurück|was (ist|sagt|steckt)|decode|interpret|check|explain|mean|what (is|does)|revers|decrypt|tell me|décod|vérifi|signifi|explique|decodific|verific|significa|explica|interpreta|decifr|spiega|расшифр|провер|что (это|значит)|розшифр|перевір|що (це|означає)|αποκωδικ|έλεγξ|εξήγησ|解読|デコード|確認|意味|해독|디코드|확인|의미|解码|解碼|检查|檢查|意思|含义|含義)"#
+        #"(uuid|guid|dekodier|decodier|interpretier|entschlüssel|prüf|gültig|valid|erklär|bedeut|version|analysier|rekonstru|zurück|was (ist|sagt|steckt)|decode|interpret|check|explain|mean|what (is|does)|revers|decrypt|tell me|décod|vérifi|signifi|explique|decodific|verific|significa|explica|interpreta|decifr|spiega|расшифр|провер|что (это|значит)|розшифр|перевір|що (це|означає)|αποκωδικ|έλεγξ|εξήγησ|解読|デコード|確認|意味|해독|디코드|확인|의미|解码|解碼|解读|解讀|检查|檢查|验证|驗證|意思|含义|含義)"#
 
     /// What a UUID-shaped string says about itself (RFC 9562).
     struct UUIDReport {

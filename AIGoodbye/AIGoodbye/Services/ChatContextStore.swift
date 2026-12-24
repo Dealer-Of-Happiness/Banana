@@ -481,7 +481,7 @@ final class ChatContextStore {
     nonisolated static func isNote(_ sentence: String) -> Bool {
         let text = sentence.trimmingCharacters(in: .whitespaces)
         if text.hasSuffix("?") || text.hasSuffix("？") { return false }
-        return text.range(of: #"^(assistant|assistent|asistente|assistente|ассистент|асистент|βοηθός|アシスタント|어시스턴트|助手)\s*[:：]"#,
+        return text.range(of: #"^(assistant|assistent|asistente|assistente|ассистент|асистент|βοηθός|アシスタント|어시스턴트|助手|助理)\s*[:：]"#,
                           options: [.regularExpression, .caseInsensitive]) == nil
     }
 

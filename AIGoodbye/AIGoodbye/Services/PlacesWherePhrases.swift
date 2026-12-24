@@ -144,6 +144,13 @@ nonisolated extension Places {
             ownRegion: "{place}本身就是{country}的一个州。",
             onlyKnown: "我所知道的{place}位于{at}。",
             notAPlace: "{name}是一个名字，不是我知道的地方，所以我无法给出它所在的大洲或国家。"),
+        .traditionalChinese: Locating(
+            style: .eastAsian, preposition: "", statement: "{place}位於{at}。", joiner: "",
+            yes: "是的，", no: "不，", yesToNot: "", noToNot: "",
+            correction: "{place}位於{at}，而不是{wrong}。",
+            ownRegion: "{place}本身就是{country}的一個邦。",
+            onlyKnown: "我所知道的{place}位於{at}。",
+            notAPlace: "{name}是一個名字，不是我知道的地方，所以我沒辦法說出它在哪一洲或哪個國家。"),
         .cantonese: Locating(
             style: .eastAsian, preposition: "", statement: "{place}喺{at}。", joiner: "",
             yes: "係，", no: "唔係，", yesToNot: "", noToNot: "",
@@ -193,7 +200,7 @@ nonisolated extension Places.Patterns {
         #"σε ποιο (?:ομοσπονδο )?κρατιδιο"#,
         #"(?:どの|何|なに)州"#,
         #"(?:어느|어떤|무슨) ?주(?=에|\s|$|[?？])"#,
-        #"(?:位于|位於|在|属于|屬於|喺)?(?:哪个|哪個|哪一个|哪一個|什么|什麼|边个|邊個|哪)(?:联邦州|聯邦州|州)"#,
+        #"(?:位于|位於|在|属于|屬於|喺)?(?:哪个|哪個|哪一个|哪一個|哪一|什么|什麼|边个|邊個|哪)(?:联邦州|聯邦州|州|邦)"#,
     ])
 
     /// "Nur das Bundesland", "just the state".
@@ -214,7 +221,7 @@ nonisolated extension Places.Patterns {
         #"\b(?:fica|ficam|se encontra|localizad[oa]|pertence)\b"#,
         #"(?:находится|расположен|лежит|относится|знаходиться|розташован|належить|βρισκεται|ανηκει)"#,
         #"\b(?:kontinent|erdteil|continent|continente|bundesland|kanton|land|country|state|pays|pais|paese)\b"#,
-        #"(?<!\p{L})(?:континент|материк|стран|країн|ηπειρ|χωρα)|大陸|대륙|大洲|洲|国|國|州"#,
+        #"(?<!\p{L})(?:континент|материк|стран|країн|ηπειρ|χωρα)|大陸|대륙|大洲|洲|国|國|州|邦"#,
     ])
 
     /// Everything a sentence may hold besides the place and filler words.

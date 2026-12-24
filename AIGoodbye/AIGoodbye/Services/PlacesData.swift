@@ -83,6 +83,37 @@ nonisolated extension Places {
     static let fieldOrder: [AppLanguage] = [.german, .english, .french, .spanish, .italian, .portuguese,
                                             .russian, .ukrainian, .greek, .japanese, .korean, .mandarin, .cantonese]
 
+    /// What Taiwan calls a place of `spots`, `townSpots` or `regionInfos`,
+    /// by the first field of its `names` exactly as it stands there, where
+    /// that is not the name in the last field (Hong Kong's). A place that
+    /// is not listed has one Traditional Chinese name for both: 柏林, 東京.
+    ///
+    /// A fourteenth field in every row would have said the same with 190
+    /// more edits. The differences are of three kinds: Taiwan's own
+    /// transliterations (雪梨 for Sydney, 舊金山 where Hong Kong says
+    /// 三藩市, 杜塞道夫, 德勒斯登), the mainland's forms that Hong Kong
+    /// shares (撒丁島 is 薩丁尼亞島), and 邦 where the others say 州 for a
+    /// German or Austrian Land.
+    static let taiwanNames: [String: String] = [
+        "Mallorca": "馬約卡島", "Sardinien": "薩丁尼亞島", "Ibiza": "伊比薩島", "die^Azoren+": "亞速群島",
+        "Tasmanien": "塔斯馬尼亞", "Sansibar": "尚吉巴", "Capri": "卡布里島", "Wales": "威爾斯",
+        "die^Toskana": "托斯卡尼", "Kalifornien": "加州", "Texas": "德州", "Skandinavien": "斯堪地那維亞",
+        "Reykjavík": "雷克雅維克", "Barcelona": "巴塞隆納", "Sevilla": "塞維亞", "Belgrad": "貝爾格勒",
+        "Karatschi": "喀拉蚩", "Doha": "杜哈", "Riad": "利雅德", "Nairobi": "奈洛比",
+        "Johannesburg": "約翰尼斯堡", "Casablanca": "卡薩布蘭加", "Addis Abeba": "阿迪斯阿貝巴", "Dakar": "達卡",
+        "Kinshasa": "金夏沙", "Daressalam": "三蘭港", "Luanda": "魯安達", "San Francisco": "舊金山",
+        "Memphis": "曼非斯", "Menlo Park": "門洛公園", "Houston": "休士頓", "New Orleans": "紐奧良",
+        "Montreal": "蒙特婁", "Havanna": "哈瓦那", "Caracas": "卡拉卡斯", "Montevideo": "蒙特維多",
+        "Sydney": "雪梨",
+        "Düsseldorf": "杜塞道夫", "Stuttgart": "斯圖加特", "Dresden": "德勒斯登", "Graz": "格拉茲", "Linz": "林茲",
+        "Baden-Württemberg": "巴登-符騰堡邦", "Bayern": "巴伐利亞邦", "Brandenburg": "布蘭登堡邦", "Hessen": "黑森邦",
+        "Mecklenburg-Vorpommern": "梅克倫堡-前波美拉尼亞邦", "Niedersachsen": "下薩克森邦",
+        "Nordrhein-Westfalen": "北萊茵-西發利亞邦", "Rheinland-Pfalz": "萊茵蘭-普法茲邦", "das^Saarland": "薩爾蘭邦",
+        "Sachsen": "薩克森邦", "Sachsen-Anhalt": "薩克森-安哈特邦", "Schleswig-Holstein": "什勒斯維希-霍爾斯坦邦",
+        "Thüringen": "圖林根邦", "das^Burgenland": "布爾根蘭邦", "Kärnten": "克恩頓邦", "Niederösterreich": "下奧地利邦",
+        "Oberösterreich": "上奧地利邦", "die^Steiermark": "施泰爾馬克邦", "Tirol": "提洛邦", "Vorarlberg": "福拉爾貝格邦",
+    ]
+
     // MARK: - Countries
 
     /// Continents by ISO 3166 region code. Names come from Foundation, in
@@ -120,11 +151,11 @@ nonisolated extension Places {
         // Foundation says "China mainland", which nobody asks about.
         "CN": [.german: "China", .english: "China", .french: "Chine", .spanish: "China", .italian: "Cina",
                .portuguese: "China", .russian: "Китай", .ukrainian: "Китай", .greek: "Κίνα", .japanese: "中国",
-               .korean: "중국", .mandarin: "中国", .cantonese: "中國"],
+               .korean: "중국", .mandarin: "中国", .cantonese: "中國", .traditionalChinese: "中國"],
         "PS": [.german: "Palästina", .english: "Palestine", .french: "Palestine", .spanish: "Palestina",
                .italian: "Palestina", .portuguese: "Palestina", .russian: "Палестина", .ukrainian: "Палестина",
                .greek: "Παλαιστίνη", .japanese: "パレスチナ", .korean: "팔레스타인", .mandarin: "巴勒斯坦",
-               .cantonese: "巴勒斯坦"],
+               .cantonese: "巴勒斯坦", .traditionalChinese: "巴勒斯坦"],
         "CD": [.english: "Democratic Republic of the Congo", .japanese: "コンゴ民主共和国"],
         "CG": [.english: "Republic of the Congo", .japanese: "コンゴ共和国"],
     ]

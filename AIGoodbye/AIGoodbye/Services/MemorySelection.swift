@@ -67,7 +67,7 @@ nonisolated enum MemoryConcepts {
             alérgica mangiare mangio cucinare ricetta pranzo allergico allergica receita jantar almoço cozinhar \
             ем еда рецепт готовить ужин обед вегетарианец вегетарианка аллергия їсти їжа готувати вечеря обід \
             вегетаріанець вегетаріанка алергія τρώω φαγητό συνταγή μαγειρεύω χορτοφάγος αλλεργία 食べ 料理 \
-            レシピ アレルギー ベジタリアン 먹을 음식 요리 레시피 알레르기 채식주의자 做饭 做飯 食谱 食譜 过敏 過敏 吃素 食素
+            レシピ アレルギー ベジタリアン 먹을 음식 요리 레시피 알레르기 채식주의자 做饭 做飯 煮飯 食谱 食譜 过敏 過敏 吃素 食素 晚餐 午餐
             """),
         ("family", [.relation], """
             family familie daughter daughters son sons tochter töchter sohn söhne kind kinder kids children wife \
@@ -75,7 +75,7 @@ nonisolated enum MemoryConcepts {
             femme mari mère père enfant enfants familia hija hijo esposa esposo madre padre niños famiglia figlia \
             figlio moglie marito bambini família filha filho mãe pai crianças семья дочь сын жена муж мама папа \
             дети сім'я донька син дружина чоловік діти οικογένεια κόρη γιος παιδιά 家族 息子 子供 가족 아들 아내 \
-            남편 아이 家人 女儿 女兒 儿子 兒子 老婆 老公 孩子
+            남편 아이 家人 女儿 女兒 儿子 兒子 老婆 老公 太太 先生 孩子 小孩
             """),
         ("pets", [], """
             dog dogs cat cats pet pets hund hunde katze katzen kater haustier haustiere feed füttern futter vet \
@@ -87,7 +87,7 @@ nonisolated enum MemoryConcepts {
             outdoors draußen sport sports hiking hike wandern wandere wanderung cycling bike radfahren fahrrad \
             running jogging laufen joggen swimming schwimmen climbing klettern skiing skifahren yoga gym \
             fitness trip ausflug ausflüge loisirs randonnée vélo deporte senderismo ocio escursione \
-            passatempo lazer trilha хобби поход хобі похід χόμπι πεζοπορία 趣味 ハイキング 취미 등산 爱好 愛好 徒步
+            passatempo lazer trilha хобби поход хобі похід χόμπι πεζοπορία 趣味 ハイキング 취미 등산 爱好 愛好 興趣 兴趣 嗜好 徒步 健行 爬山 登山
             """),
         ("language", [.language, .nativeLanguage], """
             language languages sprache sprachen speak spreche sprichst langue langues idioma idiomas lingua \

@@ -154,7 +154,7 @@ nonisolated enum Tools {
 
         init(_ language: AppLanguage) {
             switch language {
-            case .english, .automatic, .japanese, .korean, .mandarin, .cantonese: decimalComma = false
+            case .english, .automatic, .japanese, .korean, .mandarin, .cantonese, .traditionalChinese: decimalComma = false
             default: decimalComma = true
             }
         }
@@ -270,7 +270,7 @@ nonisolated enum Tools {
 
     /// "." or the full stop of the language.
     static func fullStop(_ language: AppLanguage) -> String {
-        [.japanese, .mandarin, .cantonese].contains(language) ? "。" : "."
+        [.japanese, .mandarin, .cantonese, .traditionalChinese].contains(language) ? "。" : "."
     }
 
     // MARK: - Patterns
@@ -382,6 +382,6 @@ nonisolated enum Tools {
         "算一下", "计算", "計算", "换算成", "換算成", "换成", "換成", "转换成", "轉換成", "还有多少天", "還有多少天", "还有几天",
         "還有幾天", "仲有幾多日", "多少天", "幾多日", "几天", "幾天", "多少", "幾多", "请问", "請問", "谢谢", "謝謝", "唔該",
         "是", "係", "有", "到", "离", "離", "距离", "距離", "从", "從", "的", "嘅", "呢", "吗", "嗎", "呀", "啊", "现在", "現在",
-        "而家", "星期几", "星期幾", "禮拜幾", "周几", "请", "請", "几", "幾", "还有", "還有", "仲有", "等于", "等於",
+        "而家", "星期几", "星期幾", "禮拜幾", "周几", "週幾", "总共", "總共", "一共", "麻烦", "麻煩", "请", "請", "几", "幾", "还有", "還有", "仲有", "等于", "等於",
     ]
 }

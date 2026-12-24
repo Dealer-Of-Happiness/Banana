@@ -170,7 +170,8 @@
    "pattern": "文件夹|文件夾|資料夾|檔案夾",
    "langs": [
     "zh-Hans",
-    "zh-HK"
+    "zh-HK",
+    "zh-Hant"
    ],
    "unless_english": "folder|directory"
   },
@@ -231,9 +232,402 @@
     "ja",
     "ko",
     "zh-Hans",
-    "zh-HK"
+    "zh-HK",
+    "zh-Hant"
    ],
    "unless_english": "purchase|price|buy|bought"
+  },
+  {
+   "why": "Cantonese wording in zh-Hant, which is written Mandarin (written Cantonese belongs in zh-HK)",
+   "pattern": "喺|嘅|咗|唔|嚟|冇|啲|嗰|佢|乜|咁|哋|畀|嘢|咩|㗎|噉|啱|搵|睇|諗|撳|而家|點解|邊個|邊度|(?<![關干聯維體派譜])係(?![數])",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 軟體",
+   "pattern": "軟件",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 硬體, 硬碟",
+   "pattern": "硬件|硬盤",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 影片 (a video) or 視訊 (a video call)",
+   "pattern": "視頻|視像",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 網路, 線上, 網際網路",
+   "pattern": "網絡|網上|互聯網|聯網",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 線上",
+   "pattern": "在線(?!上)",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 預設",
+   "pattern": "默認",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 設定",
+   "pattern": "設置",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 使用者",
+   "pattern": "用戶",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 螢幕, 全螢幕",
+   "pattern": "屏幕|熒幕|全屏",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 品質",
+   "pattern": "質量|質素",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 訊息 (a message) or 資訊 (information)",
+   "pattern": "信息|短信|短訊",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 資料 (行動數據 is the one exception: the system's word for cellular data)",
+   "pattern": "(?<!行動)數據",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 文件",
+   "pattern": "文檔",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says App, 程式",
+   "pattern": "應用程序|小程序|程序員",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 記憶體",
+   "pattern": "內存",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 儲存",
+   "pattern": "存儲",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 列印",
+   "pattern": "打印",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 連結",
+   "pattern": "鏈接",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 伺服器",
+   "pattern": "服務器",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 登入",
+   "pattern": "登錄|登陸",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 帳號",
+   "pattern": "賬號|賬戶",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 智慧 (Apple Intelligence keeps its English name)",
+   "pattern": "智能",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 選單",
+   "pattern": "菜單",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 滑鼠, 游標",
+   "pattern": "鼠標|光標",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 文字",
+   "pattern": "文本",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 字元",
+   "pattern": "字符",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 貼上",
+   "pattern": "粘貼|黏貼",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 搜尋",
+   "pattern": "搜索",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 加入",
+   "pattern": "添加",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 建立",
+   "pattern": "創建",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 載入",
+   "pattern": "加載",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 快取",
+   "pattern": "緩存",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 相容",
+   "pattern": "兼容",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 支援",
+   "pattern": "支持",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 背景",
+   "pattern": "後台",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 介面",
+   "pattern": "界面",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 啟用",
+   "pattern": "激活",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 執行",
+   "pattern": "運行",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 匯入, 匯出",
+   "pattern": "導入|導出",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 反白",
+   "pattern": "高亮",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 還原",
+   "pattern": "撤銷",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 相機",
+   "pattern": "攝像頭",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 辨識",
+   "pattern": "語音識別|識別(?![碼證字])",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 上傳",
+   "pattern": "上載",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 電子郵件",
+   "pattern": "電郵",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 免持",
+   "pattern": "免提",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 內建",
+   "pattern": "內置",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 訊號",
+   "pattern": "信號",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 晶片",
+   "pattern": "芯片",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 視窗",
+   "pattern": "窗口",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "a mainland or Hong Kong term in zh-Hant; Taiwan says 模組",
+   "pattern": "模塊",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "the app says 你, not 您, in zh-Hant as in zh-Hans",
+   "pattern": "您",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "half-width punctuation next to Chinese text in zh-Hant (write ，：；？！（） full width)",
+   "pattern": "[\\u4E00-\\u9FFF」）][,;:?!]|[,;:?!][\\u4E00-\\u9FFF「（]|[\\u4E00-\\u9FFF]\\s?\\(|\\)\\s?[\\u4E00-\\u9FFF]|\\([\\u4E00-\\u9FFF]|[\\u4E00-\\u9FFF]\\)",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "zh-Hant quotes with 「 」, not with \" \" or “ ”",
+   "pattern": "[\"“”](?=.*[\\u4E00-\\u9FFF])|[\\u4E00-\\u9FFF].*[\"“”]",
+   "langs": [
+    "zh-Hant"
+   ]
+  },
+  {
+   "why": "zh-Hant writes the ellipsis as one character (…), not as three full stops",
+   "pattern": "\\.\\.\\.",
+   "langs": [
+    "zh-Hant"
+   ]
   }
  ],
  "banned_english": [
@@ -249,7 +643,7 @@
  "english_wording_known": {
   "AiGoodbye is free. There are no subscriptions, no in-app purchases and no ads.": "LegalText.swift: states that there is nothing to buy; allowed"
  },
- "_touch_wording_comment": "The Mac shows the app's strings too. A string may have a Mac wording of its own (a device variation in the catalog, delivered in a *.mac-variants.json file); where it has none, its one wording must not name a touch. Each pattern below matches the words of that language that only fit a finger. What is NOT matched is fine for a mouse as well and needs no Mac wording: Russian 'нажмите', Ukrainian 'натисніть', Greek 'πάτησε', Korean '누르다 / 눌러', Simplified Chinese '点按' and '点击', Cantonese '撳'. German 'tippen' also means typing, so 'Tippe eine Frage' is let through. touch_wording_ok lists the keys that may keep a touch word, with the reason.",
+ "_touch_wording_comment": "The Mac shows the app's strings too. A string may have a Mac wording of its own (a device variation in the catalog, delivered in a *.mac-variants.json file); where it has none, its one wording must not name a touch. Each pattern below matches the words of that language that only fit a finger. What is NOT matched is fine for a mouse as well and needs no Mac wording: Russian 'нажмите', Ukrainian 'натисніть', Greek 'πάτησε', Korean '누르다 / 눌러', Simplified Chinese '点按' and '点击', Cantonese '撳', Traditional Chinese for Taiwan '按一下' and '選擇' (the system says 點一下 on an iPhone and 按一下 on a Mac, so every zh-Hant string that names a tap has a Mac wording). German 'tippen' also means typing, so 'Tippe eine Frage' is let through. touch_wording_ok lists the keys that may keep a touch word, with the reason.",
  "touch_wording": {
   "en": "\\b[Tt]ap(s|ped|ping)?\\b",
   "de": "\\b[Tt]ipp(e|en|st|t)\\b(?! (eine|einen|ein|deine|deinen|dein|oben|unten)\\b)|\\b[Aa]n(ge|zu)?tipp(en|t)\\b|[Dd]oppeltipp",
@@ -263,9 +657,40 @@
   "ja": "タップ",
   "ko": "탭(하|해|할)|번 탭|탭으로",
   "zh-Hans": "轻点|轻触|轻按",
-  "zh-HK": "輕點|輕觸|輕按|點一下|點兩下|點選"
+  "zh-HK": "輕點|輕觸|輕按|點一下|點兩下|點選",
+  "zh-Hant": "點一下|點兩下|輕點|輕觸|輕按|點按"
  },
  "touch_wording_ok": {
   "A light tap when you send a message and when an answer arrives.": "names the haptic itself, not a gesture; the row is not shown on a Mac (VoiceAndSoundView hides it)"
- }
+ },
+ "_required_comment": "Where the English names one of these things, the translation must use the language's own word for it. Only zh-Hant so far: Taiwan says 檔案 for a file and 資料 for data, and the Simplified text beside a translator says 文件 and 数据, which in Taiwan read as 'document' and as a mainland word. 'except' lists keys read by hand.",
+ "required": [
+  {
+   "langs": [
+    "zh-Hant"
+   ],
+   "english": "\\bfiles?\\b",
+   "pattern": "檔",
+   "why": "a file is 檔案 (or 文字檔, 音訊檔) in zh-Hant; 文件 there is a document",
+   "except": []
+  },
+  {
+   "langs": [
+    "zh-Hant"
+   ],
+   "english": "\\bdata\\b",
+   "pattern": "資料|行動數據",
+   "why": "data is 資料 in zh-Hant (數據 only in 行動數據)",
+   "except": []
+  },
+  {
+   "langs": [
+    "zh-Hant"
+   ],
+   "english": "\\bnetwork\\b|\\binternet\\b",
+   "pattern": "網路|連線|上網|離線|Wi-Fi",
+   "why": "a network is 網路 in zh-Hant",
+   "except": []
+  }
+ ]
 }

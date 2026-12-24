@@ -140,6 +140,9 @@ final class VoiceService: NSObject, ObservableObject {
         if language == .automatic {
             return Locale(identifier: Locale.preferredLanguages.first ?? "en-US")
         }
+        // Speech recognition knows Taiwan's Mandarin as zh-TW; "zh-Hant" is
+        // a script, and resolving it was left to chance.
+        if language == .traditionalChinese { return Locale(identifier: "zh-TW") }
         return Locale(identifier: language.rawValue)
     }
 
@@ -162,6 +165,9 @@ final class VoiceService: NSObject, ObservableObject {
             raw = "zh-CN"
         case .cantonese:
             raw = "zh-HK"
+        case .traditionalChinese:
+            // Taiwan's Mandarin voices; "zh-Hant" names a script, not a voice.
+            raw = "zh-TW"
         default:
             raw = language.rawValue
         }

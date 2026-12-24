@@ -515,7 +515,7 @@ final class MemoryStore: ObservableObject {
         // ...and bare, the way people write it ("记住我对花生过敏") and the
         // way the Memory tip shows it. After the punctuated forms, which
         // must win so the punctuation is not left on the fact.
-        "记住", "記住", "請記住"
+        "记住", "記住", "請記住", "请记住"
     ]
 
     /// Verb-final languages put the request at the end.

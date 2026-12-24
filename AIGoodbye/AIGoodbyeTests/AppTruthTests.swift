@@ -28,12 +28,13 @@ struct AppTruthTests {
         .english: "Online lookup", .german: "Online-Suche", .french: "Recherche en ligne", .spanish: "Búsqueda en línea",
         .italian: "Ricerca online", .portuguese: "Busca online", .russian: "Поиск в интернете", .ukrainian: "Пошук в інтернеті",
         .greek: "Διαδικτυακή αναζήτηση", .japanese: "オンライン検索", .korean: "온라인 검색", .mandarin: "在线查询", .cantonese: "網上查詢",
+        .traditionalChinese: "線上查詢",
     ]
     static let syncNames: [AppLanguage: String] = [
         .english: "iCloud sync", .german: "iCloud-Sync", .french: "Synchronisation iCloud", .spanish: "Sincronización con iCloud",
         .italian: "Sincronizzazione iCloud", .portuguese: "Sincronização com o iCloud", .russian: "Синхронизация iCloud",
         .ukrainian: "Синхронізацію iCloud", .greek: "Συγχρονισμός iCloud", .japanese: "iCloud同期", .korean: "iCloud 동기화",
-        .mandarin: "iCloud 同步", .cantonese: "iCloud 同步",
+        .mandarin: "iCloud 同步", .cantonese: "iCloud 同步", .traditionalChinese: "iCloud 同步",
     ]
 
     private func assistant(_ settings: AppTruth.Settings, pictures: Bool = true) -> AppFacts.Assistant {
@@ -44,7 +45,7 @@ struct AppTruthTests {
     // MARK: - The table
 
     @Test func everyLanguageHasItsSentences() {
-        #expect(Self.languages.count == 13)
+        #expect(Self.languages.count == 14)
         for language in Self.languages {
             // Every language is looked at, also after one is missing.
             guard let phrases = AppTruth.Phrases.all[language] else {
@@ -141,6 +142,7 @@ struct AppTruthTests {
             .korean: ["인터넷 없이", "기기 밖으로 나가지 않습니다"],
             .mandarin: ["不需要联网", "会留在设备上"],
             .cantonese: ["唔使上網", "會留喺部機度"],
+            .traditionalChinese: ["不需要上網", "會留在裝置上"],
         ]
         for language in Self.languages {
             for state in Self.states {

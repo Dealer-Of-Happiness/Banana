@@ -141,7 +141,7 @@ nonisolated extension Tools {
             // Between two numbers.
             let before = #"(?<=[\d)%!π]|fac)\s*(?:"#
             let after = #")\s*(?=[\d(√π]|[-−]\s*\d)"#
-            var times = "mal|multipliziert mit|times|multiplied by|fois|multiplié par|multiplicado por|moltiplicato per|vezes|умножить на|помножить на|умножить|помножити на|помножене на|множити на|φορές|かける|掛ける|곱하기|乘以|乘"
+            var times = "mal|multipliziert mit|times|multiplied by|fois|multiplié par|multiplicado por|moltiplicato per|vezes|умножить на|помножить на|умножить|помножити на|помножене на|множити на|φορές|かける|掛ける|곱하기|乘以|乘上|乘"
             var divided = "geteilt durch|dividiert durch|geteilt|divided by|divisé par|dividido por|dividido entre|diviso per|diviso|fratto|разделить на|поделить на|делить на|поділити на|розділити на|ділити на|διά|δια|割る|わる|나누기|除以"
             if weak {
                 times += "|por|per|επί"
@@ -347,7 +347,7 @@ nonisolated extension Tools {
                 case .divide(":", let spaced):
                     // A colon divides in most of Europe; in English and in
                     // East Asia it writes a time or a ratio.
-                    guard ![.english, .japanese, .korean, .mandarin, .cantonese].contains(language) else { return false }
+                    guard ![.english, .japanese, .korean, .mandarin, .cantonese, .traditionalChinese].contains(language) else { return false }
                     let isTime = Tools.matches(clockTime, text)
                     guard intent.strong || spaced || (intent.any && !isTime) else { return false }
                 case .divide("/", let spaced):

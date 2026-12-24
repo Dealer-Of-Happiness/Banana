@@ -59,6 +59,7 @@ nonisolated extension PictureAnswers {
         .japanese: "画像はこのアプリ、AiGoodbyeについてのものです。以下は画像の内容ではなく、アプリ自身による説明です：",
         .korean: "이미지는 이 앱, AiGoodbye에 관한 것입니다. 아래 내용은 이미지가 아니라 앱이 직접 알려 드리는 것입니다:",
         .mandarin: "图片讲的是 AiGoodbye，也就是这个应用。以下内容不是来自图片，而是应用自己的介绍：",
+        .traditionalChinese: "這張圖片和 AiGoodbye 有關，也就是這個 App。以下內容不是來自圖片，而是 App 對自己的介紹：",
         .cantonese: "張圖講緊 AiGoodbye，即係呢個 App。以下內容唔係嚟自張圖，而係 App 自己嘅介紹：",
     ]
 
@@ -242,6 +243,21 @@ nonisolated extension PictureAnswers {
             developerReason: "这是 AiGoodbye 开发者的名字：语言模型以前在每次对话中都会收到关于应用的信息，从中知道了这个名字，并错误地把它写进了回答。现在语言模型不再收到这条信息。",
             addedReason: "这是语言模型自己加上的，来自它的训练或是编造的；请不要依赖。",
             fromApp: "这个回答来自应用本身，而不是语言模型。"
+        ),
+        .traditionalChinese: Phrases(
+            textIntro: "圖片上寫著（依你裝置的文字辨識讀到的樣子）：",
+            symbolsNote: "星號、符號和圖案不是文字，這裡沒有列出。",
+            readByApp: "這段文字是 App 自己讀出來的，不是語言模型。",
+            quoteTemplate: "「{name}」",
+            inPictureTemplate: "{name}在圖片中；文字辨識在那裡讀到了它。",
+            inDocumentTemplate: "{name}在這個聊天的文件中。",
+            inMessagesTemplate: "{name}在你的某則訊息中。",
+            inChatTemplate: "{name}在這個聊天的前面出現過。",
+            notInPicture: "{name}既不在圖片的文字中，也不在你的訊息中。",
+            notInMessages: "{name}既不在你的訊息中，也不在任何文件中。",
+            developerReason: "這是 AiGoodbye 開發者的名字：語言模型以前在每次對話中都會收到關於 App 的資訊，因而知道這個名字，並錯誤地把它寫進回答。現在語言模型不會再收到這項資訊了。",
+            addedReason: "這是語言模型自己加上去的，可能來自它的訓練，也可能是編造的；請不要採信。",
+            fromApp: "這個回答來自 App 本身，而不是語言模型。"
         ),
         .cantonese: Phrases(
             textIntro: "圖入面寫住（照部機嘅文字辨識讀到嘅原樣）：",

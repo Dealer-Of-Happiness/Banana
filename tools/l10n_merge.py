@@ -4,11 +4,15 @@
 THE FINAL RUN AFTER A WAVE (read this first)
 ============================================
 Every engineer leaves new strings in `l10n-pending/<branch>...json` instead
-of editing the catalogs. This wave (4.0, wave 5) the files are
-`fix-integration.json`, `fix-integration.renames.json` and
-`fix-quality-privacy.json` (and any `.mac-variants`, `.widgets`,
-`.share-extension`, `.infoplist` files those branches added). After the
-branches are merged into the release branch, from the repository root:
+of editing the catalogs. This wave (4.0.1) the files are
+`fix-401-answers.json` and `fix-401-layout.json` (and any `.mac-variants`,
+`.widgets`, `.share-extension`, `.infoplist` files those branches added),
+each with the 12 languages the app had when the wave began, plus
+`fix-401-taiwan.additions.json` with the 13th, Traditional Chinese for
+Taiwan (zh-Hant), for their strings. A string that is in neither is
+reported as "no translation for zh-Hant": add it to the additions file.
+After the branches are merged into the release branch, from the
+repository root:
 
     1. xcodebuild build-for-testing ...      # the usual build of the scheme, so the
                                              # check reads the compiler's own list of strings
@@ -49,7 +53,7 @@ What step 2 can answer, and what to do then:
 What step 3 can answer:
 
 - "in the code, in no catalog": an engineer forgot a string. Add it with
-  all 12 languages to a new `l10n-pending/<name>.json` (terms and tone:
+  all 13 languages to a new `l10n-pending/<name>.json` (terms and tone:
   docs-internal/GLOSSARY.md) and go back to step 2.
 - "says tap on a Mac": a new string says "tap" and has no Mac wording, or
   a translation names a touch (tippen, toucher, タップ) and has none. Add
@@ -77,11 +81,11 @@ WHAT THE FILES IN l10n-pending LOOK LIKE
 ========================================
 The last part of the name before ".json" says what the file holds; the part
 before that says which catalog (see below). Order of work in one run:
-renames, translations, fixes, Mac wordings, removals.
+renames, translations (with the additions), fixes, Mac wordings, removals.
 
-<branch>.json: new strings, every one with all 12 languages.
+<branch>.json: new strings, every one with all 13 languages.
     {
-      "Delete this project?": {"de": "...", "fr": "...", ... all 12 ...},
+      "Delete this project?": {"de": "...", "fr": "...", ... all 13 ...},
       "%lld of %@ used": {"de": "%1$lld von %2$@ belegt", ...},
       "%lld chats": {"de": {"one": "%lld Chat", "other": "%lld Chats"},
                      "ru": {"one": "...", "few": "...", "many": "...", "other": "..."},
@@ -90,7 +94,8 @@ renames, translations, fixes, Mac wordings, removals.
     }
   The key is the English text exactly as the catalog key the code produces:
   Swift's `\\(name)` is `%@` for text and `%lld` for an Int. Languages are
-  de, el, es, fr, it, ja, ko, pt-BR, ru, uk, zh-HK, zh-Hans. A value that is
+  de, el, es, fr, it, ja, ko, pt-BR, ru, uk, zh-HK, zh-Hans, zh-Hant. A value
+  that is
   an object of plural categories is stored as the catalog's plural
   variation (one/other; Russian and Ukrainian need one/few/many/other;
   Japanese, Korean and Chinese only other). "en" is optional: give it for
@@ -118,6 +123,16 @@ already, for the languages named and no others.
     {"Start Recording": {"el": "Έναρξη ηχογράφησης"}}
   Replaces what the catalog has (that is its purpose, so no conflict), and
   leaves a Mac wording alone, with a note to read it again.
+
+<branch>.additions.json: one or more languages for strings whose other
+languages are in a translations file of the same run (or in the catalog).
+    {"Delete this project?": {"zh-Hant": "要刪除這個專案嗎？"}}
+  For a wave in which one engineer owns a language and the others deliver
+  the rest: in 4.0.1 the answers and layout branches wrote 12 languages
+  and Traditional Chinese for Taiwan (zh-Hant) came in
+  `fix-401-taiwan.additions.json`. A translations file is complete when
+  every language is in it or in an additions file. Plural objects and the
+  catalog suffixes (`.widgets.additions.json`) work as everywhere.
 
 <branch>.remove.json: keys no code uses any more.
     {"Just Chat": "", "Conversations": "the literal left in the code is a log category"}
@@ -260,11 +275,14 @@ def read_pending(path: Path, report: Report, shape=dict):
     return data
 
 
-def collect(files, report: Report, every_language: bool = True):
+def collect(files, report: Report, every_language: bool = True, supplied=None):
     """-> {catalog id: {key: {lang: [(file name, value)]}}}
     `every_language` is off for the Mac wordings, which name only the
-    languages that need one."""
+    languages that need one. `supplied` is what the additions files hold
+    (the same shape as the result): a language found there is not missing
+    from a translations file."""
     wanted = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    supplied = supplied or {}
     for path in files:
         name = path.name
         cid = L.catalog_for_pending(name)
@@ -276,7 +294,8 @@ def collect(files, report: Report, every_language: bool = True):
                 report.problem([name], f'{name}: "{short(key, 50)}": expected an object of languages')
                 continue
             english = translations.get(L.SOURCE_LANG) if every_language else None
-            missing = [l for l in L.LANGS if l not in translations] if every_language else []
+            elsewhere = supplied.get(cid, {}).get(key, {})
+            missing = [l for l in L.LANGS if l not in translations and l not in elsewhere] if every_language else []
             if missing:
                 report.problem([name], f'{name}: "{short(key, 50)}": no translation for {", ".join(missing)}')
             for lang, value in translations.items():
@@ -379,6 +398,24 @@ def apply(wanted, catalogs, report: Report, take_pending: bool, prefer: list[str
                 report.new_keys[cid] += 1
 
 
+def join_additions(wanted, additions, catalogs, report: Report):
+    """`{"English key": {"zh-Hant": "..."}}`: one language for strings whose
+    other languages are in a translations file of this run or in the
+    catalog already. Joined with them here, so the usual rules apply (same
+    text: nothing happens; different text: CONFLICT). A key nobody else
+    knows is a mistake in the file."""
+    for cid, keys in additions.items():
+        cat = catalogs.get(cid)
+        for key, by_lang in keys.items():
+            if key in wanted.get(cid, {}) or (cat is not None and key in cat.strings):
+                for lang, offers in by_lang.items():
+                    wanted[cid][key][lang].extend(offers)
+                continue
+            names = sorted({n for offers in by_lang.values() for n, _ in offers})
+            report.problem(names, f'{", ".join(names)}: "{short(key, 50)}" is in no translations file and not in the '
+                                  f'{cid} catalog: an additions file only adds a language to a string that has the others')
+
+
 def apply_renames(files, catalogs, report: Report):
     """`{"Old English key": "New English key"}`: the wording in the code
     changed and the translations still fit. The entry moves to its new key
@@ -405,7 +442,7 @@ def apply_renames(files, catalogs, report: Report):
                 archived = L.removed_entries().get(cid, {}).get(old)
                 if archived is None:
                     report.problem([name], f'{name}: neither "{short(old, 50)}" nor "{short(new, 50)}" is in the '
-                                           f'{cid} catalog: the new text needs its 12 translations in a pending file')
+                                           f'{cid} catalog: the new text needs its 13 translations in a pending file')
                     continue
                 # Removed earlier as unused, and now the code has it again
                 # under a new wording: the translations are still good.
@@ -709,7 +746,9 @@ def main(argv=None) -> int:
     # they belong to. Removals last, and then whatever the code uses again
     # comes back.
     apply_renames(by_kind["renames"], catalogs, report)
-    wanted = collect(by_kind["translations"], report)
+    additions = collect(by_kind["additions"], report, every_language=False)
+    wanted = collect(by_kind["translations"], report, supplied=additions)
+    join_additions(wanted, additions, catalogs, report)
     for cid in list(wanted):
         if cid not in catalogs:
             names = sorted({n for k in wanted[cid].values() for o in k.values() for n, _ in o})

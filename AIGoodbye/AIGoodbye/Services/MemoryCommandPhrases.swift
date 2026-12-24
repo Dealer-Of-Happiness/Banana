@@ -44,6 +44,7 @@ nonisolated extension MemoryExtractor {
         .japanese: ("覚えておいて：{fact}", "このプロジェクト用に覚えておいて：{fact}"),
         .korean: ("기억해 줘: {fact}", "이 프로젝트용으로 기억해 줘: {fact}"),
         .mandarin: ("记住：{fact}", "在这个项目里记住：{fact}"),
+        .traditionalChinese: ("記住：{fact}", "在這個專案中記住：{fact}"),
         .cantonese: ("記住：{fact}", "喺呢個項目入面記住：{fact}"),
     ]
 }

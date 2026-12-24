@@ -29,7 +29,7 @@ import MLXLMCommon
 nonisolated enum ScriptGuard {
 
     /// Languages written with the characters this keeps out.
-    static let cjkLanguages: Set<AppLanguage> = [.mandarin, .cantonese, .japanese, .korean]
+    static let cjkLanguages: Set<AppLanguage> = [.mandarin, .cantonese, .traditionalChinese, .japanese, .korean]
 
     /// Whether an answer in `replyLanguage` to `prompt` should be kept free
     /// of Chinese, Japanese and Korean characters.

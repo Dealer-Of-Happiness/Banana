@@ -88,6 +88,11 @@ nonisolated extension NameCheck {
             statedName: "你说“{name}”是你的名字。",
             notRealDocument: "不是。没有任何依据表明“{name}”是一个真实的地方：应用的地名列表、你的词语列表和文档中都没有。",
             notRealApp: "不是。没有任何依据表明“{name}”是一个真实的地方：应用的地名列表和你的词语列表中都没有。"),
+        .traditionalChinese: Verdict(
+            statedStageName: "你說「{name}」是你的藝名。",
+            statedName: "你說「{name}」是你的名字。",
+            notRealDocument: "不是。沒有任何依據顯示「{name}」是真實存在的地方：App 的地名列表、你的字詞列表和文件中都沒有。",
+            notRealApp: "不是。沒有任何依據顯示「{name}」是真實存在的地方：App 的地名列表和你的字詞列表中都沒有。"),
         .cantonese: Verdict(
             statedStageName: "你話「{name}」係你嘅藝名。",
             statedName: "你話「{name}」係你嘅名。",

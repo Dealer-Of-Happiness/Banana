@@ -5,7 +5,7 @@
 //  Every sentence the app says about where data is and goes, in every
 //  combination of the four switches (Online lookup, iCloud sync, use
 //  models of other devices, share this device's models) and in all
-//  thirteen languages.
+//  fourteen languages.
 //
 //  The rule the tests hold: a strong sentence ("never leaves your
 //  device", "stored on this device only", "100% on device") is said
@@ -36,7 +36,7 @@ struct TruthInChatTests {
         #expect(Set(Self.states.map { "\($0)" }).count == 16)
         #expect(Self.states.filter(\.everythingStaysHere) == [.defaults])
         #expect(Self.states.filter(\.keptOnlyHere).count == 4)
-        #expect(Self.languages.count == 13)
+        #expect(Self.languages.count == 14)
     }
 
     /// {stored}: "only on this device" exactly while neither a copy is in
@@ -73,7 +73,7 @@ struct TruthInChatTests {
     /// The table of "runs on your device" sentences follows the answers:
     /// an answer that is reworded must be reworded here too.
     @Test func everyOnDeviceSentenceOfTheAnswersIsInTheTable() {
-        #expect(AppTruth.DevicePhrases.all.count == 13)
+        #expect(AppTruth.DevicePhrases.all.count == 14)
         for language in Self.languages {
             let devices = AppTruth.DevicePhrases.for(language)
             let own = AppFacts.SelfPhrases.for(language)
@@ -214,7 +214,7 @@ struct TruthOnScreenTests {
         #expect(ScreenTruth.tagline(.defaults) == L10n.text("Private, on-device AI. Works offline, no subscriptions, your conversations never leave your device."))
     }
 
-    /// The heart of it: 17 sentences, 16 states, 13 languages.
+    /// The heart of it: 17 sentences, 16 states, 14 languages.
     @Test func theStrongSentenceIsSaidExactlyWhileItIsTrue() {
         for sentence in Self.sentences {
             for language in Self.languages {

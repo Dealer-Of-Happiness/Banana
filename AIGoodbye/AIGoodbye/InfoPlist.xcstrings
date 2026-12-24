@@ -81,6 +81,12 @@
             "state": "translated",
             "value": "AiGoodbye"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye"
+          }
         }
       }
     },
@@ -162,6 +168,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "AiGoodbye 使用相机，让你可以拍照、扫描文稿，并询问相机看到的内容，包括“描述周围环境”功能。图像在你的设备上分析；如果你选择了另一台设备上的模型，则在那台设备上分析。实时画面绝不会被录制，你拍的照片只随你的聊天一起保存。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 會使用相機，讓你拍照、掃描文件，並詢問相機看到的東西，包括「描述周圍環境」。圖片會在你的裝置上分析；如果你選擇了另一部裝置上的模型，則在那部裝置上分析。即時畫面絕不會錄下來，你拍的照片只會隨聊天一起保存。"
           }
         }
       }
@@ -245,6 +257,12 @@
             "state": "translated",
             "value": "AiGoodbye 使用麦克风进行语音对话、翻译和会议录音。音频完全在你的设备上处理，绝不会上传。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 會使用麥克風來進行語音對話、翻譯和會議錄音。音訊完全在你的裝置上處理，絕不會上傳。"
+          }
         }
       }
     },
@@ -326,6 +344,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "AiGoodbye 仅在本设备上将你的语音转换为文字。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 只會在這部裝置上把你的語音轉成文字。"
           }
         }
       }
@@ -409,6 +433,12 @@
             "state": "translated",
             "value": "开启应用锁定后，AiGoodbye 使用面容 ID 解锁应用。有关你面容的任何信息都不会离开本设备。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當你開啟 App 鎖定時，AiGoodbye 會使用 Face ID 來解鎖 App。任何與你臉部有關的資料都不會離開這部裝置。"
+          }
         }
       }
     },
@@ -490,6 +520,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "只有在你开启“设备”时，AiGoodbye 才会使用你的本地网络：用来查找你自己的设备，让其中一台设备上的模型可以替另一台设备回答。问题和回答会经加密在你已配对的设备之间传输，绝不会传到互联网。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在你開啟「裝置」時，AiGoodbye 才會使用你的區域網路：用來尋找你自己的裝置，讓其中一部裝置上的模型可以替另一部回答。問題和回答會在你已配對的裝置之間加密傳送，絕不會傳到網際網路。"
           }
         }
       }

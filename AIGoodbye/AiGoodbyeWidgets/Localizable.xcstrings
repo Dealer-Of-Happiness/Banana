@@ -63,16 +63,22 @@
             "value": "Модель %@ готова до роботи."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 可以用喇。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已可使用。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 可以用喇。"
+            "value": "%@ 已可使用。"
           }
         }
       }
@@ -139,16 +145,22 @@
             "value": "Залишилося приблизно %@."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仲有大約 %@。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "剩余约 %@。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "仲有大約 %@。"
+            "value": "還剩約 %@。"
           }
         }
       }
@@ -229,6 +241,12 @@
             "state": "translated",
             "value": "私密提问"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密提問"
+          }
         }
       }
     },
@@ -304,6 +322,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "相机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機"
           }
         }
       }
@@ -381,6 +405,12 @@
             "state": "translated",
             "value": "聊天"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天"
+          }
         }
       }
     },
@@ -446,16 +476,22 @@
             "value": "Описати оточення"
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描述周遭環境"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "描述周围环境"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "描述周遭環境"
+            "value": "描述周圍環境"
           }
         }
       }
@@ -522,16 +558,22 @@
             "value": "Завантаження %@"
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載緊 %@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在下载 %@"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載緊 %@"
+            "value": "正在下載 %@"
           }
         }
       }
@@ -598,16 +640,22 @@
             "value": "Завантаження..."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載緊..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在下载..."
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載緊..."
+            "value": "正在下載…"
           }
         }
       }
@@ -674,16 +722,22 @@
             "value": "Слухайте, що бачить камера."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽吓相機見到乜嘢。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "听听相机看到了什么。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "聽吓相機見到乜嘢。"
+            "value": "聽聽相機看到了什麼。"
           }
         }
       }
@@ -750,16 +804,22 @@
             "value": "Залишилося менше хвилини."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仲有唔夠 1 分鐘。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "剩余不到 1 分钟。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "仲有唔夠 1 分鐘。"
+            "value": "還剩不到 1 分鐘。"
           }
         }
       }
@@ -826,16 +886,22 @@
             "value": "Дані не надходять. Перевірте з'єднання."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冇數據入嚟。請檢查連線。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "没有数据传入。请检查网络连接。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "冇數據入嚟。請檢查連線。"
+            "value": "沒有資料傳入。請檢查連線。"
           }
         }
       }
@@ -902,16 +968,22 @@
             "value": "В AiGoodbye зараз нічого не записується."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 而家冇錄緊音。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "AiGoodbye 当前没有正在进行的录音。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "AiGoodbye 而家冇錄緊音。"
+            "value": "AiGoodbye 目前沒有正在進行的錄音。"
           }
         }
       }
@@ -978,16 +1050,22 @@
             "value": "Відкрийте AiGoodbye, щоб перевірити цей запис."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開 AiGoodbye 睇吓呢段錄音。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "打开 AiGoodbye 查看这段录音。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開 AiGoodbye 睇吓呢段錄音。"
+            "value": "打開 AiGoodbye 查看這段錄音。"
           }
         }
       }
@@ -1054,16 +1132,22 @@
             "value": "Відкрийте AiGoodbye, щоб побачити, скільки вже завантажено."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開 AiGoodbye 睇吓下載到邊。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "打开 AiGoodbye 查看下载进度。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開 AiGoodbye 睇吓下載到邊。"
+            "value": "打開 AiGoodbye 查看下載進度。"
           }
         }
       }
@@ -1130,16 +1214,22 @@
             "value": "Відкриває AiGoodbye і вголос описує те, що бачить камера."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 AiGoodbye，讀出相機見到嘅嘢。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "打开 AiGoodbye，并朗读描述相机看到的内容。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟 AiGoodbye，讀出相機見到嘅嘢。"
+            "value": "打開 AiGoodbye，並把相機看到的東西唸出來。"
           }
         }
       }
@@ -1217,6 +1307,12 @@
             "state": "translated",
             "value": "打开 AiGoodbye 并开始语音对话。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 AiGoodbye 並開始語音對話。"
+          }
         }
       }
     },
@@ -1282,16 +1378,22 @@
             "value": "Відкриває AiGoodbye і починає запис зустрічі."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開 AiGoodbye 並開始錄製會議。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "打开 AiGoodbye 并开始录制会议。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開 AiGoodbye 並開始錄製會議。"
+            "value": "打開 AiGoodbye 並開始錄下會議。"
           }
         }
       }
@@ -1358,13 +1460,19 @@
             "value": "Призупинено"
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "已暂停"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "已暫停"
@@ -1445,6 +1553,12 @@
             "state": "translated",
             "value": "可离线运行的私密 AI"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可離線使用的私密 AI"
+          }
         }
       }
     },
@@ -1520,6 +1634,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "私密 AI，离线运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密 AI，離線可用"
           }
         }
       }
@@ -1597,6 +1717,12 @@
             "state": "translated",
             "value": "录音"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄音"
+          }
         }
       }
     },
@@ -1662,16 +1788,22 @@
             "value": "Записати зустріч"
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製會議"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "录制会议"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "錄製會議"
+            "value": "錄下會議"
           }
         }
       }
@@ -1749,6 +1881,12 @@
             "state": "translated",
             "value": "正在录音"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄音中"
+          }
         }
       }
     },
@@ -1814,16 +1952,22 @@
             "value": "Збереження..."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存緊..."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在保存..."
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "儲存緊..."
+            "value": "正在儲存…"
           }
         }
       }
@@ -1890,16 +2034,22 @@
             "value": "Почніть запис зустрічі."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始錄製會議。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "开始录制会议。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開始錄製會議。"
+            "value": "開始錄下會議。"
           }
         }
       }
@@ -1966,13 +2116,19 @@
             "value": "Зупинити запис"
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止錄音"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "停止录音"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "停止錄音"
@@ -2042,16 +2198,22 @@
             "value": "Зупиняє запис зустрічі в AiGoodbye і зберігає його."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止 AiGoodbye 入面嘅會議錄音並儲存。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "停止 AiGoodbye 中的会议录音并保存。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止 AiGoodbye 入面嘅會議錄音並儲存。"
+            "value": "停止 AiGoodbye 中的會議錄音並儲存。"
           }
         }
       }
@@ -2129,6 +2291,12 @@
             "state": "translated",
             "value": "与 AiGoodbye 对话"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與 AiGoodbye 交談"
+          }
         }
       }
     },
@@ -2194,13 +2362,19 @@
             "value": "Завантаження зупинено."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載已停止。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "下载已停止。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "下載已停止。"
@@ -2281,6 +2455,12 @@
             "state": "translated",
             "value": "语音"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音"
+          }
         }
       }
     },
@@ -2346,16 +2526,22 @@
             "value": "Очікування Wi-Fi."
           }
         },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等緊 Wi-Fi。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在等待 Wi-Fi。"
           }
         },
-        "zh-HK": {
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "等緊 Wi-Fi。"
+            "value": "正在等待 Wi-Fi。"
           }
         }
       }
@@ -2433,6 +2619,12 @@
             "state": "translated",
             "value": "这个文件超过了 25 MB，这是 AiGoodbye 能接收的上限。没有分享任何内容。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個檔案超過 25 MB，也就是 AiGoodbye 能接收的上限。沒有分享任何內容。"
+          }
         }
       }
     },
@@ -2508,6 +2700,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "AiGoodbye 无法保存你分享的内容。请确认设备有可用空间，然后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AiGoodbye 無法儲存你分享的內容。請確認裝置有可用空間，然後再試一次。"
           }
         }
       }
@@ -2585,6 +2783,12 @@
             "state": "translated",
             "value": "停止并保存"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止並儲存"
+          }
         }
       }
     },
@@ -2660,6 +2864,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "立即开始聊天。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即開始聊天。"
           }
         }
       }
@@ -2737,6 +2947,12 @@
             "state": "translated",
             "value": "开始语音对话。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始語音對話。"
+          }
         }
       }
     },
@@ -2812,6 +3028,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "可离线运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可離線使用"
           }
         }
       }

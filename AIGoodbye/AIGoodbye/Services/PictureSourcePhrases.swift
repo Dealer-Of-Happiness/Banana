@@ -153,6 +153,16 @@ nonisolated extension PictureAnswers {
             textNotFound: "不，{item}不在图片的文字中。",
             missingNote: "图片中没有的内容，应用无法不靠猜测地列出。请询问具体的一项，应用会告诉你它是否写在图片中。"
         ),
+        .traditionalChinese: SourcePhrases(
+            wherePicture: "圖片中", whereDocument: "文件中", whereMessages: "你的訊息中",
+            fromPicture: "出自圖片中的文字：", fromDocument: "出自文件：", fromMessages: "出自你的訊息：",
+            fromChat: "出自這個聊天先前的回答：", fromNowhere: "以上來源都沒有，因此是語言模型自己加的：",
+            rest: "那個回答的其他部分是語言模型自己的措辭和推論，{where}並沒有這樣寫。",
+            nothingToCheck: "那個回答沒有提到 App 可以查對的名字或數字。它是語言模型自己的措辭和推論，{where}並沒有這樣寫。",
+            textFound: "是的，{item}在圖片的文字中。",
+            textNotFound: "不，{item}不在圖片的文字中。",
+            missingNote: "圖片中沒有的東西，App 沒辦法不靠猜測就列出來。請問具體的一項，App 會告訴你圖片上有沒有寫。"
+        ),
         .cantonese: SourcePhrases(
             wherePicture: "圖入面", whereDocument: "文件入面", whereMessages: "你嘅訊息入面",
             fromPicture: "嚟自圖入面嘅文字：", fromDocument: "嚟自文件：", fromMessages: "嚟自你嘅訊息：",

@@ -131,7 +131,7 @@ nonisolated enum AppTruth {
         }
         let devices = DevicePhrases.for(language)
         // Japanese and Chinese set one sentence against the next.
-        let space = [AppLanguage.japanese, .mandarin, .cantonese].contains(language) ? "" : " "
+        let space = [AppLanguage.japanese, .mandarin, .cantonese, .traditionalChinese].contains(language) ? "" : " "
         return (settings.iCloudSync ? phrases.storedSynced : devices.storedHere) + space + devices.travels
     }
 
@@ -420,6 +420,22 @@ nonisolated enum AppTruth {
                 reasonModels: "下载模型",
                 reasonLookup: "在线查询（因为“在线查询”已打开）",
                 reasonSync: "更新你 iCloud 中的加密副本（因为“iCloud 同步”已打开）",
+                reasonSeparator: "，"),
+            .traditionalChinese: Phrases(
+                lookupOff: "我無法上網查資料：「線上查詢」目前是關閉的；除非你在「設定」中開啟，否則一直都是關閉的。",
+                lookupOn: "「線上查詢」已在「設定」中開啟：當你為某則訊息選擇「線上查詢」、傳來連結，或問到我不認識的人或事物時，App 會取得一篇維基百科條目或那個網頁，我再根據那段文字回答。這時只有要查詢的字詞或那個連結會送上網路。",
+                storedLocal: "你的聊天只儲存在這部裝置上。",
+                storedSynced: "你的聊天儲存在這部裝置上；另外，因為「設定」中開啟了「iCloud 同步」，它們也會以端對端加密的方式存放在你的 iCloud。",
+                offlineClaims: [
+                    Claim(says: "我無法上網，也沒有可以查證的來源。", whenLookupIsOn: "我沒有在線上查詢過這件事，也沒有自己可以查證的來源。"),
+                    Claim(says: "，也無法上網查詢", whenLookupIsOn: "，也沒有在線上查詢過"),
+                    Claim(says: "我無法存取你的資料、帳號或網際網路，因此查不到任何關於你的事。", whenLookupIsOn: "我無法存取你的資料或帳號。"),
+                ],
+                onlyForModels: "只有 App 本身會連上網路，而且只用來下載模型",
+                goesOnlineFor: "只有 App 本身會連上網路：{reasons}",
+                reasonModels: "下載模型",
+                reasonLookup: "進行線上查詢（因為「線上查詢」已開啟）",
+                reasonSync: "讓你 iCloud 中的加密副本保持最新（因為「iCloud 同步」已開啟）",
                 reasonSeparator: "，"),
             .cantonese: Phrases(
                 lookupOff: "我上唔到網查資料：「網上查詢」而家係熄咗，除非你喺設定度開返，否則會一直熄住。",

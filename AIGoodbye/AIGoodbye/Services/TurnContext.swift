@@ -185,7 +185,7 @@ nonisolated enum TurnContext {
         #"στα\s+(?:ελληνικά|αγγλικά|γερμανικά|γαλλικά)"#,
         #"(?:日本語|英語|ドイツ語|フランス語|中国語|韓国語)で"#,
         #"(?:한국어|영어|독일어|일본어|중국어|프랑스어)로"#,
-        #"用(?:中文|英文|英语|英語|德语|德語|日语|日語|法语|法語|韩语|韓語|廣東話|粤语)"#,
+        #"用(?:中文|英文|英语|英語|德文|德语|德語|日文|日语|日語|法文|法语|法語|韩文|韓文|韩语|韓語|西班牙文|廣東話|粤语|粵語|國語|華語|繁體|簡體)"#,
     ].compactMap { try? NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
 
     /// An answer about a picture without a "Yes" nobody asked for.
@@ -303,6 +303,11 @@ nonisolated enum TurnContext {
         recognizer.processString(trimmed)
         guard let (language, confidence) = recognizer.languageHypotheses(withMaximum: 1).first,
               confidence >= 0.6 else { return nil }
+        // NaturalLanguage tells the script, not the language: Traditional
+        // characters are Taiwan's Mandarin or Hong Kong's Cantonese.
+        if language == .traditionalChinese {
+            return AppLanguage.writtenInTraditionalCharacters(trimmed, deviceLanguage: uiLanguage(.automatic))
+        }
         return supported.first { $0.0 == language }?.1
     }
 
@@ -319,7 +324,7 @@ nonisolated enum TurnContext {
 
     /// The languages the app speaks, as NaturalLanguage names them.
     private static let supported: [(NLLanguage, AppLanguage)] = [
-        (.english, .english), (.simplifiedChinese, .mandarin), (.traditionalChinese, .cantonese),
+        (.english, .english), (.simplifiedChinese, .mandarin), (.traditionalChinese, .traditionalChinese),
         (.russian, .russian), (.ukrainian, .ukrainian), (.korean, .korean), (.japanese, .japanese),
         (.french, .french), (.german, .german), (.greek, .greek), (.italian, .italian),
         (.spanish, .spanish), (.portuguese, .portuguese),
@@ -357,7 +362,7 @@ nonisolated enum TurnContext {
         #"\bcódigo\s+(?:de\s+|del\s+|do\s+|da\s+)?(?:la\s+|el\s+)?(?:puerta|portal|entrada|alarma|caja|postal|descuento|wifi|porta|portão|alarme|cofre|desconto)\b"#,
         #"\bcodice\s+(?:di\s+|del\s+|della\s+|d['’])?(?:porta|portone|cancello|ingresso|allarme|cassaforte|postale|sconto|fiscale|wifi)\b"#,
         #"\bкод\s+(?:от|для|від|двери|дверей|домофона|сейфа|замка)"#,
-        #"(?:ドア|玄関|暗証|郵便|クーポン)の?コード|(?:문|현관|보안|우편|쿠폰)\s?코드|(?:门|門|大门|大門|邮政|郵政|优惠|優惠|验证|驗證)的?(?:代码|代碼)"#,
+        #"(?:ドア|玄関|暗証|郵便|クーポン)の?コード|(?:문|현관|보안|우편|쿠폰)\s?코드|(?:门|門|大门|大門|邮政|郵政|优惠|優惠|验证|驗證)的?(?:代码|代碼)|(?:門|大門|鐵門)的?密碼|優惠碼|折扣碼|驗證碼|郵遞區號"#,
     ]
 
     /// Whether the message asks for a text of the model's own making: a
@@ -412,7 +417,7 @@ nonisolated enum TurnContext {
         #"묘사해|상상해|(?:시|하이쿠|이야기|동화|소설|농담|수수께끼|노래|연설|편지|메일|이름)(?:를|을)?\s*(?:써|지어|만들어|들려)"#,
         // Chinese, Cantonese
         #"^\W*(?:请|請|麻煩|麻烦)?(?:描写|描寫|描述|想象|想像|创作|創作|编一|編一)"#,
-        #"[写寫作讲講][一首篇个個封段则則幾几两兩三][^。？！?!]*(?:诗|詩|俳句|故事|童话|童話|小说|小說|笑话|笑話|谜语|謎語|歌|演讲|演講|信|邮件|郵件|名字|段落)"#,
+        #"[写寫作讲講说說][一首篇个個封段则則幾几两兩三][^。？！?!]*(?:诗|詩|俳句|故事|童话|童話|小说|小說|笑话|笑話|谜语|謎語|歌|演讲|演講|信|邮件|郵件|名字|段落)"#,
     ]
 
     /// Whether the message asks for a file: "exportiere ihn als PDF", "save
@@ -436,7 +441,7 @@ nonisolated enum TurnContext {
                                options: .regularExpression) != nil
         if asPDF, verb { return true }
         if lower.range(of: #"\bexport\w*\b.{0,40}\bpdf\b|\bpdf\b.{0,10}(export\w*)"#, options: .regularExpression) != nil { return true }
-        return text.range(of: #"(?i)pdf.{0,10}(保存|書き出|저장|내보내|导出|匯出|存成)|(保存|导出|匯出|書き出|저장|내보내).{0,10}pdf"#,
+        return text.range(of: #"(?i)pdf.{0,10}(保存|書き出|저장|내보내|导出|匯出|輸出|儲存|另存|存成)|(保存|导出|匯出|輸出|儲存|另存|存成|轉成|書き出|저장|내보내).{0,10}pdf"#,
                           options: .regularExpression) != nil
     }
 
@@ -453,6 +458,7 @@ nonisolated enum TurnContext {
         .japanese: "アプリからの注意：言語モデルはファイルを作成したり書き出したりできません。このチャットを PDF として保存するには、右上の ⋯ ＞「PDFで書き出す」を使ってください。",
         .korean: "앱 안내: 언어 모델은 파일을 만들거나 내보낼 수 없습니다. 이 채팅을 PDF로 저장하려면 오른쪽 위의 ⋯ > ‘PDF로 내보내기’를 사용하세요.",
         .mandarin: "应用提示：语言模型无法创建或导出文件。要把这个聊天保存为 PDF，请点右上角的 ⋯ >「导出为 PDF」。",
+        .traditionalChinese: "App 的提醒：語言模型無法建立或匯出檔案。要把這個聊天存成 PDF，請使用右上角的 ⋯ >「匯出為 PDF」。",
         .cantonese: "App 提示：語言模型冇辦法建立或者匯出檔案。想將呢個對話儲存做 PDF，請撳右上角嘅 ⋯ >「匯出做 PDF」。",
     ]
 
@@ -504,7 +510,7 @@ nonisolated enum TurnContext {
         #"\b(ce|cet|cette|ces|ci-dessus|précédent\w*|même|aussi|maintenant|encore|este|esta|esto|ese|esa|anterior|mismo|también|ahora|questo|questa|quello|quella|precedente|stesso|anche|adesso|isso|isto|esse|essa|também|agora)\b"#,
         #"^\s*(modifi|ajout|amélior|corrig|expliqu|tradui|adapt|cambi|añad|mejor|explic|traduc|aggiung|miglior|corregg|spieg|tradu|adatt|mud|adicion|melhor|corrij|expliq|traduz)"#,
         // Russian, Ukrainian, Greek, Japanese, Korean, Chinese
-        #"(этот|эту|это|этого|выше|предыдущ|тот же|тоже|теперь|измени|добав|улучш|исправ|объясн|переведи|цей|цю|це |вище|попередн|теж|тепер|зміни|додай|покращ|виправ|поясни|переклади|αυτό|αυτόν|αυτή|παραπάνω|προηγούμεν|επίσης|τώρα|άλλαξε|πρόσθεσε|βελτίωσε|διόρθωσε|εξήγησε|この|その|上の|さっきの|前の|同じ|変更|追加|改善|修正|説明|翻訳|위의|이전|같은|바꿔|추가|개선|수정|설명|번역|这个|這個|那个|那個|上面|之前|同样|同樣|现在|現在|修改|添加|增加|改进|改進|修正|解释|解釋|翻译|翻譯)"#,
+        #"(этот|эту|это|этого|выше|предыдущ|тот же|тоже|теперь|измени|добав|улучш|исправ|объясн|переведи|цей|цю|це |вище|попередн|теж|тепер|зміни|додай|покращ|виправ|поясни|переклади|αυτό|αυτόν|αυτή|παραπάνω|προηγούμεν|επίσης|τώρα|άλλαξε|πρόσθεσε|βελτίωσε|διόρθωσε|εξήγησε|この|その|上の|さっきの|前の|同じ|変更|追加|改善|修正|説明|翻訳|위의|이전|같은|바꿔|추가|개선|수정|설명|번역|这个|這個|那个|那個|上面|之前|同样|同樣|现在|現在|修改|更改|添加|新增|加入|加上|增加|改进|改進|改善|修正|解释|解釋|翻译|翻譯|刚才|剛才|剛剛|前面)"#,
     ]
 
     /// Requests for code or a web page. The note that goes with them is
@@ -517,6 +523,8 @@ nonisolated enum TurnContext {
         #"\bcódigo\b"#, #"\bcodice\b"#, #"\bsite (web|internet)\b"#, #"\bsitio web\b"#, #"\bpágina web\b"#,
         #"\bpagina web\b"#, #"\bкод\b"#, #"\bсайт"#, #"\bвеб-?сторінк"#, #"\bκώδικ"#, #"\bιστοσελίδ"#,
         #"コード"#, #"ウェブページ"#, #"코드"#, #"웹 ?페이지"#, #"代码"#, #"代碼"#, #"网页"#, #"網頁"#,
+        // Taiwan says 程式碼 for code and 寫程式 for programming.
+        #"程式碼"#, #"寫(?:一個|一支|個|支)?(?:小)?程式"#,
     ]
 
     /// Whether the message asks about the date, the time or the day.
@@ -572,7 +580,7 @@ nonisolated enum TurnContext {
         #"\bche tempo fa\b"#, #"\bche tempo farà\b"#, #"\bmeteo\b"#, #"\bpioverà\b"#, #"\btempo (oggi|domani)\b"#,
         #"\bprevisão do tempo\b"#, #"\bcomo (está|vai estar|estará) o tempo\b"#, #"\bvai chover\b"#, #"\bque tempo (faz|vai fazer)\b"#,
         #"погод[аеуы]"#, #"будет (ли )?дожд"#, #"чи буде дощ"#, #"καιρ[όο]ς"#, #"θα βρέξει"#,
-        "天気", "天候", "雨が降", "날씨", "비가 올", "天气", "天氣", "会下雨", "會下雨",
+        "天気", "天候", "雨が降", "날씨", "비가 올", "天气", "天氣", "会下雨", "會下雨", "氣象", "气象",
     ]
 
     /// Whether the message asks who someone is ("Wer ist ...?", "Tell me
@@ -679,7 +687,7 @@ nonisolated enum TurnContext {
         "από πού", "πηγές", "πηγή σου", "είσαι σίγουρ", "είναι αλήθεια",
         "情報源", "出典", "どこで知", "どこから", "本当ですか", "確かですか",
         "출처", "어디서 알", "어디서 찾", "확실해", "확실한가요", "확실합니까", "사실이야", "사실인가요", "정말이야",
-        "来源", "來源", "从哪", "從哪", "你确定", "你確定", "真的吗", "真的嗎", "真係咩",
+        "来源", "來源", "从哪", "從哪", "你确定", "你確定", "真的吗", "真的嗎", "真係咩", "出处", "出處", "你怎么知道", "你怎麼知道",
     ]
 
     /// Whether the message, sent with a picture, asks what is in it or to
@@ -708,7 +716,9 @@ nonisolated enum TurnContext {
         #"\bme (fale|conte)\b"#, #"\b(este|esta|esse|essa) (app|aplicativo|produto)\b"#,
         #"расскажи"#, #"(это|этом|этого) (приложени|продукт)"#, #"розкажи"#, #"(цей|цього|цьому|цій) (застосун|продукт)"#,
         #"πες μου"#, #"(αυτή την|αυτό το) (εφαρμογή|προϊόν)"#,
-        "について教えて", "このアプリ", "この製品", "에 대해 알려", "이 앱", "이 제품", "介绍一下", "介紹一下", "这个应用", "這個應用", "这个产品", "這個產品", "呢個 App", "呢個產品",
+        "について教えて", "このアプリ", "この製品", "에 대해 알려", "이 앱", "이 제품", "介绍一下", "介紹一下", "这个应用", "這個應用", "这个产品", "這個產品", "呢個 app", "呢個產品",
+        // Lowercase, as `matches` compares: "這個 App" arrives as "這個 app".
+        "这个 ?app", "這個 ?app", "跟我说说", "跟我說說", "多说一点", "多說一點",
     ]
 
     private static let describePicturePatterns: [String] = [
@@ -723,6 +733,9 @@ nonisolated enum TurnContext {
         #"\bопиши"#, #"\bчто (на|изображено|ты видишь)"#, #"\bщо (на|зображено|ти бачиш)"#,
         "περίγραψε", "τι βλέπεις", "τι δείχνει", "説明して", "何が写って", "何が見え", "설명해", "무엇이 보", "뭐가 보",
         "描述", "图片里有什么", "圖片裡有什麼", "圖入面有咩", "你看到什么", "你看到什麼",
+        "圖片中有什麼", "图片中有什么", "照片裡有什麼", "照片里有什么", "照片中有什麼", "這張圖裡有什麼",
+        // Alone, as "What is this?" is: "這是什麼意思" asks about a word.
+        #"^\s*(?:這|这)是(?:什麼|什么)[?？]?\s*$"#,
     ]
 
     /// Whether the message asks for an attached document's text as it is
@@ -776,6 +789,8 @@ nonisolated enum TurnContext {
         "全文を見せて", "全文を表示", "原文を見せて", "テキストをそのまま", "何が書いてある",
         "전문을 보여", "원문을 보여", "텍스트 그대로", "뭐라고 쓰여",
         "纯文本", "純文字", "显示全文", "顯示全文", "给我全文", "給我全文", "写了什么", "寫了什麼", "寫咗咩",
+        // Not 逐字 alone: 逐字稿 is a transcript.
+        "純文本", "全文給我", "逐字逐句", "一字不漏",
     ]
 
     /// Something to do with the text, which the model is for.
@@ -785,7 +800,7 @@ nonisolated enum TurnContext {
         "résum", "tradui", "tradu", "expliqu", "resum", "explic", "riassum", "spiega",
         "кратк", "переве", "перекла", "резюм", "поясн", "объясн",
         "περίληψ", "μετάφρ", "εξήγ",
-        "要約", "翻訳", "説明", "요약", "번역", "설명", "总结", "總結", "摘要", "翻译", "翻譯", "解释", "解釋",
+        "要約", "翻訳", "説明", "요약", "번역", "설명", "总结", "總結", "摘要", "翻译", "翻譯", "解释", "解釋", "重點", "重点", "整理", "分析",
     ]
 
     /// The app's answer to `asksForDocumentText`: the document's text as
@@ -880,6 +895,7 @@ nonisolated enum TurnContext {
         .japanese: "上の回答のコードです。一文字も変えずにそのまま載せています：",
         .korean: "위 답변에 있던 코드입니다. 한 글자도 바꾸지 않은 그대로입니다:",
         .mandarin: "这是我上面回答中的代码，一字不改：",
+        .traditionalChinese: "這是我上面回答中的程式碼，一字不改：",
         .cantonese: "呢段係我上面回答入面嘅代碼，一隻字都冇改：",
     ]
 
@@ -897,6 +913,7 @@ nonisolated enum TurnContext {
         .japanese: "上の回答のページのテキストです。ブラウザで表示したときのとおりです（HTMLコード、画像、レイアウトは含みません）：",
         .korean: "위 답변에 있던 페이지의 텍스트입니다. 브라우저에 보이는 그대로입니다(HTML 코드, 이미지, 레이아웃 제외):",
         .mandarin: "这是我上面回答中网页的文字，与浏览器显示的一样（不含 HTML 代码、图片和排版）：",
+        .traditionalChinese: "這是我上面回答中那個網頁的文字，和瀏覽器顯示的一樣（不含 HTML 程式碼、圖片和版面）：",
         .cantonese: "呢段係我上面回答入面網頁嘅文字，同瀏覽器顯示嘅一樣（唔包括 HTML 代碼、圖片同排版）：",
     ]
 
@@ -951,6 +968,8 @@ nonisolated enum TurnContext {
                            shortenedTemplate: "*(줄임: 전체 {total}자 중 처음 {shown}자입니다. 나머지는 특정 부분에 대해 물어보세요.)*"),
             .mandarin: .init(introTemplate: "这是应用从文件中读取的“{name}”的文字（不含图片和排版）：",
                              shortenedTemplate: "*（已缩短：这是 {total} 个字符中的前 {shown} 个。想看其余部分，请问具体的地方。）*"),
+            .traditionalChinese: .init(introTemplate: "這是 App 從檔案讀到的「{name}」的文字（不含圖片和版面）：",
+                             shortenedTemplate: "*（已縮短：這是 {total} 個字元中的前 {shown} 個。想看其餘的部分，請針對特定段落提問。）*"),
             .cantonese: .init(introTemplate: "呢段係應用程式由檔案讀出嚟嘅「{name}」文字（唔包括圖片同排版）：",
                               shortenedTemplate: "*（已經縮短：呢度係 {total} 個字入面嘅頭 {shown} 個。想睇其餘部分，就問具體邊度。）*"),
         ]
@@ -1187,6 +1206,8 @@ nonisolated enum TurnContext {
         "몇 시", "날짜", "오늘", "내일", "어제", "요일", "며칠", "몇 년",
         "几点", "日期", "今天", "明天", "昨天", "星期几", "周几", "几号", "哪一年", "多少天",
         "幾點", "聽日", "尋日", "星期幾", "禮拜幾", "幾號", "幾多日",
+        // Taiwan's Mandarin in Traditional characters.
+        "週幾", "幾月幾", "後天", "哪一天",
     ]
 
     /// "Who am I?" and "what do you know about me?" in the app's languages.
@@ -1204,6 +1225,7 @@ nonisolated enum TurnContext {
         "ποιος είμαι", "ποια είμαι", "τι ξέρεις για μένα",
         "私は誰", "僕は誰", "私について何を知って", "나는 누구", "내가 누구", "나에 대해 (뭘|무엇을) 알",
         "我是谁", "你对我了解", "你知道我什么", "我係邊個", "你知我啲咩",
+        "我是誰", "你對我了解", "你知道我什麼", "你記得我什麼",
     ]
 
     /// "Tell me", "describe", "explain" and the like, in the app's languages.
@@ -1214,6 +1236,7 @@ nonisolated enum TurnContext {
         #"^\s*(raccontami|dimmi|descrivi|spiega)\b"#, #"^\s*(conte|diga|descreva|explique)\b"#,
         #"^\s*(расскажи|скажи|опиши|объясни|розкажи|поясни|πες|περιέγραψε|εξήγησε)"#,
         "教えて", "説明して", "알려", "말해", "告诉", "介绍", "講", "話我知",
+        "告訴", "介紹", "说说", "說說", "跟我说", "跟我說", "解释", "解釋", "描述",
     ]
 
     /// Third-person pronouns, for questions that continue about someone.
@@ -1257,6 +1280,7 @@ nonisolated enum TurnContext {
         "は誰", "って誰", "とは誰", "について教えて", "の情報", "のプロフィール", "の経歴",
         "누구(야|예요|에요|인가요|입니까|니)", "에 대해 알려", "에 대한 정보", "의 프로필", "의 경력",
         "谁是", "是谁", "邊個係", "係邊個", "係咩人", "的信息", "的资料", "的简介", "的資料", "的簡介", "嘅資料",
+        "誰是", "是誰", "是什么人", "是什麼人", "的資訊", "的介紹", "的生平", "的背景",
     ]
 
     // MARK: - The note's wording
@@ -1324,6 +1348,7 @@ nonisolated enum TurnContext {
             .japanese: "{name}さん、はじめまして！何をお手伝いしましょうか？",
             .korean: "{name}님, 만나서 반가워요! 무엇을 도와드릴까요?",
             .mandarin: "{name}，很高兴认识你！有什么可以帮你的吗？",
+            .traditionalChinese: "{name}，很高興認識你！有什麼我可以幫忙的嗎？",
             .cantonese: "{name}，好高興識到你！有咩可以幫到你？",
         ]
 
@@ -1346,6 +1371,7 @@ nonisolated enum TurnContext {
             .japanese: "ユーザーの名前は{name}です。それ以外のことは知りません。何も作り上げないでください。",
             .korean: "사용자의 이름은 {name}입니다. 그 외에는 아무것도 모릅니다. 아무것도 지어내지 마세요.",
             .mandarin: "用户说他叫{name}。除此之外你对他一无所知，不要编造任何内容。",
+            .traditionalChinese: "使用者說自己叫{name}。除此之外你對這個人一無所知，不要編造任何內容。",
             .cantonese: "用戶話佢叫{name}。除此之外你對佢一無所知，唔好作任何嘢。",
         ]
 
@@ -1374,6 +1400,7 @@ nonisolated enum TurnContext {
             .japanese: "ページは記入用のテンプレートとして作成してください。名前「{name}」と、[職業] や [自己紹介] のようなプレースホルダーだけを使い、作り話の情報は入れないでください。",
             .korean: "페이지를 채워 넣는 템플릿으로 작성하세요. 이름 {name}과 [직업], [자기소개] 같은 자리 표시자만 쓰고, 지어낸 내용은 넣지 마세요.",
             .mandarin: "把页面写成待填写的模板：只写名字{name}和 [职业]、[关于我] 这样的占位符，不要编造任何信息。",
+            .traditionalChinese: "把頁面寫成待填寫的範本：只寫名字{name}和 [職業]、[關於我] 這樣的預留位置，不要編造任何細節。",
             .cantonese: "將頁面寫成要填寫嘅範本：淨係寫名{name}同 [職業]、[關於我] 呢類佔位符，唔好作任何資料。",
         ]
 
@@ -1398,6 +1425,7 @@ nonisolated enum TurnContext {
             .japanese: "私はインターネットにアクセスできず、確認できる情報源もありません。{name}さんのことは知りません。あなたから聞いたこと以外でこの人について述べたことは推測にすぎないので、信頼しないでください。正しい情報を教えてもらえれば、それだけを使います。",
             .korean: "저는 인터넷에 접속할 수 없고 확인할 수 있는 출처도 없습니다. {name} 님은 모릅니다. 당신에게서 들은 것이 아닌, 이 사람에 관한 내용은 추측일 뿐이니 믿지 마세요. 사실을 알려 주시면 그것만 사용하겠습니다.",
             .mandarin: "我无法上网，也没有可以查证的来源。我不认识{name}：关于这个人、不是来自你的任何内容都只是猜测，请不要相信。如果你告诉我真实情况，我只会使用这些信息。",
+            .traditionalChinese: "我無法上網，也沒有可以查證的來源。我不認識{name}：關於這個人，凡不是你告訴我的內容都只是猜測，請不要採信。如果你告訴我實際的情況，我就只用那些內容。",
             .cantonese: "我上唔到網，亦冇可以查證嘅來源。我唔識{name}：關於呢個人、唔係嚟自你嘅任何內容都只係估嘅，請唔好信。如果你話我知真實情況，我只會用呢啲資料。",
         ]
 
@@ -1421,6 +1449,7 @@ nonisolated enum TurnContext {
             .japanese: "「{name}」というプロジェクトについて確かな情報はなく、インターネットで調べることもできません。それについて書くことはすべて推測になってしまいます。どんなものか教えてもらえれば、喜んでお手伝いします。",
             .korean: "‘{name}’라는 프로젝트에 대한 확실한 정보가 없고, 인터넷으로 찾아볼 수도 없습니다. 그에 대해 쓰는 내용은 모두 추측일 뿐입니다. 어떤 프로젝트인지 알려 주시면 기꺼이 도와드릴게요.",
             .mandarin: "关于名为“{name}”的项目，我没有可靠的信息，也无法上网查询。我写的任何内容都只是猜测。如果你告诉我它是做什么的，我很乐意帮忙。",
+            .traditionalChinese: "關於名為「{name}」的專案，我沒有可靠的資訊，也無法上網查詢。我寫的任何內容都只會是猜測。如果你告訴我它是做什麼的，我很樂意幫忙。",
             .cantonese: "關於叫做「{name}」嘅項目，我冇可靠嘅資料，亦上唔到網查。我寫嘅任何嘢都只係估。如果你話我知佢係做咩嘅，我好樂意幫手。",
         ]
 
@@ -1440,6 +1469,7 @@ nonisolated enum TurnContext {
             .japanese: "画像に写っているものだけを説明してください。",
             .korean: "이미지에 보이는 것만 설명하세요.",
             .mandarin: "只描述图片中能看到的内容。",
+            .traditionalChinese: "只描述圖片中看得到的內容。",
             .cantonese: "淨係描述圖入面睇到嘅嘢。",
         ]
 
@@ -1459,6 +1489,7 @@ nonisolated enum TurnContext {
             .japanese: "上の画像に写っているもの、または書かれていることだけを答えてください。画像にないことはわからないので、何も付け加えずにそう言ってください。",
             .korean: "위 이미지에 보이는 것이나 적힌 내용만 말하세요. 이미지에 없는 것은 모르는 것이니, 덧붙이지 말고 그렇다고 말하세요.",
             .mandarin: "只说上面图片显示的内容或上面写的字。图片没有显示的，你并不知道；请直接说明，不要补充任何内容。",
+            .traditionalChinese: "只說上面那張圖片顯示的內容，或圖片上寫的字。圖片沒有顯示的，你並不知道；請直接說不知道，不要補充任何內容。",
             .cantonese: "淨係講上面張圖顯示嘅嘢或者寫咗嘅字。圖冇顯示嘅，你唔知道；直接講明，唔好加任何嘢。",
         ]
 
@@ -1483,6 +1514,7 @@ nonisolated enum TurnContext {
             .japanese: "あなた自身はファイルを作成したり書き出したりできません。PDF も同じです。それはアプリが行います。",
             .korean: "당신은 직접 파일을 만들거나 내보낼 수 없습니다. PDF도 마찬가지입니다. 그건 앱이 합니다. ",
             .mandarin: "你自己无法创建或导出文件，PDF 也不行；这由应用完成。",
+            .traditionalChinese: "你自己無法建立或匯出檔案，PDF 也不行；這由 App 來做。",
             .cantonese: "你自己冇辦法建立或者匯出檔案，PDF 都唔得；呢樣由 App 做。",
         ]
 
@@ -1502,6 +1534,7 @@ nonisolated enum TurnContext {
             .japanese: "求められたコードだけを書き、その中で PDF や書き出しには触れないでください。",
             .korean: "요청된 코드만 작성하고, 코드 안에서 PDF나 내보내기는 언급하지 마세요.",
             .mandarin: "只写所要求的代码，代码里不要提 PDF 或导出。",
+            .traditionalChinese: "只寫對方要求的程式碼，程式碼裡不要提到 PDF 或匯出。",
             .cantonese: "淨係寫要求嘅代碼，代碼入面唔好提 PDF 或者匯出。",
         ]
 
@@ -1511,7 +1544,7 @@ nonisolated enum TurnContext {
             .italian: "Scrivi solo il contenuto richiesto.", .portuguese: "Escreva apenas o conteúdo pedido.",
             .russian: "Напиши только запрошенный текст.", .ukrainian: "Напиши лише потрібний текст.",
             .greek: "Γράψε μόνο το περιεχόμενο που ζητήθηκε.", .japanese: "求められた内容だけを書いてください。",
-            .korean: "요청된 내용만 작성하세요.", .mandarin: "只写所要求的内容。", .cantonese: "淨係寫要求嘅內容。",
+            .korean: "요청된 내용만 작성하세요.", .mandarin: "只写所要求的内容。", .traditionalChinese: "只寫對方要求的內容。", .cantonese: "淨係寫要求嘅內容。",
         ]
 
         /// For a request for code. In the note.
@@ -1543,6 +1576,7 @@ nonisolated enum TurnContext {
             .japanese: "年が必要な場合（著作権表示など）は {year} を使ってください。",
             .korean: "연도가 필요하면(예: 저작권 표시) {year}을 쓰세요.",
             .mandarin: "如果需要年份（例如版权信息），请使用 {year}。",
+            .traditionalChinese: "如果需要年份（例如著作權聲明），請使用 {year}。",
             .cantonese: "如果需要年份（例如版權資料），請用 {year}。",
         ]
 
@@ -1565,6 +1599,7 @@ nonisolated enum TurnContext {
             .japanese: "天気のデータもインターネット接続もありません。現在の天気や予報はわからないと正直に伝え、天気アプリで確認するよう勧めてください。",
             .korean: "날씨 데이터도 인터넷 연결도 없습니다. 현재 날씨나 예보를 모른다고 솔직하게 말하고, 날씨 앱을 확인해 보라고 권하세요.",
             .mandarin: "你没有天气数据，也没有网络连接。请如实说明你不知道当前的天气和预报，并建议查看天气应用。",
+            .traditionalChinese: "你沒有天氣資料，也沒有網路連線。請老實說你不知道目前的天氣和預報，並建議對方查看天氣 App。",
             .cantonese: "你冇天氣資料，亦冇網絡連線。請老實講你唔知而家嘅天氣同預報，並建議睇吓天氣 App。",
         ]
 
@@ -1590,6 +1625,7 @@ nonisolated enum TurnContext {
             .japanese: "天気のデータはありません。オンライン検索が読むのは百科事典の記事で、天気予報ではありません。現在の天気や予報はわからないと正直に伝え、天気アプリで確認するよう勧めてください。",
             .korean: "날씨 데이터가 없습니다. 온라인 검색은 백과사전 문서를 읽을 뿐, 일기예보는 읽지 않습니다. 현재 날씨나 예보를 모른다고 솔직하게 말하고, 날씨 앱을 확인해 보라고 권하세요.",
             .mandarin: "你没有天气数据：在线查询读的是百科条目，不是天气预报。请如实说明你不知道当前的天气和预报，并建议查看天气应用。",
+            .traditionalChinese: "你沒有天氣資料：線上查詢讀的是百科條目，不是天氣預報。請老實說你不知道目前的天氣和預報，並建議對方查看天氣 App。",
             .cantonese: "你冇天氣資料：網上查詢讀嘅係百科條目，唔係天氣預報。請老實講你唔知而家嘅天氣同預報，並建議睇吓天氣 App。",
         ]
 
@@ -1611,6 +1647,7 @@ nonisolated enum TurnContext {
             .japanese: "あなたはコードを書けます。アプリのコードも書けます。コードを書く場合は、短く完結したものにしてください。",
             .korean: "당신은 코드를 쓸 수 있고, 앱 코드도 쓸 수 있습니다. 코드를 작성할 때는 짧고 완결되게 쓰세요.",
             .mandarin: "你会写代码，也能写应用的代码。如果写代码，请写得简短完整。",
+            .traditionalChinese: "你會寫程式碼，也能寫 App 的程式碼。如果要寫程式碼，請寫得簡短而完整。",
             .cantonese: "你識寫代碼，亦識寫 App 嘅代碼。如果寫代碼，請寫得簡短完整。",
         ]
 
@@ -1630,6 +1667,7 @@ nonisolated enum TurnContext {
             .japanese: "実在のサイトや写真へのリンクを作り上げず、画像には image.jpg のようなローカルのファイル名を使ってください。",
             .korean: "실제 웹사이트나 사진으로 가는 링크를 지어내지 말고, 이미지에는 image.jpg 같은 로컬 파일 이름을 쓰세요.",
             .mandarin: "不要编造指向真实网站或照片的链接，图片请使用 image.jpg 这样的本地文件名。",
+            .traditionalChinese: "不要編造指向真實網站或照片的連結；圖片請使用 image.jpg 這樣的本機檔名。",
             .cantonese: "唔好作指向真實網站或者相片嘅連結，圖片請用 image.jpg 呢類本地檔案名。",
         ]
 
@@ -1646,6 +1684,7 @@ nonisolated enum TurnContext {
             .japanese: "あなたの名前が{name}だということだけは知っています。",
             .korean: "당신의 이름이 {name}이라는 것만 알고 있습니다.",
             .mandarin: "我只知道你叫{name}。",
+            .traditionalChinese: "我只知道你叫{name}。",
             .cantonese: "我只知道你叫{name}。",
         ]
 
@@ -1789,6 +1828,17 @@ nonisolated enum TurnContext {
                     dontKnowAnswer: "我不知道这是谁，也没有关于这个人的可靠信息，所以我不想乱猜。如果你多告诉我一些，我很乐意帮忙。",
                     aboutUserAnswer: "我只知道你在这次聊天中告诉我的内容。我无法访问你的数据、账户或互联网，所以无法查找关于你的任何信息。",
                     rememberedIntro: "你让我记住的关于你的信息：")
+            case .traditionalChinese:
+                return Phrases(
+                    answerIn: "請用繁體中文（台灣用語）回答。",
+                    nowTemplate: "現在是{date}。",
+                    unknownPerson: "如果你不確定自己認識這個人，請老實說你不認識。",
+                    unknownPersonCertain: "你不認識這個人。請老實說你不認識，不要編造任何關於這個人的內容。",
+                    developerNote: "Dmitry Mikhaylov（又名 Dealer Of Happiness）是開發你（AiGoodbye）的開發者。除此之外你對他一無所知。請照實這樣說，不要編造。",
+                    developerAnswer: "Dmitry Mikhaylov（又名 Dealer Of Happiness）是開發我（AiGoodbye）的開發者。除此之外，我沒有其他關於他的資訊。",
+                    dontKnowAnswer: "我不知道這是誰，也沒有關於這個人的可靠資訊，所以我不想亂猜。如果你多告訴我一些，我很樂意幫忙。",
+                    aboutUserAnswer: "我只知道你在這個聊天中告訴我的事。我無法存取你的資料、帳號或網際網路，因此查不到任何關於你的事。",
+                    rememberedIntro: "你要我記住的關於你的事：")
             case .cantonese:
                 return Phrases(
                     answerIn: "請用廣東話回答。",
@@ -1951,6 +2001,7 @@ nonisolated enum RepetitionGuard {
         .japanese: "*（ここで途切れています：回答がモデルが一度に書ける長さを超えました。短いバージョンを頼んでください。）*",
         .korean: "*(여기서 잘렸습니다: 답변이 모델이 한 번에 쓸 수 있는 길이보다 길었습니다. 더 짧은 버전을 요청해 주세요.)*",
         .mandarin: "*（在此截断：回答超出了模型一次能写的长度。请让它写一个更短的版本。）*",
+        .traditionalChinese: "*（在這裡截斷：回答超過模型一次能寫的長度。請要求較短的版本。）*",
         .cantonese: "*（喺度截斷咗：回答超出咗模型一次過寫得到嘅長度。請佢寫個短啲嘅版本。）*",
     ]
 
@@ -1967,6 +2018,7 @@ nonisolated enum RepetitionGuard {
         .japanese: "*（ここで停止しました：回答が同じ内容を繰り返し始めたためです。）*",
         .korean: "*(여기서 멈췄습니다: 답변이 같은 내용을 반복하기 시작했습니다.)*",
         .mandarin: "*（已在此停止：回答开始重复。）*",
+        .traditionalChinese: "*（已在這裡停止：回答開始重複了。）*",
         .cantonese: "*（喺度停咗：回答開始重複。）*",
     ]
 }
@@ -2023,13 +2075,13 @@ nonisolated enum InventedFacts {
         .english: "[About me]", .german: "[Über mich]", .french: "[À propos de moi]",
         .spanish: "[Sobre mí]", .italian: "[Chi sono]", .portuguese: "[Sobre mim]",
         .russian: "[Обо мне]", .ukrainian: "[Про мене]", .greek: "[Σχετικά με μένα]",
-        .japanese: "[自己紹介]", .korean: "[자기소개]", .mandarin: "[关于我]", .cantonese: "[關於我]",
+        .japanese: "[自己紹介]", .korean: "[자기소개]", .mandarin: "[关于我]", .traditionalChinese: "[關於我]", .cantonese: "[關於我]",
     ]
     static let jobPlaceholders: [AppLanguage: String] = [
         .english: "[Job]", .german: "[Beruf]", .french: "[Métier]", .spanish: "[Profesión]",
         .italian: "[Professione]", .portuguese: "[Profissão]", .russian: "[Профессия]",
         .ukrainian: "[Професія]", .greek: "[Επάγγελμα]", .japanese: "[職業]", .korean: "[직업]",
-        .mandarin: "[职业]", .cantonese: "[職業]",
+        .mandarin: "[职业]", .traditionalChinese: "[職業]", .cantonese: "[職業]",
     ]
 
     // MARK: Splitting

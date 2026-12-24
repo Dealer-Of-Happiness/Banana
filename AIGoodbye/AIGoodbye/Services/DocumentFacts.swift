@@ -137,6 +137,7 @@ nonisolated enum DocumentFacts {
         .japanese: "文書では生年月日です",
         .korean: "문서에서는 생년월일",
         .mandarin: "文档中这是出生日期",
+        .traditionalChinese: "文件中這是出生日期",
         .cantonese: "文件入面呢個係出生日期",
     ]
 
@@ -279,6 +280,7 @@ nonisolated enum DocumentFacts {
         .japanese: "文書にはこの形では書かれていません",
         .korean: "문서에 이렇게 적혀 있지 않음",
         .mandarin: "文档中没有这样写",
+        .traditionalChinese: "文件中沒有這樣寫",
         .cantonese: "文件入面冇咁寫",
     ]
 }

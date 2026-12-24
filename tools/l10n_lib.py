@@ -25,8 +25,12 @@ PENDING_DIR = REPO / "l10n-pending"
 MERGED_DIR = PENDING_DIR / "merged"
 
 SOURCE_LANG = "en"
-# The 12 translations every string needs. English is the source language.
-LANGS = ["de", "el", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "uk", "zh-HK", "zh-Hans"]
+# The 13 translations every string needs. English is the source language.
+# zh-Hant is Traditional Chinese in standard written Mandarin with Taiwan's
+# vocabulary (4.0.1): an iPhone set to 繁體中文（台灣）used to fall back to
+# zh-HK, which is written Cantonese, and a reader in Taipei took 喺, 唔 and
+# 嘅 for mistakes. docs-internal/CHINESE_VARIANTS.md has the whole story.
+LANGS = ["de", "el", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "uk", "zh-HK", "zh-Hans", "zh-Hant"]
 
 CATALOGS = {
     "app": APP_DIR / "AIGoodbye" / "Localizable.xcstrings",
@@ -62,7 +66,11 @@ PENDING_SUFFIXES = [
 #                 a better wording for the languages named; replaces
 #                 what the catalog has
 #   remove        {"English": ""} keys no code uses any more  <branch>.remove.json
-PENDING_KINDS = ["renames", "mac-variants", "fixes", "remove"]
+#   additions     {"English": {"zh-Hant": "..."}}             <branch>.additions.json
+#                 languages a translations file of the same wave left
+#                 out, written by whoever owns that language (4.0.1: the
+#                 other branches delivered 12 languages, zh-Hant came here)
+PENDING_KINDS = ["renames", "mac-variants", "fixes", "remove", "additions"]
 
 # Where each target's Swift lives, and which catalog its "Localizable" table is.
 TARGETS = {
@@ -86,7 +94,7 @@ PLURAL_CATEGORIES = ["zero", "one", "two", "few", "many", "other"]
 PLURAL_REQUIRED = {
     "ru": ["one", "few", "many", "other"],
     "uk": ["one", "few", "many", "other"],
-    "ja": ["other"], "ko": ["other"], "zh-Hans": ["other"], "zh-HK": ["other"],
+    "ja": ["other"], "ko": ["other"], "zh-Hans": ["other"], "zh-HK": ["other"], "zh-Hant": ["other"],
 }
 PLURAL_DEFAULT = ["one", "other"]
 
@@ -96,7 +104,8 @@ def plural_required(lang: str) -> list[str]:
 
 
 def pending_kind(name: str) -> str:
-    """ "translations", "renames", "mac-variants" or "remove", from the file name."""
+    """ "translations", "renames", "mac-variants", "fixes", "remove" or
+    "additions", from the file name."""
     for kind in PENDING_KINDS:
         if name.endswith(f".{kind}.json"):
             return kind
@@ -374,6 +383,65 @@ def number_arguments(key_text: str, value: str) -> str | None:
         last = m.end()
     out.append(value[last:])
     return "".join(out)
+
+
+# Characters that are written this way only in Simplified Chinese. One of
+# them in zh-HK or zh-Hant means a string was copied from zh-Hans, or
+# "converted" by a tool that missed it. Characters that are also good
+# Traditional ones (台, 里 as in 公里, 系 as in 系統, 划, 表, 松, 面) are
+# deliberately not in the list.
+SIMPLIFIED = re.compile(
+    "[这们说设请时间为没关开会话记录机电网页图过还进选择删应无长门问题语译个载对转换创显听读写终输档态启动运验证备仅储当"
+    "后来么让给从发现实际认识别处连结种类围软讯视频络数据质户库帮击钮键盘标签传码书复杂华汉简体韩乌兰腊济营业专东车两严丰临"
+    "丽举义乐习乡买卖亏产亲亿仓仪众优伟伤伦侧俩儿党兴养兽军农冻净减凤则刚剂剧劝办务励劲劳势区医协单卫厂厅历厉压县参双变"
+    "叙叠号员响哑唤喷团园圆圣场坏块坚垫墙壮声壳够头夹夺奋奖妇妈娱孙学宁宝审宪宽宾寻导寿将尔尘尝层属岁岛岭币师带归广庄庆"
+    "废异弃张弹强彻径忆总恋恶悬惊惯愿战戏扑执扩扫扬护报担拟拥挂挥损掷摄摆摇撑敌断旧晓暂术杀权条杨极构枪柜树样桥检楼横欢"
+    "残毁毕气汇沟泪洁浅测浏涂润涨渐湾满滚灭灯灵灾点炼烂热爱爷牵犹独猎猪环现玛画疗监盖确础礼离积称稳窃竞笔篮粮紧纪纯纲纳"
+    "纵纸级纷线练组细织经绑绕绘绝统继绩续维综编缓缩罗罚职联肠脑脚脱腾舰艺节荐药获萨蓝虑虽补装见观规览觉触计订讨训议讲许"
+    "论访评词试该详误诸课调谁谈谢谱贝负贡财责败货贴费资赖赛赞赵趋跃轮轻较辅辑边达迁远违迟递逻遗邮邻郑释针钟钢钱铁银错锁"
+    "镜闭闲闻阅队阳阴阵阶陆陈险随隐隶难雾顶项顺须顾预领题颜额风飞饭馆马驱鱼鸟麦黄齐龙]")
+
+# AppLanguage case -> the catalog language whose hard rules its phrase
+# tables are held to as well (tools/l10n_phrases.py). Only Traditional
+# Chinese for Taiwan so far: it is the one language where a neighbouring
+# variant (Cantonese, the mainland's vocabulary) reads as a mistake.
+PHRASE_RULES = {"traditionalChinese": "zh-Hant"}
+
+
+def banned_hits(text: str, lang: str, rules: dict, reference: str = "") -> list[tuple[str, str]]:
+    """-> [(why, the words that matched)] for every hard rule of
+    tools/l10n_rules.json ("banned") that `text` breaks in `lang`.
+    `reference` is the English: a rule may say it does not apply when the
+    English itself is about the thing ("folder", "purchase")."""
+    hits = []
+    for rule in rules.get("banned", []):
+        if lang not in rule.get("langs", [lang]):
+            continue
+        found = re.search(rule["pattern"], text, 0 if rule.get("case") else re.IGNORECASE)
+        if not found:
+            continue
+        unless = rule.get("unless_english")
+        if unless and reference and re.search(unless, reference, re.IGNORECASE):
+            continue
+        hits.append((rule["why"], found.group(0)))
+    return hits
+
+
+def required_misses(text: str, lang: str, rules: dict, reference: str, key: str = "") -> list[str]:
+    """-> [why] for every "required" rule of tools/l10n_rules.json whose
+    English is in `reference` while `text` lacks the word the language
+    needs for it (a file is 檔案 in Taiwan; 文件 there is a document)."""
+    out = []
+    for rule in rules.get("required", []):
+        if lang not in rule.get("langs", [lang]) or key in rule.get("except", []):
+            continue
+        if not re.search(rule["english"], reference, re.IGNORECASE):
+            continue
+        if rule.get("unless_english") and re.search(rule["unless_english"], reference, re.IGNORECASE):
+            continue
+        if not re.search(rule["pattern"], text):
+            out.append(rule["why"])
+    return out
 
 
 DASHES = {"\u2014": "em dash", "\u2013": "en dash"}

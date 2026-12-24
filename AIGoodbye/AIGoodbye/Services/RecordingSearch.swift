@@ -497,6 +497,12 @@ nonisolated extension RecordingAsk {
                     nothingFound: "我在你的录音里没有找到相关内容。试试用录音中说过的词来问。",
                     notInPassages: "引用的片段中没有这些内容，请核对："
                 )
+            case .traditionalChinese:
+                return Phrases(
+                    noTranscripts: "還沒有附逐字稿的錄音可以搜尋。",
+                    nothingFound: "我在你的錄音裡找不到相關的內容。試試用錄音中實際說過的字詞來問。",
+                    notInPassages: "引用的段落中沒有這些內容，請確認："
+                )
             case .cantonese:
                 return Phrases(
                     noTranscripts: "仲未有附帶逐字稿嘅錄音可以搜尋。",

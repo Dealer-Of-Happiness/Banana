@@ -31,7 +31,7 @@ nonisolated enum PictureAnswers {
     static func asksForPictureText(_ question: String) -> Bool {
         let lower = question.lowercased().replacingOccurrences(of: "’", with: "'")
         guard lower.count <= 300,
-              lower.range(of: #"übersetz|translat|tradu|tradu|tradurr|перев|перекл|μετάφρ|翻訳|번역|翻译|翻譯|zusammenfass|\bfass\w*\b.*\bzusammen\b|summar|résum|resum|riassum|erklär|explain|expliqu|explic|spiega|korrigier|correct|analys|analyz"#,
+              lower.range(of: #"übersetz|translat|tradu|tradu|tradurr|перев|перекл|μετάφρ|翻訳|번역|翻译|翻譯|总结|總結|摘要|解释|解釋|分析|zusammenfass|\bfass\w*\b.*\bzusammen\b|summar|résum|resum|riassum|erklär|explain|expliqu|explic|spiega|korrigier|correct|analys|analyz"#,
                           options: .regularExpression) == nil else { return false }
         if textPatterns.contains(where: { lower.range(of: $0, options: .regularExpression) != nil }) { return true }
         // "Lies den vollständigen Text dieses Screenshots wortgetreu vor.
@@ -46,7 +46,7 @@ nonisolated enum PictureAnswers {
         #"\b(text\w*|wortlaut|schrift|wörter|text|wording|texte|texto|testo|текст\w*|κείμενο)\b|文字|テキスト|텍스트|文本"#
 
     private static let exactWord =
-        #"\b(wortgetreu|wörtlich|genau\w*|exakt\w*|vollständig\w*|komplett\w*|ganze[nmrs]?|unverändert|kein einziges wort|vorlesen|lies\b.*\bvor|exact\w*|verbatim|word for word|full|whole|complete|entire|unchanged|exact|intégral|complet|exacto|completo|esatto|intero|exato|inteiro|точн\w*|полн\w*|дослівн\w*|повн\w*|ακριβ\w*|ολόκληρο)\b|そのまま|全文|正確|그대로|전체|정확|完整|准确|準確|原样|原樣"#
+        #"\b(wortgetreu|wörtlich|genau\w*|exakt\w*|vollständig\w*|komplett\w*|ganze[nmrs]?|unverändert|kein einziges wort|vorlesen|lies\b.*\bvor|exact\w*|verbatim|word for word|full|whole|complete|entire|unchanged|exact|intégral|complet|exacto|completo|esatto|intero|exato|inteiro|точн\w*|полн\w*|дослівн\w*|повн\w*|ακριβ\w*|ολόκληρο)\b|そのまま|全文|正確|그대로|전체|정확|完整|准确|準確|原样|原樣|逐字逐句|一字不漏"#
 
     /// "Steht der Name Dmitry Mikhaylov im Screenshot?", "Steht „34,5 MB“
     /// auf dem Bild?": the word or name asked about, when the question asks
@@ -139,7 +139,7 @@ nonisolated enum PictureAnswers {
         #"ακριβές κείμενο"#, #"τι γράφει"#, #"αυτολεξεί"#,
         // Japanese, Korean, Chinese
         "何と書いて", "なんて書いて", "書き起こ", "正確な文字", "そのまま書", "뭐라고 쓰여", "뭐라고 적혀", "정확한 텍스트", "그대로 적",
-        "写了什么", "寫了什麼", "写的什么", "寫的什麼", "原文", "准确的文字", "準確的文字", "寫咗咩",
+        "写了什么", "寫了什麼", "写的什么", "寫的什麼", "原文", "准确的文字", "準確的文字", "寫咗咩", "寫什麼", "写什么", "上面寫",
     ]
 
     /// Whether what the text recognition read is enough to give as the
@@ -160,12 +160,12 @@ nonisolated enum PictureAnswers {
     /// Whether a question speaks of the picture ("im Screenshot", "das
     /// Logo") or of the document ("im Dokument", "im PDF").
     static func refersToPicture(_ question: String) -> Bool {
-        question.lowercased().range(of: #"\b(screenshots?|bild\w*|foto\w*|logo\w*|grafik|image|picture|photo|imagen|immagine|imagem|изображен\w*|картин\w*|фото|зображен\w*|εικόνα)\b|画像|スクリーンショット|이미지|스크린샷|图片|截图|圖片|截圖"#,
+        question.lowercased().range(of: #"\b(screenshots?|bild\w*|foto\w*|logo\w*|grafik|image|picture|photo|imagen|immagine|imagem|изображен\w*|картин\w*|фото|зображен\w*|εικόνα)\b|画像|スクリーンショット|이미지|스크린샷|图片|截图|圖片|截圖|照片|相片"#,
                                     options: .regularExpression) != nil
     }
 
     static func refersToDocument(_ question: String) -> Bool {
-        question.lowercased().range(of: #"\b(dokument\w*|pdf|lebenslauf|datei|document\w*|file|cv|resume|documento|fichier|archivo|документ\w*|έγγραφο)\b|書類|문서|文档|文件"#,
+        question.lowercased().range(of: #"\b(dokument\w*|pdf|lebenslauf|datei|document\w*|file|cv|resume|documento|fichier|archivo|документ\w*|έγγραφο)\b|書類|문서|文档|文件|文檔|檔案|履歷"#,
                                     options: .regularExpression) != nil
     }
 
@@ -244,7 +244,7 @@ nonisolated enum PictureAnswers {
         #"откуда (ты взял|эта информация|это|информация|ты знаешь|взялось)"#,
         #"звідки (ти взяв|ця інформація|це|інформація|ти знаєш|взялося)"#,
         #"από πού (το|τα|ήρθε|προέρχεται|προέρχονται|το ξέρεις)"#,
-        "どこから", "出典", "情報源", "어디서 나온", "어디에서 나온", "출처", "从哪里", "從哪裡", "哪里来的", "哪裡來的", "来源", "來源", "邊度嚟",
+        "どこから", "出典", "情報源", "어디서 나온", "어디에서 나온", "출처", "从哪里", "從哪裡", "哪里来的", "哪裡來的", "来源", "來源", "邊度嚟", "出处", "出處",
     ]
 
     /// Where each name in question is from, or nil when the question names

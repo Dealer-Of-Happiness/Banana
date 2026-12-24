@@ -27,6 +27,9 @@ struct TextEntrySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     init(
         title: LocalizedStringKey,
         message: LocalizedStringKey? = nil,
@@ -77,7 +80,7 @@ struct TextEntrySheet: View {
         .macControlStyles()
         // Short, like the alert it replaces; full height when the text is
         // large enough that a short sheet would clip the field.
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(240), .large])
+        .presentationDetents(room.isTight ? [.large] : [.height(240), .large])
         .onAppear { isFocused = true }
     }
 

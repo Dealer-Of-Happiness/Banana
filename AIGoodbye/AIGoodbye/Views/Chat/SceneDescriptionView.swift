@@ -125,6 +125,7 @@ struct SceneDescriptionView: View {
                 .background(Color.black.ignoresSafeArea())
             .navigationTitle("Describe Surroundings")
             .navigationSubtitle(Text(verbatim: ScreenTruth.surroundingsSubtitle(truth)))
+            .dsFittedBarTitle(Text("Describe Surroundings"), subtitle: Text(verbatim: ScreenTruth.surroundingsSubtitle(truth)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)

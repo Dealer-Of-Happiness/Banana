@@ -272,6 +272,9 @@ struct MemoryFactEditor: View {
                 }
             }
             .navigationTitle("Edit Note")
+            .dsFittedBarTitle("Edit Note")
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             // A sheet that edits one thing: close to cancel, Save to keep.
             .toolbar {
@@ -341,13 +344,16 @@ struct MemoryNoticeBar: View {
     let onUndo: ([MemoryFact]) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     var body: some View {
         if let notice {
             HStack(spacing: DS.Space.s) {
                 Text(verbatim: notice.text)
                     .font(DS.TextRole.detail.font)
                     .foregroundStyle(DS.Palette.textPrimary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 6 : 3)
+                    .lineLimit(room.isTight ? 6 : 3)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 if !notice.restorable.isEmpty {

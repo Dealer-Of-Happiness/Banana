@@ -44,6 +44,9 @@ struct DevicesView: View {
             whatTravels
         }
         .navigationTitle("Devices")
+        .dsFittedBarTitle("Devices")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .alert(
             L10n.text("Enter the code shown on \(pairingName)"),

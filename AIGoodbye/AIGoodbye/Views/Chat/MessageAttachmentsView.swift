@@ -31,7 +31,7 @@ struct MessageAttachmentsView: View {
     @ScaledMetric(relativeTo: .body) private var scaledSide: CGFloat = 84
 
     private var side: CGFloat { min(scaledSide, 104) }
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSRoom private var room
 
     /// Two across for two or four pictures, three across from five on:
     /// the grid never ends in a row with one orphan beside two gaps.
@@ -88,10 +88,20 @@ struct MessageAttachmentsView: View {
                 GridRow {
                     ForEach(Array(pictures[start..<min(start + columns, pictures.count)].enumerated()), id: \.element.id) { offset, picture in
                         pictureButton(picture, position: start + offset + 1) {
-                            Image(uiImage: picture.image)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: side, height: side)
+                            // A square of `side`, or smaller where three
+                            // of them are wider than the chat: at a fixed
+                            // 104 pt, three were 320 pt across, and on a
+                            // narrow screen with large text the whole
+                            // transcript, composer included, was pushed
+                            // out of both edges of the screen.
+                            Color.clear
+                                .frame(idealWidth: side, maxWidth: side, idealHeight: side, maxHeight: side)
+                                .aspectRatio(1, contentMode: .fit)
+                                .overlay {
+                                    Image(uiImage: picture.image)
+                                        .resizable()
+                                        .scaledToFill()
+                                }
                                 .clipShape(DS.shape(DS.Radius.small))
                                 .contentShape(Rectangle())
                         }
@@ -135,7 +145,7 @@ struct MessageAttachmentsView: View {
                     Text("Document")
                 } else {
                     Text(verbatim: document.name)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .lineLimit(room.isTight ? 3 : 1)
                         .truncationMode(.middle)
                 }
             }

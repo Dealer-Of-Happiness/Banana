@@ -175,6 +175,9 @@ struct ChatView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// How much room the window has for words: its width and the text
+    /// size together (`DS.Room`).
+    @DSRoom private var room
     /// What the empty chat may say about staying on the device, as the
     /// Online lookup and iCloud sync switches stand (`ScreenTruth`).
     @ScreenTruth.Watching private var truth
@@ -679,7 +682,10 @@ struct ChatView: View {
     /// The default persona is implied; any other one is named next to the
     /// model, because it changes every answer.
     private var chatSubtitle: String {
-        let model = appState.engine.selectedModel.name
+        // Where room is tight the model's short name: under the title
+        // "Qwen3.5 Vision 0.8B" was cut to "Qwen3.5 Vision...", which
+        // left out the one part that tells two models apart.
+        let model = ChatBarLayout.modelName(appState.engine.selectedModel.name, room: room)
         guard let persona = personaStore.selected, !isDefaultPersona(persona) else { return model }
         return L10n.text("\(model) · \(persona.name)")
     }
@@ -714,6 +720,11 @@ struct ChatView: View {
     /// frequent thing done from a chat, and until 4.0 it took opening the
     /// chat list to find it. The model, which had that place, is the first
     /// item of the menu and shows there which one is in use.
+    ///
+    /// Where room is tight (`ChatBarLayout`) the place goes to the title
+    /// instead and New Chat is the first item of the menu: with three
+    /// buttons in a bar 320 pt wide at a large text size the title was
+    /// "Neuer C..." and "Privater...", and the model "Qwen3.5 Vision...".
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
@@ -732,10 +743,12 @@ struct ChatView: View {
             // for the title the system hides the title rather than fold
             // items away, so priority is not what keeps the title on
             // screen; `MainView` leaves the chat wide enough instead.)
-            ToolbarItem(placement: .primaryAction) {
-                newChatButton
+            if ChatBarLayout.showsNewChatInBar(room) {
+                ToolbarItem(placement: .primaryAction) {
+                    newChatButton
+                }
+                .visibilityPriority(.high)
             }
-            .visibilityPriority(.high)
 
             // The system's own overflow menu, so people find everything in
             // one place when space is tight, rather than an app-specific
@@ -744,8 +757,10 @@ struct ChatView: View {
                 chatMenuItems
             }
         } else {
-            ToolbarItem(placement: .topBarTrailing) {
-                newChatButton
+            if ChatBarLayout.showsNewChatInBar(room) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    newChatButton
+                }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Chat Options", systemImage: "ellipsis") {
@@ -817,6 +832,13 @@ struct ChatView: View {
     /// that answer (`AnswerActionRow`) and keeps its shortcut.
     @ViewBuilder
     private var chatMenuItems: some View {
+        // Where the bar has no room for it, New Chat is here, first.
+        if !ChatBarLayout.showsNewChatInBar(room) {
+            Section {
+                newChatButton
+            }
+        }
+
         Section {
             // The current value as the item's second line: the menu is
             // where the chat says which model and persona answer it.
@@ -1643,9 +1665,10 @@ struct ChatView: View {
     /// belongs to, the device that answers it, and that it is private.
     private var chatHeader: some View {
         VStack(spacing: 0) {
-            // Side by side while they fit; at the accessibility text
-            // sizes one above the other.
-            let chips = dynamicTypeSize.isAccessibilitySize
+            // Side by side while they fit; where room is tight (the
+            // accessibility text sizes, a narrow screen with large
+            // text) one above the other.
+            let chips = room.isTight
                 ? AnyLayout(VStackLayout(spacing: 0))
                 : AnyLayout(HStackLayout(spacing: DS.Space.s))
             chips {
@@ -2047,9 +2070,10 @@ struct ChatView: View {
                     // A landscape phone has about 350 pt to work with: the
                     // hero is the title alone there, so the quick actions
                     // are on screen.
-                    // Nor at the accessibility text sizes, where the
+                    // Nor where room is tight (the accessibility text
+                    // sizes, a narrow screen with large text), where the
                     // room belongs to the words.
-                    if verticalSizeClass != .compact, !dynamicTypeSize.isAccessibilitySize {
+                    if verticalSizeClass != .compact, !room.isTight {
                         EmptyChatHero()
                             .padding(.bottom, DS.Space.xs)
                     }
@@ -2073,17 +2097,22 @@ struct ChatView: View {
                 // "+" button labelled "Add photo or document", where nobody
                 // would ever find them.
                 //
-                // One to a row at the accessibility text sizes, where a
-                // card needs the width for its words; otherwise three
-                // side by side where the chat is wide enough for three (an
-                // iPad without its chat list, a phone on its side) and two
+                // One to a row where room is tight (the accessibility
+                // text sizes, and a narrow screen with large text: an
+                // iPhone SE with Display Zoom and the largest ordinary
+                // size had two cards of 138 pt, and "Umgebung
+                // beschreiben" in four pieces), where a card needs the
+                // width for its words; otherwise three side by side
+                // where the chat is wide enough for three (an iPad
+                // without its chat list, a phone on its side) and two
                 // where it is not. By the width the chat has, not by the
                 // size class: beside its chat list an iPad's chat is no
                 // wider than a phone's. On an iPhone Duo folded like a
                 // book, two columns put the gutter on the hinge rather
                 // than every card across it.
-                if dynamicTypeSize.isAccessibilitySize {
+                if QuickActionLayout.usesRows(room) {
                     quickActionGrid(columns: 1)
+                        .environment(\.quickActionRows, true)
                 } else {
                     ViewThatFits(in: .horizontal) {
                         quickActionGrid(columns: 3)

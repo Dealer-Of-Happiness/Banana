@@ -180,6 +180,9 @@ struct ModelRow: View {
 
     @State private var ownExpanded = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     @Environment(\.dsAnimate) private var animate
 
     init(
@@ -216,7 +219,7 @@ struct ModelRow: View {
 
     // MARK: Derived
 
-    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var isLarge: Bool { room.isTight }
 
     private var isExpanded: Bool { expansion?.wrappedValue ?? ownExpanded }
 

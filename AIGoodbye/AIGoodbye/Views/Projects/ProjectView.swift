@@ -41,6 +41,9 @@ struct ProjectView: View {
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.dsAnimate) var animate
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom var room
 
     /// Shown in the title. Kept here, not read from the folder: see
     /// `ProjectRef`.
@@ -200,6 +203,8 @@ struct ProjectView: View {
                 await importFile(url, securityScoped: false)
             }
             .navigationTitle(name)
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // The page's header carries the name in large type; the

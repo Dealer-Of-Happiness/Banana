@@ -35,6 +35,9 @@ struct ModelSelectionView: View {
                 moreSection
             }
             .navigationTitle("Choose AI Model")
+            .dsFittedBarTitle("Choose AI Model")
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             // Nothing is confirmed here: tapping a model chooses it and
             // closes the sheet, so the bar only needs a way out.

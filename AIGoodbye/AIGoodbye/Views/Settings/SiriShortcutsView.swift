@@ -21,6 +21,7 @@ struct SiriShortcutsView: View {
     @ObservedObject var settings: SettingsManager
     /// The tip can be dismissed with its close button, and stays dismissed.
     @AppStorage("settings_siri_tip_visible") private var showsSiriTip = true
+    @DSRoom private var room
 
     var body: some View {
         Form {
@@ -32,6 +33,12 @@ struct SiriShortcutsView: View {
                 }
                 #endif
                 ShortcutsLink()
+                    // The system's button is one fixed shape. Where room
+                    // is tight its label at the user's text size is two
+                    // lines, the second outside the shape, white on the
+                    // page; there it keeps the default size, at which it
+                    // fits.
+                    .dynamicTypeSize(...(room.isTight ? DynamicTypeSize.large : DynamicTypeSize.accessibility5))
                     .frame(maxWidth: .infinity)
             } header: {
                 Text("Siri & Shortcuts")
@@ -49,6 +56,9 @@ struct SiriShortcutsView: View {
             }
         }
         .navigationTitle("Siri & Search")
+        .dsFittedBarTitle("Siri & Search")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

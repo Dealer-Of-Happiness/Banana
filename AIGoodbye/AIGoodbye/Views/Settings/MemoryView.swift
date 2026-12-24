@@ -102,6 +102,9 @@ struct MemoryView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Memory")
+        .dsFittedBarTitle("Memory")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         // A search field only when there is enough to search: over three
         // notes, or over none, it was a bar floating across the list for

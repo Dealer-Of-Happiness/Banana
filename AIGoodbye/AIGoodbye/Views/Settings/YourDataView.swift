@@ -54,6 +54,9 @@ struct YourDataView: View {
             deleteSection
         }
         .navigationTitle("Your Data")
+        .dsFittedBarTitle("Your Data")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh() }
         .sheet(isPresented: $showBackup, onDismiss: { Task { await refresh() } }) {
@@ -456,6 +459,9 @@ private struct BackupSheet: View {
             // while typing: scrolling to it puts the keyboard away.
             .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Backup")
+            .dsFittedBarTitle("Backup")
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // The system's close button, for leaving before and after:
@@ -621,6 +627,9 @@ private struct RestoreSheet: View {
             // The row's own name as the title: the one word "Restore" is
             // a command on the button and reads as one in a title.
             .navigationTitle("Restore from a Backup")
+            .dsFittedBarTitle("Restore from a Backup")
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // As in the backup sheet: the system's close button, not

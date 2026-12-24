@@ -96,10 +96,10 @@ struct SettingsSwitchRow: View {
 struct SettingsTileHeader<Tile: View, Content: View>: View {
     @ViewBuilder var tile: () -> Tile
     @ViewBuilder var text: () -> Content
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSRoom private var room
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
+        let layout = room.isTight
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
             : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Space.m))
         layout {
@@ -119,7 +119,7 @@ struct SettingsValueRow: View {
     var tint: DSTint = .neutral
     /// Nil while the figure is being worked out: a spinner stands in.
     let value: Text?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSRoom private var room
 
     init(_ title: LocalizedStringKey, systemImage: String, tint: DSTint = .neutral, value: Text?) {
         self.init(title: Text(title), systemImage: systemImage, tint: tint, value: value)
@@ -134,7 +134,7 @@ struct SettingsValueRow: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            if dynamicTypeSize.isAccessibilitySize {
+            if room.isTight {
                 DSSettingsRow(title: title, systemImage: systemImage, tint: tint, value: value?.monospacedDigit())
             } else {
                 // The figure at its own width and the title wrapping beside
@@ -164,7 +164,7 @@ struct SettingsValueRow: View {
 struct SettingsFigureRow: View {
     let title: Text
     let value: String
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSRoom private var room
 
     init(_ title: LocalizedStringKey, value: String) {
         self.title = Text(title)
@@ -173,7 +173,7 @@ struct SettingsFigureRow: View {
 
     var body: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if room.isTight {
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     title.dsText(.body)
                     figure

@@ -92,6 +92,9 @@ struct AIGoodbyeApp: App {
             .macControlStyles()
             // The app's violet, from its icon, for every control (DesignSystem).
             .tint(DS.Palette.accent)
+            // The window's width, for layouts that ask how much room
+            // their words have (`@DSRoom`, DesignSystem+Room.swift).
+            .dsMeasuresRoom()
             .environmentObject(appState)
             // Spotlight, Siri and Shortcuts: opening what the system
             // asks for, and keeping the search index (`SystemOpen`).
@@ -101,6 +104,11 @@ struct AIGoodbyeApp: App {
             // present while any sheet or cover was up - Settings, Search,
             // the recorder - so the lock simply never appeared over them.
             .background(LockWindowHost())
+            #if DEBUG
+            // UI tests only: a 320 point wide screen, as Display Zoom
+            // makes it (`AIG_TEST_WIDTH`, see TestScreenSize.swift).
+            .background(TestScreenSize())
+            #endif
             #if targetEnvironment(macCatalyst)
             // The window's minimum size, and its size kept for next time.
             .macWindowBehavior()

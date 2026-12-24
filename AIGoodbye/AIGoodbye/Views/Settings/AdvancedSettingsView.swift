@@ -90,6 +90,9 @@ struct AdvancedSettingsView: View {
             resetSection
         }
         .navigationTitle("Advanced")
+        .dsFittedBarTitle("Advanced")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -25,10 +25,13 @@ struct MemorySuggestionCard: View {
     let onDismiss: (MemoryExtractor.Suggestion) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     var body: some View {
         HStack(spacing: 0) {
             // On the user's side, under the message it belongs to.
-            Spacer(minLength: dynamicTypeSize.isAccessibilitySize ? 0 : DS.Space.xxxl)
+            Spacer(minLength: room.isTight ? 0 : DS.Space.xxxl)
             HStack(alignment: .top, spacing: DS.Space.m) {
                 DSIconTile("brain.head.profile")
                 VStack(alignment: .leading, spacing: DS.Space.xs) {
@@ -181,10 +184,11 @@ struct ContextMeterSheet: View {
             }
             .background(DS.Palette.background)
             .navigationTitle("Chat Length")
+            .dsFittedBarTitle("Chat Length")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
         .chatSheetBackground(DS.Palette.background)
         .macControlStyles()
     }

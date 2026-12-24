@@ -28,6 +28,9 @@ struct VoiceAndSoundView: View {
             wordsSection
         }
         .navigationTitle("Voice & Sound")
+        .dsFittedBarTitle("Voice & Sound")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { preview.stop() }
     }

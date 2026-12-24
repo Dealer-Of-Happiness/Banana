@@ -85,7 +85,7 @@ struct MessageDetailsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { DSCloseToolbarItem { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .dsHalfSheet()
         .chatSheetBackground()
         .macControlStyles()
     }

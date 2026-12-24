@@ -144,7 +144,13 @@ struct DSSettingsRow: View {
     var tint: DSTint = .accent
     var detail: Text?
     var value: Text?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tight: at the accessibility text sizes, and on a narrow screen
+    /// with large text, where the value beside the title left it
+    /// "Netzwerkanfr..." (an iPhone SE with Display Zoom).
+    @DSRoom private var room
+    /// From a line's baseline up to its middle, for body text: where the
+    /// tile sits beside a tall block of words (`DSTileBeside`).
+    @ScaledMetric(relativeTo: .body) private var firstLineMiddle: CGFloat = 6
 
     init(
         _ title: LocalizedStringKey,
@@ -165,20 +171,23 @@ struct DSSettingsRow: View {
     }
 
     var body: some View {
-        HStack(spacing: DS.Space.m) {
+        DSTileBeside(firstLineMiddle: firstLineMiddle) {
             DSIconTile(systemImage, tint: tint)
-            if dynamicTypeSize.isAccessibilitySize {
+            if room.isTight {
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     texts
                     value?.dsText(.detail)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                texts
-                Spacer(minLength: DS.Space.s)
-                value?
-                    .dsText(.detail)
-                    .lineLimit(1)
-                    .layoutPriority(-1)
+                HStack(spacing: DS.Space.m) {
+                    texts
+                    Spacer(minLength: DS.Space.s)
+                    value?
+                        .dsText(.detail)
+                        .lineLimit(1)
+                        .layoutPriority(-1)
+                }
             }
         }
         .padding(.vertical, DS.Space.xxs)
@@ -189,10 +198,74 @@ struct DSSettingsRow: View {
             title
                 .font(DS.TextRole.body.font)
                 .foregroundStyle(tint == .danger ? DS.Palette.danger : DS.Palette.textPrimary)
+                // As many lines as the words need. Without this a row
+                // that was offered less height than that ended its title
+                // in "..." instead of growing.
+                .fixedSize(horizontal: false, vertical: true)
             detail?
                 .dsText(.detail)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// A tile and the words beside it. The tile is centred on the words
+/// while they are a few lines, as in the system's Settings. Beside a
+/// tall block it sits at the first line instead: centred on seven lines
+/// of large text the tile was far below the title it belongs to, and
+/// the row looked centred in a list where everything else is aligned to
+/// the leading edge (reported from an iPhone SE with Larger Text).
+/// Usage: `DSTileBeside(firstLineMiddle: 6) { DSIconTile("map"); words }`,
+/// with exactly two children.
+struct DSTileBeside: Layout {
+    var spacing: CGFloat = DS.Space.m
+    /// From the first line's baseline up to its middle.
+    var firstLineMiddle: CGFloat
+    /// The words are "tall" from this many tile heights on.
+    static let tallFrom: CGFloat = 3
+
+    /// Where the tile's top goes, measured from the top of the row.
+    /// - Parameters:
+    ///   - wordsTop: where the words begin.
+    ///   - firstBaseline: their first baseline, from `wordsTop`.
+    nonisolated static func tileTop(
+        rowHeight: CGFloat, tile: CGFloat, wordsHeight: CGFloat, wordsTop: CGFloat,
+        firstBaseline: CGFloat, firstLineMiddle: CGFloat
+    ) -> CGFloat {
+        let centred = (rowHeight - tile) / 2
+        guard wordsHeight > tile * tallFrom else { return centred }
+        let lineMiddle = wordsTop + firstBaseline - firstLineMiddle
+        return min(centred, max(0, lineMiddle - tile / 2))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        guard subviews.count == 2 else {
+            return subviews.first?.sizeThatFits(proposal) ?? .zero
+        }
+        let tile = subviews[0].sizeThatFits(.unspecified)
+        let wordsWidth = proposal.width.map { max(0, $0 - tile.width - spacing) }
+        let words = subviews[1].sizeThatFits(ProposedViewSize(width: wordsWidth, height: proposal.height))
+        return CGSize(width: tile.width + spacing + words.width, height: max(tile.height, words.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        guard subviews.count == 2 else {
+            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+            return
+        }
+        let tile = subviews[0].sizeThatFits(.unspecified)
+        let wordsProposal = ProposedViewSize(width: max(0, bounds.width - tile.width - spacing), height: bounds.height)
+        let words = subviews[1].dimensions(in: wordsProposal)
+        let wordsTop = (bounds.height - words.height) / 2
+        let tileTop = Self.tileTop(
+            rowHeight: bounds.height, tile: tile.height, wordsHeight: words.height, wordsTop: wordsTop,
+            firstBaseline: words[VerticalAlignment.firstTextBaseline], firstLineMiddle: firstLineMiddle)
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + tileTop),
+            proposal: ProposedViewSize(tile))
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + tile.width + spacing, y: bounds.minY + wordsTop),
+            proposal: wordsProposal)
     }
 }
 
@@ -210,10 +283,13 @@ struct DSAdaptiveToggleStyle: ToggleStyle {
 
     private struct AdaptiveToggle: View {
         let configuration: ToggleStyleConfiguration
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        /// Tight also on a narrow screen with large text: beside the
+        /// switch an iPhone SE with Display Zoom had 120 pt for the
+        /// label.
+        @DSRoom private var room
 
         var body: some View {
-            if dynamicTypeSize.isAccessibilitySize {
+            if room.isTight {
                 VStack(alignment: .leading, spacing: DS.Space.s) {
                     configuration.label
                     // The plain switch, named explicitly: without it this
@@ -260,7 +336,7 @@ struct DSListRow<Leading: View>: View {
     /// the project a search result is filed in.
     var footnoteText: Text?
     @ViewBuilder var leading: () -> Leading
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSRoom private var room
 
     init(
         title: Text,
@@ -279,7 +355,8 @@ struct DSListRow<Leading: View>: View {
     /// At accessibility text sizes the texts get the full width and one
     /// more line each, and the note moves under them: beside a title at
     /// the largest size, "9:41" left room for "A cozy Sunday..." only.
-    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// The same on a narrow screen with large text (`DS.Room`).
+    private var isLarge: Bool { room.isTight }
 
     /// Lines for the title and for the subtitle.
     private var lines: Int {
@@ -357,7 +434,7 @@ struct DSChip: View {
     let title: Text
     var systemImage: String?
     var tint: DSTint = .neutral
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSRoom private var room
 
     init(_ title: LocalizedStringKey, systemImage: String? = nil, tint: DSTint = .neutral) {
         self.init(title: Text(title), systemImage: systemImage, tint: tint)
@@ -376,10 +453,11 @@ struct DSChip: View {
                     .fontWeight(DS.Symbol.tile)
                     .accessibilityHidden(true)
             }
-            // One line; at accessibility sizes up to three, so a chip in
-            // a narrow place wraps instead of ending in an ellipsis.
+            // One line; where room is tight (the accessibility sizes, a
+            // narrow screen with large text) up to three, so a chip in a
+            // narrow place wraps instead of ending in an ellipsis.
             title
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .lineLimit(room.isTight ? 3 : 1)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.footnote.weight(.medium))
@@ -477,6 +555,54 @@ struct DSFlow: Layout {
             }
         }
         return rows
+    }
+}
+
+// MARK: - Whole words
+
+/// A title set word by word: a word goes to the next line whole, and is
+/// broken only when it is wider than a line by itself. In German the
+/// system fills a line by breaking the next word ("Umgebung be-",
+/// "schreiben", "Bild ana-", "lysieren"), which is right for running
+/// text and wrong for the two words of a card's title.
+///
+/// Give it the title as it is shown, already in the app's language.
+/// VoiceOver and the UI tests see one text with the whole title. A title
+/// without spaces (Japanese, Chinese) is one `Text`, as before.
+/// Usage: `DSWords(title).dsText(.bodyStrong)`.
+struct DSWords: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    /// The title's words, each with the space that follows it, so that
+    /// the pieces set side by side read as the title did.
+    nonisolated static func pieces(of text: String) -> [String] {
+        let words = text.split(separator: " ", omittingEmptySubsequences: true)
+        return words.enumerated().map { index, word in
+            index < words.count - 1 ? word + " " : String(word)
+        }
+    }
+
+    var body: some View {
+        let pieces = Self.pieces(of: text)
+        if pieces.count < 2 {
+            Text(verbatim: text)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            DSFlow(spacing: 0) {
+                ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+                    Text(verbatim: piece)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: text))
+            .accessibilityAddTraits(.isStaticText)
+        }
     }
 }
 

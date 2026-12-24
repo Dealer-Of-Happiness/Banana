@@ -702,6 +702,7 @@ struct LiveCameraView: View {
                 .background(Color.black.ignoresSafeArea())
             .navigationTitle("Live Camera")
             .navigationSubtitle(Text(verbatim: ScreenTruth.liveCameraSubtitle(truth)))
+            .dsFittedBarTitle(Text("Live Camera"), subtitle: Text(verbatim: ScreenTruth.liveCameraSubtitle(truth)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)

@@ -17,12 +17,15 @@ import SwiftUI
 struct MarkdownTableView: View {
     let table: MarkdownText.Table
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     /// The widest a column gets before its text wraps: wide enough for a
     /// short sentence, narrow enough that two columns show on a phone.
     @ScaledMetric(relativeTo: .body) private var widestColumn: CGFloat = 220
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if room.isTight {
             stacked
         } else {
             grid

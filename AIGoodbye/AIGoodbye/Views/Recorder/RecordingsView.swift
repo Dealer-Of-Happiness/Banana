@@ -31,6 +31,9 @@ struct RecordingsView: View {
     @State private var deleteFailed = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     private var isSearching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -86,6 +89,9 @@ struct RecordingsView: View {
                 }
             }
             .navigationTitle(Text("Recordings"))
+            .dsFittedBarTitle(Text("Recordings"))
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Nothing is confirmed by leaving: a close button, not a checkmark.
@@ -279,7 +285,7 @@ struct RecordingsView: View {
     /// The dot between two facts of a row.
     @ViewBuilder
     private var rowDot: some View {
-        if !dynamicTypeSize.isAccessibilitySize {
+        if !room.isTight {
             Text(verbatim: "·")
                 .accessibilityHidden(true)
         }
@@ -289,7 +295,7 @@ struct RecordingsView: View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
             Text(recording.title)
                 .dsText(.body)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+                .lineLimit(room.isTight ? 4 : 2)
             if let snippet = hit?.snippet {
                 // The passage the search found, so the row says why it is
                 // in the results.
@@ -300,7 +306,7 @@ struct RecordingsView: View {
             // One line that wraps when it must. At the largest text sizes
             // one fact to a line, without the dots: wrapped, they hung at
             // the ends of the lines.
-            let facts = dynamicTypeSize.isAccessibilitySize
+            let facts = room.isTight
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.xxs))
                 : AnyLayout(DSFlow(spacing: DS.Space.xs))
             facts {
@@ -366,6 +372,9 @@ struct RecordingDetailView: View {
     @State private var pane: Pane = .summary
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Tight at the accessibility text sizes and on a narrow screen with
+    /// large text (`DS.Room`).
+    @DSRoom private var room
     private enum Pane: Hashable { case summary, transcript }
 
     private var recording: Recording? {
@@ -390,6 +399,9 @@ struct RecordingDetailView: View {
             }
         }
         .navigationTitle(Text("Recording"))
+        .dsFittedBarTitle(Text("Recording"))
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // What leaves the app, and the title, live in the bar: six
@@ -501,7 +513,7 @@ struct RecordingDetailView: View {
     private func texts(for recording: Recording) -> some View {
         let summary = recording.summary.flatMap { $0.isEmpty ? nil : $0 }
         if let summary, !recording.transcript.isEmpty {
-            if dynamicTypeSize.isAccessibilitySize {
+            if room.isTight {
                 // A segmented control's labels do not grow with the text
                 // size; a menu's do.
                 Picker("Shown text", selection: $pane) {

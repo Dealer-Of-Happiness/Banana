@@ -44,6 +44,9 @@ struct KnowledgeLibraryView: View {
             }
         }
         .navigationTitle("Knowledge Library")
+        .dsFittedBarTitle("Knowledge Library")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingPicker) {
             DocumentPickerView { urls in

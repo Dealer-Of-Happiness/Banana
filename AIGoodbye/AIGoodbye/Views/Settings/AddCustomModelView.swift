@@ -91,6 +91,9 @@ struct AddCustomModelView: View {
             }
         }
         .navigationTitle(Text("Add a Model"))
+        .dsFittedBarTitle(Text("Add a Model"))
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { checkTask?.cancel() }
     }

@@ -30,6 +30,9 @@ struct PersonasView: View {
             }
         }
         .navigationTitle("Personas")
+        .dsFittedBarTitle("Personas")
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -223,6 +226,9 @@ private struct PersonaEditor: View {
                 }
             }
             .navigationTitle("Persona")
+            .dsFittedBarTitle("Persona")
+            // Solid once the text is large: see `dsSolidBar`.
+            .dsSolidBar()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // The same way out of both: the system's close button.

@@ -68,6 +68,9 @@ struct VocabularyView: View {
         // The same name as the row that leads here: it used to change on
         // the way in ("Names and words to get right", then "Get These Right").
         .navigationTitle(Text("Names and Words"))
+        .dsFittedBarTitle(Text("Names and Words"))
+        // Solid once the text is large: see `dsSolidBar`.
+        .dsSolidBar()
         .navigationBarTitleDisplayMode(.inline)
     }
 

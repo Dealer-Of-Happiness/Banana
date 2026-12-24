@@ -34,6 +34,7 @@ struct Report401LogicTests {
         (.korean, ["{x}에 대해 알려줘", "{x}은 누구야?", "{x}이 뭐야?", "{x}에 대한 정보"]),
         (.mandarin, ["介绍一下{x}", "{x}是谁？", "{x}是什么？", "{x}的资料"]),
         (.cantonese, ["講下{x}", "{x}係邊個？", "{x}係咩？", "{x}嘅資料"]),
+        (.traditionalChinese, ["介紹一下{x}", "{x}是誰？", "{x}是什麼？", "{x}的資料"]),
     ]
 
     @Test func whatAMessageAsksAboutIsFoundInEveryLanguage() {
@@ -347,6 +348,7 @@ struct Report401LogicTests {
         (.korean, "이전 답변을 확인해 주세요. 제 예명이 올바르게 인식되었나요? 이름에 불필요한 단어가 붙었나요?"),
         (.mandarin, "请检查你的回答。我的艺名识别正确吗？名字后面加上了多余的词吗？"),
         (.cantonese, "幫我檢查你嘅答案。我嘅藝名認得啱唔啱？個名加咗多餘嘅字嗎？"),
+        (.traditionalChinese, "請檢查你的回答。我的藝名辨識正確嗎？名字後面加上了多餘的字詞嗎？"),
     ]
 
     @Test func theCheckIsRoutedByMeaningInEveryLanguage() {

@@ -134,6 +134,8 @@ struct ModelRow: View {
         var download: (() -> Void)?
         var pause: (() -> Void)?
         var resume: (() -> Void)?
+        /// Stop the download if it runs, and delete what has arrived.
+        var remove: (() -> Void)?
         /// The button under an error ("Use ... instead").
         var useAlternative: (() -> Void)?
 
@@ -142,12 +144,14 @@ struct ModelRow: View {
             download: (() -> Void)? = nil,
             pause: (() -> Void)? = nil,
             resume: (() -> Void)? = nil,
+            remove: (() -> Void)? = nil,
             useAlternative: (() -> Void)? = nil
         ) {
             self.select = select
             self.download = download
             self.pause = pause
             self.resume = resume
+            self.remove = remove
             self.useAlternative = useAlternative
         }
     }
@@ -456,6 +460,7 @@ struct ModelRow: View {
             if let note {
                 noteLine(note, symbol: "exclamationmark.triangle.fill", tint: DS.Palette.warning)
             }
+            removeButton(Text("Stop and Remove"))
         case .preparing:
             DSLoadingRow(text: Text(L10n.text("Preparing \(name)...")))
         case .paused(let progress, let figures):
@@ -473,8 +478,18 @@ struct ModelRow: View {
                     .accessibilityLabel(Text(L10n.text("Resume") + ", " + name))
                 }
             }
+            removeButton(Text("Remove"))
         case .builtIn, .installed, .tooLarge, .onAnotherDevice, .unavailable:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func removeButton(_ title: Text) -> some View {
+        if let remove = actions.remove {
+            Button(action: remove) { title }
+                .buttonStyle(.dsQuiet)
+                .accessibilityIdentifier("remove-download")
         }
     }
 
@@ -736,6 +751,7 @@ struct CatalogModelRow: View {
     @State private var errorMessage: String?
     /// The next smaller model that fits, when the failure was memory.
     @State private var smallerAlternative: AIModel?
+    @State private var confirmsRemoval = false
 
     private var mlx: MLXService { engine.mlx }
 
@@ -744,20 +760,31 @@ struct CatalogModelRow: View {
             model: model,
             status: status,
             isSelected: isSelected,
-            isRecommended: model.id == AIModel.recommendedDownloadModel.id,
+            isRecommended: model.id == AIModel.shownRecommendationId,
             speed: speeds.speed(for: model.id),
             notice: notice,
             errorMessage: errorMessage,
             alternativeTitle: smallerAlternative.map { L10n.text("Use \($0.name) instead") },
-            isBusy: mlx.isBusy,
+            // While the chat waits for a model that is not here, another
+            // one can be downloaded instead: it replaces that download.
+            isBusy: mlx.isBusy && !engine.selectedModelIsMissing,
             actions: ModelRow.Actions(
                 select: onSelect,
                 download: { startDownload() },
                 pause: { pauseDownload() },
                 resume: { startDownload() },
+                remove: model.backend == .mlx ? { confirmsRemoval = true } : nil,
                 useAlternative: { useSmallerAlternative() }
             )
         )
+        .alert(Text(verbatim: L10n.text("Delete \(model.name)?")), isPresented: $confirmsRemoval) {
+            Button("Delete", role: .destructive) {
+                Task { await engine.removeDownload(of: model) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: L10n.text("This frees \(AIModel.formattedBytes(modelManager.downloadedSizeBytes(for: model))) right away. You can download \(model.name) again anytime."))
+        }
     }
 
     private var status: ModelRow.Status {
@@ -813,13 +840,17 @@ struct CatalogModelRow: View {
         smallerAlternative = nil
         let engine = self.engine
         let model = self.model
+        // The chat has no model yet: the one being fetched now is the one
+        // it will use. It used to stay on the other, and go on fetching it.
+        let replaces = engine.selectedModelIsMissing && engine.selectedModel.id != model.id
+        if replaces { engine.select(model) }
         engine.approveDownload(for: model)
         Task {
             do {
                 try await engine.prepare(model)
                 // Fetched ahead of time, not chosen: don't keep gigabytes of
                 // weights resident for a model nothing is using.
-                engine.releaseBorrowedVisionModel(model)
+                if !replaces { engine.releaseBorrowedVisionModel(model) }
             } catch is CancellationError {
                 // Paused or stopped on purpose; the row says so.
             } catch {

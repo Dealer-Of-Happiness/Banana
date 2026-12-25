@@ -78,9 +78,29 @@ extension ChatViewModel {
         mlx.cancelLoad(of: id)
     }
 
-    func resumeDownload() {
-        guard let model = pausedDownload, let appState else { return }
+    /// The download to offer Resume and Remove for: the one paused from the
+    /// card, or the chat's model when only part of it is here (a pause
+    /// followed by a relaunch used to leave no card at all).
+    var unfinishedDownload: AIModel? {
+        guard let engine = appState?.engine, engine.mlx.loadingModelId == nil else { return nil }
+        let candidate = pausedDownload ?? (engine.selectedModelIsMissing ? engine.selectedModel : nil)
+        guard let model = candidate, model.backend == .mlx, !model.isDownloaded,
+              !engine.abandonedDownloads.contains(model.id) else { return nil }
+        let partial = ModelManager.shared.downloadedSizeBytes(for: model) >= ModelRow.Status.partialDownloadFloor
+        return partial || pausedDownload != nil ? model : nil
+    }
+
+    /// Stop the download and delete what has arrived.
+    func removeDownload(of model: AIModel) {
+        guard let engine = appState?.engine else { return }
+        if pausedDownload?.id == model.id { pausedDownload = nil }
+        Task { await engine.removeDownload(of: model) }
+    }
+
+    func resumeDownload(of model: AIModel) {
+        guard let appState else { return }
         pausedDownload = nil
+        appState.engine.approveDownload(for: model)
         // A question left waiting for this model is answered once it loads.
         if lastRequest != nil, messages.last?.role == .user {
             answerWhenModelLoads(model, conversationId: currentConversationId)
@@ -110,6 +130,12 @@ extension ChatViewModel {
                   !self.isGenerating, self.errorBanner == nil else { return }
             // Paused from the chip, which says so; Resume answers it.
             if self.pausedDownload?.id == model.id { return }
+            // Removed, or replaced by another choice: nothing was kept for
+            // this question, and Try Again asks the model in use now.
+            if appState.engine.abandonedDownloads.contains(model.id) {
+                self.errorBanner = Self.unansweredBanner
+                return
+            }
             let mlx = appState.engine.mlx
             if mlx.loadingModelId == model.id || mlx.loadedModelId == model.id {
                 self.answerWhenModelLoads(model, conversationId: conversationId)
@@ -117,6 +143,13 @@ extension ChatViewModel {
                 self.errorBanner = Self.downloadCancelledBanner
             }
         }
+    }
+
+    private static var unansweredBanner: ErrorBanner {
+        ErrorBanner(
+            message: L10n.text("The model isn't downloaded yet, so your message wasn't answered."),
+            canRetry: true
+        )
     }
 
     private static var downloadCancelledBanner: ErrorBanner {
@@ -158,7 +191,8 @@ extension ChatViewModel {
                 if mlx.loadingModelId != model.id, self.pausedDownload?.id != model.id {
                     self.modelWaitTask = nil
                     if self.errorBanner == Self.waitingForDownloadBanner {
-                        self.errorBanner = Self.downloadCancelledBanner
+                        let abandoned = self.appState?.engine.abandonedDownloads.contains(model.id) == true
+                        self.errorBanner = abandoned ? Self.unansweredBanner : Self.downloadCancelledBanner
                     }
                     return
                 }

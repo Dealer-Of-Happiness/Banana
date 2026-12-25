@@ -1193,7 +1193,8 @@ extension ChatViewModel {
                 smallModel: model.prefersCompactPrompt,
                 // Read now: the switches can change between two messages.
                 settings: AppTruth.Settings.current(in: switches),
-                onAnotherDevice: model.backend == .deviceLink
+                onAnotherDevice: model.backend == .deviceLink,
+                installed: model.backend != .mlx || model.isDownloaded
             ),
             personaActive: !PersonaStore.shared.activeInstructions.isEmpty,
             knownNames: NameHints.savedVocabulary(),

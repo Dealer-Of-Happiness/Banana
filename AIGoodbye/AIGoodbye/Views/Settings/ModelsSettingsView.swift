@@ -131,7 +131,7 @@ private struct ModelsList: View {
     /// largest download.
     private var available: [AIModel] {
         let models = catalog.filter { !isOnDevice($0) && $0.fitsThisDevice() }
-        let recommendedId = AIModel.recommendedDownloadModel.id
+        let recommendedId = AIModel.shownRecommendationId
         return models.filter { $0.id == recommendedId } + models.filter { $0.id != recommendedId }
     }
 

@@ -677,6 +677,23 @@ extension AIModel {
     /// The 8-bit 0.8B before the 4-bit one: on sums it went from wrong a
     /// third of the time to right every time. The 4-bit one remains for
     /// devices where only it fits.
+    /// The model the lists mark as Recommended: what Setup last suggested
+    /// for this device, else the default. They used to disagree: Setup
+    /// suggested a large model while the lists recommended a small one.
+    static var shownRecommendationId: String {
+        if let id = UserDefaults.standard.string(forKey: suggestionKey),
+           let model = AIModel.model(withId: id), model.fitsThisDevice() {
+            return id
+        }
+        return recommendedDownloadModel.id
+    }
+
+    static func noteSuggestion(_ model: AIModel) {
+        UserDefaults.standard.set(model.id, forKey: suggestionKey)
+    }
+
+    private static let suggestionKey = "suggestedModelId"
+
     static var recommendedDownloadModel: AIModel {
         if DeviceCapability.physicalMemoryGB >= 6, qwen3VL2B.fitsThisDevice() { return qwen3VL2B }
         if qwen35_08B8.fitsThisDevice() { return qwen35_08B8 }

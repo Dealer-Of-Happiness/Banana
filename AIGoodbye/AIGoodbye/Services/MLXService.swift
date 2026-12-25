@@ -281,6 +281,15 @@ final class MLXService: ObservableObject {
         inflight.task.cancel()
     }
 
+    /// `cancelLoad`, then wait until the transfer has let go of its files,
+    /// so they can be deleted.
+    func cancelLoadAndWait(of modelId: String) async {
+        guard let inflight = inFlightLoad, inflight.modelId == modelId else { return }
+        inflight.task.cancel()
+        // Harmless `try?`: only its end is awaited, not its result.
+        _ = try? await inflight.task.value
+    }
+
     /// Wait for a load, letting cancellation through.
     ///
     /// `await task.value` is not itself a cancellation point, and the task is

@@ -50,6 +50,9 @@ nonisolated enum AppFacts {
         /// (Settings > Devices). "It runs right on your device" is then
         /// not said (`AppTruth.DevicePhrases`).
         var onAnotherDevice: Bool = false
+        /// False while the model is still to be downloaded: the app says
+        /// so, instead of sounding as if that model had replied.
+        var installed: Bool = true
     }
 
     /// The app's own answer to `question`, if it is one the app answers
@@ -277,14 +280,18 @@ nonisolated enum AppFacts {
                 .replacingOccurrences(of: "{model}", with: model)
                 .replacingOccurrences(of: "{version}", with: assistant.appVersion)
         }
+        let template: String
         switch topic {
-        case .programmingLanguage: return fill(p.programmingLanguage)
-        case .origin: return fill(p.origin)
-        case .model: return fill(p.model)
-        case .coding: return fill(p.coding)
-        case .about: return fill(assistant.seesPictures ? p.about : p.aboutNoPictures)
-        case .abilities: return fill(assistant.seesPictures ? p.abilities : p.abilitiesNoPictures)
+        case .programmingLanguage: template = p.programmingLanguage
+        case .origin: template = p.origin
+        case .model: template = p.model
+        case .coding: template = p.coding
+        case .about: template = assistant.seesPictures ? p.about : p.aboutNoPictures
+        case .abilities: template = assistant.seesPictures ? p.abilities : p.abilitiesNoPictures
         }
+        guard !assistant.installed else { return fill(template) }
+        return p.notInstalled.replacingOccurrences(of: "{model}", with: assistant.modelName)
+            + "\n\n" + fill(template)
     }
 
     private static func matches(_ text: String, _ patterns: [String]) -> Bool {

@@ -44,15 +44,42 @@ struct SetupView: View {
     private enum Step: Hashable { case recommendation, models }
 
     @State private var path: [Step] = []
-    /// "Chat and Write" is ticked from the start: it is what everyone
-    /// does, it never changes the suggestion (see `ModelAdvisor`), and it
-    /// means the button under the list works at once.
-    @State private var goals: Set<ModelAdvisor.Goal> = [.chat]
-    @State private var chosen: AIModel = AIModel.recommendedDownloadModel
-    /// The model the recommendation named, so the badge stays on it when
-    /// the user looks at another one.
-    @State private var recommendedId = AIModel.recommendedDownloadModel.id
-    @State private var isOnWiFi = true
+    /// What the user picked and what is on offer. In an observed object and
+    /// not in `@State` values: the later pages are built by
+    /// `navigationDestination`, which went on showing the values from before
+    /// they were pushed. The suggestion page named a 1.8 GB model while its
+    /// button downloaded a 5.2 GB one.
+    @Observable
+    final class Picks {
+        /// "Chat and Write" is ticked from the start: it is what everyone
+        /// does, it never changes the suggestion (see `ModelAdvisor`), and
+        /// it means the button under the list works at once.
+        var goals: Set<ModelAdvisor.Goal> = [.chat]
+        var chosen: AIModel = AIModel.recommendedDownloadModel
+        /// The model the recommendation named, so the badge stays on it
+        /// when the user looks at another one.
+        var recommendedId = AIModel.recommendedDownloadModel.id
+        var isOnWiFi = true
+    }
+
+    @State private var picks = Picks()
+
+    private var goals: Set<ModelAdvisor.Goal> {
+        get { picks.goals }
+        nonmutating set { picks.goals = newValue }
+    }
+    private var chosen: AIModel {
+        get { picks.chosen }
+        nonmutating set { picks.chosen = newValue }
+    }
+    private var recommendedId: String {
+        get { picks.recommendedId }
+        nonmutating set { picks.recommendedId = newValue }
+    }
+    private var isOnWiFi: Bool {
+        get { picks.isOnWiFi }
+        nonmutating set { picks.isOnWiFi = newValue }
+    }
     @State private var monitor: NWPathMonitor?
     /// Wide enough for the longest goal in the longest language on one
     /// line, and growing with the text. A phone therefore shows the goals
@@ -265,6 +292,8 @@ struct SetupView: View {
         let suggestion = AIModel.recommendation(for: goals, hasAppleIntelligence: appleIntelligenceReady)
         recommendedId = suggestion.modelId
         chosen = choices.first { $0.id == suggestion.modelId } ?? AIModel.recommendedDownloadModel
+        // The lists of models mark the same one as Recommended.
+        AIModel.noteSuggestion(chosen)
         path = [.recommendation]
     }
 
@@ -457,12 +486,12 @@ struct SetupView: View {
         Button {
             startChosen()
         } label: {
-            // The card above names the model; with the name in it too
-            // the label took two lines on every iPhone.
+            // The name is on the button, two lines or not: what a tap
+            // downloads must not be a question.
             Label(
                 chosenIsInstalled
                     ? L10n.text("Load \(chosen.name)")
-                    : L10n.text("\(L10n.text("Download")) · \(chosen.size)"),
+                    : L10n.text("Download \(chosen.name) · \(chosen.size)"),
                 systemImage: chosenIsInstalled ? "arrow.clockwise.circle.fill" : "arrow.down.circle.fill"
             )
         }
@@ -699,9 +728,10 @@ struct SetupView: View {
         // (a busy Mac's Simulator, where the first report takes seconds).
         guard self.monitor == nil else { return }
         let monitor = NWPathMonitor()
+        let picks = self.picks
         monitor.pathUpdateHandler = { path in
             Task { @MainActor in
-                isOnWiFi = !path.isExpensive && path.status == .satisfied
+                picks.isOnWiFi = !path.isExpensive && path.status == .satisfied
             }
         }
         monitor.start(queue: DispatchQueue(label: "aig.setup.network"))

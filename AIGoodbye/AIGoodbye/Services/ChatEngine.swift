@@ -140,6 +140,13 @@ final class ChatEngine: ObservableObject {
     // MARK: - Selection
 
     func select(_ model: AIModel) {
+        // Choosing another downloadable model stops the one the chat was
+        // still waiting for: it used to carry on, with no way to stop it.
+        // (Apple Intelligence and another device are chosen to chat while
+        // a download goes on, so they leave it alone.)
+        if model.backend == .mlx, model.id != selectedModel.id, selectedModelIsMissing {
+            abandonDownload(of: selectedModel)
+        }
         selectedModel = model
         UserDefaults.standard.set(model.id, forKey: Self.selectedModelKey)
         // The offer to carry on with a model on this device has been
@@ -172,6 +179,50 @@ final class ChatEngine: ObservableObject {
         return choices
     }
 
+    // MARK: - Stopping a download
+
+    /// Downloads the user stopped by removing the model or choosing another
+    /// one. A question that was waiting for one of them is not told that the
+    /// download was "cancelled and kept".
+    @Published private(set) var abandonedDownloads: Set<String> = []
+
+    /// The chat's model is not on this device (yet).
+    var selectedModelIsMissing: Bool {
+        selectedModel.backend == .mlx && !selectedModel.isDownloaded && mlx.loadedModelId != selectedModel.id
+    }
+
+    /// Stop fetching `model` and forget it was asked for. What has arrived
+    /// stays, so it can still be resumed or removed from the list.
+    private func abandonDownload(of model: AIModel) {
+        abandonedDownloads.insert(model.id)
+        forgetApproval(of: model)
+        mlx.cancelLoad(of: model.id)
+    }
+
+    /// Stop the download of `model`, delete what has arrived, and if it was
+    /// the chat's model, move to one that can answer.
+    func removeDownload(of model: AIModel) async {
+        abandonedDownloads.insert(model.id)
+        forgetApproval(of: model)
+        await mlx.cancelLoadAndWait(of: model.id)
+        ModelManager.shared.deleteModel(model)
+        modelWasDeleted(model)
+        ModelSpeedStore.shared.clear(modelId: model.id)
+        guard selectedModel.id == model.id else { return }
+        let onDisk = AIModel.allModels.first { $0.id != model.id && $0.fitsThisDevice() && $0.isDownloaded }
+        if appleIntelligence.isAvailable {
+            select(.appleIntelligence)
+        } else {
+            select(onDisk ?? AIModel.recommendedDownloadModel)
+        }
+    }
+
+    private func forgetApproval(of model: AIModel) {
+        var approved = UserDefaults.standard.stringArray(forKey: Self.approvedDownloadsKey) ?? []
+        approved.removeAll { $0 == model.id }
+        UserDefaults.standard.set(approved, forKey: Self.approvedDownloadsKey)
+    }
+
     // MARK: - Download consent
 
     func hasApprovedDownload(for model: AIModel) -> Bool {
@@ -183,6 +234,7 @@ final class ChatEngine: ObservableObject {
         // A fresh download deserves a fresh attempt: a model that failed to
         // load once should not be written off forever.
         failedToLoad.remove(model.id)
+        abandonedDownloads.remove(model.id)
         var approved = UserDefaults.standard.stringArray(forKey: Self.approvedDownloadsKey) ?? []
         if !approved.contains(model.id) {
             approved.append(model.id)
@@ -720,9 +772,7 @@ final class ChatEngine: ObservableObject {
         if mlx.loadedModelId == model.id {
             mlx.unload()
         }
-        var approved = UserDefaults.standard.stringArray(forKey: Self.approvedDownloadsKey) ?? []
-        approved.removeAll { $0 == model.id }
-        UserDefaults.standard.set(approved, forKey: Self.approvedDownloadsKey)
+        forgetApproval(of: model)
     }
 
     // MARK: - Status for UI

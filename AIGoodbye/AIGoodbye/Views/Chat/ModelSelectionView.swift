@@ -256,7 +256,7 @@ struct ModelSelectionView: View {
         // The Recommended model first: on a 12 GB phone the catalog order
         // put the 8B Pro above it, so the first thing offered was the
         // slowest, largest download.
-        let recommendedId = AIModel.recommendedDownloadModel.id
+        let recommendedId = AIModel.shownRecommendationId
         return models.filter { $0.id == recommendedId } + models.filter { $0.id != recommendedId }
     }
 

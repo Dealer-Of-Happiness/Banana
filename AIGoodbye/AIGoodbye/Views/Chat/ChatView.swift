@@ -70,6 +70,8 @@ struct ChatView: View {
     @State private var createsProjectAfterMove = false
     @State private var showingNewProjectName = false
     @State private var showingModelPicker = false
+    /// A download the user asked to remove, until confirmed.
+    @State private var downloadToRemove: AIModel?
     @State private var showingVoiceMode = false
     /// Voice mode opened by Siri, a shortcut or Control Center listens at once.
     @State private var voiceModeListensOnOpen = false
@@ -1847,31 +1849,54 @@ struct ChatView: View {
 
     @ViewBuilder
     private var engineStatusChip: some View {
-        if let paused = viewModel.pausedDownload, !appState.engine.mlx.isDownloading {
-            pausedDownloadCard(paused)
-        } else {
-            activeEngineStatus
+        Group {
+            if let paused = viewModel.unfinishedDownload {
+                pausedDownloadCard(paused)
+            } else {
+                activeEngineStatus
+            }
+        }
+        .alert(
+            Text(verbatim: downloadToRemove.map { L10n.text("Delete \($0.name)?") } ?? ""),
+            isPresented: Binding(get: { downloadToRemove != nil }, set: { if !$0 { downloadToRemove = nil } }),
+            presenting: downloadToRemove
+        ) { model in
+            Button("Delete", role: .destructive) { viewModel.removeDownload(of: model) }
+            Button("Cancel", role: .cancel) {}
+        } message: { model in
+            Text(verbatim: L10n.text("This frees \(AIModel.formattedBytes(ModelManager.shared.downloadedSizeBytes(for: model))) right away. You can download \(model.name) again anytime."))
         }
     }
 
     /// A download paused from its card. The partial files are kept, so
     /// Resume continues rather than starting over.
     private func pausedDownloadCard(_ model: AIModel) -> some View {
-        HStack(spacing: DS.Space.m) {
-            Image(systemName: "pause.circle.fill")
-                .foregroundStyle(DS.Palette.textSecondary)
-                .accessibilityHidden(true)
-            Text(L10n.text("\(model.name) · \(L10n.text("Paused"))"))
-                .font(DS.TextRole.detail.font)
-                .foregroundStyle(DS.Palette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button {
-                viewModel.resumeDownload()
-            } label: {
-                Text("Resume")
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+                Image(systemName: "pause.circle.fill")
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .accessibilityHidden(true)
+                Text(L10n.text("\(model.name) · \(L10n.text("Paused"))"))
+                    .font(DS.TextRole.detail.font)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.dsSecondary(.compact))
+            DSFlow {
+                Button {
+                    viewModel.resumeDownload(of: model)
+                } label: {
+                    Text("Resume")
+                }
+                .buttonStyle(.dsSecondary(.compact))
+                Button {
+                    downloadToRemove = model
+                } label: {
+                    Text("Remove")
+                }
+                .buttonStyle(.dsQuiet)
+                .accessibilityIdentifier("remove-download")
+            }
         }
         .dsCard(padding: DS.Space.m)
     }
@@ -1893,6 +1918,7 @@ struct ChatView: View {
     private var activeEngineStatus: some View {
         switch appState.engine.status {
         case .downloading(let progress):
+            VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(spacing: DS.Space.s) {
                 VStack(alignment: .leading, spacing: DS.Space.s) {
                     // Three steady lines (`DSProgressRow`): the model's
@@ -1938,6 +1964,16 @@ struct ChatView: View {
                 }
                 .buttonStyle(.dsIcon(.soft))
                 .accessibilityLabel(Text("Pause"))
+            }
+                if let id = appState.engine.mlx.loadingModelId, let model = AIModel.model(withId: id) {
+                    Button {
+                        downloadToRemove = model
+                    } label: {
+                        Text("Stop and Remove")
+                    }
+                    .buttonStyle(.dsQuiet)
+                    .accessibilityIdentifier("remove-download")
+                }
             }
             .dsCard(padding: DS.Space.m)
         case .preparing:
